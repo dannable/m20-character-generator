@@ -1,0 +1,133 @@
+// Server test for the living setting, phase 1 (factions, cast, relations).
+// Usage: node tools/setting-test.js <app dir>
+const Module = require('module'); const path = require('path'); const { DatabaseSync } = require('node:sqlite');
+const root = path.resolve(process.argv[2] || path.join(__dirname, '..', 'app'));
+class Shim { constructor(f) { this.d = new DatabaseSync(f); }
+  prepare(sql) { const st = this.d.prepare(sql); return { get: (...a) => st.get(...a), all: (...a) => st.all(...a), run: (...a) => st.run(...a) }; }
+  exec(s) { this.d.exec(s); } pragma(s) { try { this.d.exec('PRAGMA ' + s); } catch {} }
+  transaction(fn) { return (...a) => { this.d.exec('BEGIN'); try { const r = fn(...a); this.d.exec('COMMIT'); return r; } catch (e) { this.d.exec('ROLLBACK'); throw e; } }; } }
+const orig = Module._load; Module._load = function (req, ...r) { if (req === 'better-sqlite3') return Shim; return orig.call(this, req, ...r); };
+process.env.DB_PATH = ':memory:'; process.env.DATA_DIR = require('os').tmpdir() + '/setting-' + Date.now();
+require('fs').mkdirSync(process.env.DATA_DIR, { recursive: true });
+const express = require(path.join(root, 'node_modules/express'));
+const db = require(path.join(root, 'server/db.js'));
+const S = require(path.join(root, 'server/setting.js'));
+let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 'FAIL', m); };
+
+// ── Pure rules ──────────────────────────────────────────────────────────────
+{
+  let r = S.sanitizeFaction({ name: '  ', tier: 3 });
+  ok(!r.ok, 'faction needs a name');
+  r = S.sanitizeFaction({ name: 'Camarilla', line: 'vampire', tier: 9, assets: { might: 7, wealth: 0, bogus: 3 }, methods: { force: -2, politics: 4 } });
+  ok(r.ok && r.value.tier === 5, 'tier clamps to 5');
+  const a = JSON.parse(r.value.assets), m = JSON.parse(r.value.methods);
+  ok(a.might === 5 && a.wealth === 1 && a.intel === 1 && !('bogus' in a), 'assets clamp to 1-5 and drop unknown keys');
+  ok(m.force === 0 && m.politics === 4 && m.stealth === 0, 'methods clamp to 0-5');
+  ok(r.value.stability === 9, 'new faction starts at full Stability (4 + Tier)');
+  r = S.sanitizeFaction({ name: 'X', line: 'changeling' });
+  ok(r.value.line === 'mortal', 'unknown line falls back to mortal');
+  const existing = { name: 'Old', line: 'mage', tier: 4, stability: 8, assets: '{"might":3}', methods: '{"ritual":4}' };
+  r = S.sanitizeFaction({ tier: 1 }, existing);
+  ok(r.ok && r.value.stability === 5 && !('name' in r.value), 'lowering tier re-clamps Stability, partial update leaves name');
+  r = S.sanitizeFaction({ assets: { wealth: 4 } }, existing);
+  ok(JSON.parse(r.value.assets).might === 3 && JSON.parse(r.value.assets).wealth === 4, 'partial asset update keeps the others');
+  ok(S.relationKey(7, 3).join() === '3,7' && S.relationKey(3, 3) === null, 'relation key orders the pair and refuses self');
+  ok(S.sanitizeCast({ name: 'Rosa', status: 'zombie', disposition: 8 }).value.status === 'active', 'unknown cast status falls back to active');
+}
+
+// ── Routes ──────────────────────────────────────────────────────────────────
+db.prepare(`INSERT INTO users (username,email,password_hash,role) VALUES ('adm','a@x.co','x','admin'),('st','s@x.co','x','awakened'),('bob','b@x.co','x','awakened')`).run();
+const chron = (uid, code, active = 1) => db.prepare(`INSERT INTO chronicles (user_id,name,join_code,is_active) VALUES (?,?,?,?)`).run(uid, 'C' + code, code, active).lastInsertRowid;
+const c1 = chron(2, 'AAAAA'), c2 = chron(2, 'BBBBB', 0), c3 = chron(3, 'CCCCC');
+const mk = (uid, name, chronId, npc = 0) => db.prepare(`INSERT INTO characters (user_id,name,character_type,chronicle_id,is_npc) VALUES (?,?,?,?,?)`)
+  .run(uid, name, 'awakened', chronId, npc).lastInsertRowid;
+const pc = mk(3, 'Mira', c1), npcSheet = mk(2, 'Prince Vale', c1, 1), foreignNpc = mk(3, 'Elsewhere', c3, 1);
+
+const app = express(); app.use(express.json());
+let sess = { userId: 2, role: 'awakened' }; app.use((req, res, n) => { req.session = sess; n(); });
+app.use('/api/chronicles', require(path.join(root, 'server/routes/setting.js')));
+const srv = app.listen(0, async () => {
+  try {
+    const base = 'http://localhost:' + srv.address().port;
+    const j = async (m, u, b) => { const r = await fetch(base + u, { method: m, headers: { 'Content-Type': 'application/json' }, body: b ? JSON.stringify(b) : undefined }); return { s: r.status, b: await r.json().catch(() => ({})) }; };
+    const P = `/api/chronicles/${c1}/setting`;
+
+    // permissions
+    sess = { userId: 3, role: 'awakened' };
+    ok((await j('GET', P)).s === 403, 'player cannot read the setting');
+    ok((await j('POST', `${P}/factions`, { name: 'Sneaky' })).s === 403, 'player cannot create a faction');
+    sess = { userId: 2, role: 'awakened' };
+    ok((await j('GET', `/api/chronicles/${c3}/setting`)).s === 403, 'ST of another chronicle is refused');
+    ok((await j('GET', `/api/chronicles/999/setting`)).s === 404, 'missing chronicle 404');
+    ok((await j('POST', `/api/chronicles/${c2}/setting/factions`, { name: 'X' })).s === 400, 'inactive chronicle is read-only');
+    ok((await j('GET', `/api/chronicles/${c2}/setting`)).s === 200, 'inactive chronicle can still be read');
+
+    // factions
+    let r = await j('POST', `${P}/factions`, { name: 'Camarilla', line: 'vampire', kind: 'sect', template_id: 'camarilla', tier: 3,
+      assets: { influence: 4, intel: 3, might: 3 }, methods: { politics: 4, intrigue: 4 }, public_text: 'The court.' });
+    ok(r.s === 201 && r.b.assets.influence === 4 && r.b.methods.politics === 4 && r.b.stability === 7, 'create faction from a template');
+    const cam = r.b.id;
+    r = await j('POST', `${P}/factions`, { name: 'Clan Tremere', line: 'vampire', parent_id: cam, tier: 1, assets: { mystique: 4 }, methods: { ritual: 4 } });
+    ok(r.s === 201 && r.b.parent_id === cam, 'child faction under the Camarilla'); const trem = r.b.id;
+    const other = (await j('POST', `/api/chronicles/${c2}/setting/factions`, { name: 'x' })).b; // refused (inactive)
+    ok(!other.id, 'no faction was created in the inactive chronicle');
+    sess = { userId: 3, role: 'awakened' };
+    const theirs = (await j('POST', `/api/chronicles/${c3}/setting/factions`, { name: 'Their sept', line: 'werewolf' })).b.id;
+    sess = { userId: 2, role: 'awakened' };
+    ok((await j('POST', `${P}/factions`, { name: 'Bad', parent_id: theirs })).s === 400, 'parent from another chronicle refused');
+    ok((await j('PUT', `${P}/factions/${cam}`, { parent_id: trem })).s === 400, 'parent loop refused');
+    ok((await j('PUT', `${P}/factions/${cam}`, { parent_id: cam })).s === 400, 'self-parent refused');
+    ok((await j('PUT', `/api/chronicles/${c1}/setting/factions/${theirs}`, { name: 'Mine now' })).s === 404, 'cannot edit another chronicle\'s faction through this one');
+    r = await j('PUT', `${P}/factions/${cam}`, { exposure: 12, pc_standing: -5, notes: 'Secret' });
+    ok(r.s === 200 && r.b.exposure === 10 && r.b.pc_standing === -3 && r.b.name === 'Camarilla' && r.b.tier === 3, 'partial update clamps and keeps the rest');
+
+    // cast
+    r = await j('POST', `${P}/cast`, { name: 'Prince Vale', line: 'vampire', faction_id: cam, role: 'Prince', character_id: npcSheet });
+    ok(r.s === 201 && r.b.character_id === npcSheet && r.b.status === 'active', 'cast member linked to an NPC sheet'); const vale = r.b.id;
+    ok((await j('POST', `${P}/cast`, { name: 'Mira copy', character_id: pc })).s === 400, 'a PC cannot be linked as cast');
+    ok((await j('POST', `${P}/cast`, { name: 'Far', character_id: foreignNpc })).s === 400, 'another chronicle\'s NPC cannot be linked');
+    ok((await j('POST', `${P}/cast`, { name: 'Lost', faction_id: theirs })).s === 400, 'cast faction must be in this chronicle');
+    r = await j('PUT', `${P}/factions/${cam}`, { leader_cast_id: vale });
+    ok(r.s === 200 && r.b.leader_cast_id === vale, 'set faction leader');
+    r = await j('PUT', `${P}/cast/${vale}`, { status: 'dead' });
+    ok(r.s === 200 && r.b.status === 'dead' && r.b.role === 'Prince', 'mark cast dead, role kept');
+
+    // relations
+    r = await j('PUT', `${P}/relations`, { a: trem, b: cam, value: 2, note: 'Loyal, mostly' });
+    ok(r.s === 200 && r.b.faction_a === Math.min(cam, trem) && r.b.value === 2, 'set relation (pair normalised)');
+    r = await j('PUT', `${P}/relations`, { a: cam, b: trem, value: -9 });
+    ok(r.b.value === -3, 'relation clamps to -3 and upserts');
+    ok(db.prepare('SELECT COUNT(*) n FROM setting_relations').get().n === 1, 'one row per pair');
+    ok((await j('PUT', `${P}/relations`, { a: cam, b: theirs, value: 1 })).s === 400, 'relation across chronicles refused');
+    ok((await j('PUT', `${P}/relations`, { a: cam, b: cam, value: 1 })).s === 400, 'self relation refused');
+
+    // full payload
+    r = await j('GET', P);
+    ok(r.s === 200 && r.b.factions.length === 2 && r.b.cast.length === 1 && r.b.relations.length === 1, 'payload has factions, cast, relations');
+    ok(r.b.npc_sheets.length === 1 && r.b.npc_sheets[0].id === npcSheet, 'payload lists only this chronicle\'s NPC sheets');
+    ok(typeof r.b.factions[0].assets === 'object', 'assets come back parsed');
+
+    // admin
+    sess = { userId: 1, role: 'admin' };
+    ok((await j('GET', P)).s === 200, 'admin can read any setting');
+    sess = { userId: 2, role: 'awakened' };
+
+    // deletes
+    ok((await j('PUT', `${P}/relations`, { a: cam, b: trem, value: 0, note: '' })).s === 200
+      && db.prepare('SELECT COUNT(*) n FROM setting_relations').get().n === 0, 'neutral relation with no note is cleared');
+    await j('PUT', `${P}/relations`, { a: cam, b: trem, value: 1 });
+    ok((await j('DELETE', `${P}/cast/${vale}`)).s === 200, 'delete cast');
+    ok(db.prepare('SELECT leader_cast_id FROM setting_factions WHERE id = ?').get(cam).leader_cast_id === null, 'deleting the leader clears leader_cast_id');
+    const k2 = (await j('POST', `${P}/cast`, { name: 'Sheriff', faction_id: cam })).b.id;
+    ok((await j('DELETE', `${P}/factions/${cam}`)).s === 200, 'delete faction');
+    ok(db.prepare('SELECT parent_id FROM setting_factions WHERE id = ?').get(trem).parent_id === null, 'child faction survives, unparented');
+    ok(db.prepare('SELECT faction_id FROM setting_cast WHERE id = ?').get(k2).faction_id === null, 'cast survives, unattached');
+    ok(db.prepare('SELECT COUNT(*) n FROM setting_relations').get().n === 0, 'relations cascade with the faction');
+    db.prepare('DELETE FROM chronicles WHERE id = ?').run(c1);
+    ok(db.prepare('SELECT COUNT(*) n FROM setting_factions WHERE chronicle_id = ?').get(c1).n === 0
+      && db.prepare('SELECT COUNT(*) n FROM setting_cast WHERE chronicle_id = ?').get(c1).n === 0, 'deleting the chronicle deletes its setting');
+  } catch (e) { fails++; console.error(e); }
+  srv.close();
+  console.log(fails ? `\n${fails} FAILED` : '\nAll passed');
+  process.exit(fails ? 1 : 0);
+});

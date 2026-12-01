@@ -191,6 +191,16 @@ watches the same timeline at 10x. The same control previews it:
 WizardEgg.speed = 30   // in the console, on a Nephandi creator or sheet
 ```
 
+The living-setting tests: `setting-test.js` is an in-process API test
+(`node tools/setting-test.js app`); `setting-ui-test.js` boots the real
+server on a throwaway `DATA_DIR`, signs in and drives the setting workspace
+at desktop and phone widths. Like `session-ui-test.js`, it needs the
+`playwright` package (point `NODE_PATH` at any `node_modules` that has it):
+
+```bash
+NODE_PATH=/path/to/node_modules node tools/setting-ui-test.js app [screenshot-dir]
+```
+
 `nephandi-glitch-test.js` boots the real server on a throwaway `DATA_DIR`,
 so it touches neither `data/characters.db` nor the running container. It
 measures WCAG contrast on the text as actually rendered in both themes,
@@ -224,6 +234,19 @@ are the sigil cropped from the left 470×408 px of the Chantry logo on
 PNGs as fallback.
 
 ## Game-data tools
+
+**Living setting.** `tools/setting-src/*.json` holds faction templates,
+Exposure rules, consequences, Background ties and downtime projects read out
+of the M20, V20 and W20 sourcebooks (paraphrased, with page cites; the brief
+the extraction followed is `tools/setting-src/BRIEF.md`). Merge them into the
+lazily loaded template file the app uses with:
+
+```bash
+node tools/build_setting_data.js   # app/public/data/setting-templates.json
+```
+
+The design is in `SETTING-PLAN-2026-12-01.md` and the Asset/Method reference
+text in `tools/reports/setting-assets-methods.md`.
 
 The rote and wonder data were extracted from PDFs and are cleaned by
 repeatable scripts in `tools/` (Python 3, no third-party packages;

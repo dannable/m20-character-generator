@@ -713,4 +713,64 @@ if (!db.prepare(`SELECT 1 FROM app_meta WHERE key = 'motivation_migrated'`).get(
   db.prepare(`INSERT INTO app_meta (key, value) VALUES ('motivation_migrated', '1')`).run();
 }
 
+// ── Living setting, phase 1: factions, cast, relations ──────────────────────
+// See SETTING-PLAN-2026-12-01.md. Everything here is the Storyteller's; players
+// see none of it until the reveal system (phase 5) exposes public_text.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS setting_factions (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    chronicle_id   INTEGER NOT NULL REFERENCES chronicles(id) ON DELETE CASCADE,
+    name           TEXT NOT NULL,
+    line           TEXT NOT NULL DEFAULT 'mortal',
+    kind           TEXT NOT NULL DEFAULT '',
+    template_id    TEXT NOT NULL DEFAULT '',
+    parent_id      INTEGER REFERENCES setting_factions(id) ON DELETE SET NULL,
+    tier           INTEGER NOT NULL DEFAULT 1,
+    assets         TEXT NOT NULL DEFAULT '{}',
+    methods        TEXT NOT NULL DEFAULT '{}',
+    stability      INTEGER NOT NULL DEFAULT 5,
+    exposure       INTEGER NOT NULL DEFAULT 0,
+    pc_standing    INTEGER NOT NULL DEFAULT 0,
+    leader_cast_id INTEGER,
+    description    TEXT NOT NULL DEFAULT '',
+    public_text    TEXT NOT NULL DEFAULT '',
+    notes          TEXT NOT NULL DEFAULT '',
+    archived       INTEGER NOT NULL DEFAULT 0,
+    created_at     DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at     DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE INDEX IF NOT EXISTS idx_setting_factions_chronicle ON setting_factions(chronicle_id);
+
+  CREATE TABLE IF NOT EXISTS setting_cast (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    chronicle_id INTEGER NOT NULL REFERENCES chronicles(id) ON DELETE CASCADE,
+    faction_id   INTEGER REFERENCES setting_factions(id) ON DELETE SET NULL,
+    character_id INTEGER REFERENCES characters(id) ON DELETE SET NULL,
+    name         TEXT NOT NULL,
+    line         TEXT NOT NULL DEFAULT 'mortal',
+    role         TEXT NOT NULL DEFAULT '',
+    status       TEXT NOT NULL DEFAULT 'active',
+    disposition  INTEGER NOT NULL DEFAULT 0,
+    stats        TEXT NOT NULL DEFAULT '',
+    public_text  TEXT NOT NULL DEFAULT '',
+    notes        TEXT NOT NULL DEFAULT '',
+    created_at   DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at   DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE INDEX IF NOT EXISTS idx_setting_cast_chronicle ON setting_cast(chronicle_id);
+
+  -- One row per unordered pair of factions, stored with faction_a < faction_b.
+  -- A faction's standing with the players' group is setting_factions.pc_standing.
+  CREATE TABLE IF NOT EXISTS setting_relations (
+    chronicle_id INTEGER NOT NULL REFERENCES chronicles(id) ON DELETE CASCADE,
+    faction_a    INTEGER NOT NULL REFERENCES setting_factions(id) ON DELETE CASCADE,
+    faction_b    INTEGER NOT NULL REFERENCES setting_factions(id) ON DELETE CASCADE,
+    value        INTEGER NOT NULL DEFAULT 0,
+    note         TEXT NOT NULL DEFAULT '',
+    PRIMARY KEY (faction_a, faction_b),
+    CHECK (faction_a < faction_b)
+  );
+  CREATE INDEX IF NOT EXISTS idx_setting_relations_chronicle ON setting_relations(chronicle_id);
+`);
+
 module.exports = db;

@@ -2406,7 +2406,7 @@ const App = {
     if (cancelBtn) cancelBtn.textContent = 'Cancel';
     // The admin character/chronicle lists widen the modal, reset to default
     const box = document.querySelector('.modal-box');
-    if (box) box.style.maxWidth = '';
+    if (box) { box.style.maxWidth = ''; box.classList.remove('setting-modal'); }
   },
 };
 
@@ -4595,6 +4595,7 @@ const Chronicle = {
           </div>
           <div class="chronicle-detail-sidebar">
             ${isST ? SessionUI.cardHTML(c) : ''}
+            ${isST ? SettingUI.cardHTML(c) : ''}
             ${isActive ? `
             <div class="chronicle-join-block">
               <div class="chronicle-info-label">Join Code</div>
@@ -5465,6 +5466,7 @@ const Chronicle = {
     $('#btn-create-npc')?.addEventListener('click', () => App.showNpcDialog(c.id, c.name));
     $('#btn-grant-xp')?.addEventListener('click', () => this._showGrantXpModal(c));
     SessionUI.attachCard(c);
+    SettingUI.attachCard(c);
 
     // Remove members
     $$('.chronicle-remove-member').forEach(btn => {

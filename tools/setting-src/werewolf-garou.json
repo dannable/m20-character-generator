@@ -1,0 +1,5344 @@
+{
+ "slice": "werewolf-garou",
+ "line": "werewolf",
+ "sources": [
+  {
+   "book": "W20 - Core Rulebook (Werewolf: The Apocalypse 20th Anniversary Edition)",
+   "notes": "Ch.1 Litany, justice, hierarchy, pack, sept, tribe, moots (pp. 45-57); Lexicon (pp. 69-71); Ch.2 auspices and tribes (pp. 76-105); Ch.3 Backgrounds, pooling, Renown, Rank (pp. 135-146); Ch.4 rites, fetishes, talens (pp. 201-229); Ch.5 extended/resisted/teamwork actions (pp. 232-239); Ch.6 Renown awards (pp. 245-250), Delirium (pp. 262-263), pack tactics (pp. 300-301); Ch.7 stepping sideways, caerns, Gauntlet, moon bridges (pp. 309-315); Ch.9 Kinfolk (pp. 377-386), Changing Breeds (pp. 397-421); Ch.10 other agencies (p. 469); Appendix tribal camps, lost/foreign tribes, Ronin (pp. 491-512). Page numbers derived from printed folios in the text extraction; may be off by one in places."
+  },
+  {
+   "book": "W20 - Rage Across the World",
+   "notes": "Ch.1 Life Among the Warriors: sept daily life, organization, pack status, law/justice and punishments, Pack Status and Sept Standing Backgrounds, Sept Positions with mechanical benefits, caern anatomy (bawn/heart), sept totems and Rite of the Guardian Spirit (pp. 9-33); Ch.2 Weaver travelogue: Pittsburgh, Shanghai, Cairo, Seattle, London (pp. 35-52); Ch.3 Wyld: Minnesota, Yellowstone, Iberia, Australian Outback, Ethiopia, Central Asia, Chernobyl, caern stats (pp. 59-83); Ch.4 Wyrm: Gulf/Lake Pontchartrain, New York, Three Gorges, Norilsk, Francistown, antagonists (pp. 85-106); Appendix Gaia: New Guinea, Arctic, Tanzania/Kenya Fera (pp. 108-120)."
+  }
+ ],
+ "exposure": {
+  "name": "The Veil (and the Delirium)",
+  "summary": "Garou survival depends on secrecy: the Litany commands 'The Veil Shall Not Be Lifted'. The Delirium is a supernatural terror, rooted in racial memory of the Impergium, that grips most humans who see a Crinos werewolf; they flee, freeze, or rationalise the sight and usually forget it. That collective denial is what the Garou call the Veil. It is strong but not absolute: about 14% of humans (Willpower 7+) remember or rationalise rather than forget, the strongest-willed (Willpower 9-10, 2%) remember clearly and may hunt the Garou, Kinfolk are wholly immune, and photographic or video evidence triggers no fear (it is dismissed as a hoax unless the viewer has Willpower 8+). A sept's Exposure therefore tracks how many witnesses, recordings, investigators and loose ends exist around it. Garou who cause Delirium without good cause are punished severely or exiled; witnesses who saw too much are sometimes purged, though Glass Walkers and Children of Gaia refuse to kill innocents for Garou carelessness.",
+  "rises_when": [
+   "A werewolf takes Crinos (or Hispo) in front of humans, especially crowds, or frenzies in public (W20 pp. 45, 262-263).",
+   "Footage or photographs of shapeshifting exist and circulate; the Garou and Kin then 'move heaven and earth' to suppress it (W20 p. 45).",
+   "A strong-willed witness (Willpower 8+) remembers and starts investigating (Curiosity) or hunting (Bloodlust) (W20 p. 263).",
+   "Occult-trained humans or cultures little touched by the Impergium see a Garou (they resist the Delirium better) (W20 p. 263).",
+   "A metis dies in Crinos and no Last Blessing is performed on the corpse (W20 p. 209).",
+   "Sept rites with visible effects: Enchant the Forest leaves a 'haunted' region that draws government agencies, paranormal investigators and other supernaturals (W20 p. 205).",
+   "Loud warfare in human areas: urban protests turned violent, police and media attention, Pentex security footage (RAW pp. 45-50; W20 p. 238).",
+   "Kinfolk are lost, captured or turn against the sept, taking knowledge with them (RAW p. 18).",
+   "A Rite of Caern Building or other great working broadcasts to every Wyrm-creature for miles (W20 p. 208) - not mortal Exposure as such, but attention."
+  ],
+  "escalation": [
+   {
+    "level": "low",
+    "what_happens": "Rationalised sightings: 'a bear', a prank, a hoax video. Local urban legends about a bad patch of woods or a dangerous block (the Red Talon technique of making territory undesirable, W20 p. 93). Kinfolk and Contacts quietly collect the loose ends."
+   },
+   {
+    "level": "mid",
+    "what_happens": "A Curiosity-type witness or journalist investigates; footage resurfaces; police or wildlife authorities (e.g. state wolf-control agencies, RAW p. 63) take an interest. The sept must spend effort on suppression (pack missions, Kinfolk in media and police), and the elders begin looking for whom to punish under the Litany."
+   },
+   {
+    "level": "high",
+    "what_happens": "Organised hunters notice: Pentex First Teams (Delirium-immune corporate kill squads) or other agencies such as the Society of Leopold or the Arcanum begin cataloguing the sept (W20 pp. 464, 469). The Wyrm's servants learn where the caern is. Bloody purges of witnesses become a live political question inside the sept (Glass Walkers and Children of Gaia oppose them)."
+   },
+   {
+    "level": "max",
+    "what_happens": "The Veil fails locally: a mass sighting, viral evidence, or a raid. Expect a coordinated assault on the caern, Kinfolk targeted (RAW notes humans deliberately targeting wolf Kin, p. 63), Litany trials and possible Ostracism or exile of the culprits, and at worst the sept abandoning or losing its caern. Septs that let a caern be violated may draw the Shadow Lord Judges of Doom (W20 p. 499)."
+   }
+  ],
+  "page": "W20 pp. 45-46, 51, 262-263; RAW pp. 16-17"
+ },
+ "place_types": [
+  {
+   "id": "caern",
+   "name": "Caern",
+   "summary": "Sacred site where the Gauntlet is thin and Gaia's power wells up; the heart of a sept. Rated Level 1-5: Gauntlet 4 at Levels 1-2, 3 at Levels 3-4, 2 at Level 5; moon bridges reach 1,000 miles per level for Levels 1-3, 6,000 miles at Level 4 and 10,000 at Level 5. Higher levels draw more tribes and travellers. Must be recharged monthly by the Moot Rite (5 Gnosis per level). Losing or letting one be violated is a grave Litany crime.",
+   "page": "W20 pp. 52-53, 206, 310-311; RAW p. 28"
+  },
+  {
+   "id": "caern-heart",
+   "name": "Caern heart",
+   "summary": "The epicentre of the caern: weakest Gauntlet, where spirits are summoned, packs bound to totems, fetishes crafted and moon bridges opened; its form mirrors the caern's emotion. Harm to the heart withers the whole caern; tending it may make the caern grow. Last-stand ground.",
+   "page": "RAW p. 29"
+  },
+  {
+   "id": "bawn",
+   "name": "Bawn",
+   "summary": "The boundary area under the caern's spiritual influence, physical and Umbral, patrolled by the Warder and Guardians. Rural bawns are often cleared fields for running and defence; urban bawns may be a block with low crime and many gardens, or a building lobby. Contains the memorial, living area (cabins, mess hall, infirmary, library), shrines and the assembly place. Unwanted outsiders (e.g. Ronin) are not trusted on it.",
+   "page": "W20 pp. 55, 69; RAW pp. 28-29"
+  },
+  {
+   "id": "urban-caern",
+   "name": "Urban caern",
+   "summary": "A caern in a city (skyscraper, factory, high-rise, loft); perilously hard to establish, yields limited results and is under constant threat from human attention and the Wyrm's urban resources. Bone Gnawers and Glass Walkers specialise in urban variant rites.",
+   "page": "W20 pp. 310-311; RAW pp. 37-39"
+  },
+  {
+   "id": "caern-type",
+   "name": "Caern types (focus)",
+   "summary": "Each caern has a focus granting a bonus when opened (one point/level/die per success on Rite of the Opened Caern): Enigmas (Enigmas), Gnosis (Gnosis points), Healing (health levels), Leadership (Leadership, Intimidation), Rage (Rage points), Stamina (soak dice), Strength (Strength), Urban (Streetwise), Visions (oracular visions), Will (Willpower), Wisdom (Rituals, Expression), Wyld (anything). RAW adds Diplomacy (Empathy, Expression) and Journeys (Athletics, Survival).",
+   "page": "W20 p. 310; RAW p. 82"
+  },
+  {
+   "id": "hive",
+   "name": "Hive / Pit",
+   "summary": "Black Spiral Dancer breeding warren, often under polluted ground; a corrupted counterpart to a caern.",
+   "page": "W20 pp. 66, 423ff; RAW p. 88"
+  },
+  {
+   "id": "pack-territory",
+   "name": "Pack territory / den",
+   "summary": "Land a pack claims and marks; the Litany demands respect for others' territory. Tribes favour typical turf: Gnawer junkyards, Walker corporate towers, Talon wilds made 'undesirable', Fury sacred groves.",
+   "page": "W20 pp. 50, 80-105"
+  },
+  {
+   "id": "glen",
+   "name": "Glen (Umbral)",
+   "summary": "Penumbral domain of pure Wyld nature; healing and retreat site, breeding ground for Wyld spirits; where Harano-stricken Garou may vanish.",
+   "page": "W20 p. 314"
+  },
+  {
+   "id": "blight-hellhole",
+   "name": "Blight / Hellhole",
+   "summary": "Umbral domains: Blights are city-reflections where Weaver and Wyrm spirits war; Hellholes mirror toxic or atrocity sites and may open directly from them.",
+   "page": "W20 pp. 314-315"
+  },
+  {
+   "id": "kin-preserve",
+   "name": "Kinfolk preserve / village",
+   "summary": "Protected wolf land or Kin communities that supply mates and support (Silver Fang preserves, Shadow Lord Kin villages, Wendigo reservations).",
+   "page": "W20 pp. 99, 105; RAW p. 75"
+  },
+  {
+   "id": "bane-prison",
+   "name": "Bane prison",
+   "summary": "Place where the Uktena or earlier Garou bound a Great Bane beneath the land or in an Umbral prison; tended by Bane Tenders. Release is catastrophic.",
+   "page": "W20 pp. 103, 503; RAW pp. 104-105"
+  },
+  {
+   "id": "periphery",
+   "name": "Periphery site",
+   "summary": "Mundane place where spirit energy bleeds through a weak Gauntlet: artists, mystics and drug-users drift into it; Banes prey on such seekers.",
+   "page": "W20 p. 311"
+  }
+ ],
+ "consequences": {
+  "botch": [
+   {
+    "text": "Public Crinos sighting caught on phone video; the sept scrambles Kin to bury it.",
+    "methods": [
+     "force"
+    ],
+    "effects": [
+     "exposure(+2)",
+     "stability(-1)",
+     "spawn_goal(Bury the footage)"
+    ],
+    "page": "W20 pp. 45, 263"
+   },
+   {
+    "text": "A failed rite angers the spirits: the caern spirit or totem turns hostile for a lunar month.",
+    "methods": [
+     "ritual"
+    ],
+    "effects": [
+     "asset(mystique,-1)",
+     "calendar_event(+28,Spirits appeased?)"
+    ],
+    "page": "W20 pp. 206, 210; RAW p. 30"
+   },
+   {
+    "text": "A packmate frenzies and injures fellow Garou; Renown loss and a Litany hearing follow.",
+    "methods": [
+     "force"
+    ],
+    "effects": [
+     "stability(-1)",
+     "cast(packmate,compromised)"
+    ],
+    "page": "W20 p. 250"
+   },
+   {
+    "text": "A Rite of Caern Building fails: lethal backlash wounds everyone involved and Wyrm-creatures for miles know the place.",
+    "methods": [
+     "ritual"
+    ],
+    "effects": [
+     "asset(might,-1)",
+     "exposure(+1)",
+     "relation(Black Spiral Dancers,-1)"
+    ],
+    "page": "W20 p. 208"
+   },
+   {
+    "text": "Leading an enemy to the hidden caern - even unintentionally - a severe Litany crime.",
+    "methods": [
+     "stealth",
+     "intrigue"
+    ],
+    "effects": [
+     "place_control(caern)",
+     "stability(-2)",
+     "tie_threat"
+    ],
+    "page": "W20 p. 53"
+   },
+   {
+    "text": "A bound spirit breaks free and attacks the binder.",
+    "methods": [
+     "ritual"
+    ],
+    "effects": [
+     "cast(Theurge,compromised)"
+    ],
+    "page": "W20 p. 210"
+   }
+  ],
+  "complication": [
+   {
+    "text": "A leadership challenge erupts; the Master of Challenges must rule whether it is 'wartime'.",
+    "methods": [
+     "politics"
+    ],
+    "effects": [
+     "stability(-1)"
+    ],
+    "page": "W20 p. 52; RAW p. 19"
+   },
+   {
+    "text": "A curious witness (Willpower 8) starts asking questions about the 'animal attack'.",
+    "methods": [
+     "force",
+     "stealth"
+    ],
+    "effects": [
+     "exposure(+1)",
+     "spawn_goal(Deal with the witness)"
+    ],
+    "page": "W20 p. 263"
+   },
+   {
+    "text": "Visiting pack demands hospitality; chiminage is owed or tempers flare.",
+    "methods": [
+     "politics"
+    ],
+    "effects": [
+     "relation(visiting sept,-1)"
+    ],
+    "page": "W20 p. 55"
+   },
+   {
+    "text": "Kinfolk demand payment or respect before helping.",
+    "methods": [
+     "commerce",
+     "politics"
+    ],
+    "effects": [
+     "relation(kinfolk-network,-1)"
+    ],
+    "page": "RAW p. 18"
+   },
+   {
+    "text": "Tribal method dispute: whose tradition judges the accused? Political fallout either way.",
+    "methods": [
+     "politics"
+    ],
+    "effects": [
+     "relation(rival tribe,-1)"
+    ],
+    "page": "W20 p. 53"
+   },
+   {
+    "text": "Weaver-spirits web over the area; Gauntlet rises for a scene.",
+    "methods": [
+     "ritual",
+     "commerce"
+    ],
+    "effects": [
+     "asset(mystique,-1)"
+    ],
+    "page": "W20 pp. 312-313"
+   }
+  ],
+  "windfall": [
+   {
+    "text": "A grateful spirit offers to become a talen or fetish.",
+    "methods": [
+     "ritual"
+    ],
+    "effects": [
+     "asset(mystique,+1)"
+    ],
+    "page": "W20 pp. 213, 227"
+   },
+   {
+    "text": "Lost Kinfolk family rediscovered.",
+    "methods": [
+     "intrigue",
+     "politics"
+    ],
+    "effects": [
+     "asset(influence,+1)"
+    ],
+    "page": "W20 p. 377"
+   },
+   {
+    "text": "Corax or Bone Gnawer informants deliver the enemy's plans.",
+    "methods": [
+     "stealth",
+     "intrigue"
+    ],
+    "effects": [
+     "asset(intel,+1)",
+     "rumour(Ravens talk)"
+    ],
+    "page": "W20 p. 406; RAW p. 39"
+   },
+   {
+    "text": "A deed worthy of the Silver Record; pack status rises (half the highest Renown award, rounded down, as temporary Pack Status).",
+    "methods": [
+     "force"
+    ],
+    "effects": [
+     "relation(sept,+1)"
+    ],
+    "page": "RAW p. 22; W20 p. 249"
+   }
+  ],
+  "triumph": [
+   {
+    "text": "A new moon bridge is bound to a distant caern.",
+    "methods": [
+     "ritual"
+    ],
+    "effects": [
+     "asset(mystique,+1)",
+     "relation(distant sept,+1)"
+    ],
+    "page": "W20 p. 207"
+   },
+   {
+    "text": "A Wyrm nest is cleansed and the land reconsecrated.",
+    "methods": [
+     "force",
+     "ritual"
+    ],
+    "effects": [
+     "place_control(caern)",
+     "stability(+1)"
+    ],
+    "page": "W20 pp. 203-205"
+   },
+   {
+    "text": "A new sept totem accepts the Rite of the Guardian Spirit.",
+    "methods": [
+     "ritual"
+    ],
+    "effects": [
+     "asset(mystique,+1)",
+     "stability(+2)"
+    ],
+    "page": "RAW p. 30"
+   },
+   {
+    "text": "A Great Hunt succeeds at Midsummer; good fortune for the year.",
+    "methods": [
+     "force"
+    ],
+    "effects": [
+     "stability(+1)",
+     "asset(might,+1)"
+    ],
+    "page": "W20 p. 219"
+   }
+  ],
+  "setback": [
+   {
+    "text": "An elder is slain; offices reshuffle and challenges follow.",
+    "methods": [],
+    "effects": [
+     "cast(Elder,dead)",
+     "stability(-2)",
+     "spawn_goal(Choose a new leader)"
+    ],
+    "page": "RAW pp. 23, 28"
+   },
+   {
+    "text": "The sept's Anchor Background is damaged: Kin or allies killed, so pooled Contacts and Allies drift away.",
+    "methods": [],
+    "effects": [
+     "asset(influence,-1)",
+     "asset(intel,-1)"
+    ],
+    "page": "W20 p. 141"
+   },
+   {
+    "text": "The Great Hunt fails: all sept rites +1 difficulty until next Midsummer.",
+    "methods": [
+     "force"
+    ],
+    "effects": [
+     "asset(mystique,-1)",
+     "calendar_event(+365,Next Great Hunt)"
+    ],
+    "page": "W20 p. 219"
+   },
+   {
+    "text": "The Moot Rite is missed; the caern is not recharged.",
+    "methods": [
+     "ritual"
+    ],
+    "effects": [
+     "asset(mystique,-1)",
+     "stability(-1)"
+    ],
+    "page": "W20 p. 206"
+   },
+   {
+    "text": "Pathstone stolen; moon bridges fail; theft is grounds for war between septs.",
+    "methods": [],
+    "effects": [
+     "asset(mystique,-1)",
+     "spawn_goal(Recover the pathstone)"
+    ],
+    "page": "W20 p. 207"
+   }
+  ],
+  "schism": [
+   {
+    "text": "A tribe walks out with its Kinfolk and founds a rival sept.",
+    "methods": [],
+    "effects": [
+     "stability(-3)",
+     "asset(might,-1)",
+     "relation(new sept,-2)"
+    ],
+    "page": "RAW pp. 18-19"
+   },
+   {
+    "text": "Sept sanctioned by the Nation: shamed, shunned (cut off from other septs), stripped of Kinfolk, blacklisted by spirits, or its leadership forcibly replaced.",
+    "methods": [],
+    "effects": [
+     "relation(garou-nation,-2)",
+     "asset(mystique,-1)"
+    ],
+    "page": "RAW p. 17"
+   },
+   {
+    "text": "Sept totem abandons a sept that repeatedly violates its guiding principle (Ban).",
+    "methods": [],
+    "effects": [
+     "asset(mystique,-2)",
+     "stability(-2)"
+    ],
+    "page": "RAW p. 30"
+   },
+   {
+    "text": "Packs go Ronin, rejecting the Litany.",
+    "methods": [],
+    "effects": [
+     "asset(might,-1)",
+     "spawn_goal(Bring back the Ronin)"
+    ],
+    "page": "W20 p. 53"
+   }
+  ]
+ },
+ "rules": [
+  {
+   "topic": "Extended actions",
+   "summary": "Roll the same pool repeatedly, accumulating successes to a target set by the Storyteller (e.g. 15). Each roll may represent any span of time (a turn, a night of research, weeks of seduction). Any botch during an extended action wipes all accumulated successes; in some cases the task cannot be restarted at all. Many rites are extended actions.",
+   "page": "W20 pp. 232, 237-238"
+  },
+  {
+   "topic": "Resisted and extended-resisted actions",
+   "summary": "Each side rolls; the opponent's successes cancel yours, only the excess counts. In an extended resisted contest, each roll the higher scorer adds the margin to a running tally; first to the target number wins. Directly usable for faction-vs-faction goals.",
+   "page": "W20 pp. 238-239"
+  },
+  {
+   "topic": "Teamwork",
+   "summary": "When the Storyteller allows it, each helper rolls separately and successes are added together; Traits are never merged into one pool. A botch by any participant can affect everyone involved. Some tasks (social persuasion, delicate repairs) are hindered rather than helped.",
+   "page": "W20 p. 239"
+  },
+  {
+   "topic": "Difficulty and degrees of success",
+   "summary": "Default difficulty 6, range 2-10 (usually 3-9); 1 success marginal, 3 complete, 5+ momentous; 10s always succeed; 1s cancel successes. Repeated attempts after failure may be at +1 difficulty.",
+   "page": "W20 pp. 234-237"
+  },
+  {
+   "topic": "Pack tactics",
+   "summary": "Packs with a shared totem bond can know one pack tactic per dot of Gnosis of the packmate with the lowest Gnosis; packs that merely trained together use them at +1 difficulty. A Garou with a personal totem cannot join pack tactics. Inventing a new tactic may earn a point of Glory or Wisdom. Examples: Fur Gnarl (2+ packmates; Dex+Brawl diff 7 strips soak, follow-up attacker +2 diff ignores armour), Harrying (4+ packmates; Dex+Athletics diff 5 contested hand-offs, prey's difficulty rises +1 per hand-off and loses dice and Willpower), Wishbone (diff 6 -1 per extra Garou). Dog as sept totem grants +2 dice to pack tactics.",
+   "page": "W20 pp. 140, 300-301; RAW p. 32"
+  },
+  {
+   "topic": "Delirium chart",
+   "summary": "Human reaction to Crinos by Willpower: 1 catatonic (10%), 2 panic (20%), 3 disbelief (18%), 4 berserk (15%), 5 terror (13%), 6 conciliatory (10%) - all forget; 7 controlled fear (7%) and 8 curiosity (5%) remember but rationalise; 9 bloodlust (1.5%) and 10 no reaction (0.5%) remember. Occult-trained humans may roll Wits + Occult (diff 9), each success +1 effective Willpower. Recordings trigger no Delirium but are dismissed as fakes unless the viewer has Willpower 8+. Kinfolk are immune.",
+   "page": "W20 pp. 262-263"
+  },
+  {
+   "topic": "Renown and Rank (as sept politics)",
+   "summary": "Glory, Honor and Wisdom are earned as temporary points; 10 in a category convert to a permanent dot via the Rite of Accomplishment (Cha + Rituals, diff 4, or 6 if someone disputes; one success). Awards are typically 1-7 points; deeds can be credited at the next moot. Sept duties earn Honor at each monthly moot (failing them costs Honor), serving in a sept position earns Renown yearly and refusing one costs it, disobeying a caern officer costs Honor. Rank 3+ means the wider Nation knows you; challenges may only target someone exactly one Rank higher. Rank gives frenzy resistance (Rank 3: +1 difficulty; Rank 4+: +2; Rank 5/6: 5/6 successes needed).",
+   "page": "W20 pp. 143-144, 217, 245-250"
+  },
+  {
+   "topic": "Challenges and dominance",
+   "summary": "Outside immediate danger any leader may be challenged (not during wartime). Facedown (contest of wills), gamecraft (riddles, chess, lore) or duel (challenged party picks weapons; rarely formally to the death). The loser must show submission at once. A frenzy during a challenge loses it and costs Renown. The Master of Challenges witnesses and balances contests; elders may ignore challenges from far below.",
+   "page": "W20 pp. 53-54; RAW pp. 19-20, 26"
+  },
+  {
+   "topic": "Justice and punishment",
+   "summary": "Trial forms vary by dominant tribe: combat (Get, Talons, Fianna, Wendigo), argument (Shadow Lords), jury (Bone Gnawers), spirit-revealed truth (Uktena), criminology (Glass Walkers), elder triads (Black Furies), formal trials with Philodox advocates (Fangs, Striders). Penalties: shaming (mocking rite, Stone of Scorn, Voice of the Jackal), shunning/Ostracism (usually one moon, up to a year; Ostracism costs 1 Glory, 5 Honor, 1 Wisdom), death for treason (collaborating with the Wyrm) or murder of Garou, and 'casting out' (Gaia's Vengeful Teeth) for the worst. Unjust punishment rites may simply fail and cost the orderer Honor. Septs themselves can be shamed, shunned, stripped of Kinfolk, blacklisted by spirits or have leaders replaced.",
+   "page": "W20 pp. 53, 214-216; RAW pp. 15-17"
+  },
+  {
+   "topic": "Moot types",
+   "summary": "Hearings (any time, debriefs and Renown, elders chosen by sept leader), Sept Moots (monthly, usually at full moon), Grand Moots (tribe-wide, mandatory for that tribe nearby), Concolations (all Garou nearby must attend; needs at least five elders of five tribes to call; held exactly three months later at the same site). Moots always take place at caerns and must open with the Moot Rite.",
+   "page": "W20 pp. 56-57, 206"
+  },
+  {
+   "topic": "Moot Rite",
+   "summary": "Level One caern rite led by the Master of the Howl; all present form a circle and howl. Must be performed at least once a month to keep the caern consecrated; participants together spend 5 Gnosis per caern level to replenish it fully. Caern rite pools cannot exceed the ritemaster's Gnosis; default diff 7.",
+   "page": "W20 p. 206"
+  },
+  {
+   "topic": "Enacting rites",
+   "summary": "Most rites need at least three Garou and take 10 minutes per level (minor rites 2-5 minutes). Standard rolls: Accord Cha+Rituals 7; Caern varies (max Gnosis) 7; Death Cha+Rituals 8-Rank; Mystic Wits+Rituals 7 (usually solo); Punishment Cha+Rituals 7; Renown Cha+Rituals 6; Seasonal Sta+Rituals 8 (8 - caern level at a caern, at least five Garou). Each five extra participants beyond the base lowers difficulty by 1 (min 3). Untaught rites: +3 difficulty, double Gnosis cost.",
+   "page": "W20 pp. 202-203"
+  },
+  {
+   "topic": "Caerns: level, Gauntlet, moon bridges",
+   "summary": "Caern Level 1-5; Gauntlet 4 (L1-2), 3 (L3-4), 2 (L5). Moon bridge range 1,000 miles per level up to L3, 6,000 at L4, 10,000 at L5; moon bridges cover distance in 1/1000th the time. Bridges must be renewed every 13 moons by the Rite of the Opened Bridge at a moot, enacted simultaneously at both caerns (Wits + Enigmas, diff 8 - ritemaster's caern level; +3 dice if pack totem matches caern totem; successes needed = target caern's level; failure: retry next year).",
+   "page": "W20 pp. 207, 310-311"
+  },
+  {
+   "topic": "Opening a caern",
+   "summary": "Rite of the Opened Caern: extended resisted Wits + Rituals (diff 7) needing successes = caern level, vs the caern spirit rolling caern level (diff = ritemaster's Gnosis) needing successes = ritemaster's Willpower. Win: add caern rating to rolls fitting its focus. Lose: lethal damage equal to the margin (aggravated on a botch).",
+   "page": "W20 p. 206"
+  },
+  {
+   "topic": "Sept totem",
+   "summary": "Every sept has a totem (no Background cost) bound by the Rite of the Guardian Spirit (Level 4 mystic, at an opened caern, sacrifice plus champions; fails if the caern already has one). Built with 15 + 2x caern rating points among Gnosis/Rage/Willpower and Charms Materialize, Open Moon Bridge, Peek, Realm Sense plus one per caern level. Summoned once per lunar month; blessing lasts one night (longer in pitched battle); either blesses the sept (common traits to all, pack traits divided among packs) or fights, not both. Its Ban is the sept's guiding principle: break it and the totem won't come for a lunar month; habitual violation means abandonment.",
+   "page": "RAW pp. 29-30"
+  },
+  {
+   "topic": "Sept Standing and positions",
+   "summary": "Optional RAW Background (1 Known, 2 Respected, 3 Valued, 4 Honored, 5 Lauded). Positions require minimum Standing; dots above it give +1 die per dot to Social rolls with septmates. Total bonus from social Backgrounds and Merits capped at five dice. Kinfolk may buy up to two dots and normally hold only posts of Standing 2 or less; never leadership.",
+   "page": "RAW p. 23"
+  },
+  {
+   "topic": "Pack Status",
+   "summary": "Optional RAW pooled Background used like Resources: spent to borrow sept goods (1: tent, vehicle, a talen; 2: cabin, tools, borrow a 1-2 dot fetish; 3: large cash sum, borrow 2-3 dot fetish, own a minor fetish, permission to open the caern; 4: guest for months, klaive-crafting supplies, borrow a major fetish; 3-5: elder expertise such as a custom fetish; 5: own a major fetish). Earned as temporary dots for heroic deeds (half the highest Renown award, round down); sept duties instead raise Sept Standing.",
+   "page": "RAW pp. 22-23"
+  },
+  {
+   "topic": "Pooled Backgrounds and the Anchor",
+   "summary": "Packs may pool Allies, Contacts, Fate, Kinfolk and Resources (not Totem). One poolable Background is the Anchor; no pooled Background can exceed it. If the Anchor is damaged in play, the others drift out of control too. Withdrawing a stake returns one dot less. Storyteller should cap the Anchor around 10. Backgrounds generally change only through story events (Storyteller raises or lowers them; e.g. an ally killed by a First Team).",
+   "page": "W20 pp. 140-142, 244"
+  },
+  {
+   "topic": "Stepping sideways",
+   "summary": "Gnosis roll vs local Gauntlet (science lab 9, downtown 8, city street 7, countryside 6, deep wilderness 5, urban caern 5, active caern 4, powerful caern 3, greatest caerns 2). 1 success 5 minutes, 2 successes 30 seconds, 3+ instant; failure wait an hour; botch: caught in the Gauntlet. A pack can cross together on one leader's roll. In the Penumbra time and distance match the physical world.",
+   "page": "W20 pp. 309-312"
+  },
+  {
+   "topic": "Regaining Rage and Gnosis (moon-linked)",
+   "summary": "First sight of the moon each night restores Rage: new 1, waning 2, half or waxing 3, full 4; all Rage if the phase matches the Garou's auspice. Gnosis: meditation (Wits + Enigmas diff 8, max 1 per hour, once per day, +1 diff each extra day that week) or a Sacred Hunt of an Engling at a moot (refills Gnosis entirely).",
+   "page": "W20 pp. 145-146"
+  },
+  {
+   "topic": "Kinfolk heredity",
+   "summary": "Garou x Kin: about 10% Garou, 90% Kin. Kin x Kin: about half Kin, 1 in 100 Garou. Garou x Garou: always sterile metis (forbidden by the Litany).",
+   "page": "W20 p. 378"
+  }
+ ],
+ "background_ties": [
+  {
+   "background": "Allies",
+   "points_at": "1: one moderately influential friend (doctor, activist) ... 5: five allies, one extremely influential (mayor, senator's aide). Usually unaware the character is Garou.",
+   "setting_use": "Ties a pack to mortal institutions (press, government, rangers). Allies can be killed or turned by Pentex or Black Spiral Dancers, dropping the rating; the Master of the Rite effectively has 3 dots of spirit Allies from the sept. Poolable.",
+   "page": "W20 pp. 135-136; RAW p. 26"
+  },
+  {
+   "background": "Contacts",
+   "points_at": "One major contact per dot plus a network of minor contacts (roll Contacts diff 7, each success finds one).",
+   "setting_use": "Information-gathering on factions; Bone Gnawer street networks and Sisterhood supply chains are camp-scale Contacts. Wendigo discourage it. Poolable.",
+   "page": "W20 p. 136"
+  },
+  {
+   "background": "Kinfolk",
+   "points_at": "2 / 5 / 10 / 20 / 50 Kinfolk who know the character is Garou and will help, though few are in power (powerful ones count as Allies).",
+   "setting_use": "Links PCs to the sept's Kinfolk families faction; Kin are targets for kidnapping, culls (wolf Kin) and Pentex. They do Veil cleanup, money and logistics, and can hold low sept posts. Poolable.",
+   "page": "W20 p. 138; RAW pp. 23, 63, 75"
+  },
+  {
+   "background": "Mentor",
+   "points_at": "Mentor of Rank 2-6; a council of elders as collective mentor counts as 4-5 dots.",
+   "setting_use": "Points at a sept officer (Warder, Master of the Rite); expects service or political support in return; their fall endangers the PC's standing. Discouraged for Glass Walkers and Shadow Lords. The Master of the Rite gets 3 dots of spirit Mentor.",
+   "page": "W20 p. 138; RAW p. 26"
+  },
+  {
+   "background": "Resources",
+   "points_at": "1 Sufficient ... 5 one of the richest people on Earth. Monthly allowance; illiquid assets take weeks to months to sell.",
+   "setting_use": "A pack with Resources can host the sept (a 3-dot house lent to the sept); Warder can draw 3 dots from sept stores. Restricted for Red Talons, discouraged for Wendigo and Black Furies. Poolable; often the Anchor for Glass Walker packs.",
+   "page": "W20 pp. 138-139; RAW p. 27"
+  },
+  {
+   "background": "Rites",
+   "points_at": "Levels of rites known at creation (two minor rites per level).",
+   "setting_use": "After creation rites cannot be bought with XP, only learned from elders through play, usually for talens or favours - a direct tie to the Master of the Rite and elders.",
+   "page": "W20 pp. 139, 203"
+  },
+  {
+   "background": "Fetish",
+   "points_at": "Fetish levels owned (1: one Level 1 ... 5: total of five levels).",
+   "setting_use": "Coveted by Garou and others; can be lent by the sept (Pack Status) or claimed under the Litany's 'first share of the kill' by the highest-ranking.",
+   "page": "W20 pp. 51, 137-138; RAW p. 22"
+  },
+  {
+   "background": "Totem",
+   "points_at": "Pack-level spirit patron bought with pooled points; base 8 points of Rage/Willpower/Gnosis plus purchased powers.",
+   "setting_use": "The pack's spirit tie; personal totems exclude the Garou from pack benefits and tactics. A sept totem is separate and free.",
+   "page": "W20 p. 140; RAW p. 29"
+  },
+  {
+   "background": "Pure Breed",
+   "points_at": "Lineage: each dot adds a die to formal challenges and Social rolls with Garou (even Ronin and Black Spiral Dancers).",
+   "setting_use": "Silver Fangs must have 3; restricted for Glass Walkers and Bone Gnawers. Drives sept politics and leadership claims; benefits lost if the Garou doesn't join the expected tribe.",
+   "page": "W20 pp. 113-114, 138"
+  },
+  {
+   "background": "Ancestors",
+   "points_at": "Roll rating (diff 8, 10 for a specific ancestor) once per session for Ability dots or advice.",
+   "setting_use": "Rite of the Glorious Past grants a temporary dot from the caern's former guardians; ties to a caern's history.",
+   "page": "W20 pp. 136, 206"
+  },
+  {
+   "background": "Fate",
+   "points_at": "Prophecy of growing reach (sept, region, hemisphere, Nation, Apocalypse); add a roll of Fate diff 8 to a failed roll once per session.",
+   "setting_use": "Defines how far news of the pack spreads; pooled Fate uses the highest/lowest rules.",
+   "page": "W20 p. 137"
+  },
+  {
+   "background": "Spirit Heritage",
+   "points_at": "Add rating to Social and challenge rolls with one spirit type.",
+   "setting_use": "Ties the PC to the local spirit court of the bawn or city (City Father spirits).",
+   "page": "W20 p. 139"
+  },
+  {
+   "background": "Sept Standing (RAW)",
+   "points_at": "Respect within the sept and eligibility for a sept position.",
+   "setting_use": "Directly models PCs holding sept offices with mechanical perks; drops if the PC fails duties or is punished.",
+   "page": "RAW p. 23"
+  },
+  {
+   "background": "Pack Status (RAW)",
+   "points_at": "Spendable goodwill with the sept.",
+   "setting_use": "Currency to borrow fetishes, vehicles, cash and elder expertise; replenished by heroic deeds.",
+   "page": "RAW pp. 22-23"
+  }
+ ],
+ "downtime_actions": [
+  {
+   "name": "Learn a rite",
+   "pool": "Intelligence + Rituals",
+   "difficulty": "10 - Intelligence",
+   "target": "Successes = rite level; one roll per week per rite level of teaching (three days for minor rites)",
+   "all_or_nothing": false,
+   "summary": "Requires Rituals >= rite level and an elder teacher, usually paid in talens or favours (proportional to rite power). A failed roll requires a Willpower point to continue; a botch means the elders refuse to teach for at least three turnings of the moon. Not purchasable with XP after creation.",
+   "page": "W20 p. 203"
+  },
+  {
+   "name": "Create a fetish (Rite of the Fetish, Level 3)",
+   "pool": "Wits + Rituals",
+   "difficulty": "10; -2 per permanent Gnosis spent; lowered by good roleplay/chiminage/quests",
+   "target": "Success binds the spirit (Storyteller may require several)",
+   "all_or_nothing": true,
+   "summary": "First cleanse the vessel for three consecutive nights (running water, pure earth, breezes or flame), then persuade, bribe with Gnosis, or force the spirit in (forcing requires reducing it to 0 Essence; forced fetishes are rebellious and considered cursed). Best done at a caern heart. Then attune with a Gnosis roll vs the fetish's Gnosis.",
+   "page": "W20 pp. 213, 221; RAW p. 29"
+  },
+  {
+   "name": "Create talens (Rite of Binding, Level 1)",
+   "pool": "Willpower (after spending Gnosis)",
+   "difficulty": "Spirit's Gnosis minus Gnosis spent",
+   "target": "1 success = one talen; each extra success = one more of the same type",
+   "all_or_nothing": false,
+   "summary": "Bind a spirit (usually a Gaffling, friendly to the binder's totem) into objects; talens are single-use. For service bindings each success = one week. Failure risks a hostile spirit. Talens are the currency elders accept for teaching rites.",
+   "page": "W20 pp. 210, 227-228"
+  },
+  {
+   "name": "Learn a Gift",
+   "pool": "Roleplayed petition (XP cost)",
+   "difficulty": "n/a",
+   "target": "Rank >= Gift level",
+   "all_or_nothing": true,
+   "summary": "Petition the spirit, traditionally at a caern of level >= the Gift's; or ask an elder to summon it. Slighted spirits demand chiminage or service. Off-list Gifts cost more XP.",
+   "page": "W20 pp. 144, 151-152"
+  },
+  {
+   "name": "Rite of Caern Building (Level 5)",
+   "pool": "Wits + Rituals",
+   "difficulty": "8; -1 per five Garou beyond 13 spending Gnosis (min 4)",
+   "target": "One roll at dawn: 1-3 successes L1, 4-6 L2, 7-8 L3, 9+ L4; +1 level with 200 Gnosis total",
+   "all_or_nothing": true,
+   "summary": "Dusk to dawn during a waxing moon; at least 13 Garou; site cleansed first; 100 Gnosis needed (shortfall paid in aggravated wounds, 3 Gnosis each); each of the 13 core participants loses a permanent Gnosis. Failure: 4 lethal to everyone; botch: 7 lethal. Every Wyrm-creature nearby knows and attacks. Renown: ritemaster 3 Glory/5 Honor/7 Wisdom; participants 5 Glory/3 Honor.",
+   "page": "W20 p. 208"
+  },
+  {
+   "name": "Open a moon bridge (Rite of the Opened Bridge, Level 4)",
+   "pool": "Wits + Enigmas",
+   "difficulty": "8 - level of ritemaster's caern (+1 if previously failed)",
+   "target": "Successes = target caern's level",
+   "all_or_nothing": true,
+   "summary": "Requires a pathstone (Umbral quest object); performed at a moot at both caerns simultaneously; renewed every 13 moons.",
+   "page": "W20 p. 207"
+  },
+  {
+   "name": "Bind a sept totem (Rite of the Guardian Spirit, Level 4)",
+   "pool": "Wits + Rituals (mystic)",
+   "difficulty": "7 (standard mystic)",
+   "target": "Standard rite success",
+   "all_or_nothing": true,
+   "summary": "Lavish sacrifice, champions prove worth in a contest suited to the totem, a thanksgiving feast; caern must be opened and have no current totem.",
+   "page": "RAW p. 30; W20 p. 210"
+  },
+  {
+   "name": "Bind a pack totem (Rite of the Totem, Level 3)",
+   "pool": "Wits + Rituals",
+   "difficulty": "7",
+   "target": "Standard success after Umbral hunt for the totem's spoor",
+   "all_or_nothing": true,
+   "summary": "The totem may demand a quest; Totem Background required.",
+   "page": "W20 p. 213"
+  },
+  {
+   "name": "Umbral journey / step sideways",
+   "pool": "Gnosis",
+   "difficulty": "Local Gauntlet (2-9)",
+   "target": "1 success: 5 min; 2: 30 sec; 3+: instant",
+   "all_or_nothing": false,
+   "summary": "Penumbra travel takes real-world time; Near Umbra realms and Deep Umbra (needs Rite of Becoming at an Anchorhead) take quests. Hostile regions (Bunyip caerns, Third Ring Penumbra Gauntlet 9) double travel time and raise costs.",
+   "page": "W20 pp. 309-315; RAW p. 82"
+  },
+  {
+   "name": "Learn a caern's history (Rite of the Glorious Past, Level 3)",
+   "pool": "Intelligence + Rituals",
+   "difficulty": "9 - ritemaster's Ancestors",
+   "target": "Standard success",
+   "all_or_nothing": true,
+   "summary": "Gives every participant +1 Ancestors until dawn and -1 difficulty to the next caern rite there.",
+   "page": "W20 p. 206"
+  },
+  {
+   "name": "Survey the bawn (The Badger's Burrow, Level 4)",
+   "pool": "Perception + Rituals",
+   "difficulty": "5 room ... 9 small forest",
+   "target": "One question per success",
+   "all_or_nothing": false,
+   "summary": "Warder's surveillance rite for the caern's territory.",
+   "page": "W20 pp. 206-207"
+  },
+  {
+   "name": "Gain permanent Renown (Rite of Accomplishment, Level 2)",
+   "pool": "Charisma + Rituals",
+   "difficulty": "4 (6 if disputed)",
+   "target": "1 success",
+   "all_or_nothing": true,
+   "summary": "At 10 temporary points in a category. A disputer heckles; the applicant must avoid frenzy. Success makes the applicant undisputable for three moons.",
+   "page": "W20 p. 217"
+  },
+  {
+   "name": "Regain Gnosis by meditation",
+   "pool": "Wits + Enigmas",
+   "difficulty": "8 (+1 per extra day that week)",
+   "target": "1 Gnosis per success, max 1 per hour, once per day",
+   "all_or_nothing": false,
+   "summary": "Or participate in a moot's Sacred Hunt for a full refill.",
+   "page": "W20 p. 146"
+  },
+  {
+   "name": "Enchant the Forest (Level 4)",
+   "pool": "Wits + Rituals (standard)",
+   "difficulty": "7 (-1 if a caern is within 5 miles)",
+   "target": "Standard success; three days of singing",
+   "all_or_nothing": true,
+   "summary": "Wakes land-spirits to drive humans out for a year; area limited by the distance messengers walk in three days. Raises Exposure via investigators and agencies.",
+   "page": "W20 p. 205"
+  },
+  {
+   "name": "Rebuild damaged Backgrounds",
+   "pool": "Story-driven",
+   "difficulty": "n/a",
+   "target": "Storyteller-set",
+   "all_or_nothing": false,
+   "summary": "Backgrounds (other than Fate and Totem) rise only through story effort - jobs for Resources, forging new friendships for Allies/Contacts, spirit quests for Ancestors; pooled Backgrounds return as the Anchor recovers.",
+   "page": "W20 pp. 141, 244"
+  }
+ ],
+ "calendar": [
+  {
+   "what": "Full moon - Sept Moot",
+   "when": "Monthly, usually at full moon",
+   "relevance": "Regular sept moot opened by the Moot Rite (must be held at least monthly; 5 Gnosis per caern level recharges the caern). Renown for sept duties is awarded (or docked) here; Truthcatcher holds court; Talesinger reports pack deeds; Sacred Hunt refills Gnosis. Ahroun regain all Rage at first sight of the full moon (others +4).",
+   "page": "W20 pp. 56, 145-146, 206, 249"
+  },
+  {
+   "what": "New moon",
+   "when": "Monthly",
+   "relevance": "Ragabash regain all Rage (others +1): the calmest night for diplomacy. Baba-Yaga Stone opens a path to Erebus on the first night of each new moon (RAW).",
+   "page": "W20 p. 145; RAW p. 75"
+  },
+  {
+   "what": "Crescent / half / gibbous moons",
+   "when": "Monthly",
+   "relevance": "Theurge, Philodox and Galliard respectively regain all Rage at moonrise; waxing or half moons restore 3 Rage, waning 2. Rite of Talisman Dedication is customarily done in the Garou's own auspice phase; Rite of Renunciation must be done in the phase being adopted.",
+   "page": "W20 pp. 145, 204-205, 211"
+  },
+  {
+   "what": "Waxing moon (any night, dusk to dawn)",
+   "when": "First half of each lunar cycle",
+   "relevance": "The only time the Rite of Caern Building may be performed; Black Spiral Dancers build caerns in the waning moon instead.",
+   "page": "W20 p. 208"
+  },
+  {
+   "what": "Sept totem summoning",
+   "when": "At most once per lunar month",
+   "relevance": "Totem blesses for one night or fights; violating the sept's Ban bars summoning for a lunar month.",
+   "page": "RAW p. 30"
+  },
+  {
+   "what": "Moon bridge renewal",
+   "when": "Every 13 moons (about a year), at a moot",
+   "relevance": "Rite of the Opened Bridge must be re-enacted simultaneously at both caerns or the bridge becomes unsafe.",
+   "page": "W20 p. 207"
+  },
+  {
+   "what": "Concolation",
+   "when": "Exactly three months after it is called, at the same site",
+   "relevance": "Announced at a normal moot with five elders of five tribes in support; region-wide mandatory gathering.",
+   "page": "W20 p. 56"
+  },
+  {
+   "what": "Winter solstice - Rite of the Winter Winds",
+   "when": "Longest night",
+   "relevance": "Seasonal rite (Sta + Rituals diff 8, or 8 - caern level at a caern; five Garou); bonfire, torch-run through the woods, revel until dawn.",
+   "page": "W20 p. 218"
+  },
+  {
+   "what": "Vernal equinox - Rite of Reawakening",
+   "when": "Spring equinox, from sundown",
+   "relevance": "Umbral quest through seven trials to renew the land; a night when many metis are conceived (taboo).",
+   "page": "W20 p. 218"
+  },
+  {
+   "what": "Summer solstice - The Great Hunt",
+   "when": "Midsummer, from midnight to the next midnight",
+   "relevance": "Gaia names a quarry at dawn; success +3 Glory each; failure -2 Glory each and all sept rites +1 difficulty until the next Midsummer - a year-long sept penalty.",
+   "page": "W20 pp. 218-219"
+  },
+  {
+   "what": "Autumnal equinox - The Long Vigil",
+   "when": "Autumn equinox, sundown to dawn",
+   "relevance": "Trophies of the year displayed and burned while Galliards recite the year's deeds; good for Renown and morale.",
+   "page": "W20 pp. 219-220"
+  },
+  {
+   "what": "Ostracism / shunning terms",
+   "when": "Typically one moon phase to the next; shunning up to a lunar month or a year",
+   "relevance": "Track punished Garou returning to good standing.",
+   "page": "W20 p. 214; RAW p. 16"
+  },
+  {
+   "what": "Rite teaching refusal",
+   "when": "Three turnings of the moon after a botch",
+   "relevance": "Earliest retry to learn the rite.",
+   "page": "W20 p. 203"
+  },
+  {
+   "what": "Disputed Rite of Accomplishment protection",
+   "when": "Three moons",
+   "relevance": "No one may dispute the Garou's advancement again during this period.",
+   "page": "W20 p. 217"
+  },
+  {
+   "what": "Baba-Yaga Stone guardianship rota",
+   "when": "Monthly handover",
+   "relevance": "Shadow Lords and Red Talons alternate control month by month - a ready-made recurring tension point.",
+   "page": "RAW p. 75"
+  },
+  {
+   "what": "Minor rite cycles",
+   "when": "Breath of Gaia: daily for a full moon cycle; Greet the Moon: nightly through a phase; Hunting Prayer: three lunar months; Prayer for the Prey: one turning of the moon",
+   "relevance": "Small personal bonuses tracked against the lunar calendar.",
+   "page": "W20 p. 220"
+  }
+ ],
+ "open_questions": [
+  "'Grand Elder' is not a W20/RAW title; RAW uses Elder(s) / council of 7, 9 or 13 and W20 'sept leader'. Treat 'Grand Elder' as an optional alias for the sept leader.",
+  "All faction Asset/Method numbers are my interpretation of the books' depictions; no book gives such stats.",
+  "Black Spiral Dancers, Pentex and Banes are included only as an enemy stub; decide whether a separate Wyrm slice owns them.",
+  "Changing Breeds stats are generic; W20 gives little on their local organisation. Ahadi detail comes from a single RAW anecdote.",
+  "Renown table on W20 pp. 249-250 extracted badly; exact Honor values for sept duties/positions should be checked against the book.",
+  "Page numbers come from the PDF text's printed folios; a few may be off by one.",
+  "Whether a sept's Exposure should also rise from supernatural (not mortal) attention, such as the Rite of Caern Building alerting the Wyrm, is a design choice.",
+  "How to map Sept Standing / Pack Status into faction-level 'relation(pcs)' and leverage is for the app designer; one option: a PC's Sept Standing = leverage dice when assisting the sept's goals.",
+  "Stargazer standing in the Nation follows W20 (still a member tribe); older editions differ.",
+  "RAW Sept at Lake Pontchartrain sizes (14 -> ~50 -> ~26) are the only concrete sept head-counts found; other sizes are extrapolated."
+ ],
+ "factions": [
+  {
+   "id": "garou-nation",
+   "name": "The Garou Nation",
+   "kind": "sect",
+   "parent": null,
+   "summary": "The loose confederation of the twelve tribes of Gaia's werewolves (thirteen counted historically, with the fallen and lost tribes), bound by the Litany and by shared rites rather than any central government. It is a warrior society in a losing war against the Wyrm, riven by tribal grudges, breed prejudice and generational strife; most septs and many packs are now multi-tribal out of necessity.",
+   "local_presence": "Not a single body in a city: it appears as one or two septs around caerns, a scattering of packs, Ronin, and Kinfolk families. Larger matters are settled at Grand Moots and Concolations, which pull in Garou from a whole region.",
+   "leader_titles": [
+    "Elder",
+    "Sept Leader (alpha)",
+    "Tribal elder"
+   ],
+   "roles": [
+    {
+     "title": "Silent Strider messengers",
+     "what": "Carry summons and news between septs; may cross the world to fetch the right pack of athro (W20 p. 53)."
+    },
+    {
+     "title": "Philodox judges",
+     "what": "Apply the Litany at trials and challenges (W20 p. 53)."
+    }
+   ],
+   "tier_range": [
+    3,
+    5
+   ],
+   "assets": {
+    "might": 4,
+    "wealth": 2,
+    "influence": 2,
+    "intel": 3,
+    "mystique": 5
+   },
+   "methods": {
+    "force": 4,
+    "intrigue": 2,
+    "politics": 3,
+    "commerce": 1,
+    "ritual": 4,
+    "stealth": 2
+   },
+   "stat_rationale": "Supernatural war-band with Gifts, rites and fetishes (mystique 5, might 4) but famously poor at money and mortal institutions; RAW stresses the Garou 'aren't good at organizing themselves' (RAW p. 28).",
+   "goal_ideas": [
+    {
+     "title": "Call a Concolation",
+     "scope": "major",
+     "asset": "mystique",
+     "method": "politics",
+     "description": "Five elders of five tribes back the call at a moot; messengers ride every moon bridge; the gathering meets exactly three months later at the same site (W20 p. 56)."
+    },
+    {
+     "title": "Reclaim a lost caern",
+     "scope": "grand",
+     "asset": "might",
+     "method": "force",
+     "description": "Drive out a Wyrm hive or corporate owner and reconsecrate the site (RAW Iberia: three caerns recently returned to Garou control, p. 67)."
+    },
+    {
+     "title": "Build a new caern",
+     "scope": "epochal",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "The Rite of Caern Building needs 13+ Garou, 100 Gnosis and a siege-proof guard; Hidden Glade's septs are sworn to found more caerns (W20 p. 208; RAW p. 33)."
+    }
+   ],
+   "allies": [
+    "Fera (some)",
+    "Kinfolk"
+   ],
+   "enemies": [
+    "Black Spiral Dancers",
+    "Pentex",
+    "Wyrm",
+    "Leeches (vampires)"
+   ],
+   "signature_consequences": [
+    {
+     "table": "schism",
+     "text": "Tribal grudges flare: a tribe's elders call a tribal moot and withdraw their packs from a sept's defence.",
+     "effects": [
+      "stability(-2)",
+      "relation(rival tribe,-1)",
+      "spawn_goal(Heal the breach with a Rite of Contrition)"
+     ]
+    },
+    {
+     "table": "triumph",
+     "text": "A Concolation unites the region's septs against a single foe.",
+     "effects": [
+      "stability(+2)",
+      "asset(might,+1)",
+      "rumour(The septs are gathering)"
+     ]
+    }
+   ],
+   "page": "W20 pp. 49-57; RAW pp. 11-21"
+  },
+  {
+   "id": "sept",
+   "name": "Sept (local Garou community)",
+   "kind": "sept",
+   "parent": "garou-nation",
+   "summary": "A community of Garou and Kinfolk living around and defending a caern, under local customs layered on the Litany. Part village, part armed camp, part temple; most are multi-tribal, though a founding or dominant tribe colours its customs (a 'Glass Walker sept' may have few Glass Walkers). Septs host travelling packs for chiminage, run monthly moots, and send packs on missions that are the young Garou's path to Renown.",
+   "local_presence": "One sept per caern; a city may have one to three. RAW's Sept at Lake Pontchartrain had 14 Garou, swelled to about 50 during a crisis and settled at about 26 (RAW p. 88). Expect 2-5 resident packs plus elders, 5-10 Guardians, and several times as many Kinfolk; housing ranges from tents and cabins to a converted loft building in a city (RAW pp. 10, 28-29, 50).",
+   "leader_titles": [
+    "Elder",
+    "Sept Leader",
+    "Alpha",
+    "Council of Elders (7, 9 or 13)"
+   ],
+   "roles": [
+    {
+     "title": "Elder / Sept Leader (Sept Standing 5)",
+     "what": "The sept's true alpha, or an alpha and second, or a council of 7, 9 or 13 elders; limited only by the Litany and the sept's power to unseat a corrupt or incompetent leader. +5 dice Social with sept Garou, Kin and spirits, +3 with outsiders; can marshal every spirit ally, fetish and resource the sept has (RAW p. 28; W20 p. 55)."
+    },
+    {
+     "title": "Warder (Sept Standing 4)",
+     "what": "Highest military post: commands Guardians, the Wyrm Foe and martial packs; protects the bawn; usually first to declare martial law suspending challenges. Rarely leaves the sept. +3 Social in sept; draws 3 dots of Fetish/Resources for himself and 3 more to equip troops (RAW p. 27; W20 p. 55)."
+    },
+    {
+     "title": "Truthcatcher (Sept Standing 4)",
+     "what": "Judge and jury (sometimes advocate) at every moot; settles disputes under the Litany. +3 Social with sept Garou; +3 dice on Enigmas/Law when investigating a crime (RAW p. 27; W20 p. 237 example)."
+    },
+    {
+     "title": "Master of the Rite (Sept Standing 3)",
+     "what": "Chief shaman, almost always the highest-ranking Theurge; oversees all rites, keeps spirit lore, can summon the sept totem; the Caller of the Wyld and Gatekeeper answer to him. Spirits count as 3 dots of Allies and Mentor; +3 Social with sept totem and local spirits (RAW p. 26; W20 p. 55)."
+    },
+    {
+     "title": "Master of Challenges (Sept Standing 3)",
+     "what": "Oversees all challenges, protects elders from frivolous ones and the young from humiliation; must stay near the sept. +3 Social with septmates, +2 with outsiders in sept territory; no Rage rolls from provocation while officiating (RAW pp. 19, 26)."
+    },
+    {
+     "title": "Wyrm Foe (Sept Standing 3)",
+     "what": "Leads the sept's offensives against the Wyrm and its closing war-oath at each moot; serves under the Warder in defence and often schemes to replace him. Garou who hear him before battle need an extra success to frenzy (RAW p. 26)."
+    },
+    {
+     "title": "Talesinger (Sept Standing 2)",
+     "what": "Tells the sept's history, news and the deeds and failures of packs at moots; decides how pack achievements are framed. +3 Social with Garou of her Rank or lower (RAW pp. 25-26; W20 p. 56)."
+    },
+    {
+     "title": "Keeper of the Land (Sept Standing 2)",
+     "what": "Gardener, ranger and shaman of the bawn's physical upkeep; in urban caerns arranges trash, dumpsters and shrine-memorials to please city spirits. +4 Social with spirits of the sept including its totem (RAW p. 25)."
+    },
+    {
+     "title": "Gatekeeper (Sept Standing 1)",
+     "what": "Maintains and opens the caern's moon bridges and guards its pathstone; must know the Rites of the Opened Bridge and Opened Caern. +3 Social with the sept totem; controls who gets to travel (RAW p. 25)."
+    },
+    {
+     "title": "Guardian (Sept Standing 1)",
+     "what": "Sentries of the bawn, typically 5-10 per sept (one or two packs); on permanent duty in wartime. -1 difficulty to all actions when fighting on sept grounds (RAW p. 25)."
+    },
+    {
+     "title": "Caller of the Wyld (Sept Standing 1)",
+     "what": "Summons the sept's totem and the caern spirit to moots, managing spirit etiquette. +3 Social with sept totems, +1 with other Gaian spirits of the region (RAW p. 24)."
+    },
+    {
+     "title": "Master of the Howl (Sept Standing 1)",
+     "what": "Leads the opening and closing howls and the Moot Rite's howl; can in theory convene or refuse to convene a meeting. -2 difficulty on howls; +1 Social with moot attendees for three days (RAW pp. 24-25; W20 p. 206)."
+    },
+    {
+     "title": "Keeper (Sept Standing 1)",
+     "what": "Maintenance and heavy lifting under the Keeper of the Land; often young Garou, minor offenders working off punishment, or Kinfolk. +2 Social with spirits of the sept's Umbral reflection (RAW p. 24)."
+    },
+    {
+     "title": "Den Mother / Den Father",
+     "what": "Watches over cubs and lost cubs being brought into the Nation (W20 pp. 55-56; RAW p. 85)."
+    }
+   ],
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 5,
+    "wealth": 2,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 4,
+    "intrigue": 1,
+    "politics": 2,
+    "commerce": 1,
+    "ritual": 3,
+    "stealth": 2
+   },
+   "stat_rationale": "Matches the setting plan's sept template: werewolf packs and fetishes (might 5, mystique 4), little hold on mortal institutions; RAW shows septs relying on Kinfolk for cash and contacts (RAW pp. 10, 20).",
+   "goal_ideas": [
+    {
+     "title": "Hold the monthly moot",
+     "scope": "minor",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "The Moot Rite must recharge the caern with 5 Gnosis per caern level each month or the caern weakens (W20 p. 206)."
+    },
+    {
+     "title": "Renew a moon bridge",
+     "scope": "significant",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Once every 13 moons, at a moot, both caerns enact the Rite of the Opened Bridge simultaneously (W20 p. 207)."
+    },
+    {
+     "title": "Purge a Wyrm nest from the bawn's edge",
+     "scope": "significant",
+     "asset": "might",
+     "method": "force",
+     "description": "Packs under the Wyrm Foe raid a fomori or Bane nest threatening the caern."
+    },
+    {
+     "title": "Win back stolen Kinfolk / pathstone",
+     "scope": "major",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "Recover a pathstone (theft is grounds for war between septs) or kidnapped Kinfolk (W20 p. 207; RAW p. 75)."
+    },
+    {
+     "title": "Summon the sept totem to war",
+     "scope": "minor",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Once per lunar month the totem may be called to bless the packs or fight beside them (RAW p. 30)."
+    }
+   ],
+   "allies": [
+    "garou-nation",
+    "kinfolk-network",
+    "pack"
+   ],
+   "enemies": [
+    "Black Spiral Dancers",
+    "Pentex",
+    "rival sept"
+   ],
+   "signature_consequences": [
+    {
+     "table": "botch",
+     "text": "The Moot Rite fails publicly; the sept totem refuses to come for a lunar month.",
+     "effects": [
+      "stability(-2)",
+      "asset(mystique,-1)",
+      "calendar_event(+28,Totem returns?)"
+     ]
+    },
+    {
+     "table": "complication",
+     "text": "A challenge for leadership erupts mid-crisis; the Master of Challenges rules it must wait, angering the challenger's tribe.",
+     "effects": [
+      "stability(-1)",
+      "cast(Master of Challenges,compromised)"
+     ]
+    },
+    {
+     "table": "setback",
+     "text": "The Warder is killed defending the bawn; martial law collapses into squabbling over his successor.",
+     "effects": [
+      "cast(Warder,dead)",
+      "stability(-2)",
+      "spawn_goal(Appoint a new Warder)"
+     ]
+    },
+    {
+     "table": "schism",
+     "text": "Two tribes dispute the leadership; one walks out with its Kinfolk and founds a rival sept (RAW: rival septs feud over water, Kinfolk and spirit allies until one is destroyed).",
+     "effects": [
+      "stability(-3)",
+      "relation(new sept,-2)",
+      "asset(might,-1)"
+     ]
+    },
+    {
+     "table": "windfall",
+     "text": "A visiting pack pays rich chiminage: a talen cache and news from far septs.",
+     "effects": [
+      "asset(mystique,+1)",
+      "rumour(Visitors from a distant caern)"
+     ]
+    },
+    {
+     "table": "triumph",
+     "text": "The sept's deeds enter the Silver Record; packs come from afar to foster here.",
+     "effects": [
+      "asset(might,+1)",
+      "relation(garou-nation,+1)",
+      "stability(+1)"
+     ]
+    }
+   ],
+   "page": "W20 pp. 55-57, 70; RAW pp. 10-33"
+  },
+  {
+   "id": "pack",
+   "name": "Pack",
+   "kind": "pack",
+   "parent": "sept",
+   "summary": "The smallest and most important unit of Garou society: 2 to 10 werewolves, ideally one of each auspice, bound to a totem spirit and a shared purpose (hunt the sept's enemies, quest for a lost fetish, monkeywrench polluters, travel the Umbra, play politics among septs). Packs are judged before their members; a pack's informal status is a social currency it spends to borrow sept resources and earns back by service.",
+   "local_presence": "Usually 3-6 Garou with a home caern; some septs keep a temporary pack (like a Silver Pack) for a single task. Packs may be single-tribe or mixed; Ronin packs exist outside any sept.",
+   "leader_titles": [
+    "Alpha"
+   ],
+   "roles": [
+    {
+     "title": "Alpha",
+     "what": "Leader to the outside world and in disputes; in good packs leadership shifts to whoever has the relevant expertise (RAW p. 11)."
+    },
+    {
+     "title": "Totem spirit",
+     "what": "Guides the pack in the Umbra and lends powers; bought with the Totem Background (W20 p. 140)."
+    }
+   ],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 1,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 1,
+    "politics": 1,
+    "commerce": 0,
+    "ritual": 2,
+    "stealth": 2
+   },
+   "stat_rationale": "A handful of werewolves with Gifts and a totem: real but local muscle, few mortal resources unless they pool Backgrounds (W20 pp. 54, 140-141).",
+   "goal_ideas": [
+    {
+     "title": "Find the pack totem",
+     "scope": "significant",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Quest into the Umbra to track a totem's spoor and prove worthy (W20 pp. 55, 213)."
+    },
+    {
+     "title": "Earn pack status",
+     "scope": "minor",
+     "asset": "might",
+     "method": "force",
+     "description": "Take on dangerous sept duties so the sept owes the pack favours (RAW pp. 11, 22)."
+    },
+    {
+     "title": "Avenge a fallen packmate",
+     "scope": "significant",
+     "asset": "might",
+     "method": "force",
+     "description": "Hunt down the Black Spiral Dancers or fomori responsible."
+    }
+   ],
+   "allies": [
+    "sept",
+    "kinfolk-network"
+   ],
+   "enemies": [
+    "Black Spiral Dancers",
+    "rival pack"
+   ],
+   "signature_consequences": [
+    {
+     "table": "setback",
+     "text": "A packmate falls; the pack must decide whether to stay together.",
+     "effects": [
+      "cast(packmate,dead)",
+      "stability(-2)"
+     ]
+    },
+    {
+     "table": "schism",
+     "text": "The pack completes its purpose and ceremonially releases its totem, drifting apart (W20 p. 55).",
+     "effects": [
+      "stability(-3)",
+      "goal_progress(-2)"
+     ]
+    },
+    {
+     "table": "triumph",
+     "text": "The Talesinger sings the pack's deed at the moot; Garou without packs compete to join them.",
+     "effects": [
+      "relation(sept,+1)",
+      "asset(might,+1)"
+     ]
+    }
+   ],
+   "page": "W20 pp. 54-55; RAW pp. 11-12, 22-23"
+  },
+  {
+   "id": "kinfolk-network",
+   "name": "Kinfolk families",
+   "kind": "org",
+   "parent": "sept",
+   "summary": "Humans and wolves descended from Garou who did not inherit the Change. Immune to the Delirium, they are the Nation's families, mates, nannies, bankers, scouts, field medics and gunners, and its interface with the human world. Treatment ranges from near-equals to breeding stock and cannon fodder by tribe and sept; some Kin resent this, demand payment, or cut ties entirely.",
+   "local_presence": "Several times the number of Garou in a sept: households in town and in the bawn (living quarters, kitchens, infirmary), relatives in useful jobs (police, press, local government, business), and wolf Kin on protected land. A Garou with Kinfolk 5 knows 50 of them (W20 p. 138).",
+   "leader_titles": [
+    "Family matriarch/patriarch",
+    "Kin matchmaker"
+   ],
+   "roles": [
+    {
+     "title": "Keeper (Kin)",
+     "what": "Kin often fill low-standing sept posts; they cannot hold leadership and usually top out at Sept Standing 2 (RAW p. 23)."
+    },
+    {
+     "title": "Commandos / support squads",
+     "what": "Armed Kin units that progressive septs avoid calling Guardians (RAW p. 25)."
+    }
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 3,
+    "influence": 3,
+    "intel": 2,
+    "mystique": 1
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 1,
+    "politics": 2,
+    "commerce": 3,
+    "ritual": 0,
+    "stealth": 3
+   },
+   "stat_rationale": "Mortal assets the Garou lack: jobs, money, institutions and Delirium-proof eyes; no supernatural power (W20 pp. 377-378).",
+   "goal_ideas": [
+    {
+     "title": "Bury the footage",
+     "scope": "minor",
+     "asset": "influence",
+     "method": "stealth",
+     "description": "Kin in media or police quietly make evidence of a Crinos sighting disappear (W20 p. 45)."
+    },
+    {
+     "title": "Fund the sept",
+     "scope": "significant",
+     "asset": "wealth",
+     "method": "commerce",
+     "description": "Kin incomes and businesses support Garou who live full-time at the caern (RAW p. 10)."
+    },
+    {
+     "title": "Arrange a mating",
+     "scope": "minor",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Sept matchmakers pair Garou and Kin; about 10% of Garou-Kin children Change (W20 p. 378)."
+    }
+   ],
+   "allies": [
+    "sept",
+    "pack"
+   ],
+   "enemies": [
+    "Pentex",
+    "hunters"
+   ],
+   "signature_consequences": [
+    {
+     "table": "setback",
+     "text": "Black Spiral Dancers slaughter the people the pack relied on; pooled Allies and Contacts drop (W20 p. 141).",
+     "effects": [
+      "asset(influence,-1)",
+      "asset(intel,-1)",
+      "tie_threat"
+     ]
+    },
+    {
+     "table": "schism",
+     "text": "Resentful Kin cut ties with the sept and take their knowledge with them.",
+     "effects": [
+      "stability(-2)",
+      "exposure(+1)",
+      "relation(sept,-2)"
+     ]
+    },
+    {
+     "table": "windfall",
+     "text": "A lost Kin family is rediscovered, bringing new blood and a well-placed relative.",
+     "effects": [
+      "asset(influence,+1)"
+     ]
+    }
+   ],
+   "page": "W20 pp. 46, 138, 377-386; RAW pp. 18, 21, 23"
+  },
+  {
+   "id": "black-furies",
+   "name": "Black Furies",
+   "kind": "tribe",
+   "parent": "garou-nation",
+   "summary": "Women warriors of Pegasus from ancient Greece, guardians of the last secluded Wyld places and avengers of wronged women. They adopt abused Kinswomen from other tribes and gather at isolated tribal holdings, though they now also meet in cities.",
+   "local_presence": "A few Furies, often holding or sharing a wilderness caern (RAW: North Woods Caern in Minnesota, Black Fury-held but open to others, p. 62); in cities, networks of women's shelters and the Sisterhood's supply contacts.",
+   "leader_titles": [
+    "Triad of elders (young, middle, ancient)"
+   ],
+   "roles": [
+    {
+     "title": "Triad",
+     "what": "Black Fury-influenced septs decide by a triad of elders of three ages (RAW p. 16)."
+    }
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 2,
+    "influence": 2,
+    "intel": 3,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 4,
+    "intrigue": 2,
+    "politics": 2,
+    "commerce": 1,
+    "ritual": 3,
+    "stealth": 2
+   },
+   "stat_rationale": "Fierce warriors with Wyld mysticism and strong information networks (the Sisterhood), modest money (W20 pp. 80-81, 491-492).",
+   "goal_ideas": [
+    {
+     "title": "Consecrate a new Wyld place",
+     "scope": "major",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "The Freebooters camp hunts Wyld places to make into caerns (W20 p. 491)."
+    },
+    {
+     "title": "Punish an abuser of Kinswomen",
+     "scope": "minor",
+     "asset": "might",
+     "method": "force",
+     "description": "A tribal hunt against a man who harmed a woman under their protection."
+    }
+   ],
+   "allies": [
+    "children-of-gaia",
+    "garou-nation"
+   ],
+   "enemies": [
+    "get-of-fenris (cultural friction)",
+    "Wyrm"
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "A Fury vendetta against a powerful man draws police attention.",
+     "effects": [
+      "exposure(+1)",
+      "relation(pcs,-1)"
+     ]
+    }
+   ],
+   "page": "W20 pp. 46, 80-81, 491-492"
+  },
+  {
+   "id": "bone-gnawers",
+   "name": "Bone Gnawers",
+   "kind": "tribe",
+   "parent": "garou-nation",
+   "summary": "Children of Rat, the most populous and least respected tribe: urban survivors who breed with society's toughest downtrodden and defend the poor, the homeless and outcast. Egalitarian, they judge by jury of peers (with bribes and nepotism) and hold grudges about the Nation's contempt.",
+   "local_presence": "Packs in junkyards, underpasses, condemned buildings; an extensive informant network among the homeless. RAW: Hays Woods Caern in Pittsburgh (Bone Gnawer and Glass Walker), two reclusive Gnawer septs in Cairo (RAW pp. 39, 44).",
+   "leader_titles": [
+    "Jury of peers"
+   ],
+   "roles": [
+    {
+     "title": "Informant network",
+     "what": "Homeless and street Kin who see everything in the city (RAW p. 39)."
+    }
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 1,
+    "influence": 2,
+    "intel": 4,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 3,
+    "politics": 1,
+    "commerce": 1,
+    "ritual": 2,
+    "stealth": 4
+   },
+   "stat_rationale": "Numbers and street intelligence over money or status; RAW's Pittsburgh Gnawers had a far better map than the Glass Walkers (W20 pp. 82-83; RAW p. 39).",
+   "goal_ideas": [
+    {
+     "title": "Map the city's underside",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "stealth",
+     "description": "Track every new face, Bane nest and vampire haven through the homeless network."
+    },
+    {
+     "title": "Protect a shelter or library",
+     "scope": "minor",
+     "asset": "might",
+     "method": "politics",
+     "description": "Frankweilers guard places where ordinary people get culture and learning (W20 p. 492)."
+    }
+   ],
+   "allies": [
+    "glass-walkers",
+    "children-of-gaia"
+   ],
+   "enemies": [
+    "silver-fangs (disdain)",
+    "Pentex"
+   ],
+   "signature_consequences": [
+    {
+     "table": "windfall",
+     "text": "The street hears everything: a Wyrm plan is exposed early.",
+     "effects": [
+      "asset(intel,+1)",
+      "rumour(The homeless saw something)"
+     ]
+    },
+    {
+     "table": "schism",
+     "text": "Tired of contempt, the Gnawers stop sharing intelligence with the sept elders.",
+     "effects": [
+      "relation(sept,-2)",
+      "stability(-1)"
+     ]
+    }
+   ],
+   "page": "W20 pp. 47, 82-83, 492-493; RAW pp. 39, 44-46"
+  },
+  {
+   "id": "children-of-gaia",
+   "name": "Children of Gaia",
+   "kind": "tribe",
+   "parent": "garou-nation",
+   "summary": "Unicorn's peacemakers, born from a union rather than a homeland, inclusive in choosing Kin and committed to healing the Nation's divisions; some see them as divisive and wishing to muzzle the warriors. They rarely use the death penalty and oppose killing innocent witnesses.",
+   "local_presence": "Mediators in mixed septs, activist Kin networks, a peaceful caern or two (RAW: a 'longtime stronghold' sept, p. 80; Snake River Caern in Yellowstone, p. 64).",
+   "leader_titles": [
+    "Single elder with advisors"
+   ],
+   "roles": [
+    {
+     "title": "Mediator",
+     "what": "Often called on to broker accords between tribes and with Fera."
+    }
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 2,
+    "influence": 3,
+    "intel": 2,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 2,
+    "politics": 4,
+    "commerce": 1,
+    "ritual": 3,
+    "stealth": 2
+   },
+   "stat_rationale": "Diplomacy and mortal activism over force (W20 pp. 84-85; RAW p. 16, 18).",
+   "goal_ideas": [
+    {
+     "title": "Broker an accord between feuding septs",
+     "scope": "significant",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Rites of Contrition and patient negotiation end a feud over Kin or territory."
+    },
+    {
+     "title": "Imminent Strike training",
+     "scope": "significant",
+     "asset": "might",
+     "method": "force",
+     "description": "The militant camp prepares for the Final Battle (W20 p. 494)."
+    }
+   ],
+   "allies": [
+    "black-furies",
+    "bone-gnawers",
+    "Fera"
+   ],
+   "enemies": [
+    "red-talons (Lodge of the Predator Kings)",
+    "get-of-fenris (ideology)"
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "Their insistence on sparing a witness leaves a loose end.",
+     "effects": [
+      "exposure(+1)",
+      "relation(shadow-lords,-1)"
+     ]
+    }
+   ],
+   "page": "W20 pp. 45, 47, 84-85, 493-494"
+  },
+  {
+   "id": "fianna",
+   "name": "Fianna",
+   "kind": "tribe",
+   "parent": "garou-nation",
+   "summary": "Stag's bards and warriors from the Celtic lands: passionate, loyal, hard-drinking, quick to grudge. Exceptionally protective of their Kinfolk; most of their skirmishes with other tribes start over Kin. Prefer trial by combat.",
+   "local_presence": "Packs wherever Celtic-descended Kin settled (British Isles, Appalachia, Australia, Canada). RAW: Fianna elder Nicola River-Runner leads London's largely Glass Walker Old City Sept; a Fianna pack even works in Shanghai (RAW pp. 41, 50).",
+   "leader_titles": [
+    "Elder",
+    "Galliard loremaster"
+   ],
+   "roles": [
+    {
+     "title": "Songkeepers",
+     "what": "Camp preserving the tribe's lore and songs (W20 p. 495)."
+    }
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 2,
+    "influence": 2,
+    "intel": 2,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 1,
+    "politics": 3,
+    "commerce": 1,
+    "ritual": 3,
+    "stealth": 1
+   },
+   "stat_rationale": "Good warriors and rite-singers, strong social pull at moots (W20 pp. 86-87).",
+   "goal_ideas": [
+    {
+     "title": "Defend the Kin of the old blood",
+     "scope": "minor",
+     "asset": "might",
+     "method": "force",
+     "description": "Answer any threat to Fianna Kinfolk with immediate violence."
+    },
+    {
+     "title": "A moot to remember",
+     "scope": "minor",
+     "asset": "mystique",
+     "method": "politics",
+     "description": "Turn a sept moot into a revel that binds packs together."
+    }
+   ],
+   "allies": [
+    "silver-fangs (traditional loyalty)",
+    "children-of-gaia"
+   ],
+   "enemies": [
+    "get-of-fenris (old rivalry)",
+    "Black Spiral Dancers"
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "A slight against a Fianna Kinswoman becomes a brawl between tribes.",
+     "effects": [
+      "stability(-1)",
+      "relation(rival tribe,-1)"
+     ]
+    }
+   ],
+   "page": "W20 pp. 47, 86-87, 494-495; RAW p. 50"
+  },
+  {
+   "id": "get-of-fenris",
+   "name": "Get of Fenris",
+   "kind": "tribe",
+   "parent": "garou-nation",
+   "summary": "Fenris's warriors of Scandinavia and Germany: glory-hungry, harsh, respecting only those who can best them. They favour harsh rural lands and are involved in more territorial conflicts than any tribe; septs they dominate settle almost everything by duel.",
+   "local_presence": "One or two fierce packs; a rural caern in harsh country. RAW: Get claim Tower Fall Caern in Yellowstone and dispute Electric Peak with the Shadow Lords (RAW pp. 64-65).",
+   "leader_titles": [
+    "Jarl",
+    "Elder"
+   ],
+   "roles": [
+    {
+     "title": "Fangs of Garm",
+     "what": "Camp that organises neighbourhood watches and works with outsiders against the Wyrm in humanity (W20 p. 495)."
+    }
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 4,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 5,
+    "intrigue": 1,
+    "politics": 1,
+    "commerce": 0,
+    "ritual": 2,
+    "stealth": 1
+   },
+   "stat_rationale": "The Nation's hammer: might and force, little subtlety (W20 pp. 88-89).",
+   "goal_ideas": [
+    {
+     "title": "Glorious assault on a Hive",
+     "scope": "significant",
+     "asset": "might",
+     "method": "force",
+     "description": "Take the war to the Black Spiral Dancers' den."
+    },
+    {
+     "title": "Hand of Tyr executions",
+     "scope": "minor",
+     "asset": "might",
+     "method": "stealth",
+     "description": "Hunt human predators (murderers, rapists, terrorists) as products of Wyrm corruption (W20 p. 496)."
+    }
+   ],
+   "allies": [
+    "shadow-lords (sometimes)",
+    "fianna (grudging)"
+   ],
+   "enemies": [
+    "Black Spiral Dancers",
+    "children-of-gaia (contempt)"
+   ],
+   "signature_consequences": [
+    {
+     "table": "botch",
+     "text": "A berserk frenzy in a town: witnesses, bodies, cameras.",
+     "effects": [
+      "exposure(+2)",
+      "stability(-1)"
+     ]
+    },
+    {
+     "table": "triumph",
+     "text": "A Great Hunt succeeds; the sept's renown soars.",
+     "effects": [
+      "asset(might,+1)",
+      "relation(sept,+1)"
+     ]
+    }
+   ],
+   "page": "W20 pp. 47, 51, 53, 88-89, 495-497; RAW pp. 64-65"
+  },
+  {
+   "id": "glass-walkers",
+   "name": "Glass Walkers",
+   "kind": "tribe",
+   "parent": "garou-nation",
+   "summary": "Cockroach's urban tribe, using the Weaver's tools against the Wyrm: technology, business, crime and modern criminology. They treat Kin like 'human resources' and hold territory tied to corporate, scientific or criminal power. Ever-shifting meritocracy.",
+   "local_presence": "The tribe most likely to hold an urban caern in a skyscraper or high rise (RAW: Tin Tower Caern, Pittsburgh; Little Water Caern in a Seattle high rise; Sept of the Solar Barque in Cairo under Leila Veil-Shredder; the New York sept; RAW pp. 37-47, 91). Companies, server rooms, a corporate front.",
+   "leader_titles": [
+    "Elder",
+    "CEO (Corporate Wolves)"
+   ],
+   "roles": [
+    {
+     "title": "Corporate Wolves",
+     "what": "Flow-chart hierarchy using big business against the Wyrm (W20 p. 497)."
+    },
+    {
+     "title": "Dies Ultimae",
+     "what": "Mercenary doomsday camp (W20 p. 497)."
+    },
+    {
+     "title": "Wise Guys",
+     "what": "Organised-crime camp (W20 p. 498)."
+    }
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 4,
+    "influence": 4,
+    "intel": 4,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 3,
+    "politics": 2,
+    "commerce": 4,
+    "ritual": 1,
+    "stealth": 3
+   },
+   "stat_rationale": "The Garou tribe with real money, media and data reach; weaker spiritually (W20 pp. 90-91; RAW p. 45-47).",
+   "goal_ideas": [
+    {
+     "title": "Expose a Pentex front company",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "RAW: Seattle Garou investigate the Voicebox site; New York Walkers' Kin journalists break a hospital scandal (RAW pp. 47, 93)."
+    },
+    {
+     "title": "Buy the land under the caern",
+     "scope": "major",
+     "asset": "wealth",
+     "method": "commerce",
+     "description": "Secure legal title to protect an urban caern."
+    },
+    {
+     "title": "Hack the city's systems",
+     "scope": "minor",
+     "asset": "intel",
+     "method": "stealth",
+     "description": "London's Old City Sept shares bandwidth on government systems without tipping off users (RAW p. 50)."
+    }
+   ],
+   "allies": [
+    "bone-gnawers",
+    "children-of-gaia"
+   ],
+   "enemies": [
+    "red-talons",
+    "Pentex"
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "Weaver-spirits claim the tech they used; the Umbra around their office webs over.",
+     "effects": [
+      "asset(mystique,-1)"
+     ]
+    },
+    {
+     "table": "windfall",
+     "text": "A Kin-run newsroom breaks a story that wounds a Pentex subsidiary.",
+     "effects": [
+      "asset(influence,+1)",
+      "relation(Pentex,-1)"
+     ]
+    }
+   ],
+   "page": "W20 pp. 47, 90-91, 497-498; RAW pp. 37-52, 91-93"
+  },
+  {
+   "id": "red-talons",
+   "name": "Red Talons",
+   "kind": "tribe",
+   "parent": "garou-nation",
+   "summary": "Griffin's lupus-only tribe, antithesis of the Glass Walkers: they guard wolves and wild land and many favour 'direct action' against humanity that other Garou call genocide. They make their territories undesirable and spawn urban legends of people who vanished there.",
+   "local_presence": "Wolf packs in the wildest edge of the region, rarely at moots in town; restricted Resources, wolf Kin only. RAW: Talons hold Ala Archa in Kyrgyzstan and share the Baba-Yaga Stone caern with Shadow Lords, month by month (RAW p. 75).",
+   "leader_titles": [
+    "Alpha"
+   ],
+   "roles": [
+    {
+     "title": "Lodge of the Predator Kings",
+     "what": "Wants every human dead (W20 p. 498)."
+    },
+    {
+     "title": "Warders of the Land",
+     "what": "The moderates: kill humans only when needed (W20 p. 498)."
+    }
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 4,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 4,
+    "intrigue": 0,
+    "politics": 0,
+    "commerce": 0,
+    "ritual": 3,
+    "stealth": 4
+   },
+   "stat_rationale": "Ferocious, spiritual, no money or mortal influence at all (W20 pp. 92-93).",
+   "goal_ideas": [
+    {
+     "title": "Drive humans out of the woods",
+     "scope": "major",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Enchant the Forest awakens land-spirits to wreck settlement for a year (W20 p. 205)."
+    },
+    {
+     "title": "Protect the wolf Kin",
+     "scope": "significant",
+     "asset": "might",
+     "method": "force",
+     "description": "Stop hunters and culls targeting wolves (RAW Minnesota, p. 63)."
+    }
+   ],
+   "allies": [
+    "wendigo (Fang Breakers)",
+    "Kucha Ekundu"
+   ],
+   "enemies": [
+    "glass-walkers",
+    "humanity",
+    "Pentex"
+   ],
+   "signature_consequences": [
+    {
+     "table": "botch",
+     "text": "A Talon pack kills hikers; the press calls it a wolf attack and a cull is ordered.",
+     "effects": [
+      "exposure(+2)",
+      "relation(sept,-1)",
+      "spawn_goal(Stop the cull)"
+     ]
+    },
+    {
+     "table": "schism",
+     "text": "Predator Kings refuse the sept's restraint and go their own way.",
+     "effects": [
+      "stability(-2)"
+     ]
+    }
+   ],
+   "page": "W20 pp. 47, 92-93, 205, 498; RAW pp. 63, 75"
+  },
+  {
+   "id": "shadow-lords",
+   "name": "Shadow Lords",
+   "kind": "tribe",
+   "parent": "garou-nation",
+   "summary": "Grandfather Thunder's ambitious, ruthless politicians from Eastern Europe, who prefer to be feared rather than respected and enforce hierarchy with iron claws. They favour cunning trials and elaborate arguments and are the Silver Fangs' great rivals for leadership.",
+   "local_presence": "A few well-placed Garou who quietly hold sept offices, a stark and beautiful caern if they can get one, Kin chosen for excellence (RAW: Shadow Lords guard Electric Peak Caern in Yellowstone; keep human Kin in Tajik villages, pp. 64, 75).",
+   "leader_titles": [
+    "Lord",
+    "Elder"
+   ],
+   "roles": [
+    {
+     "title": "Judges of Doom",
+     "what": "Hunt and destroy Garou - even entire septs - who flagrantly break the Litany or let a caern fall (W20 p. 499)."
+    },
+    {
+     "title": "Lords of the Summit",
+     "what": "Pursue the tribe's ascendancy (W20 p. 499)."
+    }
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 3,
+    "influence": 3,
+    "intel": 4,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 5,
+    "politics": 4,
+    "commerce": 1,
+    "ritual": 2,
+    "stealth": 3
+   },
+   "stat_rationale": "Intrigue and politics are their trade (W20 pp. 94-95; RAW p. 18).",
+   "goal_ideas": [
+    {
+     "title": "Take the sept leadership",
+     "scope": "major",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "Undermine the Silver Fang elder through scandal and a well-timed challenge."
+    },
+    {
+     "title": "Judge a fallen sept",
+     "scope": "major",
+     "asset": "might",
+     "method": "politics",
+     "description": "Judges of Doom investigate a sept that let its caern be violated."
+    }
+   ],
+   "allies": [
+    "get-of-fenris (pragmatic)"
+   ],
+   "enemies": [
+    "silver-fangs",
+    "Black Spiral Dancers"
+   ],
+   "signature_consequences": [
+    {
+     "table": "triumph",
+     "text": "A Shadow Lord takes a sept office; others now owe them favours.",
+     "effects": [
+      "asset(influence,+1)",
+      "relation(silver-fangs,-1)"
+     ]
+    },
+    {
+     "table": "botch",
+     "text": "A plot is exposed at the moot; the plotter is ostracised.",
+     "effects": [
+      "stability(-1)",
+      "cast(plotter,compromised)"
+     ]
+    }
+   ],
+   "page": "W20 pp. 47, 51, 53, 94-95, 499; RAW pp. 16, 18, 64, 75"
+  },
+  {
+   "id": "silent-striders",
+   "name": "Silent Striders",
+   "kind": "tribe",
+   "parent": "garou-nation",
+   "summary": "Owl's wanderers, exiled from Egypt, messengers of the Nation with ties to the dead and the Dark Umbra. They have no territory of their own and little contact with their drifter Kin; the Swords of Night hunt vampires with special hatred.",
+   "local_presence": "Rarely resident: one or two Striders passing through with news, or a small presence at an old caern (RAW: Striders guard Tullu Demtu Caern in Ethiopia; Cairo's Buries-the-Dead fights the Leeches, pp. 43, 72).",
+   "leader_titles": [
+    "Elder"
+   ],
+   "roles": [
+    {
+     "title": "Messenger",
+     "what": "Carry summons for Concolations and fetch heroes (W20 pp. 53, 56)."
+    },
+    {
+     "title": "Swords of Night",
+     "what": "Vampire-hunting camp (W20 p. 500)."
+    }
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 4,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 1,
+    "politics": 2,
+    "commerce": 0,
+    "ritual": 3,
+    "stealth": 4
+   },
+   "stat_rationale": "Information and spirit-lore (ghosts, Dark Umbra) over might (W20 pp. 96-97, 313).",
+   "goal_ideas": [
+    {
+     "title": "Carry the summons",
+     "scope": "minor",
+     "asset": "intel",
+     "method": "stealth",
+     "description": "Deliver news of a Concolation to every caern in the region."
+    },
+    {
+     "title": "Purge the Leeches of the old quarter",
+     "scope": "significant",
+     "asset": "might",
+     "method": "stealth",
+     "description": "Swords of Night campaign that may provoke the city's vampires (RAW Cairo, pp. 43-46)."
+    }
+   ],
+   "allies": [
+    "bone-gnawers (Cairo)",
+    "garou-nation"
+   ],
+   "enemies": [
+    "Leeches (vampires)",
+    "Followers of Set"
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "A Strider vendetta against vampires stirs up a war the sept didn't want.",
+     "effects": [
+      "relation(vampires,-2)",
+      "exposure(+1)"
+     ]
+    }
+   ],
+   "page": "W20 pp. 47, 96-97, 500; RAW pp. 43-46, 72"
+  },
+  {
+   "id": "silver-fangs",
+   "name": "Silver Fangs",
+   "kind": "tribe",
+   "parent": "garou-nation",
+   "summary": "Falcon's royal tribe from old Russia, traditional leaders of the Nation, obsessed with genealogy and Pure Breed (every Fang must have 3 dots). Proud, honourable, often inbred and troubled by madness; they claim the most desirable septs, sometimes commandeered from other tribes.",
+   "local_presence": "Often the sept leader or an old noble pack; tribal preserves for wolf Kin, noble human Kin lines. RAW: Silver Fangs claim Eagle Peak Caern over Uktena objections (p. 64); Nikolai Kozlov, a Russian Silver Fang, leads the Sept of Ashes in China (p. 95); a Fang pack works the Arctic (p. 113).",
+   "leader_titles": [
+    "King/Queen",
+    "Lord",
+    "House head"
+   ],
+   "roles": [
+    {
+     "title": "Houses and Lodges",
+     "what": "Lodge of the Moon, Lodge of the Sun, noble Houses (W20 pp. 500-501)."
+    }
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 3,
+    "influence": 3,
+    "intel": 2,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 1,
+    "politics": 5,
+    "commerce": 1,
+    "ritual": 2,
+    "stealth": 1
+   },
+   "stat_rationale": "Political legitimacy (Pure Breed adds dice to formal challenges and Social with Garou), decent wealth (W20 pp. 98-99, 138).",
+   "goal_ideas": [
+    {
+     "title": "Restore the old rule",
+     "scope": "major",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Royalists press to restore a Fang as sept leader by right of blood."
+    },
+    {
+     "title": "Reform the tribe",
+     "scope": "significant",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Renewalists push the tribe toward modern solutions (W20 p. 502)."
+    }
+   ],
+   "allies": [
+    "fianna",
+    "black-furies (sometimes)"
+   ],
+   "enemies": [
+    "shadow-lords",
+    "Wyrm"
+   ],
+   "signature_consequences": [
+    {
+     "table": "setback",
+     "text": "Bloodline madness strikes the Fang elder at a council fire.",
+     "effects": [
+      "cast(Elder,compromised)",
+      "stability(-2)"
+     ]
+    },
+    {
+     "table": "triumph",
+     "text": "A Fang hero's deed revives the old loyalty.",
+     "effects": [
+      "relation(garou-nation,+1)",
+      "stability(+1)"
+     ]
+    }
+   ],
+   "page": "W20 pp. 47, 51, 98-99, 500-502; RAW pp. 13, 18, 64, 95"
+  },
+  {
+   "id": "stargazers",
+   "name": "Stargazers",
+   "kind": "tribe",
+   "parent": "garou-nation",
+   "summary": "Chimera's mystics and martial artists from India and the Himalayas, seeking balance and enlightenment; distant from their own Kin. In W20 they walk among the septs as advisors, teachers and mediators.",
+   "local_presence": "One or two contemplative Garou in a mixed sept, a dojo or retreat; RAW: Stargazers' Tranquil River Sept near Sandouping was lost to the Three Gorges flood and Black Spiral Dancers (pp. 93-97).",
+   "leader_titles": [
+    "Elder",
+    "Master"
+   ],
+   "roles": [
+    {
+     "title": "Klaital Puk",
+     "what": "Follows a reincarnation of the first Stargazer (W20 p. 503)."
+    }
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 3,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 1,
+    "politics": 2,
+    "commerce": 0,
+    "ritual": 4,
+    "stealth": 3
+   },
+   "stat_rationale": "Enlightenment and Umbral lore, little worldly reach (W20 pp. 100-101).",
+   "goal_ideas": [
+    {
+     "title": "Reach enlightenment",
+     "scope": "major",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "A long Umbral quest for a revelation that will help the sept."
+    },
+    {
+     "title": "Teach the young",
+     "scope": "minor",
+     "asset": "intel",
+     "method": "politics",
+     "description": "Mentor lost cubs and settle disputes by riddle."
+    }
+   ],
+   "allies": [
+    "children-of-gaia",
+    "Kitsune/Beast Courts"
+   ],
+   "enemies": [
+    "Black Spiral Dancers"
+   ],
+   "signature_consequences": [
+    {
+     "table": "setback",
+     "text": "The Stargazer advisor withdraws into a retreat.",
+     "effects": [
+      "cast(advisor,missing)",
+      "asset(mystique,-1)"
+     ]
+    }
+   ],
+   "page": "W20 pp. 47, 100-101, 502-503; RAW pp. 40-43, 93-97"
+  },
+  {
+   "id": "uktena",
+   "name": "Uktena",
+   "kind": "tribe",
+   "parent": "garou-nation",
+   "summary": "A Pure Tribe of the Americas, mystics who bind ancient horrors beneath the land and hoard dark secrets; they took in many oppressed peoples as Kin. Their septs reveal truth by summoning spirits; old grudges over European conquest remain.",
+   "local_presence": "Secluded territory with a bad local reputation, a sealed Bane-prison, ancestor-haunted caerns (RAW: Headwaters Caern in Minnesota haunted by Uktena ancestors; Roaring Mountain and Undine Falls in Yellowstone, pp. 62-65).",
+   "leader_titles": [
+    "Medicine worker",
+    "Elder"
+   ],
+   "roles": [
+    {
+     "title": "Bane Tenders",
+     "what": "Guard the Great Banes bound in Umbral prisons (W20 p. 503)."
+    }
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 3,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 3,
+    "politics": 1,
+    "commerce": 0,
+    "ritual": 5,
+    "stealth": 3
+   },
+   "stat_rationale": "The most mystical tribe; little interest in money (W20 pp. 102-103).",
+   "goal_ideas": [
+    {
+     "title": "Keep the prison sealed",
+     "scope": "major",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Renew the bindings on a Bane imprisoned beneath the land."
+    },
+    {
+     "title": "Recover a stolen fetish",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "stealth",
+     "description": "Track a fetish taken by mages or Pentex."
+    }
+   ],
+   "allies": [
+    "wendigo (Ghost Dancers)",
+    "Fera"
+   ],
+   "enemies": [
+    "silver-fangs (Yellowstone dispute)",
+    "Wyrm"
+   ],
+   "signature_consequences": [
+    {
+     "table": "botch",
+     "text": "A binding slips: a Bane walks free near the caern.",
+     "effects": [
+      "spawn_goal(Rebind the Bane)",
+      "stability(-1)",
+      "exposure(+1)"
+     ]
+    }
+   ],
+   "page": "W20 pp. 47, 53, 102-103, 503-504; RAW pp. 18, 62-65"
+  },
+  {
+   "id": "wendigo",
+   "name": "Wendigo",
+   "kind": "tribe",
+   "parent": "garou-nation",
+   "summary": "The other surviving Pure Tribe: proud warriors of the cannibal winter spirit whose human Kin are exclusively Native American. Isolationist (Contacts and Resources discouraged), carrying a deep grudge against the European tribes; some ally with Red Talons in the Fang Breakers.",
+   "local_presence": "Wilderness packs in Canada, Alaska, the plains and reservations; RAW: a surprising number among Seattle's Garou; the Shashe River Sept near Francistown, Botswana is unexpectedly Wendigo-dominated (pp. 47, 100).",
+   "leader_titles": [
+    "Elder"
+   ],
+   "roles": [
+    {
+     "title": "The Warpath",
+     "what": "Vengeance-driven warriors (W20 p. 505)."
+    }
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 4,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 4,
+    "intrigue": 1,
+    "politics": 1,
+    "commerce": 0,
+    "ritual": 3,
+    "stealth": 3
+   },
+   "stat_rationale": "Strong warriors and shamans, minimal mortal assets (W20 pp. 104-105).",
+   "goal_ideas": [
+    {
+     "title": "Call down the winter",
+     "scope": "significant",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Chill of Early Frost and Wendigo's curse against a polluter."
+    },
+    {
+     "title": "Settle the old grudge",
+     "scope": "major",
+     "asset": "might",
+     "method": "politics",
+     "description": "Demand reparation from European-descended septs."
+    }
+   ],
+   "allies": [
+    "uktena",
+    "red-talons"
+   ],
+   "enemies": [
+    "Pentex",
+    "europe-descended septs (grudge)"
+   ],
+   "signature_consequences": [
+    {
+     "table": "schism",
+     "text": "A Wendigo pack walks out of a mixed sept over an insult to the Pure Lands.",
+     "effects": [
+      "stability(-2)",
+      "relation(sept,-1)"
+     ]
+    }
+   ],
+   "page": "W20 pp. 47, 104-105, 504-505; RAW pp. 18, 47, 100-104"
+  },
+  {
+   "id": "black-spiral-dancers",
+   "name": "Black Spiral Dancers (Hive)",
+   "kind": "tribe",
+   "parent": null,
+   "summary": "The fallen thirteenth tribe (once the White Howlers), corrupted Garou who dance the Black Spiral and serve the Wyrm, breeding in Hives - vast underground warrens - and building their own corrupt caerns in the waning moon. Included here as the sept's mirror-image opponent; full treatment belongs to a Wyrm slice.",
+   "local_presence": "A Hive under a polluted site, a Pit nesting in a city (RAW: a Pit in New Orleans, p. 88; Black Spiral Dancers released a disease Bane at the Three Gorges, p. 104).",
+   "leader_titles": [
+    "Hive leader"
+   ],
+   "roles": [],
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 4,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 3,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 4,
+    "intrigue": 3,
+    "politics": 0,
+    "commerce": 0,
+    "ritual": 3,
+    "stealth": 3
+   },
+   "stat_rationale": "Garou power with Wyrm Gifts and Banes; no mortal standing (W20 pp. 66, 423ff).",
+   "goal_ideas": [
+    {
+     "title": "Corrupt a caern",
+     "scope": "grand",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Turn a Gaian caern to the Wyrm."
+    },
+    {
+     "title": "Release a sealed Bane",
+     "scope": "major",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "RAW Three Gorges plot (p. 104)."
+    }
+   ],
+   "allies": [
+    "Pentex",
+    "Banes"
+   ],
+   "enemies": [
+    "garou-nation",
+    "sept"
+   ],
+   "signature_consequences": [
+    {
+     "table": "triumph",
+     "text": "A Gaian caern falls and is re-dedicated to the Wyrm.",
+     "effects": [
+      "place_control(caern)",
+      "relation(sept,-3)"
+     ]
+    }
+   ],
+   "page": "W20 pp. 66, 423-430; RAW pp. 88, 93-97, 104"
+  },
+  {
+   "id": "camp-freebooters",
+   "name": "Freebooters",
+   "kind": "camp",
+   "parent": "black-furies",
+   "summary": "Black Fury camp that seeks new Wyld places to consecrate as caerns, fearing the circle of caerns is shrinking.",
+   "local_presence": "A pack scouting the region's wild edges for a site.",
+   "leader_titles": [
+    "Camp elder"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 3,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 1,
+    "politics": 1,
+    "commerce": 0,
+    "ritual": 3,
+    "stealth": 3
+   },
+   "stat_rationale": "Explorers and ritualists (W20 p. 491).",
+   "goal_ideas": [
+    {
+     "title": "Find a site for a new caern",
+     "scope": "major",
+     "asset": "intel",
+     "method": "stealth",
+     "description": "Locate a place where the Gauntlet is thin and the Wyld still strong."
+    }
+   ],
+   "allies": [
+    "black-furies"
+   ],
+   "enemies": [
+    "Wyrm"
+   ],
+   "signature_consequences": [
+    {
+     "table": "windfall",
+     "text": "They find a pristine glade.",
+     "effects": [
+      "spawn_goal(Rite of Caern Building)"
+     ]
+    }
+   ],
+   "page": "W20 p. 491"
+  },
+  {
+   "id": "camp-sisterhood",
+   "name": "The Sisterhood",
+   "kind": "camp",
+   "parent": "black-furies",
+   "summary": "Black Fury camp running information and supply networks rivalling the Gnawers' and Walkers'; they can obtain anything from guns to rare ritual components, for a price.",
+   "local_presence": "Fixers and quartermasters among women's networks in the city.",
+   "leader_titles": [
+    "Camp elder"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 3,
+    "influence": 2,
+    "intel": 3,
+    "mystique": 1
+   },
+   "methods": {
+    "force": 0,
+    "intrigue": 3,
+    "politics": 1,
+    "commerce": 3,
+    "ritual": 0,
+    "stealth": 3
+   },
+   "stat_rationale": "Supply and intelligence brokers (W20 p. 492).",
+   "goal_ideas": [
+    {
+     "title": "Supply the sept for war",
+     "scope": "significant",
+     "asset": "wealth",
+     "method": "commerce",
+     "description": "Source weapons, silver-free gear and rare components."
+    }
+   ],
+   "allies": [
+    "black-furies"
+   ],
+   "enemies": [
+    "Wyrm"
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "A deal brings unwanted police scrutiny.",
+     "effects": [
+      "exposure(+1)"
+     ]
+    }
+   ],
+   "page": "W20 p. 492"
+  },
+  {
+   "id": "camp-frankweilers",
+   "name": "Frankweilers",
+   "kind": "camp",
+   "parent": "bone-gnawers",
+   "summary": "Bone Gnawer camp protecting culture and learning for ordinary people; they claim libraries, galleries, museums and theatres.",
+   "local_presence": "Librarians and community educators guarding public cultural places.",
+   "leader_titles": [
+    "Camp elder"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 1,
+    "influence": 2,
+    "intel": 3,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 1,
+    "politics": 3,
+    "commerce": 0,
+    "ritual": 1,
+    "stealth": 2
+   },
+   "stat_rationale": "Community influence (W20 p. 492).",
+   "goal_ideas": [
+    {
+     "title": "Save the public library",
+     "scope": "minor",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Stop a closure or Wyrm-tainted redevelopment."
+    }
+   ],
+   "allies": [
+    "bone-gnawers"
+   ],
+   "enemies": [
+    "Wyrm"
+   ],
+   "signature_consequences": [],
+   "page": "W20 p. 492"
+  },
+  {
+   "id": "camp-road-warders",
+   "name": "Road Warders",
+   "kind": "camp",
+   "parent": "bone-gnawers",
+   "summary": "Bone Gnawer wanderers of buses, rails and highways who help fellow travellers in trouble.",
+   "local_presence": "Transient; useful as couriers of rumour.",
+   "leader_titles": [
+    "Camp elder"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 3,
+    "mystique": 1
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 0,
+    "politics": 0,
+    "commerce": 0,
+    "ritual": 1,
+    "stealth": 3
+   },
+   "stat_rationale": "Mobile eyes (W20 p. 493).",
+   "goal_ideas": [
+    {
+     "title": "Escort refugees across the region",
+     "scope": "minor",
+     "asset": "intel",
+     "method": "stealth",
+     "description": "Move Kin or witnesses out of danger."
+    }
+   ],
+   "allies": [
+    "bone-gnawers"
+   ],
+   "enemies": [
+    "Wyrm"
+   ],
+   "signature_consequences": [],
+   "page": "W20 p. 493"
+  },
+  {
+   "id": "camp-imminent-strike",
+   "name": "Imminent Strike",
+   "kind": "camp",
+   "parent": "children-of-gaia",
+   "summary": "Militant Children of Gaia who train constantly for the Final Battle and shun distractions.",
+   "local_presence": "A disciplined war-pack within a mixed sept.",
+   "leader_titles": [
+    "Camp elder"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 1,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 0,
+    "politics": 1,
+    "commerce": 0,
+    "ritual": 2,
+    "stealth": 1
+   },
+   "stat_rationale": "Unexpectedly martial (W20 p. 494).",
+   "goal_ideas": [
+    {
+     "title": "Prepare the sept for the final battle",
+     "scope": "significant",
+     "asset": "might",
+     "method": "force",
+     "description": "Drill packs and Kin in coordinated defence."
+    }
+   ],
+   "allies": [
+    "children-of-gaia"
+   ],
+   "enemies": [
+    "Wyrm"
+   ],
+   "signature_consequences": [],
+   "page": "W20 p. 494"
+  },
+  {
+   "id": "camp-grandchildren-of-fionn",
+   "name": "Grandchildren of Fionn",
+   "kind": "camp",
+   "parent": "fianna",
+   "summary": "Fianna camp devoted to the heroic combat ideals of Fionn mac Cumhail; young Fianna join to prove themselves.",
+   "local_presence": "Glory-seeking young warriors.",
+   "leader_titles": [
+    "Camp elder"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 1,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 0,
+    "politics": 1,
+    "commerce": 0,
+    "ritual": 1,
+    "stealth": 0
+   },
+   "stat_rationale": "Warrior camp (W20 p. 495).",
+   "goal_ideas": [
+    {
+     "title": "Win a famous duel",
+     "scope": "minor",
+     "asset": "might",
+     "method": "force",
+     "description": "Challenge a notable foe for glory."
+    }
+   ],
+   "allies": [
+    "fianna"
+   ],
+   "enemies": [
+    "Wyrm"
+   ],
+   "signature_consequences": [],
+   "page": "W20 p. 495"
+  },
+  {
+   "id": "camp-fangs-of-garm",
+   "name": "Fangs of Garm",
+   "kind": "camp",
+   "parent": "get-of-fenris",
+   "summary": "The Get camp most able to work with other tribes and human society, fighting the Wyrm's roots in humanity with neighbourhood watches and community action.",
+   "local_presence": "Community organisers in rough neighbourhoods.",
+   "leader_titles": [
+    "Camp elder"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 1,
+    "influence": 2,
+    "intel": 2,
+    "mystique": 1
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 1,
+    "politics": 2,
+    "commerce": 0,
+    "ritual": 1,
+    "stealth": 1
+   },
+   "stat_rationale": "Long-term, socially engaged Get (W20 p. 495).",
+   "goal_ideas": [
+    {
+     "title": "Clean up the neighbourhood",
+     "scope": "significant",
+     "asset": "might",
+     "method": "politics",
+     "description": "Drive out a Wyrm-tainted gang through organised residents."
+    }
+   ],
+   "allies": [
+    "get-of-fenris"
+   ],
+   "enemies": [
+    "Wyrm"
+   ],
+   "signature_consequences": [],
+   "page": "W20 p. 495"
+  },
+  {
+   "id": "camp-hand-of-tyr",
+   "name": "Hand of Tyr",
+   "kind": "camp",
+   "parent": "get-of-fenris",
+   "summary": "Small Get camp of executioners who hunt human predators - rapists, murderers, terrorists - as fruits of Wyrm corruption.",
+   "local_presence": "One or two hunters; deadly and secretive.",
+   "leader_titles": [
+    "Camp elder"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 1
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 0,
+    "politics": 0,
+    "commerce": 0,
+    "ritual": 0,
+    "stealth": 3
+   },
+   "stat_rationale": "Assassins (W20 p. 496).",
+   "goal_ideas": [
+    {
+     "title": "Execute a predator",
+     "scope": "minor",
+     "asset": "might",
+     "method": "stealth",
+     "description": "Kill a human monster without leaving a trace."
+    }
+   ],
+   "allies": [
+    "get-of-fenris"
+   ],
+   "enemies": [
+    "Wyrm"
+   ],
+   "signature_consequences": [
+    {
+     "table": "botch",
+     "text": "A killing is witnessed and filmed.",
+     "effects": [
+      "exposure(+2)"
+     ]
+    }
+   ],
+   "page": "W20 p. 496"
+  },
+  {
+   "id": "camp-corporate-wolves",
+   "name": "Corporate Wolves",
+   "kind": "camp",
+   "parent": "glass-walkers",
+   "summary": "Glass Walker network using big business against the Wyrm, with a strict corporate hierarchy.",
+   "local_presence": "A company or holding with Garou executives and Kin staff.",
+   "leader_titles": [
+    "Camp elder"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 4,
+    "influence": 4,
+    "intel": 3,
+    "mystique": 1
+   },
+   "methods": {
+    "force": 0,
+    "intrigue": 3,
+    "politics": 2,
+    "commerce": 4,
+    "ritual": 0,
+    "stealth": 2
+   },
+   "stat_rationale": "Money and boardroom power (W20 p. 497).",
+   "goal_ideas": [
+    {
+     "title": "Hostile takeover of a polluter",
+     "scope": "major",
+     "asset": "wealth",
+     "method": "commerce",
+     "description": "Buy out a Wyrm-tainted supplier."
+    }
+   ],
+   "allies": [
+    "glass-walkers"
+   ],
+   "enemies": [
+    "Wyrm"
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "Pentex notices the competitor.",
+     "effects": [
+      "relation(Pentex,-1)",
+      "tie_threat"
+     ]
+    }
+   ],
+   "page": "W20 p. 497"
+  },
+  {
+   "id": "camp-dies-ultimae",
+   "name": "Dies Ultimae",
+   "kind": "camp",
+   "parent": "glass-walkers",
+   "summary": "Half doomsday cult, half mercenary company: sells elite small-unit missions and spends the fees on strikes against the Wyrm with Garou and Kinfolk soldiers.",
+   "local_presence": "A private security firm front.",
+   "leader_titles": [
+    "Camp elder"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 3,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 1
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 1,
+    "politics": 0,
+    "commerce": 2,
+    "ritual": 0,
+    "stealth": 2
+   },
+   "stat_rationale": "Paramilitary (W20 p. 497).",
+   "goal_ideas": [
+    {
+     "title": "Paid strike on a Wyrm facility",
+     "scope": "significant",
+     "asset": "might",
+     "method": "force",
+     "description": "A contracted raid funds the next."
+    }
+   ],
+   "allies": [
+    "glass-walkers"
+   ],
+   "enemies": [
+    "Wyrm"
+   ],
+   "signature_consequences": [],
+   "page": "W20 p. 497"
+  },
+  {
+   "id": "camp-wise-guys",
+   "name": "Wise Guys",
+   "kind": "camp",
+   "parent": "glass-walkers",
+   "summary": "Glass Walkers tied to the Mafia and organised crime, funding the war with rackets and taking down Wyrm-tainted rival businesses.",
+   "local_presence": "A crime family with Garou muscle.",
+   "leader_titles": [
+    "Camp elder"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 3,
+    "influence": 2,
+    "intel": 3,
+    "mystique": 1
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 3,
+    "politics": 1,
+    "commerce": 2,
+    "ritual": 0,
+    "stealth": 2
+   },
+   "stat_rationale": "Criminal reach (W20 p. 498).",
+   "goal_ideas": [
+    {
+     "title": "Take over the docks",
+     "scope": "significant",
+     "asset": "wealth",
+     "method": "intrigue",
+     "description": "Squeeze out a Wyrm-backed rival outfit."
+    }
+   ],
+   "allies": [
+    "glass-walkers"
+   ],
+   "enemies": [
+    "Wyrm"
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "Police organised-crime unit opens a file.",
+     "effects": [
+      "exposure(+1)"
+     ]
+    }
+   ],
+   "page": "W20 p. 498"
+  },
+  {
+   "id": "camp-predator-kings",
+   "name": "Lodge of the Predator Kings",
+   "kind": "camp",
+   "parent": "red-talons",
+   "summary": "Red Talons who want every human dead, no homid Kin, no compromise.",
+   "local_presence": "A hidden wolf pack that the sept would rather not know about.",
+   "leader_titles": [
+    "Camp elder"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 1,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 0,
+    "politics": 0,
+    "commerce": 0,
+    "ritual": 2,
+    "stealth": 3
+   },
+   "stat_rationale": "Extremist killers (W20 p. 498).",
+   "goal_ideas": [
+    {
+     "title": "Depopulate the valley",
+     "scope": "major",
+     "asset": "might",
+     "method": "force",
+     "description": "Terrorise and kill the people living near wolf land."
+    }
+   ],
+   "allies": [
+    "red-talons"
+   ],
+   "enemies": [
+    "glass-walkers",
+    "children-of-gaia",
+    "humanity"
+   ],
+   "signature_consequences": [
+    {
+     "table": "botch",
+     "text": "A massacre makes national news.",
+     "effects": [
+      "exposure(+3)",
+      "relation(sept,-2)"
+     ]
+    }
+   ],
+   "page": "W20 p. 498"
+  },
+  {
+   "id": "camp-judges-of-doom",
+   "name": "Judges of Doom",
+   "kind": "camp",
+   "parent": "shadow-lords",
+   "summary": "Shadow Lords who hunt down Garou - even whole septs - who flagrantly violate the Litany or let a caern be lost.",
+   "local_presence": "Arrive from outside when a sept has failed; a terrifying audit.",
+   "leader_titles": [
+    "Camp elder"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 4,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 3,
+    "politics": 2,
+    "commerce": 0,
+    "ritual": 1,
+    "stealth": 3
+   },
+   "stat_rationale": "Internal enforcers (W20 p. 499).",
+   "goal_ideas": [
+    {
+     "title": "Judge the failed sept",
+     "scope": "major",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "Investigate and punish those responsible for a caern's fall."
+    }
+   ],
+   "allies": [
+    "shadow-lords"
+   ],
+   "enemies": [
+    "Wyrm"
+   ],
+   "signature_consequences": [],
+   "page": "W20 p. 499"
+  },
+  {
+   "id": "camp-swords-of-night",
+   "name": "Swords of Night",
+   "kind": "camp",
+   "parent": "silent-striders",
+   "summary": "Silent Striders who hate the undead and seek to destroy every Leech, sometimes causing trouble for septs that keep truces with vampires.",
+   "local_presence": "A vampire-hunting pair working the city's old quarter.",
+   "leader_titles": [
+    "Camp elder"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 3,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 1,
+    "politics": 0,
+    "commerce": 0,
+    "ritual": 1,
+    "stealth": 3
+   },
+   "stat_rationale": "Vampire hunters (W20 p. 500).",
+   "goal_ideas": [
+    {
+     "title": "Burn out a vampire haven",
+     "scope": "significant",
+     "asset": "might",
+     "method": "stealth",
+     "description": "Destroy a Leech who preys on Kin."
+    }
+   ],
+   "allies": [
+    "silent-striders"
+   ],
+   "enemies": [
+    "Wyrm"
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "The Prince's people retaliate against Kin.",
+     "effects": [
+      "relation(vampires,-2)",
+      "tie_threat"
+     ]
+    }
+   ],
+   "page": "W20 p. 500"
+  },
+  {
+   "id": "camp-renewalists",
+   "name": "Renewalists / Royalists",
+   "kind": "camp",
+   "parent": "silver-fangs",
+   "summary": "The Silver Fangs' philosophical split: Renewalists want to fix the tribe's rigid ceremony to face modern problems; Royalists hold that ancient tradition answers everything.",
+   "local_presence": "Two factions of Fangs within one noble pack or sept.",
+   "leader_titles": [
+    "Camp elder"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 2,
+    "influence": 3,
+    "intel": 1,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 2,
+    "politics": 3,
+    "commerce": 1,
+    "ritual": 1,
+    "stealth": 1
+   },
+   "stat_rationale": "Internal politics (W20 p. 502).",
+   "goal_ideas": [
+    {
+     "title": "Win the tribe's direction",
+     "scope": "significant",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Sway the sept's Fang elders."
+    }
+   ],
+   "allies": [
+    "silver-fangs"
+   ],
+   "enemies": [
+    "Wyrm"
+   ],
+   "signature_consequences": [
+    {
+     "table": "schism",
+     "text": "The Fangs split along the line.",
+     "effects": [
+      "stability(-2)"
+     ]
+    }
+   ],
+   "page": "W20 p. 502"
+  },
+  {
+   "id": "camp-bane-tenders",
+   "name": "Bane Tenders",
+   "kind": "camp",
+   "parent": "uktena",
+   "summary": "Powerful Uktena medicine workers devoted to keeping the Great Banes bound in their Umbral prisons; little time for septs or packs.",
+   "local_presence": "One elder shaman living near the prison site.",
+   "leader_titles": [
+    "Camp elder"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 3,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 1,
+    "politics": 0,
+    "commerce": 0,
+    "ritual": 3,
+    "stealth": 3
+   },
+   "stat_rationale": "Pure ritual (W20 p. 503).",
+   "goal_ideas": [
+    {
+     "title": "Strengthen the binding",
+     "scope": "major",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Renew wards on a Great Bane."
+    }
+   ],
+   "allies": [
+    "uktena"
+   ],
+   "enemies": [
+    "Wyrm"
+   ],
+   "signature_consequences": [],
+   "page": "W20 p. 503"
+  },
+  {
+   "id": "camp-warpath",
+   "name": "The Warpath",
+   "kind": "camp",
+   "parent": "wendigo",
+   "summary": "Wendigo turned to vengeance; fierce defenders of the tribe who can do great damage to other Garou.",
+   "local_presence": "Aggressive young warriors.",
+   "leader_titles": [
+    "Camp elder"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 1,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 0,
+    "politics": 0,
+    "commerce": 0,
+    "ritual": 1,
+    "stealth": 2
+   },
+   "stat_rationale": "Vengeance warriors (W20 p. 505).",
+   "goal_ideas": [
+    {
+     "title": "Avenge an old wrong",
+     "scope": "significant",
+     "asset": "might",
+     "method": "force",
+     "description": "Strike at a sept seen as heir to colonial wrongs."
+    }
+   ],
+   "allies": [
+    "wendigo"
+   ],
+   "enemies": [
+    "Wyrm"
+   ],
+   "signature_consequences": [
+    {
+     "table": "schism",
+     "text": "Warpath Garou attack a European-descended pack.",
+     "effects": [
+      "relation(sept,-2)",
+      "stability(-1)"
+     ]
+    }
+   ],
+   "page": "W20 p. 505"
+  },
+  {
+   "id": "camp-fang-breakers",
+   "name": "Fang Breakers",
+   "kind": "camp",
+   "parent": "garou-nation",
+   "summary": "Pan-tribal alliance of militant Red Talons and Wendigo seeking to return the Nation to its fiercest warriors and to a policy of containing humanity.",
+   "local_presence": "Few allies outside their tribes.",
+   "leader_titles": [
+    "Camp elder"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 1,
+    "politics": 2,
+    "commerce": 0,
+    "ritual": 2,
+    "stealth": 2
+   },
+   "stat_rationale": "Militant politics (W20 p. 505).",
+   "goal_ideas": [
+    {
+     "title": "Seize a sept council",
+     "scope": "major",
+     "asset": "might",
+     "method": "politics",
+     "description": "Install warrior elders hostile to human-friendly tribes."
+    }
+   ],
+   "allies": [
+    "red-talons",
+    "wendigo"
+   ],
+   "enemies": [
+    "glass-walkers",
+    "children-of-gaia"
+   ],
+   "signature_consequences": [],
+   "page": "W20 p. 505"
+  },
+  {
+   "id": "camp-ghost-dancers",
+   "name": "Ghost Dancers",
+   "kind": "camp",
+   "parent": "garou-nation",
+   "summary": "Uktena and Wendigo camp preserving the native traditions of their Kin, searching the Umbra for the lost Croatan, and seeking to repurify the Pure Lands.",
+   "local_presence": "Spiritual leaders in Native communities.",
+   "leader_titles": [
+    "Camp elder"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 0,
+    "politics": 2,
+    "commerce": 0,
+    "ritual": 3,
+    "stealth": 1
+   },
+   "stat_rationale": "Spiritual revivalists (W20 p. 505).",
+   "goal_ideas": [
+    {
+     "title": "Revive an old rite",
+     "scope": "significant",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Restore a forgotten Pure Lands ceremony."
+    }
+   ],
+   "allies": [
+    "uktena",
+    "wendigo"
+   ],
+   "enemies": [
+    "Wyrm"
+   ],
+   "signature_consequences": [],
+   "page": "W20 p. 505"
+  },
+  {
+   "id": "camp-lazarites",
+   "name": "Lazarite Movement",
+   "kind": "camp",
+   "parent": "garou-nation",
+   "summary": "Metis seeking political unity and rights for metis Garou; founded by a Child of Gaia metis and joined by many Shadow Lord metis.",
+   "local_presence": "A metis bloc inside a sept.",
+   "leader_titles": [
+    "Camp elder"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 2,
+    "politics": 3,
+    "commerce": 0,
+    "ritual": 1,
+    "stealth": 2
+   },
+   "stat_rationale": "Political pressure group (W20 p. 505).",
+   "goal_ideas": [
+    {
+     "title": "Win a metis a sept office",
+     "scope": "significant",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Break the custom barring metis from posts."
+    }
+   ],
+   "allies": [
+    "garou-nation"
+   ],
+   "enemies": [
+    "Wyrm"
+   ],
+   "signature_consequences": [],
+   "page": "W20 p. 505"
+  },
+  {
+   "id": "boli-zousizhe",
+   "name": "Boli Zousizhe",
+   "kind": "tribe",
+   "parent": null,
+   "summary": "Chinese urban, technological Garou who revere Cockroach; considered by some a China-based branch of the Glass Walkers, though they may be a tribe of their own. RAW: a Boli Zousizhe pack from the Suzhou Creek Caern defends Shanghai beside Beast Court shapechangers and reached an arrangement to protect a temple and river (RAW pp. 41-43).",
+   "local_presence": "A sept at Suzhou Creek Caern, Shanghai; Zouhisze presence also in Hong Kong.",
+   "leader_titles": [
+    "Camp elder"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 3,
+    "influence": 3,
+    "intel": 3,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 2,
+    "politics": 2,
+    "commerce": 3,
+    "ritual": 2,
+    "stealth": 2
+   },
+   "stat_rationale": "Urban-tech Garou with Beast Court ties (W20 p. 505; RAW pp. 41-43).",
+   "goal_ideas": [
+    {
+     "title": "Bind the City Father's favour",
+     "scope": "major",
+     "asset": "mystique",
+     "method": "politics",
+     "description": "Win Shanghai's City Father spirit to their side against Black Spiral Dancers."
+    }
+   ],
+   "allies": [
+    "glass-walkers",
+    "Beast Courts"
+   ],
+   "enemies": [
+    "Black Spiral Dancers"
+   ],
+   "signature_consequences": [],
+   "page": "W20 p. 505; RAW pp. 41-43"
+  },
+  {
+   "id": "hakken",
+   "name": "Hakken",
+   "kind": "tribe",
+   "parent": null,
+   "summary": "Garou of the Japanese isles who follow Grandfather Thunder; often mistaken for Shadow Lords in samurai guise, with a distinct blend of Gaian philosophy and honour.",
+   "local_presence": "Japanese septs, rarely abroad.",
+   "leader_titles": [
+    "Camp elder"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 2,
+    "influence": 2,
+    "intel": 3,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 2,
+    "politics": 3,
+    "commerce": 1,
+    "ritual": 2,
+    "stealth": 2
+   },
+   "stat_rationale": "Disciplined warrior-courtiers (W20 p. 506).",
+   "goal_ideas": [
+    {
+     "title": "Uphold the clan's honour",
+     "scope": "significant",
+     "asset": "might",
+     "method": "politics",
+     "description": "Avenge an insult to their sept's lord."
+    }
+   ],
+   "allies": [
+    "shadow-lords (uneasy)"
+   ],
+   "enemies": [
+    "Wyrm"
+   ],
+   "signature_consequences": [],
+   "page": "W20 p. 506"
+  },
+  {
+   "id": "kucha-ekundu",
+   "name": "Kucha Ekundu",
+   "kind": "tribe",
+   "parent": null,
+   "summary": "Red Talons who long ago received leave from the Mokole to dwell in Africa on condition that they protect and strengthen the canids of the grasslands; part of the African Fera politics (RAW: they fought alongside the Simba and Ajaba, p. 117).",
+   "local_presence": "Packs in East African grasslands.",
+   "leader_titles": [
+    "Camp elder"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 0,
+    "politics": 2,
+    "commerce": 0,
+    "ritual": 2,
+    "stealth": 2
+   },
+   "stat_rationale": "Wild warriors with Fera diplomacy (W20 p. 507; RAW pp. 115-117).",
+   "goal_ideas": [
+    {
+     "title": "Protect the grassland canids",
+     "scope": "significant",
+     "asset": "might",
+     "method": "force",
+     "description": "Defend wild dogs and jackals from poachers and Pentex."
+    }
+   ],
+   "allies": [
+    "ahadi"
+   ],
+   "enemies": [
+    "Wyrm"
+   ],
+   "signature_consequences": [],
+   "page": "W20 p. 507"
+  },
+  {
+   "id": "siberakh",
+   "name": "Siberakh",
+   "kind": "tribe",
+   "parent": null,
+   "summary": "Mixed Silver Fang and Wendigo Garou of Siberia, unrecognised as a tribe and without a voice in the Nation; the Wendigo respect their solitude while Silver Fangs deny them.",
+   "local_presence": "Isolated Siberian packs.",
+   "leader_titles": [
+    "Camp elder"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 1,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 0,
+    "politics": 0,
+    "commerce": 0,
+    "ritual": 2,
+    "stealth": 3
+   },
+   "stat_rationale": "Isolated wilderness warriors (W20 p. 508).",
+   "goal_ideas": [
+    {
+     "title": "Win recognition",
+     "scope": "major",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Gain a voice at a Grand Moot."
+    }
+   ],
+   "allies": [
+    null
+   ],
+   "enemies": [
+    "silver-fangs (denial)"
+   ],
+   "signature_consequences": [],
+   "page": "W20 p. 508"
+  },
+  {
+   "id": "ronin",
+   "name": "Ronin (outcasts)",
+   "kind": "cell",
+   "parent": null,
+   "summary": "Garou who left or were cast out of Garou society; formal ostracism is feared more than death. Whole packs of fatalistic Ronin now reject the Litany entirely; they do others' dirty work, sometimes paid by septs that keep their hands clean, and are not trusted on a bawn.",
+   "local_presence": "A lone Ronin or a small pack in the city's margins; may hire out to septs.",
+   "leader_titles": [
+    "Camp elder"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 2,
+    "politics": 0,
+    "commerce": 1,
+    "ritual": 1,
+    "stealth": 3
+   },
+   "stat_rationale": "Rogue muscle with nothing to lose (W20 pp. 53, 509-512).",
+   "goal_ideas": [
+    {
+     "title": "Earn redemption",
+     "scope": "major",
+     "asset": "might",
+     "method": "force",
+     "description": "A great deed to be readmitted to the Nation."
+    }
+   ],
+   "allies": [
+    null
+   ],
+   "enemies": [
+    "sept (mutual distrust)"
+   ],
+   "signature_consequences": [
+    {
+     "table": "windfall",
+     "text": "A Ronin trades secrets for sanctuary.",
+     "effects": [
+      "asset(intel,+1)"
+     ]
+    }
+   ],
+   "page": "W20 pp. 53, 70, 509-512"
+  },
+  {
+   "id": "fera",
+   "name": "The Fera (Changing Breeds)",
+   "kind": "sect",
+   "parent": null,
+   "summary": "Gaia's other shapeshifters (the Eyes, Messengers, Memory of Gaia and so on). Once true allies, most still remember the War of Rage in which the Garou slaughtered several breeds; few reveal themselves to werewolves, fewer work openly with them, yet most still serve Gaia. Rites function for Fera as for Garou because of the Pact.",
+   "local_presence": "Usually none or a single individual/family in a city; Ratkin and Corax are the likeliest urban Fera, Bastet and Nagah the likeliest hidden ones.",
+   "leader_titles": [],
+   "roles": [],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 3,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 2,
+    "politics": 2,
+    "commerce": 0,
+    "ritual": 3,
+    "stealth": 4
+   },
+   "stat_rationale": "Scattered, secretive specialists (W20 pp. 202, 397).",
+   "goal_ideas": [
+    {
+     "title": "Avenge the War of Rage",
+     "scope": "major",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "A Fera elder quietly undermines a Garou sept."
+    },
+    {
+     "title": "Seek an accord",
+     "scope": "significant",
+     "asset": "mystique",
+     "method": "politics",
+     "description": "A Fera approaches the sept with a shared Wyrm threat."
+    }
+   ],
+   "allies": [
+    "Children of Gaia",
+    "Stargazers"
+   ],
+   "enemies": [
+    "Wyrm",
+    "some Garou"
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "A misidentified Fera is attacked by a pack; its kin retaliate.",
+     "effects": [
+      "relation(fera,-2)"
+     ]
+    }
+   ],
+   "page": "W20 pp. 397-421"
+  },
+  {
+   "id": "fera-ajaba",
+   "name": "Ajaba (werehyenas)",
+   "kind": "changing-breed",
+   "parent": "fera",
+   "summary": "Matriarchal African hyena-shifters who nearly perished in a war with the Simba; females lead and fight, males are mystics. Still bear a grudge against the werelions.",
+   "local_presence": "East and southern Africa only.",
+   "leader_titles": [],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 2,
+    "politics": 1,
+    "commerce": 0,
+    "ritual": 2,
+    "stealth": 3
+   },
+   "stat_rationale": "Few in number, secretive, with War of Rage grudges; supernatural but local (W20 p. 397).",
+   "goal_ideas": [
+    {
+     "title": "Rebuild the clan",
+     "scope": "significant",
+     "asset": "might",
+     "method": "stealth",
+     "description": "Secure territory free of Simba pressure."
+    }
+   ],
+   "allies": [
+    "ahadi"
+   ],
+   "enemies": [
+    "Simba (old war)"
+   ],
+   "signature_consequences": [],
+   "page": "W20 pp. 398-399; RAW pp. 115-117"
+  },
+  {
+   "id": "fera-ananasi",
+   "name": "Ananasi (werespiders)",
+   "kind": "changing-breed",
+   "parent": "fera",
+   "summary": "Spider-shapeshifters serving their own queen with webs of secrets; inscrutable and rarely trusted.",
+   "local_presence": "A hidden individual with a web of human assets.",
+   "leader_titles": [],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 2,
+    "influence": 2,
+    "intel": 3,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 3,
+    "politics": 1,
+    "commerce": 1,
+    "ritual": 2,
+    "stealth": 3
+   },
+   "stat_rationale": "Few in number, secretive, with War of Rage grudges; supernatural but local (W20 p. 397).",
+   "goal_ideas": [
+    {
+     "title": "Spin a web of informants",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "Quietly control a city office."
+    }
+   ],
+   "allies": [],
+   "enemies": [
+    "Wyrm"
+   ],
+   "signature_consequences": [],
+   "page": "W20 pp. 400-401"
+  },
+  {
+   "id": "fera-bastet",
+   "name": "Bastet (werecats)",
+   "kind": "changing-breed",
+   "parent": "fera",
+   "summary": "Solitary werecats of many tribes (lions, tigers, jaguars and more) who hoard secrets and claim territories (dens); proud and distrustful of Garou. RAW: a Bastet fought alongside Pentex soldiers in the Gulf region and killed Garou (p. 87); Simba are the lion tribe.",
+   "local_presence": "One cat per territory; perhaps a lone tiger in the city.",
+   "leader_titles": [],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 3,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 3,
+    "politics": 1,
+    "commerce": 0,
+    "ritual": 2,
+    "stealth": 3
+   },
+   "stat_rationale": "Few in number, secretive, with War of Rage grudges; supernatural but local (W20 p. 397).",
+   "goal_ideas": [
+    {
+     "title": "Defend the den",
+     "scope": "minor",
+     "asset": "might",
+     "method": "stealth",
+     "description": "Drive Garou intruders out of the cat's territory."
+    }
+   ],
+   "allies": [],
+   "enemies": [
+    "Wyrm"
+   ],
+   "signature_consequences": [],
+   "page": "W20 pp. 402-405; RAW pp. 87, 114"
+  },
+  {
+   "id": "fera-corax",
+   "name": "Corax (wereravens)",
+   "kind": "changing-breed",
+   "parent": "fera",
+   "summary": "Gaia's messengers and spies, wereravens who trade gossip and secrets and are among the few Fera who get along with Garou.",
+   "local_presence": "A couple of ravens in the city who can be bribed with news and shiny things.",
+   "leader_titles": [],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 3,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 0,
+    "intrigue": 2,
+    "politics": 2,
+    "commerce": 1,
+    "ritual": 1,
+    "stealth": 3
+   },
+   "stat_rationale": "Few in number, secretive, with War of Rage grudges; supernatural but local (W20 p. 397).",
+   "goal_ideas": [
+    {
+     "title": "Trade secrets",
+     "scope": "minor",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "Sell the sept intelligence about its enemies."
+    }
+   ],
+   "allies": [
+    "garou-nation (often)"
+   ],
+   "enemies": [
+    "Wyrm"
+   ],
+   "signature_consequences": [],
+   "page": "W20 pp. 406-407"
+  },
+  {
+   "id": "fera-gurahl",
+   "name": "Gurahl (werebears)",
+   "kind": "changing-breed",
+   "parent": "fera",
+   "summary": "Healers and keepers of life who hid in long sleep after the War of Rage and woke as Europeans came to the Americas; immensely strong, best not fought. RAW: the Ice Stalkers are Arctic Gurahl (p. 113).",
+   "local_presence": "Wilderness only; a single bear-elder at most.",
+   "leader_titles": [],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 1,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 0,
+    "politics": 1,
+    "commerce": 0,
+    "ritual": 3,
+    "stealth": 2
+   },
+   "stat_rationale": "Few in number, secretive, with War of Rage grudges; supernatural but local (W20 p. 397).",
+   "goal_ideas": [
+    {
+     "title": "Heal the land",
+     "scope": "significant",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Restore a poisoned place."
+    }
+   ],
+   "allies": [],
+   "enemies": [
+    "Wyrm"
+   ],
+   "signature_consequences": [],
+   "page": "W20 pp. 408-409; RAW p. 113"
+  },
+  {
+   "id": "fera-kitsune",
+   "name": "Kitsune (werefoxes)",
+   "kind": "changing-breed",
+   "parent": "fera",
+   "summary": "Fox-shapeshifters of the East, part of the Beast Courts; tricksters, scholars and courtiers. RAW: a Kitsune stood with the Shanghai coalition (p. 42).",
+   "local_presence": "Rare outside East Asia.",
+   "leader_titles": [],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 1,
+    "influence": 2,
+    "intel": 3,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 3,
+    "politics": 3,
+    "commerce": 0,
+    "ritual": 3,
+    "stealth": 3
+   },
+   "stat_rationale": "Few in number, secretive, with War of Rage grudges; supernatural but local (W20 p. 397).",
+   "goal_ideas": [
+    {
+     "title": "Court favour",
+     "scope": "minor",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Insinuate into a mixed supernatural court."
+    }
+   ],
+   "allies": [
+    "boli-zousizhe"
+   ],
+   "enemies": [
+    "Wyrm"
+   ],
+   "signature_consequences": [],
+   "page": "W20 pp. 410-411; RAW p. 42"
+  },
+  {
+   "id": "fera-mokole",
+   "name": "Mokole (werelizards)",
+   "kind": "changing-breed",
+   "parent": "fera",
+   "summary": "Ancient reptile shapeshifters, Gaia's Memory, whose racial memory reaches the dawn of time; they granted the Kucha Ekundu leave to dwell in Africa.",
+   "local_presence": "Swamps, tropics; essentially absent from most cities.",
+   "leader_titles": [],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 3,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 0,
+    "politics": 2,
+    "commerce": 0,
+    "ritual": 3,
+    "stealth": 2
+   },
+   "stat_rationale": "Few in number, secretive, with War of Rage grudges; supernatural but local (W20 p. 397).",
+   "goal_ideas": [
+    {
+     "title": "Remember the lost lore",
+     "scope": "major",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Recall an ancient truth about a Wyrm threat."
+    }
+   ],
+   "allies": [],
+   "enemies": [
+    "Wyrm"
+   ],
+   "signature_consequences": [],
+   "page": "W20 pp. 412-413, 507"
+  },
+  {
+   "id": "fera-nagah",
+   "name": "Nagah (weresnakes)",
+   "kind": "changing-breed",
+   "parent": "fera",
+   "summary": "Secretive serpent-shifters who judge and execute Garou and Fera that betray Gaia; most Garou believe them extinct.",
+   "local_presence": "Hidden; their presence is itself a secret.",
+   "leader_titles": [],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 3,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 3,
+    "politics": 0,
+    "commerce": 0,
+    "ritual": 2,
+    "stealth": 3
+   },
+   "stat_rationale": "Few in number, secretive, with War of Rage grudges; supernatural but local (W20 p. 397).",
+   "goal_ideas": [
+    {
+     "title": "Judge a Garou",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "stealth",
+     "description": "Quietly execute a werewolf found guilty in their courts."
+    }
+   ],
+   "allies": [],
+   "enemies": [
+    "Wyrm"
+   ],
+   "signature_consequences": [],
+   "page": "W20 pp. 414-415"
+  },
+  {
+   "id": "fera-nuwisha",
+   "name": "Nuwisha (werecoyotes)",
+   "kind": "changing-breed",
+   "parent": "fera",
+   "summary": "Only about a hundred coyote tricksters walk the world, teaching through pranks.",
+   "local_presence": "A wandering prankster passing through.",
+   "leader_titles": [],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 3,
+    "politics": 0,
+    "commerce": 0,
+    "ritual": 2,
+    "stealth": 3
+   },
+   "stat_rationale": "Few in number, secretive, with War of Rage grudges; supernatural but local (W20 p. 397).",
+   "goal_ideas": [
+    {
+     "title": "Teach the elders humility",
+     "scope": "minor",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "An elaborate prank on a pompous elder."
+    }
+   ],
+   "allies": [],
+   "enemies": [
+    "Wyrm"
+   ],
+   "signature_consequences": [],
+   "page": "W20 pp. 416-417"
+  },
+  {
+   "id": "fera-ratkin",
+   "name": "Ratkin (wererats)",
+   "kind": "changing-breed",
+   "parent": "fera",
+   "summary": "Rat-shifters at war with human overpopulation, ranging from saboteurs to plague-bringers; uneasy coexistence with Bone Gnawers and septs under Rat. RAW: two Ratkin stood with Shanghai's coalition; Rat sept totems ease coexistence (pp. 31, 42).",
+   "local_presence": "A nest under the city with dozens of rats and a few shifters.",
+   "leader_titles": [],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 3,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 3,
+    "politics": 0,
+    "commerce": 0,
+    "ritual": 1,
+    "stealth": 3
+   },
+   "stat_rationale": "Few in number, secretive, with War of Rage grudges; supernatural but local (W20 p. 397).",
+   "goal_ideas": [
+    {
+     "title": "Sabotage the factory",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "stealth",
+     "description": "Wreck a polluter from within."
+    }
+   ],
+   "allies": [
+    "bone-gnawers"
+   ],
+   "enemies": [
+    "Wyrm"
+   ],
+   "signature_consequences": [],
+   "page": "W20 pp. 418-419; RAW pp. 31, 42"
+  },
+  {
+   "id": "fera-rokea",
+   "name": "Rokea (wereshark)",
+   "kind": "changing-breed",
+   "parent": "fera",
+   "summary": "Shark-shifters of the seas, alien in outlook, rarely concerned with land matters.",
+   "local_presence": "Only in coastal cities, offshore.",
+   "leader_titles": [],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 1,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 0,
+    "politics": 0,
+    "commerce": 0,
+    "ritual": 1,
+    "stealth": 2
+   },
+   "stat_rationale": "Few in number, secretive, with War of Rage grudges; supernatural but local (W20 p. 397).",
+   "goal_ideas": [
+    {
+     "title": "Close the shipping lane",
+     "scope": "significant",
+     "asset": "might",
+     "method": "force",
+     "description": "Attack a polluting tanker route."
+    }
+   ],
+   "allies": [],
+   "enemies": [
+    "Wyrm"
+   ],
+   "signature_consequences": [],
+   "page": "W20 pp. 420-421"
+  },
+  {
+   "id": "ahadi",
+   "name": "The Ahadi",
+   "kind": "alliance",
+   "parent": "fera",
+   "summary": "A cosmopolitan alliance of African shapechangers - Ajaba, Silent Striders, Bagheera, Makunguru, Bubasti, Kucha Ekundu and the Simba who opposed the tyrant king Black Tooth - formed when the tyrant was overthrown; later joined by Ratkin and Corax. It still stands, though old Simba-Ajaba tensions persist.",
+   "local_presence": "Regional council in East Africa (Tanzania/Kenya); a visiting Garou needs introductions.",
+   "leader_titles": [
+    "Council"
+   ],
+   "roles": [],
+   "tier_range": [
+    2,
+    3
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 3,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 1,
+    "politics": 3,
+    "commerce": 0,
+    "ritual": 2,
+    "stealth": 2
+   },
+   "stat_rationale": "Multi-breed alliance with strong local might and diplomacy (RAW pp. 114-117).",
+   "goal_ideas": [
+    {
+     "title": "Hold the alliance together",
+     "scope": "major",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Keep Simba-Ajaba grudges from breaking the council."
+    }
+   ],
+   "allies": [
+    "kucha-ekundu",
+    "silent-striders",
+    "fera-ajaba"
+   ],
+   "enemies": [
+    "Wyrm",
+    "poachers",
+    "Pentex"
+   ],
+   "signature_consequences": [
+    {
+     "table": "schism",
+     "text": "A Simba faction revives Black Tooth's hostility to the Ajaba.",
+     "effects": [
+      "stability(-2)"
+     ]
+    }
+   ],
+   "page": "RAW pp. 114-117"
+  },
+  {
+   "id": "raw-pittsburgh-septs",
+   "name": "Tin Tower and Hays Woods Caerns (Pittsburgh)",
+   "kind": "sept",
+   "parent": "garou-nation",
+   "summary": "Two urban septs: Glass Walkers at the skyscraper Tin Tower Caern, and a Bone Gnawer-heavy sept at Hays Woods Caern in a rediscovered factory site, dedicated to a totem of the American Dream and backed by a superb homeless informant network. Pittsburgh's City Father spirit, Joe Magarac in steel, appears when the city's soul is stirred.",
+   "local_presence": "Two caerns, mixed Glass Walker / Bone Gnawer membership, a Child of Gaia contact at another caern.",
+   "leader_titles": [
+    "Elder"
+   ],
+   "roles": [],
+   "tier_range": [
+    2,
+    3
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 3,
+    "influence": 3,
+    "intel": 4,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 2,
+    "politics": 2,
+    "commerce": 2,
+    "ritual": 2,
+    "stealth": 2
+   },
+   "stat_rationale": "Sept-template numbers adjusted for the tribe mix and setting shown in Rage Across the World.",
+   "goal_ideas": [
+    {
+     "title": "Court the City Father",
+     "scope": "significant",
+     "asset": "mystique",
+     "method": "politics",
+     "description": "Earn the steel spirit's help against a Wyrm plan."
+    }
+   ],
+   "allies": [
+    "glass-walkers",
+    "bone-gnawers"
+   ],
+   "enemies": [
+    "Pentex"
+   ],
+   "signature_consequences": [
+    {
+     "table": "windfall",
+     "text": "The Gnawers' map pinpoints the City Father's sightings.",
+     "effects": [
+      "asset(intel,+1)"
+     ]
+    }
+   ],
+   "page": "RAW pp. 37-40"
+  },
+  {
+   "id": "raw-shanghai",
+   "name": "Suzhou Creek Caern (Shanghai)",
+   "kind": "sept",
+   "parent": "garou-nation",
+   "summary": "Boli Zousizhe sept defending Shanghai alongside Stargazers, a single Beijing Fianna pack, Hong Kong Zouhisze and Beast Court changers (a Kitsune, Ratkin, a weretiger) against Black Spiral Dancers and Pattern Spiders besieging a temple site; they reached an arrangement to protect the temple and river.",
+   "local_presence": "One caern sept plus a multi-breed coalition.",
+   "leader_titles": [
+    "Elder"
+   ],
+   "roles": [],
+   "tier_range": [
+    2,
+    3
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 3,
+    "influence": 3,
+    "intel": 3,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 2,
+    "politics": 3,
+    "commerce": 2,
+    "ritual": 2,
+    "stealth": 2
+   },
+   "stat_rationale": "Sept-template numbers adjusted for the tribe mix and setting shown in Rage Across the World.",
+   "goal_ideas": [
+    {
+     "title": "Thwart the Black Spiral Dancers' Yangtze plan",
+     "scope": "major",
+     "asset": "might",
+     "method": "force",
+     "description": "Stop the plot against the river."
+    }
+   ],
+   "allies": [
+    "boli-zousizhe",
+    "Beast Courts"
+   ],
+   "enemies": [
+    "Black Spiral Dancers",
+    "Weaver spirits"
+   ],
+   "signature_consequences": [],
+   "page": "RAW pp. 40-43"
+  },
+  {
+   "id": "raw-cairo",
+   "name": "Sept of the Solar Barque and the Gnawer septs (Cairo)",
+   "kind": "sept",
+   "parent": "garou-nation",
+   "summary": "A strong urban Glass Walker caern led by Leila Veil-Shredder, whose Gatekeeper works to bind electricity and technology spirits; two Bone Gnawer septs in the city refuse to talk to it. Cairo is thick with vampires, Setites and others, who exploited the protests; Silent Striders like Buries-the-Dead fight them.",
+   "local_presence": "Three septs in uneasy non-communication; vampire-dominated city.",
+   "leader_titles": [
+    "Elder"
+   ],
+   "roles": [],
+   "tier_range": [
+    2,
+    3
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 3,
+    "influence": 3,
+    "intel": 3,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 3,
+    "politics": 2,
+    "commerce": 2,
+    "ritual": 2,
+    "stealth": 2
+   },
+   "stat_rationale": "Sept-template numbers adjusted for the tribe mix and setting shown in Rage Across the World.",
+   "goal_ideas": [
+    {
+     "title": "Reconcile the three septs",
+     "scope": "significant",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Get the Solar Barque and the Gnawer septs talking."
+    },
+    {
+     "title": "Break the Leeches' hold on the protests",
+     "scope": "major",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "Expose vampire manipulation of the revolution."
+    }
+   ],
+   "allies": [
+    "silent-striders"
+   ],
+   "enemies": [
+    "Leeches",
+    "Followers of Set"
+   ],
+   "signature_consequences": [
+    {
+     "table": "schism",
+     "text": "The Gnawer septs cut off the Solar Barque entirely.",
+     "effects": [
+      "relation(raw-cairo,-2)",
+      "stability(-1)"
+     ]
+    }
+   ],
+   "page": "RAW pp. 43-46"
+  },
+  {
+   "id": "raw-seattle",
+   "name": "Menagerie and Little Water Caerns (Seattle)",
+   "kind": "sept",
+   "parent": "garou-nation",
+   "summary": "Glass Walkers and Bone Gnawers, with a surprising number of Wendigo, from the Menagerie Caern in Discovery Park and the Little Water Caern in a South Lake Union high rise; they hold 'town hall' meetings in coffee houses and investigate the Voicebox social site (owned through Pentex's Sunburst) for steering protest movements into disruption.",
+   "local_presence": "Two caerns, Glass Walker Philodox Jean Broadcast-Depth leading investigations.",
+   "leader_titles": [
+    "Elder"
+   ],
+   "roles": [],
+   "tier_range": [
+    2,
+    3
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 3,
+    "influence": 4,
+    "intel": 4,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 3,
+    "politics": 2,
+    "commerce": 2,
+    "ritual": 1,
+    "stealth": 2
+   },
+   "stat_rationale": "Sept-template numbers adjusted for the tribe mix and setting shown in Rage Across the World.",
+   "goal_ideas": [
+    {
+     "title": "Expose Voicebox",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "Get into the office files and prove Pentex manipulation."
+    }
+   ],
+   "allies": [
+    "glass-walkers",
+    "bone-gnawers",
+    "wendigo"
+   ],
+   "enemies": [
+    "Pentex"
+   ],
+   "signature_consequences": [],
+   "page": "RAW pp. 46-49"
+  },
+  {
+   "id": "raw-london",
+   "name": "Old City Sept (London)",
+   "kind": "sept",
+   "parent": "garou-nation",
+   "summary": "A historic but progressive, largely Glass Walker sept led by Fianna elder Nicola River-Runner, based in converted lofts around an atrium; it taps government systems and Kin legal contacts. With the Sept of Sun's Glory in the Alps, it pushes Europe's old single-tribe septs to accept mixed packs.",
+   "local_presence": "One urban sept; Children of Gaia, Fianna and Glass Walkers with Kin among protesters.",
+   "leader_titles": [
+    "Elder"
+   ],
+   "roles": [],
+   "tier_range": [
+    2,
+    3
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 3,
+    "influence": 4,
+    "intel": 4,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 3,
+    "politics": 3,
+    "commerce": 1,
+    "ritual": 1,
+    "stealth": 2
+   },
+   "stat_rationale": "Sept-template numbers adjusted for the tribe mix and setting shown in Rage Across the World.",
+   "goal_ideas": [
+    {
+     "title": "Hunt the fomori agitators",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "Track Bane-possessed provocateurs who turn protests violent."
+    }
+   ],
+   "allies": [
+    "fianna",
+    "glass-walkers"
+   ],
+   "enemies": [
+    "fomori",
+    "single-tribe traditionalist septs"
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "Police kettling sweeps up Kin; legal fallout.",
+     "effects": [
+      "exposure(+1)",
+      "tie_threat"
+     ]
+    }
+   ],
+   "page": "RAW pp. 49-51"
+  },
+  {
+   "id": "raw-sept-of-sun-s-glory",
+   "name": "Sept of Sun's Glory (Alps)",
+   "kind": "sept",
+   "parent": "garou-nation",
+   "summary": "Alpine sept mentioned as Old City's ally in pushing reform; contrasted with Europe's oldest single-tribe septs, which hold real power and frown on multi-tribal packs.",
+   "local_presence": "Unknown detail; an old mountain sept.",
+   "leader_titles": [
+    "Elder"
+   ],
+   "roles": [],
+   "tier_range": [
+    2,
+    3
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 2,
+    "influence": 2,
+    "intel": 2,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 1,
+    "politics": 3,
+    "commerce": 1,
+    "ritual": 2,
+    "stealth": 1
+   },
+   "stat_rationale": "Sept-template numbers adjusted for the tribe mix and setting shown in Rage Across the World.",
+   "goal_ideas": [
+    {
+     "title": "Force reform on the traditionalists",
+     "scope": "major",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Win the Grand Moot argument on mixed packs."
+    }
+   ],
+   "allies": [
+    "raw-london"
+   ],
+   "enemies": [
+    "single-tribe traditionalist septs"
+   ],
+   "signature_consequences": [],
+   "page": "RAW p. 50"
+  },
+  {
+   "id": "raw-minnesota",
+   "name": "Minnesota caerns (Headwaters, Misquah, North Woods)",
+   "kind": "sept",
+   "parent": "garou-nation",
+   "summary": "Once hundreds of caerns; now Headwaters (Lvl 1 Gnosis, Uktena ancestor-haunted), Misquah (Lvl 2 Strength, multi-tribe caretakers) and North Woods (Lvl 3 Wisdom, Black Furies, open to others). The state has the largest wolf population in the lower US, but humans are targeting wolf Kin with silver traps and culls.",
+   "local_presence": "Three small septs and many wolf Kin.",
+   "leader_titles": [
+    "Elder"
+   ],
+   "roles": [],
+   "tier_range": [
+    2,
+    3
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 1,
+    "politics": 2,
+    "commerce": 0,
+    "ritual": 3,
+    "stealth": 2
+   },
+   "stat_rationale": "Sept-template numbers adjusted for the tribe mix and setting shown in Rage Across the World.",
+   "goal_ideas": [
+    {
+     "title": "Stop the wolf culls",
+     "scope": "major",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Use Kin and courts to end hunts targeting wolf Kin."
+    }
+   ],
+   "allies": [
+    "black-furies",
+    "uktena"
+   ],
+   "enemies": [
+    "hunters",
+    "Wyrm agents"
+   ],
+   "signature_consequences": [
+    {
+     "table": "setback",
+     "text": "A silver trap kills a Garou.",
+     "effects": [
+      "cast(Guardian,dead)",
+      "spawn_goal(Find the trapper)"
+     ]
+    }
+   ],
+   "page": "RAW pp. 62-64, 82"
+  },
+  {
+   "id": "raw-yellowstone",
+   "name": "Yellowstone caern cluster",
+   "kind": "sept",
+   "parent": "garou-nation",
+   "summary": "One of the world's densest caern clusters, contested by many tribes: Snake River (Lvl 1 Healing, Children of Gaia), Eagle Peak (Lvl 2 Leadership, claimed by Silver Fangs over Uktena objections), Electric Peak (Lvl 1 Rage, Shadow Lords, disputed by Get), Roaring Mountain (Lvl 2 Rage, Uktena), Undine Falls (Lvl 2 Visions, nominally Uktena, guarded by a three-tribe pack), Tower Fall (Lvl 1 Journeys, Get; long moon bridges), Childhood Dream Falls (Lvl 1 Enigmas). The Yellowstone hot spot spirit looms.",
+   "local_presence": "Seven small caerns and rival tribal claims.",
+   "leader_titles": [
+    "Elder"
+   ],
+   "roles": [],
+   "tier_range": [
+    3,
+    4
+   ],
+   "assets": {
+    "might": 4,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 1,
+    "politics": 4,
+    "commerce": 0,
+    "ritual": 3,
+    "stealth": 1
+   },
+   "stat_rationale": "Sept-template numbers adjusted for the tribe mix and setting shown in Rage Across the World.",
+   "goal_ideas": [
+    {
+     "title": "Settle the claims",
+     "scope": "major",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Broker a treaty among the tribes over the park's caerns."
+    }
+   ],
+   "allies": [
+    "garou-nation"
+   ],
+   "enemies": [
+    "rival tribes"
+   ],
+   "signature_consequences": [
+    {
+     "table": "schism",
+     "text": "Two tribes duel over Eagle Peak.",
+     "effects": [
+      "stability(-2)",
+      "relation(uktena,-1)"
+     ]
+    }
+   ],
+   "page": "RAW pp. 64-66, 82"
+  },
+  {
+   "id": "raw-iberia",
+   "name": "Rock of the Three Kingdoms (Iberia)",
+   "kind": "sept",
+   "parent": "garou-nation",
+   "summary": "Level 3 Caern of Diplomacy (opening it aids Empathy and Expression) where tribes have ratified many treaties; one of three caerns recently returned to Garou control as wolves return to abandoned land. An Umbral Compostela pilgrimage can lead a Garou to any caern in the world.",
+   "local_presence": "Neutral treaty ground.",
+   "leader_titles": [
+    "Elder"
+   ],
+   "roles": [],
+   "tier_range": [
+    2,
+    3
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 1,
+    "influence": 2,
+    "intel": 2,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 1,
+    "politics": 5,
+    "commerce": 0,
+    "ritual": 3,
+    "stealth": 1
+   },
+   "stat_rationale": "Sept-template numbers adjusted for the tribe mix and setting shown in Rage Across the World.",
+   "goal_ideas": [
+    {
+     "title": "Host a treaty moot",
+     "scope": "significant",
+     "asset": "mystique",
+     "method": "politics",
+     "description": "Use the caern's power to bind feuding septs."
+    }
+   ],
+   "allies": [
+    "garou-nation"
+   ],
+   "enemies": [
+    "Wyrm"
+   ],
+   "signature_consequences": [],
+   "page": "RAW pp. 67-68, 82"
+  },
+  {
+   "id": "raw-australia",
+   "name": "Outback septs and the Bunyip caerns",
+   "kind": "sept",
+   "parent": "garou-nation",
+   "summary": "Garou hold Battle Mountain (Lvl 2 Rage) among others, while countless Bunyip caerns left after the Garou exterminated the werethylacines lie fallow, guarded by Bunyip Kinfolk among Indigenous Australians and by deadly spirit wards (Angry Dreamtime, shifting Moon Paths, Gnosis drain). Dingo Kin are dwindling; Pentex subsidiaries eye the caerns.",
+   "local_presence": "Sparse septs, guilt over the War of Tears.",
+   "leader_titles": [
+    "Elder"
+   ],
+   "roles": [],
+   "tier_range": [
+    2,
+    3
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 1,
+    "politics": 1,
+    "commerce": 0,
+    "ritual": 3,
+    "stealth": 2
+   },
+   "stat_rationale": "Sept-template numbers adjusted for the tribe mix and setting shown in Rage Across the World.",
+   "goal_ideas": [
+    {
+     "title": "Reclaim a Bunyip caern",
+     "scope": "grand",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Make peace with the angry ancestor-spirits or force a way in."
+    }
+   ],
+   "allies": [
+    "garou-nation"
+   ],
+   "enemies": [
+    "Pentex",
+    "Bunyip ghosts"
+   ],
+   "signature_consequences": [
+    {
+     "table": "botch",
+     "text": "The Angry Dreamtime destroys a pack.",
+     "effects": [
+      "asset(might,-1)",
+      "stability(-1)"
+     ]
+    }
+   ],
+   "page": "RAW pp. 68-71, 82-83"
+  },
+  {
+   "id": "raw-ethiopia",
+   "name": "Ethiopian caerns",
+   "kind": "sept",
+   "parent": "garou-nation",
+   "summary": "Ancient powerful caerns held by Silent Striders and Bone Gnawers with a few Black Furies from Egypt: Tullu Demtu (Lvl 4 Visions), Arkwasiye (Lvl 3 Strength), Gish Abbai (Lvl 5 Healing, irreplaceable). Fera dominate surrounding regions; most Blue Nile caerns are dead; wolf Kin are nearly gone.",
+   "local_presence": "Strong caerns, thin numbers.",
+   "leader_titles": [
+    "Elder"
+   ],
+   "roles": [],
+   "tier_range": [
+    2,
+    3
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 3,
+    "mystique": 5
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 1,
+    "politics": 3,
+    "commerce": 0,
+    "ritual": 4,
+    "stealth": 2
+   },
+   "stat_rationale": "Sept-template numbers adjusted for the tribe mix and setting shown in Rage Across the World.",
+   "goal_ideas": [
+    {
+     "title": "Rebuild a dead Blue Nile caern",
+     "scope": "grand",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Proposed every few years, never achieved."
+    }
+   ],
+   "allies": [
+    "silent-striders",
+    "bone-gnawers"
+   ],
+   "enemies": [
+    "Wyrm"
+   ],
+   "signature_consequences": [],
+   "page": "RAW pp. 72-73, 83"
+  },
+  {
+   "id": "raw-central-asia",
+   "name": "Central Asian caerns",
+   "kind": "sept",
+   "parent": "garou-nation",
+   "summary": "Few caerns survived Soviet desecration: the Baba-Yaga Stone (Lvl 2 Wisdom; Shadow Lords and Red Talons alternate guardianship month by month; a path to Erebus opens on the first night of each new moon), Lake Moutniy (Lvl 2 Healing, Shadow Lord Kin villages) and Chimtarga Peak (Lvl 1 Healing). Red Talons hoard wolf Kin; kidnapping of Kin is rising.",
+   "local_presence": "Two tribes sharing caerns under a monthly rota.",
+   "leader_titles": [
+    "Elder"
+   ],
+   "roles": [],
+   "tier_range": [
+    2,
+    3
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 2,
+    "politics": 2,
+    "commerce": 0,
+    "ritual": 2,
+    "stealth": 2
+   },
+   "stat_rationale": "Sept-template numbers adjusted for the tribe mix and setting shown in Rage Across the World.",
+   "goal_ideas": [
+    {
+     "title": "Keep the monthly truce",
+     "scope": "significant",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Stop the Baba-Yaga Stone rota from collapsing into war."
+    }
+   ],
+   "allies": [
+    "shadow-lords",
+    "red-talons"
+   ],
+   "enemies": [
+    "kidnappers",
+    "Wyrm"
+   ],
+   "signature_consequences": [
+    {
+     "table": "schism",
+     "text": "A Talon pack refuses to hand over the Stone at month's end.",
+     "effects": [
+      "relation(shadow-lords,-2)",
+      "stability(-2)"
+     ]
+    }
+   ],
+   "page": "RAW pp. 73-76, 83"
+  },
+  {
+   "id": "raw-lake-pontchartrain",
+   "name": "Sept at Lake Pontchartrain",
+   "kind": "sept",
+   "parent": "garou-nation",
+   "summary": "Gulf Coast sept that called for aid after the 2010 oil spill: grew from 14 Garou to about 50 within weeks, then settled at about 26, fighting Oil Banes along the coast and Mississippi and a Pit of Black Spiral Dancers in New Orleans emboldened by them.",
+   "local_presence": "Small sept with a crisis surge of visiting packs.",
+   "leader_titles": [
+    "Elder"
+   ],
+   "roles": [],
+   "tier_range": [
+    2,
+    3
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 4,
+    "intrigue": 1,
+    "politics": 1,
+    "commerce": 0,
+    "ritual": 2,
+    "stealth": 2
+   },
+   "stat_rationale": "Sept-template numbers adjusted for the tribe mix and setting shown in Rage Across the World.",
+   "goal_ideas": [
+    {
+     "title": "Purge the Oil Banes",
+     "scope": "major",
+     "asset": "might",
+     "method": "force",
+     "description": "Root out Banes infesting the lake and river."
+    }
+   ],
+   "allies": [
+    "garou-nation"
+   ],
+   "enemies": [
+    "Black Spiral Dancers",
+    "Pentex",
+    "corrupt officials"
+   ],
+   "signature_consequences": [],
+   "page": "RAW pp. 85-90"
+  },
+  {
+   "id": "raw-new-york",
+   "name": "New York Glass Walker sept",
+   "kind": "sept",
+   "parent": "garou-nation",
+   "summary": "City sept that investigated deaths linked to doctors removing children's thymus glands; Glass Walker Kin journalists broke the story.",
+   "local_presence": "Urban sept with strong Kin media ties.",
+   "leader_titles": [
+    "Elder"
+   ],
+   "roles": [],
+   "tier_range": [
+    2,
+    3
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 3,
+    "influence": 4,
+    "intel": 4,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 3,
+    "politics": 2,
+    "commerce": 2,
+    "ritual": 1,
+    "stealth": 2
+   },
+   "stat_rationale": "Sept-template numbers adjusted for the tribe mix and setting shown in Rage Across the World.",
+   "goal_ideas": [
+    {
+     "title": "Expose the hospital",
+     "scope": "significant",
+     "asset": "influence",
+     "method": "intrigue",
+     "description": "Use Kin journalists to end the scheme."
+    }
+   ],
+   "allies": [
+    "glass-walkers"
+   ],
+   "enemies": [
+    "Pentex"
+   ],
+   "signature_consequences": [],
+   "page": "RAW pp. 91-93"
+  },
+  {
+   "id": "raw-three-gorges",
+   "name": "Tranquil River Sept (lost) and Sept of Ashes",
+   "kind": "sept",
+   "parent": "garou-nation",
+   "summary": "The Stargazer Tranquil River Sept near Sandouping vanished as the Three Gorges Dam flooded its caern and Black Spiral Dancers released a sealed disease Bane; the refugee-swollen Sept of Ashes, led by Russian Silver Fang alpha Nikolai Kozlov, fought on and was forced to move again by flood waters.",
+   "local_presence": "A refugee sept in retreat; several caerns lost to flooding.",
+   "leader_titles": [
+    "Elder"
+   ],
+   "roles": [],
+   "tier_range": [
+    2,
+    3
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 1,
+    "politics": 2,
+    "commerce": 0,
+    "ritual": 2,
+    "stealth": 2
+   },
+   "stat_rationale": "Sept-template numbers adjusted for the tribe mix and setting shown in Rage Across the World.",
+   "goal_ideas": [
+    {
+     "title": "Kill the Disease Bane",
+     "scope": "major",
+     "asset": "might",
+     "method": "force",
+     "description": "Destroy the H'ruggling loose in the dam."
+    },
+    {
+     "title": "Find the missing Stargazers",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "stealth",
+     "description": "Track the vanished sept."
+    }
+   ],
+   "allies": [
+    "silver-fangs",
+    "stargazers"
+   ],
+   "enemies": [
+    "Black Spiral Dancers"
+   ],
+   "signature_consequences": [
+    {
+     "table": "setback",
+     "text": "Flood forces the sept to relocate again.",
+     "effects": [
+      "place_control(caern)",
+      "stability(-2)"
+     ]
+    }
+   ],
+   "page": "RAW pp. 93-97, 104"
+  },
+  {
+   "id": "raw-norilsk-francistown",
+   "name": "Norilsk and the Shashe River Sept",
+   "kind": "sept",
+   "parent": "garou-nation",
+   "summary": "Norilsk's closed-city caerns are irreparably Wyrm-tainted and Kin there lost; septs that tried to invade were brutally repelled. Pentex (via Norilsk Nickel) mines balefire there and imprisoned mutated 'Blighted Men'. In Botswana, the Wendigo-dominated Shashe River Sept fights a Greed Bane Pentex harnessed at a diamond mine near Francistown.",
+   "local_presence": "A small foreign-tribe sept far from home.",
+   "leader_titles": [
+    "Elder"
+   ],
+   "roles": [],
+   "tier_range": [
+    2,
+    3
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 1,
+    "politics": 1,
+    "commerce": 0,
+    "ritual": 2,
+    "stealth": 2
+   },
+   "stat_rationale": "Sept-template numbers adjusted for the tribe mix and setting shown in Rage Across the World.",
+   "goal_ideas": [
+    {
+     "title": "Shut down the mine",
+     "scope": "major",
+     "asset": "might",
+     "method": "force",
+     "description": "Drive Pentex and the Greed Bane out of the diamond mine."
+    }
+   ],
+   "allies": [
+    "wendigo",
+    "uktena"
+   ],
+   "enemies": [
+    "Pentex",
+    "Greed Bane"
+   ],
+   "signature_consequences": [],
+   "page": "RAW pp. 97-104"
+  },
+  {
+   "id": "raw-chernobyl",
+   "name": "Chernobyl Exclusion Zone patrols",
+   "kind": "cell",
+   "parent": "garou-nation",
+   "summary": "Garou patrolling the Zone fight Banes and Black Spiral Dancers and fear a new Wyrm-tribe could arise there; radiation exposure endangers Garou and Kin pregnancies, and wolf Kin live in the Red Forest.",
+   "local_presence": "Patrolling packs without a living caern.",
+   "leader_titles": [
+    "Elder"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 1,
+    "politics": 0,
+    "commerce": 0,
+    "ritual": 2,
+    "stealth": 2
+   },
+   "stat_rationale": "Sept-template numbers adjusted for the tribe mix and setting shown in Rage Across the World.",
+   "goal_ideas": [
+    {
+     "title": "Contain the Zone",
+     "scope": "grand",
+     "asset": "might",
+     "method": "force",
+     "description": "Stop the Wyrm breeding a new tribe in the Zone."
+    }
+   ],
+   "allies": [
+    "children-of-gaia"
+   ],
+   "enemies": [
+    "Black Spiral Dancers",
+    "Banes"
+   ],
+   "signature_consequences": [],
+   "page": "RAW pp. 76-79"
+  }
+ ]
+}
