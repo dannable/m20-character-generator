@@ -1,0 +1,3050 @@
+{
+ "slice": "werewolf-wyrm",
+ "line": "werewolf",
+ "sources": [
+  {
+   "book": "W20 Book of the Wyrm",
+   "notes": "Ch.1 Umbra (Blights, Hellholes, Calumns pp. 20-21; Maeljin/Urge Wyrms pp. 13-19); Ch.2 Pawns and Puppets (Pentex economics pp. 35-39, subsidiaries pp. 39-53, Board pp. 54-62, First Teams pp. 66-73, Hope in Hopelessness p. 74, Cults of the Wyrm pp. 75-85); Ch.3 The Never-Ending Dance (BSD history and outlook pp. 89-92, Litany pp. 93-95, Pits pp. 95-100, Ancients pp. 100-102, Kinfolk p. 104, Rites p. 123-124, Wyrm totems pp. 124-127); Ch.4 Feeling the Touch (taint and fomori pp. 129-139, Fomori Families/Fomarchs pp. 138-140, Banes pp. 145+, Fallen Fera p. 155+, Mockery Breeds p. 167, The Tainted/Path of Corruption pp. 179-181); Appendix (fetishes p. 184, Products and taint pp. 186-193)."
+  },
+  {
+   "book": "W20 Pentex Employee Indoctrination Handbook",
+   "notes": "In-character handbook. Board roster p. 7; facility layout pp. 7-8; disciplinary tiers and 'promotion' to First Team pp. 15-16; First Team downtime and mission assignment p. 14; anti-lycanthrope doctrine (Bait-Trap-Kill, Wolf's Kin, Smash the Pack, Black Spiral partners) pp. 18-23; Endron Four-Year Plan, Developing Countries, Partners pp. 38-40; Magadon reeducation and expansion p. 50; RED Network, Sunburst, Tellus sections pp. 57-80 (mostly flavour, no mechanics)."
+  }
+ ],
+ "exposure": {
+  "name": "The Veil and Corporate Scrutiny",
+  "summary": "Wyrm factions face two kinds of exposure. Black Spiral Dancers, fomori and Banes are bound by the Veil: the Black Spiral Litany itself forbids lifting it until humanity is ready, because humans armed with fire and silver could still deny the Wyrm. Pentex and its subsidiaries survive by staying invisible: the parent name means nothing to almost all of the business world, and its ownership chains take forensic accountants months to untangle. Their exposure is scandal, regulators, Glass Walker data-theft and Garou packs tracing which subsidiaries are linked.",
+  "rises_when": [
+   "First Teams or fomori fight openly in a populated area, or a Flesh Pack outbreak escapes containment",
+   "a whistleblower, executive secretary or curious employee pieces together who really runs a subsidiary (as with Endron's hidden 'They')",
+   "Glass Walkers and data-spirits break into secured servers and leak proof",
+   "an industrial disaster (oil spill, pipeline rupture, contaminated product) makes national news",
+   "federal agencies or activists take a blatant crime to court, or Occupy-style protest focuses on the firm",
+   "a Pit's location or totem is compromised (BSD treat this as the gravest betrayal)",
+   "a Wyrm cult's mass suicide, bombing or ritual murder draws police and press",
+   "hunters trace purchases or frenzies back to a lair (as happened to the Nameless Tower's former sept)"
+  ],
+  "escalation": [
+   {
+    "level": "low",
+    "what_happens": "Rumours, a local blogger or activist group, a curious employee asking questions. Pentex answers with PR spin, a charitable donation or a quiet transfer; BSD hide behind Kinfolk fronts."
+   },
+   {
+    "level": "mid",
+    "what_happens": "Lawsuits, regulators and journalists dig; local Garou identify which businesses are tainted and start monkeywrenching. Pentex deploys lawyers, bribes and RED Network spin; a Ranger or Retrieval First Team is sent to 'seal the leak'."
+   },
+   {
+    "level": "high",
+    "what_happens": "A subsidiary faces a federal case or multi-billion settlement (the 2010 Menantol spill model); facilities are raided; the local sept mounts open war. The Board may replace local management, impose a permanent First Team, or abandon the site as a Bait-Trap-Kill lure."
+   },
+   {
+    "level": "max",
+    "what_happens": "The local operation collapses or is spun off; directors are 'retired'; hunters or the authorities burn the site (as federal agents burned Phelegma Abbey). For BSD, a hive whose Pit is revealed must flee or be exterminated."
+   }
+  ],
+  "page": "Book of the Wyrm pp. 37, 47-49, 81-82, 95-96; Handbook p. 22"
+ },
+ "factions": [
+  {
+   "id": "pentex",
+   "name": "Pentex Incorporated (local Head Office presence)",
+   "kind": "org",
+   "parent": null,
+   "summary": "A holding company that is the Wyrm's chief mortal instrument, acting through a hydra of subsidiaries rather than as one monolith. Its stated aim is to make the world its own by any means: profit, deregulation, tainted products, bought politicians and, when needed, fomori shock troops. Its leaders are rivalrous and its divisions often work against each other, which is its main weakness.",
+   "local_presence": "In a single city Pentex itself is nearly invisible: a few token offices staffed by unknowing administrators, a regional office or First Team barracks behind fences and a gatehouse, and a web of local subsidiary branches (Endron stations, Magadon clinics, King distribution, O'Tolley's franchises, Sunburst support centres) plus front charities. A handful of knowing executives, a security chief, a quartermaster, and one or two First Teams answer to Head Office.",
+   "leader_titles": [
+    "Regional Director",
+    "Site Manager (grade M-3 or higher)",
+    "Board liaison"
+   ],
+   "roles": [
+    {
+     "title": "Regional Director",
+     "what": "Knowing executive coordinating subsidiaries in the city; reports up to the Board's divisions."
+    },
+    {
+     "title": "Head of Security (SEC)",
+     "what": "Runs guards and requests First Team deployments; only grade M-3+ may assign First Team missions."
+    },
+    {
+     "title": "PR liaison",
+     "what": "Spins disasters, feeds RED Network, funds visible charities."
+    },
+    {
+     "title": "Acquisitions agent (AQD/ICS)",
+     "what": "Researches and buys local firms, gathering leverage on every employee and rival."
+    },
+    {
+     "title": "Temple priest",
+     "what": "Leads daily services to the 'Trinity' at Head Office facilities; occult adviser."
+    },
+    {
+     "title": "Recruiter",
+     "what": "Talent spotter at a front agency (e.g. Secure Employment Solutions) feeding staff and First Team candidates."
+    }
+   ],
+   "tier_range": [
+    3,
+    5
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 5,
+    "influence": 5,
+    "intel": 4,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 4,
+    "politics": 4,
+    "commerce": 5,
+    "ritual": 1,
+    "stealth": 4
+   },
+   "stat_rationale": "Book depicts bottomless money, bought politicians and courts (Wealth/Influence 5, Commerce 5), deep personnel files and hackers (Intel 4), mystique only borrowed from Banes, fomori and BSD allies; open force exists but is costly and secret.",
+   "goal_ideas": [
+    {
+     "title": "Buy up a faltering local employer",
+     "scope": "significant",
+     "asset": "wealth",
+     "method": "commerce",
+     "description": "Acquire a struggling factory or chain, corrupt its owner and strip environmental safeguards."
+    },
+    {
+     "title": "Deregulate the city",
+     "scope": "major",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Fund council candidates and lobby to ease zoning and environmental rules, opening the way for subsidiary expansion."
+    },
+    {
+     "title": "Trace the sept's Kinfolk",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "Use bank records, social media and hackers to map a Garou's family, starting from distant relatives (the 'Wolf's Kin' doctrine)."
+    },
+    {
+     "title": "Bait-Trap-Kill",
+     "scope": "major",
+     "asset": "might",
+     "method": "intrigue",
+     "description": "Leave a seemingly poorly guarded polluting facility as a lure, rigged with toxic traps and murder holes, then destroy the pack that attacks it."
+    },
+    {
+     "title": "Fund a tainted charity network",
+     "scope": "major",
+     "asset": "wealth",
+     "method": "commerce",
+     "description": "Bankroll shelters and food programmes laced with taint so that Garou must choose between letting taint spread and letting people starve."
+    },
+    {
+     "title": "Taint the caern's watershed",
+     "scope": "grand",
+     "asset": "wealth",
+     "method": "commerce",
+     "description": "Through a subsidiary, site a plant or dump upstream of a caern to grow a Hellhole."
+    },
+    {
+     "title": "Own the city",
+     "scope": "epochal",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Make the city's economy, media and government dependent on Pentex subsidiaries."
+    }
+   ],
+   "allies": [
+    "black-spiral-dancers",
+    "endron",
+    "magadon",
+    "red-network",
+    "sunburst",
+    "first-teams",
+    "project-iliad",
+    "incognito (tenuous)",
+    "Skull Pigs"
+   ],
+   "enemies": [
+    "Garou septs",
+    "Glass Walkers",
+    "Children of Gaia",
+    "Fera",
+    "Technocracy and Traditions (rival reality-shapers)",
+    "fear-cult (F.E.A.R. attacks its facilities)"
+   ],
+   "signature_consequences": [
+    {
+     "table": "botch",
+     "text": "An internal rival division sabotages the project for its own credit; the Board orders a scapegoat.",
+     "effects": [
+      "stability(-2)",
+      "goal_progress(-3)",
+      "cast(regional director,compromised)"
+     ]
+    },
+    {
+     "table": "complication",
+     "text": "A secretary or mid-level manager realises who really owns the firm and starts copying files.",
+     "effects": [
+      "exposure(+1)",
+      "spawn_goal(Seal the leak)"
+     ]
+    },
+    {
+     "table": "windfall",
+     "text": "A council member takes the bribe and becomes a reliable vote.",
+     "effects": [
+      "asset(influence,+1)",
+      "rumour(A councillor suddenly has a new lake house)"
+     ]
+    },
+    {
+     "table": "triumph",
+     "text": "The subsidiary wins the contract; a new facility breaks ground near Garou territory.",
+     "effects": [
+      "place_control(pentex facility)",
+      "relation(pcs,-1)",
+      "calendar_event(+60,Facility opens)"
+     ]
+    },
+    {
+     "table": "setback",
+     "text": "Garou monkeywrenching destroys a site, but spin-doctors paint it as eco-terrorism; Pentex loses money, the pack loses public sympathy.",
+     "effects": [
+      "asset(wealth,-1)",
+      "exposure(-1)",
+      "rumour(Police hunting eco-terrorists after plant fire)"
+     ]
+    },
+    {
+     "table": "schism",
+     "text": "Two subsidiaries (e.g. Sunburst and NikNak) wage industrial espionage on each other; Head Office encourages it.",
+     "effects": [
+      "stability(-1)",
+      "spawn_goal(Win the market war)"
+     ]
+    }
+   ],
+   "page": "Book of the Wyrm pp. 35-39, 54-62, 74; Handbook pp. 4-8, 18-23"
+  },
+  {
+   "id": "first-teams",
+   "name": "Pentex First Teams",
+   "kind": "division",
+   "parent": "pentex",
+   "summary": "Pentex's elite shock troops, mixed squads of brainwashed humans and Bane-possessed fomori trained to kill werewolves with silver, numbers and tactics. Most major subsidiaries keep a permanent First Team. Members never retire: fomori burn out within about two years and survivors are dissected to learn why.",
+   "local_presence": "One or two teams (roughly 4-8 troopers each) barracked at a fenced regional facility or a major subsidiary compound, with a quartermaster and a commanding officer. Specialist Assault, Ranger or Retrieval teams fly in for big operations; no more than two teams per mission without Board permission.",
+   "leader_titles": [
+    "Team Commander",
+    "Mission Planner",
+    "Quartermaster"
+   ],
+   "roles": [
+    {
+     "title": "Team Commander",
+     "what": "Veteran (often a long-surviving fomor) leading the squad."
+    },
+    {
+     "title": "Quartermaster",
+     "what": "Controls gear quality; favour with him decides who gets silver and experimental kit."
+    },
+    {
+     "title": "Assault fomor",
+     "what": "Heavy hitter for frontal attacks."
+    },
+    {
+     "title": "Ranger",
+     "what": "Scout, saboteur and assassin; also hunts rogue employees."
+    },
+    {
+     "title": "Retriever",
+     "what": "Captures targets alive, including Kinfolk and runaway fomori."
+    },
+    {
+     "title": "Black Spiral alpha",
+     "what": "When a Spiral demands to lead, Pentex lets it and writes off the team."
+    }
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 4,
+    "wealth": 2,
+    "influence": 1,
+    "intel": 3,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 5,
+    "intrigue": 2,
+    "politics": 0,
+    "commerce": 0,
+    "ritual": 0,
+    "stealth": 3
+   },
+   "stat_rationale": "Depicted as numbers, silver ammunition, kill-zones and drilled anti-Garou tactics (Might 4/Force 5), with Ranger stealth and Kinfolk-tracing intel; no politics, mystique only via fomori powers and Banes.",
+   "goal_ideas": [
+    {
+     "title": "Smash the pack",
+     "scope": "significant",
+     "asset": "might",
+     "method": "force",
+     "description": "Separate a Garou pack with feints, kill one to provoke frenzy, and lure the rest into a trapped kill-zone."
+    },
+    {
+     "title": "Retrieve the Kinfolk",
+     "scope": "minor",
+     "asset": "intel",
+     "method": "stealth",
+     "description": "Abduct a werewolf's relative in a staged home invasion for experimentation or trade with Black Spirals."
+    },
+    {
+     "title": "Feint on the caern",
+     "scope": "significant",
+     "asset": "might",
+     "method": "force",
+     "description": "Stage an assault on a Kinfolk community to draw the sept away from the real target."
+    },
+    {
+     "title": "Hunt the deserter",
+     "scope": "minor",
+     "asset": "intel",
+     "method": "stealth",
+     "description": "Track and kill an escaped fomor or rogue employee before it talks."
+    }
+   ],
+   "allies": [
+    "pentex",
+    "project-iliad",
+    "black-spiral-dancers"
+   ],
+   "enemies": [
+    "Garou septs",
+    "pcs (if Garou)"
+   ],
+   "signature_consequences": [
+    {
+     "table": "botch",
+     "text": "A trooper 'goes postal' inside the corporate office, or a fomor snaps mid-mission.",
+     "effects": [
+      "stability(-1)",
+      "exposure(+2)",
+      "cast(team commander,dead)"
+     ]
+    },
+    {
+     "table": "complication",
+     "text": "Civilians sprayed with taint-aerosol or FightBack gas riot; police and media arrive.",
+     "effects": [
+      "exposure(+2)"
+     ]
+    },
+    {
+     "table": "windfall",
+     "text": "A Garou is killed and her packmates frenzy into the kill-zone.",
+     "effects": [
+      "goal_progress(+2)",
+      "relation(pcs,-2)"
+     ]
+    },
+    {
+     "table": "triumph",
+     "text": "A pelt for the trophy wall; the team earns better gear.",
+     "effects": [
+      "asset(might,+1)",
+      "tie_threat"
+     ]
+    },
+    {
+     "table": "setback",
+     "text": "Heavy casualties; replacements will take weeks.",
+     "effects": [
+      "asset(might,-1)",
+      "calendar_event(+21,Replacement troopers arrive)"
+     ]
+    }
+   ],
+   "page": "Book of the Wyrm pp. 51, 66-73; Handbook pp. 11-14, 18-21"
+  },
+  {
+   "id": "project-iliad",
+   "name": "Project Iliad (and Project Lycaon / NeuroDynamic Laboratories)",
+   "kind": "division",
+   "parent": "pentex",
+   "summary": "Pentex's fomor-creating operation, run under Special Projects. It engineers fomori breeds, binds Banes into recruits in possession rooms, and through NDL's Project Lycaon breeds artificial shapeshifters (War Wolves, Samsa, Anurana, Yeren) to reduce dependence on the Black Spirals. Project Echidna breeds fomori animals as guard beasts.",
+   "local_presence": "A disguised lab: a Magadon research wing, a zoo laboratory, a 'rehabilitation' clinic or a sealed basement at the regional facility, with a possession room, a handful of scientists and technicians, captive test subjects and a small stock of fomori.",
+   "leader_titles": [
+    "Subdivision Director (Francesco)",
+    "Lab Director",
+    "Possession Technician"
+   ],
+   "roles": [
+    {
+     "title": "Lab Director",
+     "what": "Meets HR's quota of fomori per training group."
+    },
+    {
+     "title": "Binder",
+     "what": "Human shaman or Black Spiral Theurge who binds dormant Banes into drinks, pills or serums."
+    },
+    {
+     "title": "Handler",
+     "what": "Iron-willed fomor or supernatural instructor who settles new fomori."
+    }
+   ],
+   "tier_range": [
+    2,
+    3
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 3,
+    "influence": 1,
+    "intel": 3,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 2,
+    "politics": 0,
+    "commerce": 1,
+    "ritual": 4,
+    "stealth": 4
+   },
+   "stat_rationale": "The book shows Bane binding, possession chambers and bioengineering (Mystique 4/Ritual 4) carried out in secret labs (Stealth 4).",
+   "goal_ideas": [
+    {
+     "title": "Fill the fomori quota",
+     "scope": "significant",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Possess a batch of First Team recruits; a couple extra to cover pre-graduation deaths."
+    },
+    {
+     "title": "Field-test a new breed",
+     "scope": "major",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Release an experimental fomor (or War Wolf) against local Garou to gather data."
+    },
+    {
+     "title": "Recapture the escapees",
+     "scope": "minor",
+     "asset": "might",
+     "method": "stealth",
+     "description": "Hunt down Freakfeet or test subjects that escaped into the sewers."
+    }
+   ],
+   "allies": [
+    "magadon",
+    "first-teams",
+    "pentex"
+   ],
+   "enemies": [
+    "black-spiral-dancers (rivalry over Lycaon)",
+    "Garou"
+   ],
+   "signature_consequences": [
+    {
+     "table": "botch",
+     "text": "Containment failure: a virulent breed (Flesh Pack, Freakfeet) gets loose in the city.",
+     "effects": [
+      "exposure(+3)",
+      "spawn_goal(Contain the outbreak)",
+      "rumour(Cannibal attacks reported in the old quarter)"
+     ]
+    },
+    {
+     "table": "triumph",
+     "text": "A stable fomarch or Lycaon breed is produced and assigned locally.",
+     "effects": [
+      "asset(mystique,+1)",
+      "asset(might,+1)"
+     ]
+    },
+    {
+     "table": "schism",
+     "text": "Francesco learns NDL is trying to make the Black Spirals obsolete; the BSD hive hears too.",
+     "effects": [
+      "relation(black-spiral-dancers,-2)",
+      "stability(-1)"
+     ]
+    }
+   ],
+   "page": "Book of the Wyrm pp. 69-71, 131-139, 167"
+  },
+  {
+   "id": "endron",
+   "name": "Endron Oil (Endron International)",
+   "kind": "subsidiary",
+   "parent": "pentex",
+   "summary": "Pentex's first and most hated company, the world's largest oil firm, which pursues expansion over safety, buys off regulators and dresses spills up as regret. Secret masters known only as 'They' sit behind its executives. It runs fortified compounds, pipelines, Menantol rigs, gas stations, an electric-car front, and EEPS exploration squads that seek caerns and buried horrors as well as oil.",
+   "local_presence": "A regional office, a chain of branded gas stations, a tank farm or refinery behind razor wire with armed guards and silver-loaded snipers, a trucking depot, and possibly a fracking site or pipeline easement outside town. A few fomori 'spokespeople' and guards; most staff are ordinary workers.",
+   "leader_titles": [
+    "Regional Vice President",
+    "Site Manager",
+    "EEPS team leader"
+   ],
+   "roles": [
+    {
+     "title": "Site Manager",
+     "what": "Runs the refinery or compound; ignores safety for output."
+    },
+    {
+     "title": "Security chief",
+     "what": "Commands the private guard force; keeps a kill tally."
+    },
+    {
+     "title": "EEPS geologist",
+     "what": "Surveys for oil and for unclaimed caerns or sleeping horrors."
+    },
+    {
+     "title": "Community relations",
+     "what": "Donates to schools and sponsors events to buy goodwill."
+    }
+   ],
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 5,
+    "influence": 4,
+    "intel": 2,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 4,
+    "intrigue": 3,
+    "politics": 4,
+    "commerce": 5,
+    "ritual": 1,
+    "stealth": 2
+   },
+   "stat_rationale": "Depicted using money, blackmail, mercenaries against unions, bought campaign contributions and fortified compounds; it is blatant rather than stealthy.",
+   "goal_ideas": [
+    {
+     "title": "Open a fracking field",
+     "scope": "major",
+     "asset": "wealth",
+     "method": "commerce",
+     "description": "Secure leases and permits for hydraulic fracturing on the city's edge; a Hellhole grows over time."
+    },
+    {
+     "title": "Lay a pipeline through the bawn",
+     "scope": "grand",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Push a pipeline route across Garou territory, poisoning ground and water along it."
+    },
+    {
+     "title": "EEPS: drill the hidden site",
+     "scope": "significant",
+     "asset": "might",
+     "method": "force",
+     "description": "Send a supernatural EEPS team to secure an unclaimed caern or wake something sleeping underground."
+    },
+    {
+     "title": "Break the union",
+     "scope": "minor",
+     "asset": "might",
+     "method": "force",
+     "description": "Use hired criminals to intimidate or kill organisers."
+    }
+   ],
+   "allies": [
+    "pentex",
+    "red-network",
+    "Easton Exploratory Energies",
+    "Harold & Harold Mining"
+   ],
+   "enemies": [
+    "Garou (all tribes hate Endron most)",
+    "fear-cult"
+   ],
+   "signature_consequences": [
+    {
+     "table": "botch",
+     "text": "Spill or explosion: miles of shoreline ruined, national news, lawsuits.",
+     "effects": [
+      "exposure(+3)",
+      "asset(wealth,-1)",
+      "place_control(hellhole)"
+     ]
+    },
+    {
+     "table": "triumph",
+     "text": "Drilling begins; the Penumbra over the site turns to oily mud and Banes gather.",
+     "effects": [
+      "place_control(hellhole)",
+      "relation(pcs,-1)"
+     ]
+    },
+    {
+     "table": "setback",
+     "text": "Garou wreck the site, but the burning oil starts wildfires the news blames on 'terrorists'.",
+     "effects": [
+      "asset(wealth,-1)",
+      "rumour(Eco-terror suspected in refinery blaze)"
+     ]
+    }
+   ],
+   "page": "Book of the Wyrm pp. 47-51; Handbook pp. 38-44"
+  },
+  {
+   "id": "magadon",
+   "name": "Magadon Pharmaceuticals",
+   "kind": "subsidiary",
+   "parent": "pentex",
+   "summary": "The pharmaceutical giant whose medicines really work, which buys it goodwill, while its products slowly erode consumers' spirits and its hidden labs weaponise disease and engineer fomori. Divisions include Genetics, Gerontology, Pediatrics, Women's Medicine (whose director does not knowingly serve the Wyrm), the GHN health-store chain, Infectious Diseases, Consumer Products and VetDiv; subsidiaries include Siren Pharmaceuticals and Panacea.",
+   "local_presence": "Hospital contracts, a Magadon-owned nursing home, a GHN store or two, a free clinic for the uninsured, a research park; sales reps in every pharmacy. Knowing staff are few and well hidden among sincere doctors.",
+   "leader_titles": [
+    "Regional Medical Director",
+    "Division head",
+    "Clinic administrator"
+   ],
+   "roles": [
+    {
+     "title": "Clinic administrator",
+     "what": "Runs free care for the poor and supplies test subjects."
+    },
+    {
+     "title": "Sales rep",
+     "what": "Pushes laced over-the-counter lines (FluBuster!, Bane Lures)."
+    },
+    {
+     "title": "Siren talent scout",
+     "what": "Runs beauty contests that turn winners into Enticer fomori."
+    },
+    {
+     "title": "Lab researcher",
+     "what": "Makes Wyrm Faux, Bottled Banes and umbrophrenol-6."
+    }
+   ],
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 4,
+    "influence": 4,
+    "intel": 3,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 4,
+    "politics": 3,
+    "commerce": 4,
+    "ritual": 2,
+    "stealth": 5
+   },
+   "stat_rationale": "The book stresses Magadon's subtlety and good public image (Stealth 5, Intrigue 4), its medical-institution reach (Influence 4) and its spiritual bioweapons (Mystique 3).",
+   "goal_ideas": [
+    {
+     "title": "Win the hospital contract",
+     "scope": "significant",
+     "asset": "influence",
+     "method": "commerce",
+     "description": "Become the city's main supplier; placebos replace vital drugs for the poorest."
+    },
+    {
+     "title": "Seed Bottled Banes",
+     "scope": "major",
+     "asset": "mystique",
+     "method": "stealth",
+     "description": "Distribute laced supplements, then a second shipment with umbrophrenol-6 to create fomori within hours."
+    },
+    {
+     "title": "Frame the innocent",
+     "scope": "minor",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "Dose a community with Wyrm Faux so Garou kill innocents who reek of taint for a week."
+    },
+    {
+     "title": "Siren pageant",
+     "scope": "significant",
+     "asset": "wealth",
+     "method": "commerce",
+     "description": "Run a local beauty contest; months later the winner is an Enticer on the company leash."
+    },
+    {
+     "title": "Nursing-home harvest",
+     "scope": "significant",
+     "asset": "wealth",
+     "method": "stealth",
+     "description": "Use Gerontology patients and their bodies as test material."
+    }
+   ],
+   "allies": [
+    "pentex",
+    "project-iliad",
+    "first-teams"
+   ],
+   "enemies": [
+    "Children of Gaia",
+    "Glass Walkers"
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "A sincere Magadon doctor (like Women's Medicine) notices anomalies and asks questions.",
+     "effects": [
+      "exposure(+1)",
+      "spawn_goal(Discredit the doctor)"
+     ]
+    },
+    {
+     "table": "windfall",
+     "text": "UltraSheen wearers inside a rival group become unwitting spies.",
+     "effects": [
+      "asset(intel,+1)"
+     ]
+    },
+    {
+     "table": "triumph",
+     "text": "A batch of new fomori awaken across town in a single night.",
+     "effects": [
+      "asset(might,+1)",
+      "exposure(+1)",
+      "rumour(Several people hospitalised with 'seizures' on the same night)"
+     ]
+    }
+   ],
+   "page": "Book of the Wyrm pp. 51-53, 131, 189; Handbook pp. 45-55"
+  },
+  {
+   "id": "sunburst",
+   "name": "Sunburst Computers",
+   "kind": "subsidiary",
+   "parent": "pentex",
+   "summary": "A cheap-hardware and tablet giant posing as a green manufacturer. Its devices are built in toxic sweatshops under fomori overseers, carry traces of taint, fail at the worst moments, and secretly record users so the data can later be released to cause harm. It also runs outsourced tech support, apps and ISPs.",
+   "local_presence": "A retail store, a call/tech-support centre, ISP service contracts and a huge user base; a campus security team; a few knowing managers with access to user data.",
+   "leader_titles": [
+    "Regional Manager",
+    "Data Security Lead"
+   ],
+   "roles": [
+    {
+     "title": "Data analyst",
+     "what": "Mines SunPad recordings for blackmail."
+    },
+    {
+     "title": "App developer",
+     "what": "Ships tainted apps to protesters and social media users."
+    }
+   ],
+   "tier_range": [
+    2,
+    3
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 4,
+    "influence": 2,
+    "intel": 5,
+    "mystique": 1
+   },
+   "methods": {
+    "force": 0,
+    "intrigue": 4,
+    "politics": 1,
+    "commerce": 4,
+    "ritual": 0,
+    "stealth": 4
+   },
+   "stat_rationale": "SunPads record everything the user does (Intel 5); mass-market commerce; no muscle.",
+   "goal_ideas": [
+    {
+     "title": "Release the recordings",
+     "scope": "minor",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "Leak a target's SunPad history to family, employer or police at the worst moment."
+    },
+    {
+     "title": "Wire the city",
+     "scope": "major",
+     "asset": "wealth",
+     "method": "commerce",
+     "description": "Win the municipal ISP or school-tablet contract."
+    },
+    {
+     "title": "Turn the protest",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "stealth",
+     "description": "Push tainted organising apps until a peaceful rally becomes a riot."
+    }
+   ],
+   "allies": [
+    "pentex",
+    "incognito",
+    "tellus"
+   ],
+   "enemies": [
+    "Glass Walkers",
+    "niknak-computing (secret sibling rivalry)"
+   ],
+   "signature_consequences": [
+    {
+     "table": "windfall",
+     "text": "A Kinfolk or PC contact's private data turns up in the logs.",
+     "effects": [
+      "asset(intel,+1)",
+      "tie_threat"
+     ]
+    },
+    {
+     "table": "setback",
+     "text": "Glass Walker data-spirits crash the servers and leak internal memos.",
+     "effects": [
+      "exposure(+2)",
+      "asset(intel,-1)"
+     ]
+    }
+   ],
+   "page": "Book of the Wyrm pp. 39-40; Handbook pp. 70-77"
+  },
+  {
+   "id": "niknak-computing",
+   "name": "NikNak Computing",
+   "kind": "subsidiary",
+   "parent": "pentex",
+   "summary": "A small electronics maker bought by Pentex as a fake rival to Sunburst. The two wage real espionage and sabotage on each other, and only their top executives know both belong to Pentex. Its UMe phone emits radiation that will cause tumours and carries a faint taint that a Rite of Cleansing cannot remove.",
+   "local_presence": "Cut-price phone kiosks and a games studio (Deep Dive Games) branch; a sales team at war with the Sunburst store across the mall.",
+   "leader_titles": [
+    "Branch Manager"
+   ],
+   "roles": [
+    {
+     "title": "Industrial spy",
+     "what": "Steals Sunburst's plans; anyone digging into ownership disappears."
+    }
+   ],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 3,
+    "influence": 1,
+    "intel": 3,
+    "mystique": 0
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 3,
+    "politics": 0,
+    "commerce": 3,
+    "ritual": 0,
+    "stealth": 3
+   },
+   "stat_rationale": "A smaller cash-injected competitor whose main activity is espionage against its sibling.",
+   "goal_ideas": [
+    {
+     "title": "Steal the Sunburst launch",
+     "scope": "minor",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "Sabotage the rival store's product launch."
+    },
+    {
+     "title": "UMe market share",
+     "scope": "significant",
+     "asset": "wealth",
+     "method": "commerce",
+     "description": "Undercut Solaris phones citywide."
+    }
+   ],
+   "allies": [
+    "pentex"
+   ],
+   "enemies": [
+    "sunburst"
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "An employee digs into ownership records and has an 'accident'.",
+     "effects": [
+      "exposure(+1)",
+      "rumour(NikNak clerk killed in hit-and-run)"
+     ]
+    }
+   ],
+   "page": "Book of the Wyrm p. 189"
+  },
+  {
+   "id": "tellus",
+   "name": "Tellus Enterprises",
+   "kind": "subsidiary",
+   "parent": "pentex",
+   "summary": "A leading videogame developer whose addictive, desensitising titles (Biological Warfare, Eden Online, The Clones/Clones Online) spread corruption slowly to millions. It works on habit and empathy rather than direct taint.",
+   "local_presence": "A small studio or QA office, tournament sponsorships, a game-café chain; a few addicted gaming communities.",
+   "leader_titles": [
+    "Studio Head"
+   ],
+   "roles": [
+    {
+     "title": "Content engineer",
+     "what": "Designs addiction loops."
+    },
+    {
+     "title": "Community manager",
+     "what": "Cultivates toxic fan communities."
+    }
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 0,
+    "wealth": 4,
+    "influence": 2,
+    "intel": 2,
+    "mystique": 1
+   },
+   "methods": {
+    "force": 0,
+    "intrigue": 2,
+    "politics": 1,
+    "commerce": 4,
+    "ritual": 0,
+    "stealth": 3
+   },
+   "stat_rationale": "Enormously profitable (Wealth 4) but its harm is slow cultural influence rather than direct action.",
+   "goal_ideas": [
+    {
+     "title": "Host the championship",
+     "scope": "minor",
+     "asset": "wealth",
+     "method": "commerce",
+     "description": "Sponsor a marathon tournament that ends in a death and a cult-like fan following."
+    }
+   ],
+   "allies": [
+    "sunburst",
+    "avalon"
+   ],
+   "enemies": [],
+   "signature_consequences": [
+    {
+     "table": "windfall",
+     "text": "A Garou's Kinfolk teenager is hooked on Eden Online.",
+     "effects": [
+      "tie_threat"
+     ]
+    }
+   ],
+   "page": "Book of the Wyrm pp. 41-42; Handbook pp. 78-80"
+  },
+  {
+   "id": "avalon",
+   "name": "Avalon Incorporated",
+   "kind": "subsidiary",
+   "parent": "pentex",
+   "summary": "A toy and plastics giant that does not create monsters but helps raise them: violent toy lines and cartoons, self-loathing doll lines for girls, cheap toys with lead paint. Its leadership is tainted but most low-level workers are unaware, which forces Garou to choose between killing innocents and ruining them.",
+   "local_presence": "Distribution warehouse, store displays, sponsored children's TV and school events; a plastics plant on the industrial edge.",
+   "leader_titles": [
+    "Plant Manager"
+   ],
+   "roles": [
+    {
+     "title": "Marketing lead",
+     "what": "Tie-in campaigns aimed at children."
+    }
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 0,
+    "wealth": 4,
+    "influence": 3,
+    "intel": 1,
+    "mystique": 1
+   },
+   "methods": {
+    "force": 0,
+    "intrigue": 2,
+    "politics": 2,
+    "commerce": 5,
+    "ritual": 0,
+    "stealth": 3
+   },
+   "stat_rationale": "Pure commerce and marketing; bribes and just enough legitimacy deflect authorities.",
+   "goal_ideas": [
+    {
+     "title": "Get the toy into every school",
+     "scope": "significant",
+     "asset": "influence",
+     "method": "commerce",
+     "description": "Sponsor a school programme with branded tainted toys."
+    }
+   ],
+   "allies": [
+    "tellus",
+    "king-distilleries"
+   ],
+   "enemies": [
+    "Children of Gaia"
+   ],
+   "signature_consequences": [
+    {
+     "table": "setback",
+     "text": "A product recall over lead paint makes local news.",
+     "effects": [
+      "exposure(+1)",
+      "asset(wealth,-1)"
+     ]
+    }
+   ],
+   "page": "Book of the Wyrm pp. 42-43"
+  },
+  {
+   "id": "black-dog-game-factory",
+   "name": "Black Dog Game Factory (with Politically Corrupt Productions)",
+   "kind": "subsidiary",
+   "parent": "pentex",
+   "summary": "A roleplaying-game publisher of violent occult games, bailed out by Pentex and merged with Icelandic videogame firm PCP. Its books contain hidden occult formulae and toxic inks, its e-books carry spiritual viruses, and it is building World of Shadow Online, a virtual Wyrm hunting ground.",
+   "local_presence": "A print-on-demand printer, a game store that hosts its events, a convention, a circle of obsessive fans.",
+   "leader_titles": [
+    "Acting President"
+   ],
+   "roles": [
+    {
+     "title": "Developer",
+     "what": "Unstable writer; may lash out at fans."
+    }
+   ],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 0,
+    "wealth": 2,
+    "influence": 1,
+    "intel": 1,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 2,
+    "politics": 0,
+    "commerce": 3,
+    "ritual": 2,
+    "stealth": 2
+   },
+   "stat_rationale": "Small, chaotic and comic in the book, with some real occult content in its products.",
+   "goal_ideas": [
+    {
+     "title": "Convention of the damned",
+     "scope": "minor",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Run a local convention where a limited first edition seeds taint among fans."
+    }
+   ],
+   "allies": [
+    "sunburst"
+   ],
+   "enemies": [
+    "Magicians of the Bay"
+   ],
+   "signature_consequences": [
+    {
+     "table": "botch",
+     "text": "A developer stabs a fan with a pen full of Wyrm toxin.",
+     "effects": [
+      "exposure(+1)",
+      "rumour(Game designer arrested at convention)"
+     ]
+    }
+   ],
+   "page": "Book of the Wyrm pp. 43-45, 186-187"
+  },
+  {
+   "id": "otolleys",
+   "name": "O'Tolley's",
+   "kind": "subsidiary",
+   "parent": "pentex",
+   "summary": "A huge fast-food chain with a fake green image. Its real farms and slaughterhouses are places of filth and torture where fomori work, its workers live in quiet desperation, and its profits grow when people get poorer. Pentex will slip long pork into a burger to seed a Flesh Pack outbreak.",
+   "local_presence": "A dozen franchises, a regional meat-processing plant or supplier farm outside town, minimum-wage staff.",
+   "leader_titles": [
+    "Franchise Owner",
+    "Plant Supervisor"
+   ],
+   "roles": [
+    {
+     "title": "Plant supervisor",
+     "what": "Often a fomor who torments the animals."
+    }
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 3,
+    "influence": 2,
+    "intel": 1,
+    "mystique": 1
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 2,
+    "politics": 1,
+    "commerce": 5,
+    "ritual": 0,
+    "stealth": 3
+   },
+   "stat_rationale": "Cheap mass commerce; the harm is human greed with taint layered on.",
+   "goal_ideas": [
+    {
+     "title": "Long pork special",
+     "scope": "significant",
+     "asset": "mystique",
+     "method": "stealth",
+     "description": "Serve human flesh so a Winding Hunger Bane can make Flesh Pack fomori, ideally among Kinfolk near a caern."
+    },
+    {
+     "title": "Open in the poor district",
+     "scope": "minor",
+     "asset": "wealth",
+     "method": "commerce",
+     "description": "Undercut local food sellers."
+    }
+   ],
+   "allies": [
+    "pentex"
+   ],
+   "enemies": [],
+   "signature_consequences": [
+    {
+     "table": "botch",
+     "text": "A worker kills himself and his manager; the closed casket raises questions.",
+     "effects": [
+      "exposure(+1)"
+     ]
+    }
+   ],
+   "page": "Book of the Wyrm pp. 45, 132"
+  },
+  {
+   "id": "king-distilleries",
+   "name": "King Distilleries / King Breweries",
+   "kind": "subsidiary",
+   "parent": "pentex",
+   "summary": "A family-run alcohol empire of seven sub-companies that markets to underage drinkers while funding awareness campaigns, dumps byproducts into rivers while running the AquaClear Foundation, and crushes critics with lawsuits and political money. Products such as Blue Stripe beer and Woody Creek bourbon carry taint and, rarely, Banes.",
+   "local_presence": "A distribution depot, a brewery or bottling plant on the river, sponsored bars and campus events, AquaClear PR, a donor list of local politicians.",
+   "leader_titles": [
+    "Regional Director (a King family member)"
+   ],
+   "roles": [
+    {
+     "title": "Lobbyist",
+     "what": "Kills regulations and smears whistleblowers."
+    },
+    {
+     "title": "Campus rep",
+     "what": "Pushes binge drinking."
+    }
+   ],
+   "tier_range": [
+    2,
+    3
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 4,
+    "influence": 4,
+    "intel": 2,
+    "mystique": 1
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 3,
+    "politics": 4,
+    "commerce": 4,
+    "ritual": 0,
+    "stealth": 2
+   },
+   "stat_rationale": "Book emphasises lawsuits, political backing and advertising boycotts (Politics/Influence 4).",
+   "goal_ideas": [
+    {
+     "title": "Sue them into silence",
+     "scope": "significant",
+     "asset": "wealth",
+     "method": "politics",
+     "description": "Drag an environmental group through court until it folds."
+    },
+    {
+     "title": "Poison the river",
+     "scope": "major",
+     "asset": "wealth",
+     "method": "commerce",
+     "description": "Expand the plant and dump untreated byproducts into the waterway."
+    }
+   ],
+   "allies": [
+    "pentex",
+    "red-network"
+   ],
+   "enemies": [
+    "environmental activists"
+   ],
+   "signature_consequences": [
+    {
+     "table": "triumph",
+     "text": "AquaClear wins a civic award while the river dies.",
+     "effects": [
+      "exposure(-1)",
+      "place_control(hellhole)"
+     ]
+    }
+   ],
+   "page": "Book of the Wyrm pp. 45-47, 188"
+  },
+  {
+   "id": "red-network",
+   "name": "RED Network",
+   "kind": "subsidiary",
+   "parent": "pentex",
+   "summary": "A recently acquired media network of partisan talking heads and invented headlines that turns viewers against each other and against environmentalists. It also stages pay-per-view cage fights in Pentex's private prisons.",
+   "local_presence": "A local affiliate station or syndicated slot, a pundit with a following, a news crew that arrives at every Garou incident.",
+   "leader_titles": [
+    "Station Manager"
+   ],
+   "roles": [
+    {
+     "title": "Anchor",
+     "what": "Spins incidents into eco-terror panics."
+    }
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 0,
+    "wealth": 3,
+    "influence": 4,
+    "intel": 3,
+    "mystique": 0
+   },
+   "methods": {
+    "force": 0,
+    "intrigue": 3,
+    "politics": 4,
+    "commerce": 2,
+    "ritual": 0,
+    "stealth": 1
+   },
+   "stat_rationale": "Media reach is influence and narrative control, depicted as shaping voters' beliefs.",
+   "goal_ideas": [
+    {
+     "title": "Spin the disaster",
+     "scope": "minor",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Recast a Pentex spill or a Garou raid as terrorism."
+    },
+    {
+     "title": "Elect our candidate",
+     "scope": "major",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Run a months-long campaign of outrage."
+    }
+   ],
+   "allies": [
+    "pentex",
+    "endron",
+    "king-distilleries"
+   ],
+   "enemies": [
+    "Occupy-style protesters"
+   ],
+   "signature_consequences": [
+    {
+     "table": "windfall",
+     "text": "Coverage lowers public scrutiny of the parent company.",
+     "effects": [
+      "exposure(-2)"
+     ]
+    }
+   ],
+   "page": "Book of the Wyrm pp. 37, 190; Handbook pp. 57-69"
+  },
+  {
+   "id": "pentex-charity-fronts",
+   "name": "Pentex Charity Fronts (Feed-and-Read and kin)",
+   "kind": "front",
+   "parent": "pentex",
+   "summary": "Orphanages, shelters, food banks, animal shelters and housing charities that Pentex funds and laces with taint. They really help people, so destroying them harms the poor; this is the 'Food Fight' dilemma.",
+   "local_presence": "Two or three community charities, a women's shelter or orphanage whose staff include sadists, and a housing programme building with tainted wood.",
+   "leader_titles": [
+    "Executive Director"
+   ],
+   "roles": [
+    {
+     "title": "Shelter staff",
+     "what": "Mentally abuses dependents; some are unaware of the taint."
+    }
+   ],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 0,
+    "wealth": 2,
+    "influence": 3,
+    "intel": 2,
+    "mystique": 1
+   },
+   "methods": {
+    "force": 0,
+    "intrigue": 3,
+    "politics": 3,
+    "commerce": 2,
+    "ritual": 0,
+    "stealth": 4
+   },
+   "stat_rationale": "Goodwill is their armour; influence over the dependent poor.",
+   "goal_ideas": [
+    {
+     "title": "Take over the food bank",
+     "scope": "significant",
+     "asset": "wealth",
+     "method": "politics",
+     "description": "Outbid an honest charity for city funding; thousands come to depend on tainted aid."
+    }
+   ],
+   "allies": [
+    "pentex",
+    "magadon"
+   ],
+   "enemies": [
+    "Children of Gaia",
+    "Bone Gnawers"
+   ],
+   "signature_consequences": [
+    {
+     "table": "setback",
+     "text": "Garou close the shelter and families go hungry; public anger turns on 'vandals'.",
+     "effects": [
+      "relation(pcs,-1)",
+      "rumour(Shelter torched, dozens homeless)"
+     ]
+    }
+   ],
+   "page": "Book of the Wyrm pp. 38-39"
+  },
+  {
+   "id": "incognito",
+   "name": "Incognito",
+   "kind": "cell",
+   "parent": null,
+   "summary": "The largest anonymous hacker society, tainted by pride and anger, a chaotic and tenuous ally of Sunburst. It spreads viruses, steals identities and harasses individuals, and it is just as happy to attack Pentex companies as anyone else.",
+   "local_presence": "A handful of local members online, anonymous even to each other.",
+   "leader_titles": [],
+   "roles": [
+    {
+     "title": "Troll",
+     "what": "Harasses and doxxes targets."
+    }
+   ],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 0,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 4,
+    "mystique": 0
+   },
+   "methods": {
+    "force": 0,
+    "intrigue": 4,
+    "politics": 0,
+    "commerce": 0,
+    "ritual": 0,
+    "stealth": 4
+   },
+   "stat_rationale": "Hackers: intel and stealth only.",
+   "goal_ideas": [
+    {
+     "title": "Dox the activist",
+     "scope": "minor",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "Expose and harass a local figure."
+    }
+   ],
+   "allies": [
+    "sunburst (tenuous)"
+   ],
+   "enemies": [
+    "everyone, including Pentex heads"
+   ],
+   "signature_consequences": [
+    {
+     "table": "schism",
+     "text": "Incognito turns on a Pentex subsidiary out of pride.",
+     "effects": [
+      "relation(pentex,-2)"
+     ]
+    }
+   ],
+   "page": "Book of the Wyrm pp. 40-41"
+  },
+  {
+   "id": "black-spiral-dancers",
+   "name": "Black Spiral Dancers",
+   "kind": "tribe",
+   "parent": null,
+   "summary": "The fallen White Howlers, Garou who walked the Black Spiral Labyrinth and now serve the Wyrm. They believe the Apocalypse already happened and the dying world is theirs to rule; revenge on the Garou is their deepest drive. They follow a dark Litany, hide behind the Veil and their Kinfolk, and treat their Pits as their most sacred secrets.",
+   "local_presence": "One hive of one to three loosely allied packs (roughly 5-15 Spirals) based on a Pit, supported by Kinfolk families who run fronts, plus individual Spirals embedded in Pentex or high society.",
+   "leader_titles": [
+    "Hive alpha",
+    "Ritemaster",
+    "Pack alpha"
+   ],
+   "roles": [
+    {
+     "title": "Aristocratic Wolf",
+     "what": "Moves in high society, gaining property, money, artefacts and political pawns."
+    },
+    {
+     "title": "Corporate Wolf",
+     "what": "Pentex employee: guard, smuggler, department head or spirit-negotiator for executives."
+    },
+    {
+     "title": "Big Bad Wolf",
+     "what": "Self-directed predator or fanatic, the majority of the tribe."
+    },
+    {
+     "title": "Theurge",
+     "what": "Binds Banes, corrupts nature spirits, performs Pit rites."
+    },
+    {
+     "title": "Pit guardian",
+     "what": "Often a metis who guards the entrance (as at a junkyard Pit)."
+    }
+   ],
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 5,
+    "wealth": 2,
+    "influence": 2,
+    "intel": 3,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 5,
+    "intrigue": 3,
+    "politics": 1,
+    "commerce": 1,
+    "ritual": 4,
+    "stealth": 4
+   },
+   "stat_rationale": "Werewolves at full strength with Bane-binding rites and Gifts (Might 5, Mystique 4, Ritual 4), skilled at hiding underground and behind Kinfolk (Stealth 4); wealth and influence mostly borrowed from Pentex or aristocratic members.",
+   "goal_ideas": [
+    {
+     "title": "Take the caern",
+     "scope": "grand",
+     "asset": "might",
+     "method": "force",
+     "description": "Capture a Garou caern, defile it in revels with captured Kinfolk, and corrupt or destroy its totem to make a new Pit."
+    },
+    {
+     "title": "Turn a broken Garou",
+     "scope": "significant",
+     "asset": "mystique",
+     "method": "intrigue",
+     "description": "Win over a Garou betrayed or abandoned by their sept, perhaps offering forbidden love or revenge, and bring them to the Spiral."
+    },
+    {
+     "title": "Release the beaten captive",
+     "scope": "minor",
+     "asset": "might",
+     "method": "force",
+     "description": "Defeat a Garou who surrenders and send them home broken, sowing distrust in the sept."
+    },
+    {
+     "title": "Corrupt a nature spirit",
+     "scope": "significant",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Torture or seduce a local spirit into a Bane with new Charms."
+    },
+    {
+     "title": "Wake an Ancient",
+     "scope": "epochal",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Find a dormant primordial spirit under the city and bind it to the Pit, making the land monstrous."
+    },
+    {
+     "title": "Breed the hive",
+     "scope": "major",
+     "asset": "might",
+     "method": "stealth",
+     "description": "Expand the Kinfolk families and raise cubs, building numbers while the Garou dwindle."
+    }
+   ],
+   "allies": [
+    "pentex",
+    "first-teams",
+    "wyrm-cults",
+    "fomori",
+    "some vampires (Gehenna-fearing lineages)"
+   ],
+   "enemies": [
+    "Garou Nation",
+    "project-iliad (Lycaon rivalry)"
+   ],
+   "signature_consequences": [
+    {
+     "table": "botch",
+     "text": "A Spiral compromises the Pit's location; the hive brands him traitor and hunts him, and he may seek out the PCs.",
+     "effects": [
+      "stability(-2)",
+      "exposure(+2)",
+      "spawn_goal(Hunt the traitor)"
+     ]
+    },
+    {
+     "table": "complication",
+     "text": "Princes of Ruin and devout Spirals brawl over a captive.",
+     "effects": [
+      "stability(-1)"
+     ]
+    },
+    {
+     "table": "windfall",
+     "text": "A disillusioned Garou opens the Spiral Within.",
+     "effects": [
+      "asset(might,+1)",
+      "relation(pcs,-1)",
+      "tie_threat"
+     ]
+    },
+    {
+     "table": "triumph",
+     "text": "The caern falls and becomes a Pit.",
+     "effects": [
+      "place_control(pit)",
+      "asset(mystique,+1)",
+      "relation(pcs,-3)"
+     ]
+    },
+    {
+     "table": "setback",
+     "text": "The sept crushes the raid with vengeance, as the Sept of the Green did against the Nameless Tower.",
+     "effects": [
+      "asset(might,-2)",
+      "stability(-1)"
+     ]
+    },
+    {
+     "table": "schism",
+     "text": "A leadership challenge during 'peace' tears the hive between rival alphas.",
+     "effects": [
+      "stability(-2)",
+      "cast(hive alpha,dead)"
+     ]
+    }
+   ],
+   "page": "Book of the Wyrm pp. 89-104, 123-127"
+  },
+  {
+   "id": "bsd-hive",
+   "name": "The Local Hive (Black Spiral Dancer Pit)",
+   "kind": "hive",
+   "parent": "black-spiral-dancers",
+   "summary": "A sept-equivalent of Black Spirals gathered on a Pit whose heart holds a bound Bane or tortured nature spirit as totem. Modern hives increasingly run as loose associations: packs share a territory with divided duties and an alpha who directs only joint work. They warn neighbouring hives of threats and respect each other's territory.",
+   "local_presence": "A Pit (cave network, defiled caern, gated estate, haunted mansion, upper floors of an apartment tower or a junkyard hole), a Kinfolk family living in the 'normal' parts of the front, bribed police nearby, and the hive totem in the Umbral heart.",
+   "leader_titles": [
+    "Hive alpha",
+    "Ritemaster",
+    "Warder of the Pit"
+   ],
+   "roles": [
+    {
+     "title": "Ritemaster",
+     "what": "Performs the Dance of the Black Spiral and the Rite of the Flayed God."
+    },
+    {
+     "title": "Galliard",
+     "what": "Recites the betrayal of the White Howlers at initiations."
+    },
+    {
+     "title": "Kinfolk steward",
+     "what": "Pays rent, keeps the car running, kills those who know too much, bears the next generation."
+    }
+   ],
+   "tier_range": [
+    2,
+    3
+   ],
+   "assets": {
+    "might": 4,
+    "wealth": 2,
+    "influence": 2,
+    "intel": 2,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 4,
+    "intrigue": 2,
+    "politics": 1,
+    "commerce": 1,
+    "ritual": 4,
+    "stealth": 5
+   },
+   "stat_rationale": "Pits are secret first of all (Stealth 5); a hive is a few packs (Might 4) with a bound totem (Mystique 4).",
+   "goal_ideas": [
+    {
+     "title": "Defile a sacred site",
+     "scope": "major",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Find an undiscovered holy place, buy the land, and slowly turn it into a Pit behind a housing development and bribed police (the Redheart method)."
+    },
+    {
+     "title": "Claim a Hellhole",
+     "scope": "significant",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Adopt an already-defiled place (dump, disaster site) as a new Pit."
+    },
+    {
+     "title": "Gnaw the sept's defences",
+     "scope": "major",
+     "asset": "might",
+     "method": "stealth",
+     "description": "Position near the Garou sept and erode its spiritual wards before a sneak attack."
+    },
+    {
+     "title": "Move Kinfolk into the building",
+     "scope": "minor",
+     "asset": "wealth",
+     "method": "stealth",
+     "description": "Fill the floors below the Pit with Kinfolk tenants as a human shield."
+    }
+   ],
+   "allies": [
+    "black-spiral-dancers",
+    "pentex",
+    "fomori"
+   ],
+   "enemies": [
+    "the local Garou sept"
+   ],
+   "signature_consequences": [
+    {
+     "table": "triumph",
+     "text": "The hive binds a powerful totem; the land around the Pit begins to turn monstrous.",
+     "effects": [
+      "asset(mystique,+1)",
+      "place_control(pit)"
+     ]
+    },
+    {
+     "table": "setback",
+     "text": "The Garou roust the hive but cannot reclaim the defiled site, which stays a dangerous, locked wound.",
+     "effects": [
+      "place_control(blighted ruin)",
+      "stability(-2)"
+     ]
+    }
+   ],
+   "page": "Book of the Wyrm pp. 95-100, 104"
+  },
+  {
+   "id": "princes-of-ruin",
+   "name": "Princes of Ruin",
+   "kind": "camp",
+   "parent": "black-spiral-dancers",
+   "summary": "A widespread Black Spiral philosophy holding that the war is over and the Wyrm has won, so indulgence is worship. Devout Spirals call them decadent apostates, and violence between the two is common. They serve the Wyrm anyway through vice.",
+   "local_presence": "A few Spirals living in grand houses, cycling through lovers and luxuries, often as aristocratic wolves.",
+   "leader_titles": [],
+   "roles": [
+    {
+     "title": "Decadent",
+     "what": "Seduces, devours or buys the city's elite."
+    }
+   ],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 3,
+    "influence": 3,
+    "intel": 2,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 4,
+    "politics": 2,
+    "commerce": 2,
+    "ritual": 1,
+    "stealth": 3
+   },
+   "stat_rationale": "Self-indulgent socialites rather than zealots; strong in seduction and intrigue.",
+   "goal_ideas": [
+    {
+     "title": "Corrupt the reformer",
+     "scope": "significant",
+     "asset": "influence",
+     "method": "intrigue",
+     "description": "Seduce, corrupt or eat a political reformer so no top-down change can happen."
+    }
+   ],
+   "allies": [
+    "pentex"
+   ],
+   "enemies": [
+    "devout Spirals"
+   ],
+   "signature_consequences": [
+    {
+     "table": "schism",
+     "text": "Devout Spirals denounce the Princes; blood is spilled in the hive.",
+     "effects": [
+      "stability(-2)",
+      "relation(bsd-hive,-1)"
+     ]
+    }
+   ],
+   "page": "Book of the Wyrm pp. 91-93"
+  },
+  {
+   "id": "seekers-of-the-ancients",
+   "name": "Seekers of the Ancients",
+   "kind": "camp",
+   "parent": "black-spiral-dancers",
+   "summary": "Spirals who hunt dormant pre-natural spirits, the Ancients, to bind them to Pits and turn landscapes monstrous. Some act as 'dark druids' through the land's geomancy, others as shamans risking madness in direct communion. Few Garou even know the lore.",
+   "local_presence": "A Theurge-led pack obsessed with a cave system, sinkhole or deep site under the city.",
+   "leader_titles": [
+    "Dark druid",
+    "Shaman"
+   ],
+   "roles": [
+    {
+     "title": "Intermediary",
+     "what": "Lesser spirit or thrall used to buffer contact with the Ancient."
+    }
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 3,
+    "mystique": 5
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 1,
+    "politics": 0,
+    "commerce": 0,
+    "ritual": 5,
+    "stealth": 3
+   },
+   "stat_rationale": "Ritual specialists after enormous spirits.",
+   "goal_ideas": [
+    {
+     "title": "Draw up the Ancient",
+     "scope": "epochal",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Wake and bind a primordial spirit beneath the city."
+    }
+   ],
+   "allies": [
+    "bsd-hive"
+   ],
+   "enemies": [
+    "Garou loremasters",
+    "Mokole"
+   ],
+   "signature_consequences": [
+    {
+     "table": "botch",
+     "text": "The shaman goes mad in communion; the Ancient stirs uncontrolled.",
+     "effects": [
+      "cast(shaman,compromised)",
+      "calendar_event(+7,Earth tremors and strange sinkholes)"
+     ]
+    }
+   ],
+   "page": "Book of the Wyrm pp. 100-102"
+  },
+  {
+   "id": "fomori",
+   "name": "Fomori (local brood and families)",
+   "kind": "brood",
+   "parent": null,
+   "summary": "Humans fused body and soul with Banes, the Wyrm's foot soldiers, of near-infinite variety and usually short-lived. Some are made by Pentex, some by Black Spirals, some arise 'wild' from taint, and some are born into fomori families who breed true.",
+   "local_presence": "A scattering of Pentex-employed fomori, a few wild ones in sewers and slums, possibly an urban fomori family in a lower-middle-class neighbourhood passing as normal and steering children into Pentex jobs.",
+   "leader_titles": [
+    "Family elder",
+    "Flesh Pack alpha",
+    "Freakfeet Queen"
+   ],
+   "roles": [
+    {
+     "title": "Enticer",
+     "what": "Pheromone seducer on Pentex's leash."
+    },
+    {
+     "title": "Ferectoi",
+     "what": "Bane-Child born to the Wyrm; can rise into management."
+    },
+    {
+     "title": "Freakfeet nest",
+     "what": "Sewer-dwelling abductors grown from a Queen."
+    }
+   ],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 4,
+    "intrigue": 2,
+    "politics": 0,
+    "commerce": 0,
+    "ritual": 1,
+    "stealth": 3
+   },
+   "stat_rationale": "Individually weaker than Garou but numerous and varied; strength is surprise and numbers.",
+   "goal_ideas": [
+    {
+     "title": "Grow the nest",
+     "scope": "minor",
+     "asset": "might",
+     "method": "stealth",
+     "description": "Abduct people from their homes to feed or grow a Freakfeet nest."
+    },
+    {
+     "title": "Marry into the family",
+     "scope": "significant",
+     "asset": "mystique",
+     "method": "intrigue",
+     "description": "An urban family's children seek fomori partners through support-group cults."
+    },
+    {
+     "title": "Turn the building",
+     "scope": "significant",
+     "asset": "mystique",
+     "method": "stealth",
+     "description": "Spread taint through a tenement until Banes possess residents."
+    }
+   ],
+   "allies": [
+    "pentex",
+    "black-spiral-dancers"
+   ],
+   "enemies": [
+    "Garou",
+    "Ratkin"
+   ],
+   "signature_consequences": [
+    {
+     "table": "botch",
+     "text": "A fomor burns out spectacularly in public.",
+     "effects": [
+      "exposure(+2)",
+      "asset(might,-1)"
+     ]
+    },
+    {
+     "table": "triumph",
+     "text": "A child is born with a Bane in its heart.",
+     "effects": [
+      "asset(mystique,+1)",
+      "calendar_event(+1825,Infernal baptism at age five)"
+     ]
+    }
+   ],
+   "page": "Book of the Wyrm pp. 129-140"
+  },
+  {
+   "id": "bane-brood",
+   "name": "Banes of the City (Blight and Calumn spirits)",
+   "kind": "spirit-court",
+   "parent": null,
+   "summary": "Wyrm spirits born of misery, pollution and vice, or Gaian spirits fallen into corruption. They feed on suffering in Blights and Hellholes, gather into Calumns ruled by powerful Banes devoted to one Urge, possess the tainted, and serve or betray cults and Pentex as suits them.",
+   "local_presence": "A Blight over the worst housing project or prison, a Hellhole at the dump or refinery, an Abliphet squatting atop a tenement, Kalus and Psychomachiae in crack houses, a minor Calumn of one Urge in the Near Umbra.",
+   "leader_titles": [
+    "Calumn lord",
+    "Hive totem"
+   ],
+   "roles": [
+    {
+     "title": "Abliphet",
+     "what": "Turns a whole building into a hotbox of secrets and rage."
+    },
+    {
+     "title": "Breeder Bane",
+     "what": "Steals genetic material to gestate Ferectoi."
+    },
+    {
+     "title": "Winding Hunger",
+     "what": "Cannibal spirit that creates Flesh Packs."
+    }
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 0,
+    "influence": 1,
+    "intel": 3,
+    "mystique": 5
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 4,
+    "politics": 0,
+    "commerce": 0,
+    "ritual": 3,
+    "stealth": 4
+   },
+   "stat_rationale": "Pure spirit power; act through possession, temptation and despair.",
+   "goal_ideas": [
+    {
+     "title": "Grow the Blight",
+     "scope": "significant",
+     "asset": "mystique",
+     "method": "intrigue",
+     "description": "Destroy the Umbral reflection of the community centre that anchors hope until it closes in the physical world."
+    },
+    {
+     "title": "Possess the tainted",
+     "scope": "minor",
+     "asset": "mystique",
+     "method": "stealth",
+     "description": "Take hosts among heavy users of tainted products."
+    },
+    {
+     "title": "Feed the Calumn",
+     "scope": "major",
+     "asset": "mystique",
+     "method": "intrigue",
+     "description": "Stoke one emotion (fear, greed, hatred) citywide until a Calumn forms."
+    }
+   ],
+   "allies": [
+    "black-spiral-dancers",
+    "wyrm-cults"
+   ],
+   "enemies": [
+    "Gaian spirits",
+    "Garou Theurges"
+   ],
+   "signature_consequences": [
+    {
+     "table": "triumph",
+     "text": "A Nexus Crawler nests in the Hellhole; it and its physical reflection grow.",
+     "effects": [
+      "place_control(hellhole)",
+      "asset(mystique,+1)"
+     ]
+    },
+    {
+     "table": "setback",
+     "text": "The site is cleaned up physically and the Hellhole fades.",
+     "effects": [
+      "asset(mystique,-1)"
+     ]
+    }
+   ],
+   "page": "Book of the Wyrm pp. 20-21, 129, 145-146"
+  },
+  {
+   "id": "wyrm-cults",
+   "name": "Wyrm Cults (general)",
+   "kind": "cult",
+   "parent": null,
+   "summary": "Human groups that knowingly or unknowingly worship a facet of the Wyrm: robed occultists, boardroom blood rites, political bloodline pacts, cyber cults, or desperate people doing small evils for rent. They indoctrinate through torture and visions, and are often guided by Banes, fomori or Black Spirals.",
+   "local_presence": "A dozen to a few dozen members around a charismatic leader, with a meeting place built to the Wyrm's geometry, a Bane patron and occult library.",
+   "leader_titles": [
+    "High Priest",
+    "Leader"
+   ],
+   "roles": [
+    {
+     "title": "Leader",
+     "what": "Charismatic figure the members obey."
+    },
+    {
+     "title": "Bane patron",
+     "what": "Spirit feeding on and guiding the cult."
+    }
+   ],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 2,
+    "influence": 2,
+    "intel": 2,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 3,
+    "politics": 1,
+    "commerce": 1,
+    "ritual": 4,
+    "stealth": 3
+   },
+   "stat_rationale": "Small mortal groups with real occult links.",
+   "goal_ideas": [
+    {
+     "title": "Indoctrinate new members",
+     "scope": "minor",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Break and remake recruits over days or weeks."
+    },
+    {
+     "title": "Great sacrifice",
+     "scope": "major",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "A rite to call a Maeljin servant or empower the patron Bane."
+    }
+   ],
+   "allies": [
+    "bane-brood",
+    "black-spiral-dancers"
+   ],
+   "enemies": [
+    "Garou",
+    "police"
+   ],
+   "signature_consequences": [
+    {
+     "table": "botch",
+     "text": "A ritual murder is discovered.",
+     "effects": [
+      "exposure(+3)",
+      "cast(leader,compromised)"
+     ]
+    }
+   ],
+   "page": "Book of the Wyrm pp. 75-77"
+  },
+  {
+   "id": "cult-of-despair",
+   "name": "Cult of Despair",
+   "kind": "cult",
+   "parent": "wyrm-cults",
+   "summary": "An umbrella name for groups that end in mass suicide. The Vessel of Despair, a woman bound to the Nameless Angel of Despair, grooms a charismatic depressed man to lead the gathering. Each mass death can briefly summon the Angel, and she then takes a new face and starts again.",
+   "local_presence": "A support group or commune of 10-40 lost people; the Vessel is hard to find and might attach to a Garou in Harano.",
+   "leader_titles": [
+    "The Vessel",
+    "the Leader"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 1,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 0,
+    "intrigue": 3,
+    "politics": 0,
+    "commerce": 0,
+    "ritual": 3,
+    "stealth": 3
+   },
+   "stat_rationale": "Tiny group with one supernatural engine.",
+   "goal_ideas": [
+    {
+     "title": "Day of redemption",
+     "scope": "major",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Gather followers (possibly Harano-stricken Garou) for a timed mass suicide."
+    }
+   ],
+   "allies": [],
+   "enemies": [],
+   "signature_consequences": [
+    {
+     "table": "triumph",
+     "text": "Mass suicide; the Nameless Angel manifests briefly; the Vessel vanishes with a new face.",
+     "effects": [
+      "exposure(+2)",
+      "rumour(Commune found dead)"
+     ]
+    }
+   ],
+   "page": "Book of the Wyrm pp. 78-79"
+  },
+  {
+   "id": "fear-cult",
+   "name": "F.E.A.R. (Free Earth Armed Resistance)",
+   "kind": "cult",
+   "parent": "wyrm-cults",
+   "summary": "An eco-terrorist cult founded by Black Spiral Simon Green-Tooth, which uses Banes disguised as nature spirits to inspire zeal. It bombs Pentex and unrelated industry alike, killing low-level workers, discrediting the Gaian cause and spreading misery, all to the Wyrm's benefit.",
+   "local_presence": "A cell of 5-15 zealots recruiting at protests; some long-surviving members are fomori.",
+   "leader_titles": [
+    "Cell leader"
+   ],
+   "roles": [
+    {
+     "title": "Bomb-maker",
+     "what": "Builds explosives."
+    }
+   ],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 4,
+    "intrigue": 2,
+    "politics": 0,
+    "commerce": 0,
+    "ritual": 1,
+    "stealth": 3
+   },
+   "stat_rationale": "Terror cell: bombs and raids.",
+   "goal_ideas": [
+    {
+     "title": "Bomb the plant",
+     "scope": "significant",
+     "asset": "might",
+     "method": "force",
+     "description": "Destroy a logging or processing facility, killing workers; Garou get blamed."
+    }
+   ],
+   "allies": [
+    "black-spiral-dancers (secretly)",
+    "local Red Talons (possibly)"
+   ],
+   "enemies": [
+    "pentex",
+    "endron"
+   ],
+   "signature_consequences": [
+    {
+     "table": "triumph",
+     "text": "A bombing succeeds and the police blame the local Garou's activist Kinfolk.",
+     "effects": [
+      "relation(pcs,-1)",
+      "tie_threat",
+      "exposure(+2)"
+     ]
+    }
+   ],
+   "page": "Book of the Wyrm pp. 78-80"
+  },
+  {
+   "id": "halimar-heights-council",
+   "name": "Halimar Heights City Council",
+   "kind": "cult",
+   "parent": "wyrm-cults",
+   "summary": "A small town's hereditary council that made a pact with Banes guarding a sleeping Wyrm-beast in the mountain: prosperity, long lives and sight through the Delirium in exchange for keeping shapeshifters out. If the pact fails, the beast wakes and destroys the town. It is a model for any city government run by a Bane pact.",
+   "local_presence": "Mayor and councillors from the founding families, each with lesser Banes reporting to them; several prominent officials; a militia with silver.",
+   "leader_titles": [
+    "Mayor",
+    "Councilmember"
+   ],
+   "roles": [],
+   "tier_range": [
+    2,
+    3
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 3,
+    "influence": 5,
+    "intel": 4,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 3,
+    "politics": 5,
+    "commerce": 2,
+    "ritual": 3,
+    "stealth": 4
+   },
+   "stat_rationale": "They are the government (Influence 5) with Bane informants and anti-Garou rites.",
+   "goal_ideas": [
+    {
+     "title": "Keep the town clean",
+     "scope": "major",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Detect and trap any Garou who settles, using Bane spies and militia."
+    }
+   ],
+   "allies": [
+    "bane-brood",
+    "black-spiral-dancers (occasional)"
+   ],
+   "enemies": [
+    "Garou"
+   ],
+   "signature_consequences": [
+    {
+     "table": "schism",
+     "text": "A councilmember undergoes the First Change, threatening the pact.",
+     "effects": [
+      "stability(-3)",
+      "spawn_goal(Hide the heir)"
+     ]
+    }
+   ],
+   "page": "Book of the Wyrm pp. 80-81"
+  },
+  {
+   "id": "pretanic-order",
+   "name": "The Pretanic Order",
+   "kind": "cult",
+   "parent": "wyrm-cults",
+   "summary": "An occult order built around the Pretanic Keys, names sacred to the Wyrm, led by the Laird of Demborough, who returned from Malfeas. Its abbey was burned in the 1940s, and its remains now lie inside a Hellhole formed around a fracking operation.",
+   "local_presence": "A lodge of depraved seekers and a library of rites mirroring Black Spiral rituals.",
+   "leader_titles": [
+    "The Laird"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 2,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 2,
+    "politics": 1,
+    "commerce": 0,
+    "ritual": 5,
+    "stealth": 3
+   },
+   "stat_rationale": "Ritual lore is its whole strength.",
+   "goal_ideas": [
+    {
+     "title": "Open the rift",
+     "scope": "grand",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Use the Keys to open a portal to Malfeas."
+    }
+   ],
+   "allies": [
+    "black-spiral-dancers",
+    "endron (shared Hellhole)"
+   ],
+   "enemies": [
+    "Glass Walkers"
+   ],
+   "signature_consequences": [],
+   "page": "Book of the Wyrm pp. 81-82"
+  },
+  {
+   "id": "silver-keys",
+   "name": "The Silver Keys",
+   "kind": "cult",
+   "parent": "wyrm-cults",
+   "summary": "A cult of wardens and guards who turn prisons into Bane feeding grounds and Blights, letting fomori walk the halls with silver bullets. Released members push for harsher policing. Pentex uses the justice system to dispose of troublesome Kinfolk by planting evidence.",
+   "local_presence": "The county prison or a private Pentex prison: warden, favoured guards, inmate enforcers.",
+   "leader_titles": [
+    "Warden"
+   ],
+   "roles": [
+    {
+     "title": "Inmate enforcer",
+     "what": "Does the warden's dirty work."
+    }
+   ],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 1,
+    "influence": 3,
+    "intel": 2,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 4,
+    "intrigue": 3,
+    "politics": 2,
+    "commerce": 0,
+    "ritual": 1,
+    "stealth": 2
+   },
+   "stat_rationale": "Institutional power over inmates.",
+   "goal_ideas": [
+    {
+     "title": "Jail the Kinfolk",
+     "scope": "minor",
+     "asset": "influence",
+     "method": "intrigue",
+     "description": "Frame a Garou's relative and hold them inside a Blight."
+    }
+   ],
+   "allies": [
+    "pentex",
+    "red-network (Mega Cage)"
+   ],
+   "enemies": [
+    "urban septs"
+   ],
+   "signature_consequences": [
+    {
+     "table": "triumph",
+     "text": "A Kinfolk is convicted and locked inside the Blight.",
+     "effects": [
+      "tie_threat",
+      "place_control(blight)"
+     ]
+    }
+   ],
+   "page": "Book of the Wyrm pp. 82-83, 190"
+  },
+  {
+   "id": "webworks",
+   "name": "WebWorks",
+   "kind": "cult",
+   "parent": "wyrm-cults",
+   "summary": "A cyber-cult of consultants and contractors around founder Howell that releases tainted code to loosen the Weaver's grip on the digital world in the Wyrm's favour. It is more focused than Incognito.",
+   "local_presence": "A consultancy office and a few members contracting for city IT.",
+   "leader_titles": [
+    "Founder"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 0,
+    "wealth": 2,
+    "influence": 2,
+    "intel": 4,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 0,
+    "intrigue": 4,
+    "politics": 1,
+    "commerce": 2,
+    "ritual": 2,
+    "stealth": 4
+   },
+   "stat_rationale": "Digital and anonymous.",
+   "goal_ideas": [
+    {
+     "title": "Infect the city network",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "stealth",
+     "description": "Land a municipal IT contract and seed tainted software."
+    }
+   ],
+   "allies": [],
+   "enemies": [
+    "Glass Walkers"
+   ],
+   "signature_consequences": [],
+   "page": "Book of the Wyrm pp. 83-85"
+  }
+ ],
+ "place_types": [
+  {
+   "id": "pit",
+   "name": "Pit (Black Spiral hive)",
+   "summary": "Home of a hive, with a locus of corruption holding its totem (a Bane or tortured nature spirit). It can be made in four ways: dug into the earth or caves, a captured and defiled caern, a corrupted undiscovered holy site, or an already-defiled place such as a disaster site or Hellhole. Its location and nature are the tribe's greatest secrets.",
+   "page": "Book of the Wyrm pp. 95-97"
+  },
+  {
+   "id": "hellhole",
+   "name": "Hellhole",
+   "summary": "The Umbral wound over a landfill, toxic dump, test range or industrial disaster, swarming with Banes and tied to an Elemental Wyrm (smog, balefire/radiation, sludge, toxin). Cleaning the physical site makes it fade; nesting horrors make both sides grow.",
+   "page": "Book of the Wyrm pp. 20-21"
+  },
+  {
+   "id": "blight",
+   "name": "Blight",
+   "summary": "The Umbral reflection of human misery (slums, labour camps, prisons). It is arid and featureless, except for twisted dens of vice full of Banes and a few beacons of hope that Banes avoid. More beacons shrink it; destroying them grows it.",
+   "page": "Book of the Wyrm p. 20"
+  },
+  {
+   "id": "calumn",
+   "name": "Calumn",
+   "summary": "A Near Umbra domain of one Urge Wyrm's emotion with no physical counterpart, ruled by a powerful Bane. Lingering risks mental taint, and some lead toward Malfeas.",
+   "page": "Book of the Wyrm p. 21"
+  },
+  {
+   "id": "pentex-compound",
+   "name": "Pentex regional facility / First Team barracks",
+   "summary": "A self-contained, fenced campus with a gatehouse and Central, East and West office buildings (Board floors restricted), a company hotel, training grounds and an underground temple to the 'Trinity'.",
+   "page": "Handbook pp. 4, 7-8, 14"
+  },
+  {
+   "id": "endron-compound",
+   "name": "Endron refinery / drilling compound",
+   "summary": "Fortified like a military base, with electrified fences, an airstrip, armed patrols and silver-armed snipers. Burning it still harms the land and makes news.",
+   "page": "Book of the Wyrm p. 49"
+  },
+  {
+   "id": "bait-facility",
+   "name": "Bait facility (Bait-Trap-Kill)",
+   "summary": "A deliberately exposed polluting site with a skeleton crew, rigged with sealing doors, toxic or nerve-agent sprinklers and murder holes for First Teams.",
+   "page": "Handbook pp. 19-21"
+  },
+  {
+   "id": "possession-room",
+   "name": "Possession room / Project Iliad lab",
+   "summary": "A warded chamber like a cross between a dentist's surgery and an altar, where recruits are drugged, anointed and possessed.",
+   "page": "Book of the Wyrm p. 70"
+  },
+  {
+   "id": "tainted-charity",
+   "name": "Tainted charity or shelter",
+   "summary": "A food bank, orphanage or shelter that really feeds the poor while spreading taint.",
+   "page": "Book of the Wyrm pp. 38-39"
+  },
+  {
+   "id": "prison-blight",
+   "name": "Cult-run prison",
+   "summary": "A prison run by the Silver Keys and sitting on a Blight, with fomori guards.",
+   "page": "Book of the Wyrm pp. 82-83"
+  },
+  {
+   "id": "fomori-enclave",
+   "name": "Fomori family enclave",
+   "summary": "An isolated inbred town (like Hell, Wyoming) or an outwardly ordinary suburban household of fomori who breed true.",
+   "page": "Book of the Wyrm pp. 138-139"
+  },
+  {
+   "id": "abliphet-tenement",
+   "name": "Abliphet-infested building",
+   "summary": "An apartment block whose residents all learn each other's secrets but cannot speak of them outside, until it collapses into violence or a Wound.",
+   "page": "Book of the Wyrm p. 145"
+  }
+ ],
+ "consequences": {
+  "botch": [
+   {
+    "text": "A tainted product causes a visible mass incident (riot, poisoning, possession spree) traced to the brand.",
+    "methods": [
+     "commerce"
+    ],
+    "effects": [
+     "exposure(+3)",
+     "asset(wealth,-1)"
+    ],
+    "page": "Book of the Wyrm pp. 39, 188"
+   },
+   {
+    "text": "Fomori or a First Team snap and kill co-workers; the cleanup leaks.",
+    "methods": [
+     "force"
+    ],
+    "effects": [
+     "exposure(+2)",
+     "stability(-1)"
+    ],
+    "page": "Book of the Wyrm p. 72"
+   },
+   {
+    "text": "The bound Bane slips its wards and possesses the wrong host, or the binder.",
+    "methods": [
+     "ritual"
+    ],
+    "effects": [
+     "cast(binder,compromised)",
+     "spawn_goal(Recapture the Bane)"
+    ],
+    "page": "Book of the Wyrm p. 70"
+   },
+   {
+    "text": "Someone who knows the Pit's location is captured by Garou.",
+    "methods": [
+     "stealth",
+     "intrigue"
+    ],
+    "effects": [
+     "exposure(+3)",
+     "stability(-2)",
+     "tie_threat"
+    ],
+    "page": "Book of the Wyrm p. 95"
+   },
+   {
+    "text": "Corporate rivals inside Pentex sabotage the project to discredit its sponsor.",
+    "methods": [
+     "politics",
+     "commerce"
+    ],
+    "effects": [
+     "goal_progress(-3)",
+     "stability(-1)"
+    ],
+    "page": "Book of the Wyrm p. 74"
+   }
+  ],
+  "complication": [
+   {
+    "text": "A whistleblower starts piecing together the ownership chain.",
+    "methods": [
+     "commerce",
+     "intrigue"
+    ],
+    "effects": [
+     "exposure(+1)",
+     "spawn_goal(Silence the whistleblower)"
+    ],
+    "page": "Book of the Wyrm p. 47"
+   },
+   {
+    "text": "Glass Walker data-spirits raid the servers.",
+    "methods": [
+     "intrigue",
+     "stealth"
+    ],
+    "effects": [
+     "asset(intel,-1)",
+     "exposure(+1)"
+    ],
+    "page": "Book of the Wyrm p. 37"
+   },
+   {
+    "text": "Protesters occupy the site; police overreaction makes headlines.",
+    "methods": [
+     "politics",
+     "force"
+    ],
+    "effects": [
+     "exposure(+1)"
+    ],
+    "page": "Book of the Wyrm p. 38"
+   },
+   {
+    "text": "A Black Spiral 'partner' demands First Team support and gets the team killed.",
+    "methods": [
+     "force"
+    ],
+    "effects": [
+     "asset(might,-1)",
+     "relation(black-spiral-dancers,-1)"
+    ],
+    "page": "Book of the Wyrm p. 71"
+   },
+   {
+    "text": "A sincere employee or charity worker discovers the taint and turns to the Garou.",
+    "methods": [],
+    "effects": [
+     "relation(pcs,+1)",
+     "exposure(+1)"
+    ],
+    "page": "Book of the Wyrm pp. 42, 52"
+   }
+  ],
+  "windfall": [
+   {
+    "text": "Taint spreads further than planned: heavy users become easy hosts.",
+    "methods": [
+     "commerce"
+    ],
+    "effects": [
+     "asset(mystique,+1)"
+    ],
+    "page": "Book of the Wyrm p. 129"
+   },
+   {
+    "text": "A politician or police captain is bought outright.",
+    "methods": [
+     "politics",
+     "commerce"
+    ],
+    "effects": [
+     "asset(influence,+1)"
+    ],
+    "page": "Book of the Wyrm pp. 46, 96"
+   },
+   {
+    "text": "SunPad/UltraSheen surveillance reveals a Kinfolk network.",
+    "methods": [
+     "intrigue",
+     "stealth"
+    ],
+    "effects": [
+     "asset(intel,+1)",
+     "tie_threat"
+    ],
+    "page": "Book of the Wyrm pp. 40, 189; Handbook p. 18"
+   },
+   {
+    "text": "A tormented Garou starts down the path of corruption by doing a small favour.",
+    "methods": [
+     "intrigue"
+    ],
+    "effects": [
+     "relation(pcs,-1)",
+     "rumour(Someone tipped off the refinery before the raid)"
+    ],
+    "page": "Book of the Wyrm p. 180"
+   }
+  ],
+  "triumph": [
+   {
+    "text": "A caern falls and becomes a Pit; its totem is corrupted or devoured.",
+    "methods": [
+     "force",
+     "ritual"
+    ],
+    "effects": [
+     "place_control(pit)",
+     "relation(pcs,-3)"
+    ],
+    "page": "Book of the Wyrm p. 96"
+   },
+   {
+    "text": "The new facility opens; a Hellhole forms over it within months.",
+    "methods": [
+     "commerce"
+    ],
+    "effects": [
+     "place_control(hellhole)",
+     "calendar_event(+90,Hellhole manifests over the site)"
+    ],
+    "page": "Book of the Wyrm p. 20"
+   },
+   {
+    "text": "A batch of fomori awakens; the faction's muscle grows.",
+    "methods": [
+     "ritual"
+    ],
+    "effects": [
+     "asset(might,+1)"
+    ],
+    "page": "Book of the Wyrm pp. 53, 70"
+   },
+   {
+    "text": "The city passes the deregulation bill.",
+    "methods": [
+     "politics"
+    ],
+    "effects": [
+     "asset(influence,+1)",
+     "spawn_goal(Exploit the new zoning)"
+    ],
+    "page": "Book of the Wyrm pp. 36-37"
+   }
+  ],
+  "setback": [
+   {
+    "text": "Garou monkeywrench a site; profits dip but the media blames terrorists.",
+    "methods": [
+     "commerce"
+    ],
+    "effects": [
+     "asset(wealth,-1)",
+     "exposure(-1)"
+    ],
+    "page": "Book of the Wyrm p. 49"
+   },
+   {
+    "text": "The physical site is cleaned up and its Hellhole fades.",
+    "methods": [
+     "ritual"
+    ],
+    "effects": [
+     "asset(mystique,-1)"
+    ],
+    "page": "Book of the Wyrm p. 21"
+   },
+   {
+    "text": "A leader is killed: the subsidiary reels but will recover.",
+    "methods": [],
+    "effects": [
+     "cast(leader,dead)",
+     "stability(-2)",
+     "goal_progress(-2)"
+    ],
+    "page": "Book of the Wyrm p. 74"
+   },
+   {
+    "text": "New beacons of hope (a community centre) shrink the Blight.",
+    "methods": [
+     "intrigue"
+    ],
+    "effects": [
+     "asset(mystique,-1)"
+    ],
+    "page": "Book of the Wyrm p. 20"
+   }
+  ],
+  "schism": [
+   {
+    "text": "Two subsidiaries go to war over a market; Head Office encourages it.",
+    "methods": [
+     "commerce"
+    ],
+    "effects": [
+     "stability(-2)",
+     "relation(sunburst,-2)"
+    ],
+    "page": "Book of the Wyrm p. 189"
+   },
+   {
+    "text": "Project Lycaon vs. the Black Spirals: Pentex tries to make the Dancers obsolete and the hive finds out.",
+    "methods": [
+     "ritual"
+    ],
+    "effects": [
+     "relation(black-spiral-dancers,-2)"
+    ],
+    "page": "Book of the Wyrm p. 167"
+   },
+   {
+    "text": "Princes of Ruin against the devout: the hive splits.",
+    "methods": [],
+    "effects": [
+     "stability(-3)"
+    ],
+    "page": "Book of the Wyrm p. 93"
+   },
+   {
+    "text": "A Board election purge: local executives are 'retired' and replaced.",
+    "methods": [
+     "politics"
+    ],
+    "effects": [
+     "cast(regional director,dead)",
+     "stability(-2)"
+    ],
+    "page": "Book of the Wyrm pp. 54, 62"
+   }
+  ]
+ },
+ "rules": [
+  {
+   "topic": "Wyrm taint and possession",
+   "summary": "Tainted people are slightly angrier, less tolerant and quicker to selfish urges. Above all they are easier targets for the Possession Charm (W20 p. 367): depending on how severe the taint is, the Charm's difficulty drops by 1 to 3. This is how tainted products feed fomori creation.",
+   "page": "Book of the Wyrm p. 129"
+  },
+  {
+   "topic": "Product taint thresholds and cleansing",
+   "summary": "Each product lists how much use before Sense Wyrm detects taint and the Rite of Cleansing difficulty. Endron fuel: hundreds of cars needed; cleansing an area up to a square mile is difficulty 4, but taint returns unless traffic is barred. Blue Stripe: more than five bottles a week for a month makes the drinker tainted; cleansing difficulty 3 (first two months), 4 (first year), 5 (next four years), 6 (five or more years). Woody Creek: as Blue Stripe with a shot per bottle; about 1 in 500 bottles holds a Bane, and if the drinker finishes it alone in under a week the Bane latches on and she becomes a fomor after a month. Falcon Pathfinder: a few hours' ride gives strong taint lasting weeks; cleansing difficulty 7. FluBuster!: only recreational users show taint; cleansing removes only the scent. UltraSheen: no taint, but lets Magadon see through the wearer's eyes and force a phrase of up to 5 words at most once a week; Perception + Enigmas difficulty 7 (9 with foundation) spots the Umbral glow; Rite of Cleansing difficulty 5 breaks the link. UMe phones: faint taint that cleansing cannot remove.",
+   "page": "Book of the Wyrm pp. 186-190"
+  },
+  {
+   "topic": "Mental taint (Urge Wyrms)",
+   "summary": "When giving in to the Urge's emotion would make sense, roll Wits + Primal Urge (difficulty at least 6). On a failure the victim gives in for the rest of the scene and must spend 1 Willpower to resist for a single turn. To recognise the whispers as external, roll Wits + Enigmas (difficulty 8, or 6 if she knows Urge Wyrms exist or has an ally who does). Time spent in a Calumn makes the emotion unusually strong for a few days and risks this taint.",
+   "page": "Book of the Wyrm pp. 21, 180"
+  },
+  {
+   "topic": "Path of corruption",
+   "summary": "No dice. The Wyrm offers a cure for physical taint or keeps whispering, then asks for small, low-risk favours (warn a Pentex employee about a raid, let a captive escape). Each favour brings partial relief, and the tasks escalate. Eventually the only reward is silence about past betrayals. The moment of falling is only clear in hindsight. If discovered, Wyrm agents offer an escape for free, this once.",
+   "page": "Book of the Wyrm pp. 179-180"
+  },
+  {
+   "topic": "Avoiding corruption and redemption",
+   "summary": "Taint can be thrown off. Step one is confessing to someone who can help. Step two is a cure: early on a simple Rite of Cleansing suffices; later it takes a wise Theurge, an Umbral quest to pure Wyld energy, or a bargain with a powerful spirit. Wyrm agents interfere by discrediting helpers, framing the victim for murder, or sending Banes disguised as friendly spirits. Those who have fully fallen cannot return; betraying the Wyrm brings hunters, sickness, or death for fomori who depend on its energy.",
+   "page": "Book of the Wyrm p. 181"
+  },
+  {
+   "topic": "Enticer: Addictive Presence",
+   "summary": "After a scene of interaction, the Enticer spends 1 Willpower and rolls Manipulation + Subterfuge against the target's Wits + Primal Urge (difficulty 6 for both). If the Enticer wins, the target is addicted and will go to extremes to be near them. The target may roll again once per week to break it. Siren's Veil: +2 Social Attributes, and Appearance + Empathy against the target's Willpower to appear as their ideal mate.",
+   "page": "Book of the Wyrm pp. 131-132"
+  },
+  {
+   "topic": "Flesh Pack spread",
+   "summary": "Only people who have eaten human flesh can be possessed by a Winding Hunger. Survivors bitten by the alpha become betas; only the alpha spreads it. A Winding Hunger can sustain 15-25 fomori in total. The alpha grows claws and fangs about a week after full possession.",
+   "page": "Book of the Wyrm p. 132"
+  },
+  {
+   "topic": "Fomori breeding",
+   "summary": "In rural inbred families about half of children are born with a Bane. In urban families, two fomori breed true only 1 time in 10, and children of a fomor and a human never do. Urban children inherit one deformity and gain one new power. In rural families an 'infernal baptism' at age five adds a new deformity. Fomori typically die within about two years of possession.",
+   "page": "Book of the Wyrm pp. 73, 138-139"
+  },
+  {
+   "topic": "Rite of the Flayed God (Level Four Mystic)",
+   "summary": "Requires a captive spirit and must be performed at the heart of a Pit, from sunset to sunrise. The difficulty equals the spirit's Gnosis. On a failure the spirit dies without empowering the fetish. On a success it is bound into a garment fetish usable only by the ritemaster (one at a time); donning or removing it costs 2 Gnosis. Its benefits are comparable to the Totem Gift and come with a grotesque transformation.",
+   "page": "Book of the Wyrm p. 124"
+  },
+  {
+   "topic": "Dance of the Black Spiral (Level Two Rite of Renown)",
+   "summary": "The tribal rite of passage, held at the Pit's heart with the whole hive attending. Any hive member may try to kill the candidate on the way to the ritemaster without reprisal. The candidate walks a painted spiral, tested by Banes, and glimpses the Wyrm. No werewolf is formally a Black Spiral until this rite is done.",
+   "page": "Book of the Wyrm pp. 123-124"
+  },
+  {
+   "topic": "Wyrm totems (Background costs)",
+   "summary": "Whippoorwill 6, Kirijama 7, Green Dragon 9 (toxic flame Dexterity + Brawl, 6 yards, 2 unsoakable aggravated, three times a day), Bat 7, Hakaken 9, Dark Fungus 3, Relshab 8, G'lough 12. Each has individual traits, pack traits and a ban, e.g. Whippoorwill demands a moot in its honour twice a year and Kirijama's followers must never become famous.",
+   "page": "Book of the Wyrm pp. 124-127"
+  },
+  {
+   "topic": "Hellhole and Blight growth",
+   "summary": "Hellholes mirror a physical site. Cleaning up the site makes the Hellhole gradually fade, while powerful Wyrm creatures nesting there make both it and the physical site grow. Blights shrink as beacons of hope multiply and grow when Wyrm-spawn destroy those buildings in the Umbra, which then fall out of use physically. Destroying them usually takes a coordinated pack effort.",
+   "page": "Book of the Wyrm pp. 20-21"
+  },
+  {
+   "topic": "Abliphet: Everybody's Secret",
+   "summary": "Every secret in the building spreads to all tenants. Speaking of them to outsiders costs 1 Willpower plus a Willpower roll (difficulty 9); on a failure the words die in the throat. Abliphet: Rage 9, Gnosis 9, Willpower 6, Essence 25-35.",
+   "page": "Book of the Wyrm p. 145"
+  },
+  {
+   "topic": "First Team deployment limits",
+   "summary": "Only personnel of grade M-3 or higher may assign First Team missions (some T7/A8 staff at the manager's discretion). Personal vendettas and non-Pentex security are not valid justifications. No more than two First Teams per mission without written Board permission. Disciplined employees whose second action plan fails are transferred to First Team status as 'Endowed' or terminated, and terminated employees become experimental tissue.",
+   "page": "Handbook pp. 14-16"
+  },
+  {
+   "topic": "Bottled Banes timeline",
+   "summary": "A dormant Bane bound into a pill or serum fetters itself to the user, giving only minute taint. Later exposure to umbrophrenol-6 (hidden in another product) wakes it, and possession completes within hours. Wyrm Faux makes an untainted person radiate taint for about a week. Bane Lures draw Banes into the host's surroundings for months until the parasite dies.",
+   "page": "Book of the Wyrm p. 53"
+  }
+ ],
+ "background_ties": [
+  {
+   "background": "Kinfolk",
+   "points_at": "Relatives of a Garou PC",
+   "setting_use": "Pentex's 'Wolf's Kin' doctrine traces Kinfolk through social media, bank records (Consolidex) and phone books, strikes distant relatives first, then stages home invasions or SWAT raids to abduct close kin for experiments or trade to Black Spirals, then lures the enraged Garou into a trap. Silver Keys frame Kinfolk into prison; Flesh Pack outbreaks target Kinfolk near caerns. Any Kinfolk dot is a tie_threat target.",
+   "page": "Handbook pp. 18-19; Book of the Wyrm pp. 82, 132"
+  },
+  {
+   "background": "Kinfolk (Black Spiral)",
+   "points_at": "Black Spiral Kinfolk families",
+   "setting_use": "They run the hive's fronts, pay rent, drive getaway cars and kill witnesses. A sympathetic Spiral Kinfolk can be an informant or a defector, and the hive's Kinfolk are its weak point.",
+   "page": "Book of the Wyrm p. 104"
+  },
+  {
+   "background": "Allies / Contacts",
+   "points_at": "Employees, doctors, journalists, regulators",
+   "setting_use": "Honest staff inside subsidiaries (Magadon's Women's Medicine, Endron's executive secretary who knows of 'Them', unaware Avalon workers) are prime Contacts for spotting Pentex goals, and are endangered when exposure rises. Enticers (Allies 4, Contacts 4) and Ferectoi (Allies/Contacts 3-5) show the Wyrm's side of the same Backgrounds.",
+   "page": "Book of the Wyrm pp. 47, 52, 131"
+  },
+  {
+   "background": "Resources",
+   "points_at": "Job, savings, property",
+   "setting_use": "Pentex owns employers, banks and ISPs: a PC's job or loan may sit with a subsidiary. Lawsuits and data leaks can strip Resources.",
+   "page": "Book of the Wyrm pp. 36, 40, 46"
+  },
+  {
+   "background": "Totem",
+   "points_at": "Pack totem (Wyrm totems for BSD packs)",
+   "setting_use": "A hive's or pack's Wyrm totem shapes its goals; breaking its ban weakens the faction. Corrupting or devouring a Garou caern totem is a Black Spiral triumph.",
+   "page": "Book of the Wyrm pp. 96, 124-127"
+  },
+  {
+   "background": "Influence / Fame",
+   "points_at": "Public standing",
+   "setting_use": "RED Network can paint a PC's activism as terrorism; F.E.A.R. bombings get blamed on activist Kinfolk.",
+   "page": "Book of the Wyrm pp. 79, 190"
+  }
+ ],
+ "downtime_actions": [
+  {
+   "name": "Rite of the Flayed God (craft flayed-spirit fetish)",
+   "pool": "Rite roll per W20 rites (Wits + Rituals)",
+   "difficulty": "Captive spirit's Gnosis",
+   "target": "Success in one night (sunset to sunrise)",
+   "all_or_nothing": true,
+   "summary": "Murders a bound spirit at the Pit's heart and binds its shell into a garment fetish for the ritemaster.",
+   "page": "Book of the Wyrm p. 124"
+  },
+  {
+   "name": "Dance of the Black Spiral (initiation)",
+   "pool": "Rite roll per W20 rites (Level Two Rite of Renown)",
+   "difficulty": "Per W20 rite rules",
+   "target": "One night",
+   "all_or_nothing": true,
+   "summary": "Initiates a cub or defector; any hive member may attack the candidate on the way to the ritemaster.",
+   "page": "Book of the Wyrm pp. 123-124"
+  },
+  {
+   "name": "Create a Pit",
+   "pool": "Not given in the book (Storyteller: Rite of Caern Building inverted)",
+   "difficulty": "Not given",
+   "target": "Story-length project",
+   "all_or_nothing": false,
+   "summary": "Dig a Pit, defile a captured caern, corrupt an undiscovered holy site, or adopt a Hellhole; needs a locus strong enough to hold a totem.",
+   "page": "Book of the Wyrm pp. 95-97"
+  },
+  {
+   "name": "Possess a recruit (First Team fomor)",
+   "pool": "Bane's Possession Charm (W20 p. 367)",
+   "difficulty": "Per Charm, -1 to -3 for taint",
+   "target": "Minutes; recruit kept in the room at least an hour",
+   "all_or_nothing": true,
+   "summary": "Months of drugging and taint, then anointing and a binding drink in a warded room; a settling-in period follows.",
+   "page": "Book of the Wyrm pp. 69-71, 129"
+  },
+  {
+   "name": "Siren pageant to Enticer",
+   "pool": "Faction goal (Wealth + Commerce)",
+   "difficulty": "6",
+   "target": "Several months from contest to transformation",
+   "all_or_nothing": false,
+   "summary": "Winner receives laced cosmetics, becomes a fomor, and is put on the payroll and drugs.",
+   "page": "Book of the Wyrm p. 131"
+  },
+  {
+   "name": "Break an addiction (Enticer)",
+   "pool": "Repeat contest: target's Wits + Primal Urge vs Enticer's Manipulation + Subterfuge",
+   "difficulty": "6",
+   "target": "Once per week",
+   "all_or_nothing": true,
+   "summary": "The victim's weekly chance to break Addictive Presence.",
+   "page": "Book of the Wyrm p. 131"
+  },
+  {
+   "name": "Rite of Cleansing on a tainted area or person",
+   "pool": "Rite roll (W20)",
+   "difficulty": "3-7 by product and duration (Endron area 4; Pathfinder 7)",
+   "target": "Single rite",
+   "all_or_nothing": true,
+   "summary": "Removes taint; area taint returns if its source continues.",
+   "page": "Book of the Wyrm pp. 186-190"
+  },
+  {
+   "name": "Corrupt a nature spirit into a Bane",
+   "pool": "Not given (Gifts and binding rites)",
+   "difficulty": "Not given",
+   "target": "Extended",
+   "all_or_nothing": false,
+   "summary": "Torture or seduction turns a spirit into a Bane with new Charms.",
+   "page": "Book of the Wyrm p. 102"
+  },
+  {
+   "name": "Read the Brush of the Ancients",
+   "pool": "Intelligence + Enigmas",
+   "difficulty": "7",
+   "target": "Half an hour of study",
+   "all_or_nothing": true,
+   "summary": "Interpret a prophetic painting.",
+   "page": "Book of the Wyrm p. 184"
+  }
+ ],
+ "calendar": [
+  {
+   "what": "Endron Four-Year Plan",
+   "when": "Four-year horizon set by 'Them'",
+   "relevance": "Developing-world energy dominance, fracking globally, partner acquisitions: frame Endron goals as grand/epochal.",
+   "page": "Handbook p. 38"
+  },
+  {
+   "what": "Operations Director site visit",
+   "when": "Every 18 months",
+   "relevance": "Adrian Newberry tours major sites; local managers scramble for results, and waiting staff are maimed.",
+   "page": "Book of the Wyrm p. 55"
+  },
+  {
+   "what": "Magadon reeducation courses",
+   "when": "Every six months",
+   "relevance": "Staff gathered and reappraised; an infiltration opportunity.",
+   "page": "Handbook p. 50"
+  },
+  {
+   "what": "Siren beauty contests",
+   "when": "A few times a year",
+   "relevance": "Enticer recruitment.",
+   "page": "Book of the Wyrm p. 131"
+  },
+  {
+   "what": "Pentex Temple services",
+   "when": "Daily, at Head Office facilities",
+   "relevance": "Up to 1,000 employees worship the 'Trinity'.",
+   "page": "Handbook p. 14"
+  },
+  {
+   "what": "Whippoorwill moot",
+   "when": "Twice a year",
+   "relevance": "Totem ban for packs under Whippoorwill; predictable hive gathering.",
+   "page": "Book of the Wyrm p. 125"
+  },
+  {
+   "what": "Full moon at the Nameless Tower",
+   "when": "Full moon nights",
+   "relevance": "Extra hidden floors appear; model for an urban Pit's open times.",
+   "page": "Book of the Wyrm p. 99"
+  },
+  {
+   "what": "Fomor burnout",
+   "when": "About two years after possession",
+   "relevance": "Fomori First Team troopers rarely last longer; schedule replacement or dissection.",
+   "page": "Book of the Wyrm p. 73"
+  }
+ ],
+ "open_questions": [
+  "Faction stats are my readings of the book's depictions; the books give no numeric faction scales.",
+  "The book gives no dice mechanics for creating a Pit or corrupting a nature spirit; the Storyteller should set the scope and pool (suggest Mystique + Ritual, major or grand).",
+  "Which subsidiaries actually have a branch in your city? Not every city hosts all of them.",
+  "Does the local BSD hive cooperate with Pentex (Corporate Wolves) or feud with it over Project Lycaon?",
+  "Is there an urban fomori family in the city, and does Pentex recruit from it?",
+  "Which Urge Wyrm dominates the city's Calumn, and which Elemental Wyrm its Hellhole?",
+  "The W20 core Possession Charm (p. 367), Quick and Dirty Fomori (p. 429) and Rite of Cleansing are referenced but not reproduced here; check the core-book slice.",
+  "Handbook content is in-character propaganda; treat claims (e.g. Skull Pig contracts, Lycaon breed successes) as true only if the Storyteller wants.",
+  "Some small factions list an Asset and a Method whose sum is above Tier x 3. That is intended: the Tier cap clips the pool, so these groups are specialists, not scaled-down copies of larger factions."
+ ]
+}

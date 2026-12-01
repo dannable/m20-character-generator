@@ -1,0 +1,4446 @@
+{
+ "slice": "hunters-mortals",
+ "line": "hunter",
+ "sources": [
+  {
+   "book": "V20 - The Hunters Hunted II",
+   "notes": "Ch.1 (pp. 15-29: hunter types, cells, ground rules, the big organisations as street hunters see them); Ch.2 (pp. 32, 37-40: chronicle themes, Armory, Base of Operations, Guide); Ch.3 (pp. 47-63: investigation, Plan Dice, group tactics, legal problems); Ch.4 (pp. 83-85: True Faith); Ch.5 (pp. 98-115: sandbox, turning up the heat, vampire sects' responses to hunters, Mortal Law); Ch.6 (pp. 117-158: Society of Leopold, government agencies, Arcanum, organised crime, Young Bloods, Ikhwan al-Safa, Akritai, Knights of St. George, Judges, gear, relics). Skipped Theurgy, Psychic and Alchemy path details and character-creation mechanics."
+  },
+  {
+   "book": "V20 - of Predators and Prey (anthology)",
+   "notes": "Fiction only; skimmed the foreword and 'HOA/DOA', 'Showbiz', 'Feeding Habits' and 'Patrol' for flavour (suburban HOA hunters, reality-TV hunters, hunters going after the weak vampire rather than the monstrous Prince, teenage amateur rescuers). No rules."
+  },
+  {
+   "book": "V20 - Core Rulebook",
+   "notes": "Ch.9 Witch-Hunters pp. 369-377 for cross-checks (Society of Leopold under Bauer, the original True Faith table, the NSA, SAD, CDC, the Arcanum's scholar-spies, criminals and the Caitiff informants)."
+  }
+ ],
+ "exposure": {
+  "name": "Heat (known to the monsters, wanted by the law)",
+  "summary": "For hunter factions, Exposure is how far their identities, methods and crimes are known to the creatures they hunt and to mortal authorities. 'To be known is to be dead': once a vampire passes a hunter's name to the Kindred in charge, the hunter can be homeless, unemployed and wanted on faked felonies within a week. To the police and federal agencies a caught hunter is a terrorist, arsonist or stalker. The vampires' best defence is disbelief: noise without names is tolerated, specifics are not.",
+  "rises_when": [
+   "A hunter's name, face, car or address is identified (viral video, licence plate, search history, a captured hunter talking)",
+   "Hunters leave physical evidence: arson, gunfire, bodies, a registered gun (starts or eases the police Investigation roll)",
+   "Stockpiling weapons, watch-list web searches, an Armory without protective Influence",
+   "A hunter appeals up the chain of command to a compromised boss, captain or mayor",
+   "A hunter publishes specifics (clan names, identities of particular Kindred) rather than general vampire talk",
+   "A mob or explosive plan goes out of control in public",
+   "Putting affairs in order in obvious ways (giving away possessions, changing wills), which Kindred watch for after an attack",
+   "A Kindred is destroyed whom the Prince or a Primogen valued: someone will investigate the Final Death"
+  ],
+  "escalation": [
+   {
+    "level": "low",
+    "what_happens": "Vampires let the hunters rant; at most a ghoul shadows them, or the target relocates. Police note a suspicious stop (stakes and gasoline in the back seat)."
+   },
+   {
+    "level": "mid",
+    "what_happens": "The local court identifies a hunter: Contacts get leaned on, Resources tied up by a Ventrue's accountants, Allies threatened (every Background is a liability). Police open an extended Investigation; detectives call a hunter 'just to ask some questions'. The Camarilla may offer to negotiate."
+   },
+   {
+    "level": "high",
+    "what_happens": "Framing: a felony charge with the hunter's belongings at the scene, no bail via the prosecutor's office. The Sheriff, or a hired Assamite, hunts the hunters; the Giovanni attack by day through lawyers, bankers and goons. Federal agents treat the cell as terrorists. The Inquisition may judge reckless amateurs."
+   },
+   {
+    "level": "max",
+    "what_happens": "The cell is broken: members arrested 'off the books', killed, Embraced or ghouled into informants, a search warrant served, the base burned. Survivors must go on the lam or leave the city."
+   }
+  ],
+  "page": "HH2 pp. 26, 53-54, 58, 105-110, 114-115"
+ },
+ "exposure_responses": {
+  "note": "Hunters are the main mortal answer when ANY supernatural faction's Exposure rises. Suggested mapping to the Exposure thresholds (4/7/10) of vampire, mage, werewolf and other factions. Thresholds are this slice's suggestion; the responses are drawn from the book.",
+  "thresholds": [
+   {
+    "exposure": "1-3",
+    "who_notices": "Witnesses, the Discredited, the Arcanum, the NSA's scanners",
+    "what_happens": [
+     "A lone witness becomes a solitary hunter: obituary searches, questioning the pale girl from the club bathroom (HH2 pp. 19-23).",
+     "An Arcanum Lodge files a report; the scholar-spies may pass it on (HH2 p. 139).",
+     "SAD receives a tip-off from an informant or an overworked department (HH2 p. 130).",
+     "An NSA chaoscope flags a 'negative body'; operators start trailing it (HH2 pp. 127-128).",
+     "Online watchers post rumours; the Kindred let noise without names pass (HH2 p. 52)."
+    ]
+   },
+   {
+    "exposure": "4",
+    "who_notices": "Local hunters organise; mortal law takes an interest",
+    "what_happens": [
+     "An independent hunter cell forms (3-6 people) and starts an investigation goal against the faction.",
+     "Police open an extended Intelligence + Investigation roll on any physical crime (HH2 p. 115).",
+     "A DHS agent posts the incident to the Watch List (HH2 p. 132).",
+     "Underworld hunters inside a vampire-linked syndicate start testing their own people for ghouling and Domination (HH2 pp. 148-150)."
+    ]
+   },
+   {
+    "exposure": "7",
+    "who_notices": "Organised hunters commit resources",
+    "what_happens": [
+     "The Society of Leopold sends Inquisitors; a Cenacle stakes out the faction's haunts, or a Condotierri lance arrives (HH2 p. 119).",
+     "An Inquisitor raises a mob of 2-25 locals through sermons and social media (Mob Background, HH2 p. 122).",
+     "SAD coordinates borrowed FBI agents; a werewolf pack becomes a 'domestic terror group with trained attack animals' (HH2 p. 129).",
+     "Government requisitions: phone taps, GPS trackers, an apartment or block raid with police cooperation (HH2 pp. 155-156).",
+     "The NSA deploys a mobile chaoscope (HH2 p. 156).",
+     "The Arcanum anonymously feeds a haven location to the Inquisition (V20 p. 375)."
+    ]
+   },
+   {
+    "exposure": "10",
+    "who_notices": "Full mobilisation",
+    "what_happens": [
+     "Gladius Dei calls an auto-da-fé, and they have never failed one (HH2 p. 119).",
+     "Compound raid with National Guard support, or in extremis a drone strike justified to the President (HH2 pp. 156-157).",
+     "An underworld war: like Detroit 2005, gangs armed with the Dark Word burn temples and havens until the Justicars declare the city a danger zone (HH2 pp. 149-150).",
+     "A whole religious order converges, as the Akritai did on Domazlice in 2011 (HH2 p. 153).",
+     "The NSA's armoured vanguard moves from watching to acting (HH2 p. 128; V20 p. 374)."
+    ]
+   }
+  ],
+  "by_target_line": [
+   {
+    "line": "vampire",
+    "notes": "Most hunter organisations are built around vampires. Camarilla courts try to negotiate first; Sabbat packs never negotiate; Giovanni respond through daylight mortals; Setites sell hunters out; Tal'Mahe'Ra uses them as pawns (HH2 pp. 107-110)."
+   },
+   {
+    "line": "werewolf",
+    "notes": "Hunters mostly avoid Lupines. Government agencies (DHS, SAD) are the likeliest responders, treating packs as militias; the Society of Leopold sees werewolves as vampires' tools (HH2 pp. 111-112, 129, 132; V20 p. 371)."
+   },
+   {
+    "line": "mage",
+    "notes": "The Arcanum records 'Order of Hermes' phenomena, with a recent surge; mages and hunters may trade information or race each other for artifacts; the CIA is a mage's cat's-paw (HH2 pp. 112-113, 131, 139)."
+   },
+   {
+    "line": "demon/infernal",
+    "notes": "Order of Saint Michael, Sons of Tertullian and the Judges prioritise infernalists; demons offer hunters Faustian bargains (HH2 pp. 114, 122, 155)."
+   },
+   {
+    "line": "wraith",
+    "notes": "Sons of Tertullian exorcise; Mafia Absolvers destroy Giovanni-bound ghosts' fetters; the NSA's chaoscopes can see ghosts (HH2 pp. 122, 127, 148)."
+   }
+  ]
+ },
+ "factions": [
+  {
+   "id": "society-of-leopold",
+   "name": "Society of Leopold (the Inquisition)",
+   "line": "hunter",
+   "kind": "org",
+   "parent": null,
+   "summary": "The surviving secret Inquisition: a mostly (no longer exclusively) Catholic witch-hunting society that the public and even the Pope know nothing about. Under Inquisitor-General Ingrid Bauer, the 'Iron Maiden', it has purged Kindred moles, reopened torture dungeons, built combat colleges and taught its members to raise congregations into mobs, while torture and doubt quietly erode its True Faith.",
+   "local_presence": "One Cenacle of 3-6 Inquisitors (often a priest or two plus lay hunters) working out of a Cenaculum: a retreat house, rectory or monastery annex. Larger or older Cenacula have a permanent Condotierri guard; a city under heavy suspicion may host a visiting Censor in 'certiorari' or a Gladius Dei strike team.",
+   "leader_titles": [
+    "Inquisitor-General",
+    "Provincial",
+    "Censor",
+    "Abbé",
+    "Councilor",
+    "Tertiary",
+    "Novice"
+   ],
+   "roles": [
+    {
+     "title": "Inquisitor-General",
+     "what": "Head of the Society (Ingrid Bauer); hand-picks Gladius Dei and grants Judas Witch sanctions."
+    },
+    {
+     "title": "Provincial",
+     "what": "Status 5; administers a region and heads the Office of the Censor."
+    },
+    {
+     "title": "Censor",
+     "what": "Status 4; investigates Inquisitors and Cenacula for corruption and Kindred influence."
+    },
+    {
+     "title": "Abbé",
+     "what": "Status 3; senior Inquisitor, typically runs a Cenaculum. Order of Saint Joan members never reach this rank."
+    },
+    {
+     "title": "Councilor",
+     "what": "Status 2; experienced field Inquisitor."
+    },
+    {
+     "title": "Tertiary",
+     "what": "Status 1; junior Inquisitor."
+    },
+    {
+     "title": "Novice",
+     "what": "Status 0; every member is still addressed as Inquisitor."
+    }
+   ],
+   "tier_range": [
+    2,
+    5
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 3,
+    "influence": 2,
+    "intel": 3,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 4,
+    "intrigue": 2,
+    "politics": 2,
+    "commerce": 1,
+    "ritual": 3,
+    "stealth": 3
+   },
+   "stat_rationale": "Global, funded, armed (combat colleges, swords, mobs) and holding relics, True Faith and Theurgy, but still a secret society without overt political power (HH2 pp. 117-125; V20 pp. 370-372).",
+   "goal_ideas": [
+    {
+     "title": "Auto-da-fé on a known vampire",
+     "scope": "significant",
+     "asset": "might",
+     "method": "force",
+     "description": "Pronounce judgment on a named Kindred and destroy it in its haven."
+    },
+    {
+     "title": "Raise a righteous mob",
+     "scope": "minor",
+     "asset": "influence",
+     "method": "force",
+     "description": "Use sermons and social media to whip a parish into an armed mob against a 'devil' in the neighbourhood."
+    },
+    {
+     "title": "Root out a Kindred mole",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "The Censors suspect a ghoul or bought Inquisitor inside the local Cenaculum."
+    },
+    {
+     "title": "Recover a relic from a vampire's haven",
+     "scope": "significant",
+     "asset": "mystique",
+     "method": "stealth",
+     "description": "Retrieve an occult item for the Vatican reliquary before others use it."
+    },
+    {
+     "title": "Exorcise a possessed household",
+     "scope": "minor",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Sons of Tertullian or Michaelites drive out a spirit or demon."
+    },
+    {
+     "title": "Establish a new Cenaculum",
+     "scope": "major",
+     "asset": "wealth",
+     "method": "politics",
+     "description": "Acquire a retreat house in a city the Society has neglected."
+    },
+    {
+     "title": "Regain lost True Faith",
+     "scope": "grand",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "A Cenacle undertakes penance to restore faith eroded by torture and doubt."
+    }
+   ],
+   "allies": [
+    "arcanum (unwittingly, fed intelligence)",
+    "knights-of-st-george",
+    "akritai (neutral)",
+    "judges (neutral)",
+    "local catholic-diocese"
+   ],
+   "enemies": [
+    "Kindred of all sects",
+    "sanbenito",
+    "werewolves (seen as vampires' tools)",
+    "independent hunters who 'don't make the grade'"
+   ],
+   "signature_consequences": [
+    {
+     "table": "botch",
+     "text": "A torture session is discovered or leaks; an Inquisitor's True Faith gutters out.",
+     "effects": [
+      "stability(-1)",
+      "cast(Inquisitor,compromised)",
+      "asset(mystique,-1)"
+     ]
+    },
+    {
+     "table": "complication",
+     "text": "A Censor arrives and places the Cenaculum in certiorari: every record opened, every member interrogated.",
+     "effects": [
+      "goal_progress(-2)",
+      "stability(-1)",
+      "calendar_event(+14,Censor's review concludes)"
+     ]
+    },
+    {
+     "table": "triumph",
+     "text": "An auto-da-fé succeeds; the Society takes a Kindred prisoner for the dungeons.",
+     "effects": [
+      "relation(Camarilla court,-2)",
+      "spawn_goal(Rescue or silence the captured Kindred)"
+     ]
+    },
+    {
+     "table": "schism",
+     "text": "The Cenacle splits over torture; the ethical faction walks out or quietly aids the monsters.",
+     "effects": [
+      "stability(-2)",
+      "cast(Abbé,defects)",
+      "spawn_goal(Sanbenito cell forms)"
+     ]
+    },
+    {
+     "table": "setback",
+     "text": "An organised mob runs out of control and burns the wrong house.",
+     "effects": [
+      "exposure(+2)",
+      "relation(city-police,-1)",
+      "rumour(Arson at a parish member's neighbour; police suspect a hate crime)"
+     ]
+    }
+   ],
+   "page": "HH2 pp. 117-125; V20 pp. 370-372"
+  },
+  {
+   "id": "leopold-cenacle",
+   "name": "Inquisition Cenacle (local)",
+   "line": "hunter",
+   "kind": "cell",
+   "parent": "society-of-leopold",
+   "summary": "A Cenacle is a working group of Inquisitors; a Cenaculum is the retreat house that serves as its base. This is the Society's day-to-day presence in a city.",
+   "local_presence": "3-6 Inquisitors under an Abbé or Councilor, a rectory or monastery annex with a small chapel (holy ground), a cellar holding cell, and a few lay volunteers who can be raised into a mob.",
+   "leader_titles": [
+    "Abbé",
+    "Councilor"
+   ],
+   "roles": [
+    {
+     "title": "Cenacle leader",
+     "what": "Abbé or senior Councilor; plans hunts and reports to Rome."
+    },
+    {
+     "title": "Confessor/healer",
+     "what": "Often a Sister of Saint Claire, keeping hunters alive."
+    },
+    {
+     "title": "Theurgist",
+     "what": "Registered with the Censors; may be a sanctioned Judas Witch."
+    },
+    {
+     "title": "Condotierre lance",
+     "what": "Three-person guard on loan for dangerous missions."
+    }
+   ],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 2,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 1,
+    "politics": 1,
+    "commerce": 0,
+    "ritual": 2,
+    "stealth": 2
+   },
+   "stat_rationale": "A handful of trained, armed believers with relics but little money or civic pull (HH2 p. 119 sidebar on Cenacles).",
+   "goal_ideas": [
+    {
+     "title": "Stake out a nightclub",
+     "scope": "minor",
+     "asset": "intel",
+     "method": "stealth",
+     "description": "Identify which regular is a vampire before acting."
+    },
+    {
+     "title": "Purge a ghoul household",
+     "scope": "significant",
+     "asset": "might",
+     "method": "force",
+     "description": "Raid the daytime servants of a known Kindred."
+    },
+    {
+     "title": "Request a Condotierri lance",
+     "scope": "minor",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Lobby Rome for armed support for a dangerous mission."
+    }
+   ],
+   "allies": [
+    "catholic-diocese",
+    "arcanum-lodge (unwitting)"
+   ],
+   "enemies": [
+    "local vampire court",
+    "independent-hunter-cell (if reckless)"
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "A vampire passes the Abbé's name to the Prince; within a week he faces a fabricated felony charge.",
+     "effects": [
+      "cast(Abbé,compromised)",
+      "relation(city-police,-1)",
+      "tie_threat"
+     ]
+    }
+   ],
+   "page": "HH2 p. 119"
+  },
+  {
+   "id": "condotierri",
+   "name": "The Condotierri",
+   "line": "hunter",
+   "kind": "division",
+   "parent": "society-of-leopold",
+   "summary": "A 15th-century quasi-military order that guards the Society itself rather than pursuing missions. Rigidly hierarchical under a Condotierre-General, newly trained at the Black Rock Desert and Pyrenees combat colleges, and armed like a national military short of heavy ordnance. They work in three-person 'lances'.",
+   "local_presence": "A permanent lance of three at a large or old Cenaculum; elsewhere a lance on temporary loan for security or a specific mission. Civilian dress outside Rome.",
+   "leader_titles": [
+    "Condotierre-General"
+   ],
+   "roles": [
+    {
+     "title": "Lance",
+     "what": "Three Condotierri working together (historically rider, squire and lancer)."
+    }
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 4,
+    "wealth": 3,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 1
+   },
+   "methods": {
+    "force": 5,
+    "intrigue": 1,
+    "politics": 0,
+    "commerce": 0,
+    "ritual": 1,
+    "stealth": 2
+   },
+   "stat_rationale": "Military-grade training and weapons, little autonomy or intrigue (HH2 p. 119).",
+   "goal_ideas": [
+    {
+     "title": "Harden the Cenaculum",
+     "scope": "minor",
+     "asset": "might",
+     "method": "force",
+     "description": "Fortify the local retreat house after an attack."
+    },
+    {
+     "title": "Escort a relic",
+     "scope": "minor",
+     "asset": "might",
+     "method": "stealth",
+     "description": "Move a reliquary item safely across the city."
+    }
+   ],
+   "allies": [
+    "society-of-leopold"
+   ],
+   "enemies": [
+    "anyone who threatens a Cenaculum"
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "The Condotierre overrules the field Inquisitor, claiming the Society is at unnecessary risk; the mission is aborted.",
+     "effects": [
+      "goal_progress(-3)",
+      "stability(-1)"
+     ]
+    }
+   ],
+   "page": "HH2 p. 119"
+  },
+  {
+   "id": "gladius-dei",
+   "name": "Gladius Dei",
+   "line": "hunter",
+   "kind": "division",
+   "parent": "society-of-leopold",
+   "summary": "The 'Sword of God': an invitation-only elite chosen personally by the Inquisitor-General for the deadliest missions. Bauer now makes members abandon all other factional ties. No auto-da-fé they have called has ever failed, which critics say is because they only pick fights they can win.",
+   "local_presence": "Rarely resident; arrives as a small strike team for a single auto-da-fé, then leaves. Members wear a gold sword lapel pin worn blade down, like a cross.",
+   "leader_titles": [
+    "Inquisitor-General (direct command)"
+   ],
+   "roles": [
+    {
+     "title": "Knight of Gladius Dei",
+     "what": "Loyal, zealous, highly capable Inquisitor."
+    }
+   ],
+   "tier_range": [
+    2,
+    3
+   ],
+   "assets": {
+    "might": 4,
+    "wealth": 2,
+    "influence": 1,
+    "intel": 3,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 5,
+    "intrigue": 1,
+    "politics": 1,
+    "commerce": 0,
+    "ritual": 3,
+    "stealth": 2
+   },
+   "stat_rationale": "Hand-picked, Faith-bearing elite with relic access; perfect record on autos-da-fé (HH2 p. 119).",
+   "goal_ideas": [
+    {
+     "title": "Auto-da-fé on an elder",
+     "scope": "major",
+     "asset": "mystique",
+     "method": "force",
+     "description": "Judgment against the most dangerous Kindred in the city."
+    },
+    {
+     "title": "Pick a winnable fight",
+     "scope": "minor",
+     "asset": "intel",
+     "method": "politics",
+     "description": "Choose a target that will burnish the record (and ignore a harder one)."
+    }
+   ],
+   "allies": [
+    "office-of-the-censor"
+   ],
+   "enemies": [
+    "Kindred elders"
+   ],
+   "signature_consequences": [
+    {
+     "table": "triumph",
+     "text": "The auto-da-fé succeeds spectacularly; the city's vampires go to ground for a season.",
+     "effects": [
+      "relation(local vampire court,-3)",
+      "spawn_goal(Vampire court hunts the Inquisitors' local helpers)"
+     ]
+    }
+   ],
+   "page": "HH2 p. 119"
+  },
+  {
+   "id": "office-of-the-censor",
+   "name": "Office of the Censor",
+   "line": "hunter",
+   "kind": "division",
+   "parent": "society-of-leopold",
+   "summary": "The Inquisition's own inquisition, run by a Provincial and now the most powerful body in the Society; Bauer herself was a Censor. Censors purged the Kindred spies and Bauer's critics, run increasingly frequent random investigations, and require every Theurgist to register.",
+   "local_presence": "Usually absent; when a Censor arrives, the local Cenaculum is in 'certiorari': normal work continues, but a Censor accompanies members at all times and all records and members are open to interrogation.",
+   "leader_titles": [
+    "Provincial",
+    "Censor"
+   ],
+   "roles": [
+    {
+     "title": "Censor",
+     "what": "Investigator of Inquisitors; leaves other factions on appointment but keeps their ideology."
+    }
+   ],
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 2,
+    "influence": 3,
+    "intel": 5,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 5,
+    "politics": 4,
+    "commerce": 0,
+    "ritual": 1,
+    "stealth": 3
+   },
+   "stat_rationale": "Internal-security and counter-intelligence powerhouse that swept moles out of the Society (HH2 p. 120; V20 p. 371).",
+   "goal_ideas": [
+    {
+     "title": "Place a Cenaculum in certiorari",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "Open every record and question every member for Kindred influence."
+    },
+    {
+     "title": "Register the local Theurgists",
+     "scope": "minor",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Bring unsanctioned mystics under the Office's control."
+    },
+    {
+     "title": "Break the Order of Saint Joan",
+     "scope": "grand",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Force the Convents to surrender the members summoned to Rome."
+    }
+   ],
+   "allies": [
+    "gladius-dei"
+   ],
+   "enemies": [
+    "order-of-saint-joan",
+    "sanbenito",
+    "Kindred moles"
+   ],
+   "signature_consequences": [
+    {
+     "table": "windfall",
+     "text": "The Censors unmask a ghouled Inquisitor and turn him into a double agent.",
+     "effects": [
+      "asset(intel,+1)",
+      "cast(mole,compromised)"
+     ]
+    },
+    {
+     "table": "schism",
+     "text": "Innocent Inquisitors are broken under questioning; the Cenacle stops trusting Rome.",
+     "effects": [
+      "stability(-2)",
+      "relation(society-of-leopold,-1)"
+     ]
+    }
+   ],
+   "page": "HH2 p. 120"
+  },
+  {
+   "id": "order-of-saint-joan",
+   "name": "Order of Saint Joan",
+   "line": "hunter",
+   "kind": "order",
+   "parent": "society-of-leopold",
+   "summary": "An autonomous order of women that recognises the Inquisitor-General but keeps its own hierarchy under the Abbess of Chartres and its own Cenacula, called Convents. Rumoured to shelter powerful Theurgists. It refused the Censors' summons to Rome; its Convents have closed their doors and Chartres has gone silent.",
+   "local_presence": "A Convent closed to men beyond guest areas, or a single Sister attached to a standard Cenacle (never above Councilor).",
+   "leader_titles": [
+    "Abbess of Chartres"
+   ],
+   "roles": [
+    {
+     "title": "Sister",
+     "what": "Member of the Order; may serve in a Society Cenacle."
+    }
+   ],
+   "tier_range": [
+    2,
+    3
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 2,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 2,
+    "politics": 1,
+    "commerce": 0,
+    "ritual": 3,
+    "stealth": 4
+   },
+   "stat_rationale": "Closed, secretive and reputedly mystically strong; politically isolated (HH2 pp. 120-121).",
+   "goal_ideas": [
+    {
+     "title": "Seal the Convent",
+     "scope": "minor",
+     "asset": "might",
+     "method": "stealth",
+     "description": "Prepare to resist a forced Censor inspection."
+    },
+    {
+     "title": "Open schism with Rome",
+     "scope": "grand",
+     "asset": "mystique",
+     "method": "politics",
+     "description": "Break formally from Bauer's Society."
+    }
+   ],
+   "allies": [],
+   "enemies": [
+    "office-of-the-censor"
+   ],
+   "signature_consequences": [
+    {
+     "table": "schism",
+     "text": "The Order formally breaks with the Society; local Sisters must choose a side.",
+     "effects": [
+      "relation(society-of-leopold,-3)",
+      "cast(Sister,defects)"
+     ]
+    }
+   ],
+   "page": "HH2 pp. 120-121"
+  },
+  {
+   "id": "brethren-of-albertus",
+   "name": "Brethren of Albertus",
+   "line": "hunter",
+   "kind": "sect",
+   "parent": "society-of-leopold",
+   "summary": "Followers of Albertus Magnus who hold that magic is evil but must be learned to fight it; the Society's chief Theurgists, first sect to admit women. Distrusted; rumoured to keep a private Cenaculum and some hold over the Inquisitor-General.",
+   "local_presence": "One to three members within a local Cenacle; sects are ideological affiliations rather than separate bases (Theurgists).",
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 2,
+    "influence": 2,
+    "intel": 3,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 2,
+    "politics": 2,
+    "commerce": 0,
+    "ritual": 4,
+    "stealth": 2
+   },
+   "stat_rationale": "Sect of the Society as described; small, specialised.",
+   "goal_ideas": [
+    {
+     "title": "Study a captured grimoire",
+     "scope": "significant",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Extract usable Theurgy from a vampire sorcerer's notes."
+    }
+   ],
+   "allies": [
+    "society-of-leopold"
+   ],
+   "enemies": [
+    "office-of-the-censor"
+   ],
+   "page": "HH2 p. 121"
+  },
+  {
+   "id": "children-of-lazarus",
+   "name": "Children of Lazarus",
+   "line": "hunter",
+   "kind": "sect",
+   "parent": "society-of-leopold",
+   "summary": "Late 18th-century sect, now the Society's largest, holding that vampires committed the ultimate sin of cheating death. Extreme; ignores other supernaturals and takes only anti-vampire missions.",
+   "local_presence": "One to three members within a local Cenacle; sects are ideological affiliations rather than separate bases (vampire specialists).",
+   "tier_range": [
+    2,
+    3
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 2,
+    "influence": 1,
+    "intel": 3,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 4,
+    "intrigue": 1,
+    "politics": 1,
+    "commerce": 0,
+    "ritual": 1,
+    "stealth": 2
+   },
+   "stat_rationale": "Sect of the Society as described; small, specialised.",
+   "goal_ideas": [
+    {
+     "title": "Cleanse a district of vampires",
+     "scope": "major",
+     "asset": "might",
+     "method": "force",
+     "description": "Systematic hunt of every vampire in one neighbourhood."
+    }
+   ],
+   "allies": [
+    "society-of-leopold"
+   ],
+   "enemies": [],
+   "page": "HH2 pp. 121-122"
+  },
+  {
+   "id": "fathers-of-the-good-death",
+   "name": "Fathers of the Good Death",
+   "line": "hunter",
+   "kind": "sect",
+   "parent": "society-of-leopold",
+   "summary": "Small, ordained-priests-only sect who see vampires as antediluvian unclean spirits possessing corpses; they destroy them without hatred, with eerily amiable efficiency.",
+   "local_presence": "One to three members within a local Cenacle; sects are ideological affiliations rather than separate bases (priest-exorcists).",
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 1,
+    "influence": 2,
+    "intel": 2,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 1,
+    "politics": 1,
+    "commerce": 0,
+    "ritual": 3,
+    "stealth": 2
+   },
+   "stat_rationale": "Sect of the Society as described; small, specialised.",
+   "goal_ideas": [
+    {
+     "title": "Lay a possessed corpse to rest",
+     "scope": "minor",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Destroy a vampire as an exorcism."
+    }
+   ],
+   "allies": [
+    "society-of-leopold"
+   ],
+   "enemies": [],
+   "page": "HH2 p. 122"
+  },
+  {
+   "id": "sanbenito",
+   "name": "The Sanbenito",
+   "line": "hunter",
+   "kind": "sect",
+   "parent": "society-of-leopold",
+   "summary": "Heretical followers of Rafaelle Renzi, the Florentine Heretic, who aid supernaturals rather than destroy them. Officially nonexistent; any Sanbenito eventually has to choose between the Society and their conscience.",
+   "local_presence": "One to three members within a local Cenacle; sects are ideological affiliations rather than separate bases (heretics).",
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 1
+   },
+   "methods": {
+    "force": 0,
+    "intrigue": 3,
+    "politics": 2,
+    "commerce": 0,
+    "ritual": 1,
+    "stealth": 3
+   },
+   "stat_rationale": "Sect of the Society as described; small, specialised.",
+   "goal_ideas": [
+    {
+     "title": "Warn a vampire of an auto-da-fé",
+     "scope": "minor",
+     "asset": "intel",
+     "method": "stealth",
+     "description": "Secretly tip off a target the Sanbenito thinks redeemable."
+    }
+   ],
+   "allies": [
+    "society-of-leopold"
+   ],
+   "enemies": [
+    "office-of-the-censor"
+   ],
+   "page": "HH2 p. 122"
+  },
+  {
+   "id": "sisterhood-of-saint-claire",
+   "name": "Sisterhood of Saint Claire",
+   "line": "hunter",
+   "kind": "sect",
+   "parent": "society-of-leopold",
+   "summary": "Healers sworn to extreme poverty to attract gifts of healing; they rely on prayer and laying on of hands as well as medicine. Every faction needs them, so they have no political enemies.",
+   "local_presence": "One to three members within a local Cenacle; sects are ideological affiliations rather than separate bases (healers).",
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 1,
+    "influence": 2,
+    "intel": 1,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 0,
+    "intrigue": 1,
+    "politics": 2,
+    "commerce": 0,
+    "ritual": 2,
+    "stealth": 1
+   },
+   "stat_rationale": "Sect of the Society as described; small, specialised.",
+   "goal_ideas": [
+    {
+     "title": "Keep the wounded alive",
+     "scope": "minor",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Restore a broken Cenacle to fighting strength."
+    }
+   ],
+   "allies": [
+    "society-of-leopold"
+   ],
+   "enemies": [],
+   "page": "HH2 p. 122"
+  },
+  {
+   "id": "order-of-saint-michael",
+   "name": "Order of Saint Michael",
+   "line": "hunter",
+   "kind": "sect",
+   "parent": "society-of-leopold",
+   "summary": "Heirs of the original Order's ideals; they hunt the direct presence of the diabolic rather than vampires or werewolves, some using Via Geniorum Theurgy pragmatically.",
+   "local_presence": "One to three members within a local Cenacle; sects are ideological affiliations rather than separate bases (demon hunters).",
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 1,
+    "politics": 0,
+    "commerce": 0,
+    "ritual": 3,
+    "stealth": 2
+   },
+   "stat_rationale": "Sect of the Society as described; small, specialised.",
+   "goal_ideas": [
+    {
+     "title": "Hunt an infernalist",
+     "scope": "significant",
+     "asset": "mystique",
+     "method": "force",
+     "description": "Track and destroy a demon-worshipper or possessed person."
+    }
+   ],
+   "allies": [
+    "society-of-leopold"
+   ],
+   "enemies": [],
+   "page": "HH2 p. 122"
+  },
+  {
+   "id": "sons-of-tertullian",
+   "name": "Sons of Tertullian",
+   "line": "hunter",
+   "kind": "sect",
+   "parent": "society-of-leopold",
+   "summary": "Ghost- and demon-obsessed throwbacks to the old Inquisition; strict on orthodoxy, skilled exorcists, and willing to torture the suspected possessed. The radical Sect of Saint James practises Gnostic suicide and is rumoured to keep its dead shambling in a monastery basement.",
+   "local_presence": "One to three members within a local Cenacle; sects are ideological affiliations rather than separate bases (exorcists).",
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 1,
+    "politics": 0,
+    "commerce": 0,
+    "ritual": 3,
+    "stealth": 1
+   },
+   "stat_rationale": "Sect of the Society as described; small, specialised.",
+   "goal_ideas": [
+    {
+     "title": "Exorcise a haunting",
+     "scope": "minor",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Drive out a wraith or spirit."
+    }
+   ],
+   "allies": [
+    "society-of-leopold"
+   ],
+   "enemies": [],
+   "page": "HH2 p. 122"
+  },
+  {
+   "id": "judas-witches",
+   "name": "Judas Witches (sanctioned Theurgists)",
+   "line": "hunter",
+   "kind": "sect",
+   "parent": "society-of-leopold",
+   "summary": "Theurgists (and rumoured non-Christian Numina users or even supernaturals) granted the Sanctuary of the Disciplina Arcani by Bauer: they cannot be punished for occult study unless misconduct is proven. Marked by a Seal of Solomon tattoo on the left palm.",
+   "local_presence": "One to three members within a local Cenacle; sects are ideological affiliations rather than separate bases (sorcerers).",
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 1,
+    "politics": 1,
+    "commerce": 0,
+    "ritual": 2,
+    "stealth": 1
+   },
+   "stat_rationale": "Sect of the Society as described; small, specialised.",
+   "goal_ideas": [
+    {
+     "title": "Turn a monster's power against it",
+     "scope": "significant",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Use sanctioned sorcery on a vampire target."
+    }
+   ],
+   "allies": [
+    "society-of-leopold"
+   ],
+   "enemies": [
+    "office-of-the-censor"
+   ],
+   "page": "HH2 pp. 122-124"
+  },
+  {
+   "id": "project-twilight",
+   "name": "Project Twilight (US government hunters)",
+   "line": "hunter",
+   "kind": "org",
+   "parent": null,
+   "summary": "Street hunters' name for the scattered federal agents who know the truth: well funded, able to make people disappear, and dismissive of civilian hunters as yokels who blow six-month operations. In practice it is a loose set of programs (NSA chaoscope teams, the FBI's Special Affairs Department, isolated CIA and DHS agents) that distrust one another and are riddled with vampire influence.",
+   "local_presence": "Usually one full-time agent (often SAD) coordinating a few borrowed FBI agents, possibly an NSA surveillance team trailing a 'negative body', and a DHS agent quietly posting to the Watch List.",
+   "leader_titles": [
+    "SAD Director",
+    "NSA General",
+    "Section Chief"
+   ],
+   "roles": [
+    {
+     "title": "Coordinator / occult specialist",
+     "what": "The one agent in the area who knows what is really happening."
+    },
+    {
+     "title": "Borrowed agents",
+     "what": "Ordinary FBI agents pulled in for a single case; they may outrank the coordinator."
+    },
+    {
+     "title": "Chaoscope operator",
+     "what": "NSA technician who can spot vampires and ghosts on a scanner."
+    }
+   ],
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 4,
+    "wealth": 4,
+    "influence": 4,
+    "intel": 4,
+    "mystique": 1
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 3,
+    "politics": 3,
+    "commerce": 1,
+    "ritual": 0,
+    "stealth": 4
+   },
+   "stat_rationale": "State money, weapons, warrants, surveillance and raids, but almost no supernatural power and constant cover-ups (HH2 pp. 26, 126-135; V20 pp. 373-375).",
+   "goal_ideas": [
+    {
+     "title": "Classify the incident as domestic terrorism",
+     "scope": "minor",
+     "asset": "influence",
+     "method": "stealth",
+     "description": "Bury the supernatural evidence in a sanitised report."
+    },
+    {
+     "title": "Raid a compound",
+     "scope": "significant",
+     "asset": "might",
+     "method": "force",
+     "description": "Armed agents with police or National Guard end a 'breakaway sect'."
+    },
+    {
+     "title": "Identify the infiltrators",
+     "scope": "major",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "Map which officials are pawns of 'extradimensional' entities."
+    },
+    {
+     "title": "Silence a civilian hunter",
+     "scope": "minor",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Arrest or disappear an amateur who is endangering an operation."
+    }
+   ],
+   "allies": [
+    "fbi-field-office",
+    "city-police (when not compromised)"
+   ],
+   "enemies": [
+    "Kindred infiltrators",
+    "independent-hunter-cell (as acceptable losses)",
+    "star-chamber"
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "Another agency, or a vampire-compromised manager, quashes the investigation and reassigns the agent.",
+     "effects": [
+      "goal_progress(-3)",
+      "cast(agent,compromised)"
+     ]
+    },
+    {
+     "table": "triumph",
+     "text": "A raid succeeds under cover of a counter-terror operation; the supernatural target is gone and the press reports a militia bust.",
+     "effects": [
+      "exposure(-1)",
+      "rumour(Federal raid on a 'domestic terror cell' leaves several dead)"
+     ]
+    },
+    {
+     "table": "botch",
+     "text": "A credulous agent goes public; the agency labels him a crank and the vampires learn his name.",
+     "effects": [
+      "cast(agent,compromised)",
+      "exposure(+2)",
+      "tie_threat"
+     ]
+    }
+   ],
+   "page": "HH2 pp. 26, 126-135; V20 pp. 373-375"
+  },
+  {
+   "id": "nsa-chaoscope-program",
+   "name": "NSA chaoscope program",
+   "line": "hunter",
+   "kind": "division",
+   "parent": "project-twilight",
+   "summary": "After General Arthur Clifford's ousting (arranged by the Star Chamber's cat's-paw), General Rex Shivers and Colonels Alec Riley and George Johnstone run a secret program using chaoscopic scanners hidden in metal detectors to spot 'negative bodies', which they think are extradimensional possessors. About two dozen people know. A New Mexico team trains in mirrored, sound-shielded armour, and Riley has quietly gathered seven burned CIA spies.",
+   "local_presence": "In most cities, nothing but perhaps a field team of trained chaoscope operators trailing a known negative body, or one of two van-mounted mobile chaoscopes (20 minutes to set up, cannot scan on the move). In Washington: static scanners at the White House, Capitol, Pentagon, Dulles.",
+   "leader_titles": [
+    "General Rex Shivers",
+    "Colonel Alec Riley",
+    "Colonel George Johnstone"
+   ],
+   "roles": [
+    {
+     "title": "Chaoscope operator",
+     "what": "Has seen the hollow bodies; answers only to the three officers."
+    },
+    {
+     "title": "Field operative",
+     "what": "Spy who knows nothing of the chaoscopes or the supernatural."
+    },
+    {
+     "title": "Armoured vanguard",
+     "what": "Trained in moon suits with mirrored visors and aural inhibitors to resist mind control."
+    }
+   ],
+   "tier_range": [
+    3,
+    4
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 4,
+    "influence": 3,
+    "intel": 5,
+    "mystique": 1
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 4,
+    "politics": 2,
+    "commerce": 0,
+    "ritual": 0,
+    "stealth": 4
+   },
+   "stat_rationale": "Two-billion-dollar budget and unmatched detection, but so far only watching, and compromised by Felicity Price and Maurice Edwards (HH2 pp. 126-129; V20 pp. 373-374).",
+   "goal_ideas": [
+    {
+     "title": "Catalogue known extradimensionals",
+     "scope": "major",
+     "asset": "intel",
+     "method": "stealth",
+     "description": "Map vampire pawns in government and their 'normal' contacts."
+    },
+    {
+     "title": "Field-test the mobile chaoscope",
+     "scope": "minor",
+     "asset": "intel",
+     "method": "stealth",
+     "description": "Deploy the van to confirm a target."
+    },
+    {
+     "title": "Activate the vanguard",
+     "scope": "grand",
+     "asset": "might",
+     "method": "force",
+     "description": "Shivers finally moves from watching to acting."
+    }
+   ],
+   "allies": [
+    "fbi-sad (via Riley's leaks)"
+   ],
+   "enemies": [
+    "Kindred in government",
+    "star-chamber"
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "Felicity Price intercepts the report as it leaves Riley's desk.",
+     "effects": [
+      "goal_progress(-2)",
+      "relation(local vampire court,-1)",
+      "rumour(A government watcher has been noticed)"
+     ]
+    },
+    {
+     "table": "triumph",
+     "text": "The vanguard acts: a 'possessed' official vanishes in a sealed operation.",
+     "effects": [
+      "cast(official,missing)",
+      "spawn_goal(Kindred investigate who took their pawn)"
+     ]
+    }
+   ],
+   "page": "HH2 pp. 126-129; V20 pp. 373-374"
+  },
+  {
+   "id": "fbi-sad",
+   "name": "FBI Special Affairs Department (SAD)",
+   "line": "hunter",
+   "kind": "division",
+   "parent": "project-twilight",
+   "summary": "Once an autonomous shadow agency, now absorbed into the FBI and gutted: Director Thomas Little, Assistant Director Jennifer Martinez, only three full-time field teams, and a secret training retreat and archive in south-west Virginia. It must investigate every 'bizarre occult-style crime' and survives by disguising monster hunts as anti-terror work ('Code Five rounds' instead of silver).",
+   "local_presence": "Typically a single full-time SAD agent acting as coordinator and occult specialist, borrowing local FBI special agents (some SAD-trained, some prospective recruits). Kept alive in Congress by Senator Jesse Grubbholb.",
+   "leader_titles": [
+    "SAD Director",
+    "Assistant Director",
+    "Regional Director (senior agent in an area)"
+   ],
+   "roles": [
+    {
+     "title": "Full-time SAD agent",
+     "what": "Coordinator; ostracised by the Bureau."
+    },
+    {
+     "title": "Embedded agent",
+     "what": "Normal FBI agent who moonlights for SAD."
+    }
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 1,
+    "influence": 2,
+    "intel": 3,
+    "mystique": 1
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 2,
+    "politics": 2,
+    "commerce": 0,
+    "ritual": 0,
+    "stealth": 3
+   },
+   "stat_rationale": "Federal badges and raid support but tiny, overworked and mistrusted; strong at covering tracks (HH2 pp. 129-130).",
+   "goal_ideas": [
+    {
+     "title": "Work the occult-crime backlog",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "politics",
+     "description": "Clear cases, most of them human lunatics, to find the real monster."
+    },
+    {
+     "title": "Write two reports",
+     "scope": "minor",
+     "asset": "influence",
+     "method": "stealth",
+     "description": "File the true case in Virginia and a clean one with the Bureau."
+    },
+    {
+     "title": "Recover evidence from the old vault",
+     "scope": "significant",
+     "asset": "influence",
+     "method": "intrigue",
+     "description": "Walk into Counterintelligence to open the sealed SAD evidence vault."
+    }
+   ],
+   "allies": [
+    "nsa-chaoscope-program (informally)",
+    "fbi-field-office"
+   ],
+   "enemies": [
+    "Bureau sceptics",
+    "Kindred"
+   ],
+   "signature_consequences": [
+    {
+     "table": "setback",
+     "text": "The Bureau finds the Virginia retreat; the last of SAD faces being shut down.",
+     "effects": [
+      "stability(-3)",
+      "asset(intel,-1)"
+     ]
+    },
+    {
+     "table": "windfall",
+     "text": "A raid on 'domestic terrorists with trained attack animals' clears a werewolf or vampire nest without exposure.",
+     "effects": [
+      "exposure(-1)",
+      "goal_progress(+2)"
+     ]
+    }
+   ],
+   "page": "HH2 pp. 129-130; V20 p. 375"
+  },
+  {
+   "id": "dhs-watch-list",
+   "name": "DHS Watch List",
+   "line": "hunter",
+   "kind": "cell",
+   "parent": "project-twilight",
+   "summary": "Department of Homeland Security agents who have found 'domestic terrorists of paranormal radicalization' talk off-network on an anonymous email list, the Watch List, which reminds its members monthly that it is probably compromised. Raising the subject officially gets an agent laughed out and posted to the border.",
+   "local_presence": "One or two agents in a field office, sharing scraps on the list and dressing up their investigations in bureaucracy-friendly language.",
+   "leader_titles": [
+    "(anonymous list founder)"
+   ],
+   "roles": [
+    {
+     "title": "List member",
+     "what": "DHS agent quietly hunting; trusts no one."
+    }
+   ],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 1,
+    "influence": 2,
+    "intel": 2,
+    "mystique": 0
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 2,
+    "politics": 1,
+    "commerce": 0,
+    "ritual": 0,
+    "stealth": 3
+   },
+   "stat_rationale": "Isolated agents inside a compromised department (HH2 p. 132; V20 p. 375).",
+   "goal_ideas": [
+    {
+     "title": "Get a case past management",
+     "scope": "minor",
+     "asset": "influence",
+     "method": "intrigue",
+     "description": "Couch a supernatural lead as human trafficking."
+    }
+   ],
+   "allies": [
+    "fbi-sad"
+   ],
+   "enemies": [
+    "dhs (compromised management)"
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "The list is compromised; a member's identity reaches the vampires who run his managers.",
+     "effects": [
+      "cast(agent,compromised)",
+      "tie_threat"
+     ]
+    }
+   ],
+   "page": "HH2 p. 132"
+  },
+  {
+   "id": "arcanum",
+   "name": "The Arcanum",
+   "line": "hunter",
+   "kind": "org",
+   "parent": null,
+   "summary": "A global, publicly known but odd academic society (in the low thousands) devoted to knowledge of the supernatural for its own sake, publishing the peer-reviewed Annual Proceedings of the Arcanum. Since vampires burned the Boston Chapter House in 1910 its policy is 'learn what you can, but don't provoke them', yet a growing faction around Sandeep D'Souza, heir to the Grand Chancellorship, secretly feeds intelligence to more militant hunters.",
+   "local_presence": "A Chapter House (headquarters, library, sometimes lodgings) with a Chancellor, Librarian, Treasurer, Secretary and Security Officer, supporting one to five Lodges of field researchers; or a Colony of a few Arcanists attached to the nearest House.",
+   "leader_titles": [
+    "Grand Chancellor (Madeleine Beaucourt)",
+    "Chancellor",
+    "Elder Brother/Sister",
+    "Journeyman",
+    "Neophyte"
+   ],
+   "roles": [
+    {
+     "title": "Chancellor",
+     "what": "House administrator and the Grand Chancellor's proxy."
+    },
+    {
+     "title": "Librarian",
+     "what": "Keeps the House collection; can call the Foundation House for books."
+    },
+    {
+     "title": "Security Officer",
+     "what": "Protects the House and its archives."
+    },
+    {
+     "title": "Lodge",
+     "what": "Field research team that interviews witnesses, scouts and surveils."
+    },
+    {
+     "title": "College",
+     "what": "Academic division (Egyptology, Thaumaturgy, Lycanthropic Studies, Hematology, Paratechnology...); only College members get grants."
+    }
+   ],
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 3,
+    "influence": 2,
+    "intel": 5,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 0,
+    "intrigue": 3,
+    "politics": 2,
+    "commerce": 2,
+    "ritual": 2,
+    "stealth": 3
+   },
+   "stat_rationale": "Unrivalled mortal library and intelligence, modest money, alchemy and artifacts, but deliberately non-violent (HH2 pp. 136-143; V20 pp. 375-376).",
+   "goal_ideas": [
+    {
+     "title": "Document a local supernatural population",
+     "scope": "major",
+     "asset": "intel",
+     "method": "stealth",
+     "description": "A Lodge quietly maps the city's vampires."
+    },
+    {
+     "title": "Sic the witch-hunters",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "Anonymously pass a vampire's haven to the Inquisition or a hunter cell."
+    },
+    {
+     "title": "Acquire a rare text",
+     "scope": "minor",
+     "asset": "wealth",
+     "method": "commerce",
+     "description": "Outbid others at an estate sale or rare-book auction."
+    },
+    {
+     "title": "Promote a Colony to a Chapter House",
+     "scope": "grand",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Lobby the Executive Committee for local independence."
+    },
+    {
+     "title": "Recruit a hacker",
+     "scope": "minor",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "Bring in someone who can break into a vampire-run company's systems."
+    }
+   ],
+   "allies": [
+    "society-of-leopold (fed information)",
+    "project-twilight",
+    "judges",
+    "Las Vegas police (regional ally)"
+   ],
+   "enemies": [
+    "Kindred (since 1910)",
+    "Sabbat (D'Souza's trauma)"
+   ],
+   "signature_consequences": [
+    {
+     "table": "botch",
+     "text": "A Lodge pushes too far; vampires burn the Chapter House as they did in Boston, 1910.",
+     "effects": [
+      "asset(intel,-2)",
+      "stability(-2)",
+      "place_control(chapter house)"
+     ]
+    },
+    {
+     "table": "complication",
+     "text": "A scholar-spy is caught passing information; an Elder Brother silences him to protect the society.",
+     "effects": [
+      "cast(scholar-spy,missing)",
+      "stability(-1)"
+     ]
+    },
+    {
+     "table": "windfall",
+     "text": "An initiate's eidetic memory reconstructs lost research.",
+     "effects": [
+      "asset(intel,+1)"
+     ]
+    }
+   ],
+   "page": "HH2 pp. 136-143; V20 pp. 375-376"
+  },
+  {
+   "id": "arcanum-chapter-house",
+   "name": "Arcanum Chapter House (local)",
+   "line": "hunter",
+   "kind": "chapter",
+   "parent": "arcanum",
+   "summary": "The city-level node of the Arcanum: a headquarters that reports to a primary regional House (Georgetown for the US, Paris for the EU since the 2007 attack on London) and publishes reports and journal contributions.",
+   "local_presence": "A townhouse or lodge building with a strong library, a few resident Journeymen, 10-30 local members, one to five Lodges.",
+   "leader_titles": [
+    "Chancellor"
+   ],
+   "roles": [
+    {
+     "title": "Chancellor",
+     "what": "Reports pertinent news upward; local proxy for the Grand Chancellor."
+    }
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 2,
+    "influence": 2,
+    "intel": 4,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 0,
+    "intrigue": 2,
+    "politics": 2,
+    "commerce": 1,
+    "ritual": 2,
+    "stealth": 3
+   },
+   "stat_rationale": "Library-rich, cautious, with a public face useful for social access (HH2 pp. 137-138).",
+   "goal_ideas": [
+    {
+     "title": "Host a travelling Lodge",
+     "scope": "minor",
+     "asset": "wealth",
+     "method": "politics",
+     "description": "Hospitality obligations bring outsiders into the city."
+    }
+   ],
+   "allies": [
+    "arcanum"
+   ],
+   "enemies": [],
+   "page": "HH2 pp. 137-138"
+  },
+  {
+   "id": "arcanum-lodge",
+   "name": "Arcanum Lodge",
+   "line": "hunter",
+   "kind": "cell",
+   "parent": "arcanum-chapter-house",
+   "summary": "A field-research team attached to a Chapter House: interviews witnesses, scouts sites, runs surveillance and occasionally 'bags and tags' an entity with a tracker.",
+   "local_presence": "3-6 scholars, perhaps with an ex-soldier or hacker; travels but reports home.",
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 1,
+    "influence": 0,
+    "intel": 3,
+    "mystique": 1
+   },
+   "methods": {
+    "force": 0,
+    "intrigue": 2,
+    "politics": 0,
+    "commerce": 0,
+    "ritual": 1,
+    "stealth": 3
+   },
+   "stat_rationale": "Spies, not soldiers (HH2 p. 139).",
+   "goal_ideas": [
+    {
+     "title": "Bag and tag",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "stealth",
+     "description": "Put a tracker on a supernatural creature and chart its movements."
+    }
+   ],
+   "allies": [
+    "arcanum-chapter-house"
+   ],
+   "enemies": [],
+   "page": "HH2 pp. 138-139"
+  },
+  {
+   "id": "arcanum-scholar-spies",
+   "name": "D'Souza's scholar-spies",
+   "line": "hunter",
+   "kind": "faction",
+   "parent": "arcanum",
+   "summary": "Arcanists, encouraged by New Delhi Chancellor Sandeep D'Souza, who secretly turn their research into action: synthesising and redirecting intelligence to the Inquisition, government hunters and others, always untraceably, alone or in twos and threes. Officially grounds for dismissal. They keep secrets even from each other, so Lodges sometimes work at cross purposes.",
+   "local_presence": "One or two Arcanists in a Chapter House, plus perhaps a hacker or ex-intelligence recruit; invisible to the rest of the House.",
+   "leader_titles": [
+    "Chancellor Sandeep D'Souza (patron)"
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 2,
+    "influence": 1,
+    "intel": 4,
+    "mystique": 1
+   },
+   "methods": {
+    "force": 0,
+    "intrigue": 4,
+    "politics": 1,
+    "commerce": 0,
+    "ritual": 0,
+    "stealth": 4
+   },
+   "stat_rationale": "Pure intelligence brokers who strike through others (HH2 p. 139; V20 pp. 375-376).",
+   "goal_ideas": [
+    {
+     "title": "Feed a haven location to the Inquisition",
+     "scope": "minor",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "Anonymously steer the Society at a vampire."
+    },
+    {
+     "title": "Hack a vampire-run company",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "stealth",
+     "description": "Break into the systems of a Kindred front."
+    }
+   ],
+   "allies": [
+    "society-of-leopold (unknowing)",
+    "project-twilight",
+    "Reverend Jebediah Brown (unknowing pawn)"
+   ],
+   "enemies": [
+    "arcanum leadership (if discovered)"
+   ],
+   "signature_consequences": [
+    {
+     "table": "setback",
+     "text": "The leaked intelligence is traced back to the House; the vampires now know the Arcanum is involved.",
+     "effects": [
+      "exposure(+2)",
+      "relation(local vampire court,-2)",
+      "spawn_goal(Kindred retaliate against the Chapter House)"
+     ]
+    }
+   ],
+   "page": "HH2 p. 139; V20 pp. 375-376"
+  },
+  {
+   "id": "college-of-hematology",
+   "name": "College of Hematology",
+   "line": "hunter",
+   "kind": "college",
+   "parent": "arcanum",
+   "summary": "A new Arcanum College that is a thinly veiled vampire-research program, closely watched by the Executive Committee.",
+   "local_presence": "A researcher or two with access to lab facilities and blood samples.",
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 0,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 3,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 0,
+    "intrigue": 1,
+    "politics": 1,
+    "commerce": 1,
+    "ritual": 1,
+    "stealth": 2
+   },
+   "stat_rationale": "Specialist academic group (HH2 p. 139).",
+   "goal_ideas": [
+    {
+     "title": "Obtain vampire blood for study",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "stealth",
+     "description": "Acquire vitae without drawing the Kindred's attention."
+    }
+   ],
+   "page": "HH2 p. 139"
+  },
+  {
+   "id": "underworld-hunters",
+   "name": "Underworld hunters (organised-crime hunters)",
+   "line": "hunter",
+   "kind": "org",
+   "parent": null,
+   "summary": "Criminal organisations long used by vampires as fodder, scapegoats and food have begun fighting back, with hand-picked 'Absolvers' and hitters trained to recognise vampires, ghouls and signs of mind control. Their fights happen off the authorities' radar because they cannot call the police. Hierarchical syndicates give hunters information, weapons and backup; loose gangs respond faster.",
+   "local_presence": "Cells of two to five trained made men, a safe base (anonymous warehouse to casino penthouse), and access to the syndicate's records and oral lore of past encounters.",
+   "leader_titles": [
+    "Boss / Capo",
+    "Palabrero",
+    "Oyabun"
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 3,
+    "influence": 2,
+    "intel": 2,
+    "mystique": 0
+   },
+   "methods": {
+    "force": 4,
+    "intrigue": 3,
+    "politics": 1,
+    "commerce": 2,
+    "ritual": 0,
+    "stealth": 3
+   },
+   "stat_rationale": "Armed, ruthless and funded, but without Faith or occult power (HH2 pp. 144-150).",
+   "goal_ideas": [
+    {
+     "title": "Purge vampire influence from the family",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "Identify and kill ghouled or dominated members."
+    },
+    {
+     "title": "Take back a racket",
+     "scope": "major",
+     "asset": "might",
+     "method": "force",
+     "description": "Seize an operation a vampire has been running through the gang."
+    }
+   ],
+   "allies": [
+    "sapa-inca",
+    "kerberos (unknowing)"
+   ],
+   "enemies": [
+    "Giovanni",
+    "Followers of Set",
+    "Sabbat",
+    "Camarilla Archons"
+   ],
+   "page": "HH2 pp. 144-150"
+  },
+  {
+   "id": "mafia-absolvers",
+   "name": "Mafia family hunters (Absolvers)",
+   "line": "hunter",
+   "kind": "cell",
+   "parent": "underworld-hunters",
+   "summary": "Italian families, perhaps the most vampire-abused group in the underworld (ghouled, dominated, used as Jyhad fodder, some rumoured to be controlled or even related to vampires), hunt for revenge and to protect the family. Family-based cells of three or four train their children to follow; Sicilian 'Absolvers' specialise against the Giovanni, hunting and destroying their ghosts' fetters. Other family members are kept ignorant.",
+   "local_presence": "A cell of 3-4 relatives inside a local family, a safe base, and the family's weapons, money and corrupt contacts.",
+   "leader_titles": [
+    "Capo",
+    "Don"
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 3,
+    "influence": 3,
+    "intel": 3,
+    "mystique": 0
+   },
+   "methods": {
+    "force": 4,
+    "intrigue": 3,
+    "politics": 1,
+    "commerce": 2,
+    "ritual": 0,
+    "stealth": 3
+   },
+   "stat_rationale": "Hierarchical support and resources; tight-lipped (HH2 pp. 145, 148-149).",
+   "goal_ideas": [
+    {
+     "title": "Destroy a Giovanni fetter",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "force",
+     "description": "Rob the necromancers of a bound ghost."
+    },
+    {
+     "title": "Burn a necromantic library",
+     "scope": "major",
+     "asset": "might",
+     "method": "force",
+     "description": "Strike a Giovanni stronghold, as families in Italy have done."
+    }
+   ],
+   "allies": [
+    "underworld-hunters"
+   ],
+   "enemies": [
+    "Giovanni"
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "Giovanni lawyers, bankers and daytime ghouls hit the family's legitimate businesses.",
+     "effects": [
+      "asset(wealth,-1)",
+      "tie_threat"
+     ]
+    }
+   ],
+   "page": "HH2 pp. 145-149"
+  },
+  {
+   "id": "bratva-hunters",
+   "name": "Bratva hunters (Russian Organizatsiya)",
+   "line": "hunter",
+   "kind": "cell",
+   "parent": "underworld-hunters",
+   "summary": "Lone-wolf Bratva mercenaries (ex-military, ex-KGB) who take vampire bounties for pay and the thrill; extremely dangerous, sometimes psychopathic, with military-grade gear and a personal guidebook of tactics. The wealthiest buy injections of vampire blood from 'Arca', a Romanian lab where ex-KGB scientists keep vampires in torpor.",
+   "local_presence": "One to three freelancers tied to the local Organizatsiya cell or the Odessa Mafia (Brighton Beach), moving between cities on contacts.",
+   "leader_titles": [
+    "(none: freelancers)"
+   ],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 2,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 1
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 1,
+    "politics": 0,
+    "commerce": 2,
+    "ritual": 0,
+    "stealth": 2
+   },
+   "stat_rationale": "Elite military skill and kit; no hierarchy (HH2 pp. 145-146, 148).",
+   "goal_ideas": [
+    {
+     "title": "Collect a bounty on a Kindred",
+     "scope": "minor",
+     "asset": "might",
+     "method": "force",
+     "description": "Hunt a vampire someone has priced."
+    },
+    {
+     "title": "Secure a vitae supply",
+     "scope": "significant",
+     "asset": "wealth",
+     "method": "commerce",
+     "description": "Buy into Arca's blood trade."
+    }
+   ],
+   "allies": [
+    "Organizatsiya"
+   ],
+   "enemies": [
+    "their bounty's target"
+   ],
+   "signature_consequences": [
+    {
+     "table": "schism",
+     "text": "The hired hunters take a better offer, from the vampire.",
+     "effects": [
+      "cast(mercenary,defects)",
+      "relation(pcs,-1)"
+     ]
+    }
+   ],
+   "page": "HH2 pp. 145-146"
+  },
+  {
+   "id": "clique-hunters",
+   "name": "Central American clique hunters",
+   "line": "hunter",
+   "kind": "cell",
+   "parent": "underworld-hunters",
+   "summary": "Young, reckless gang members (MS-13, la M, Sureños, cartels) who saw the Sabbat's carnage in Mexico or hunt to prove they are the toughest. Organised in leaderless 'cliques' under palabreros; cartels add Halcones (lookouts) and Sicarios (muscle). Of all the underworld groups they know the most about vampires, and their weapons depend on whatever was smuggled in that month.",
+   "local_presence": "A clique of a few hunters with a primera and segunda palabra, lookouts across the barrio.",
+   "leader_titles": [
+    "Primera palabra",
+    "Segunda palabra"
+   ],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 2,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 0
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 1,
+    "politics": 0,
+    "commerce": 1,
+    "ritual": 0,
+    "stealth": 2
+   },
+   "stat_rationale": "Eager, informed, unpredictably armed (HH2 pp. 147-149).",
+   "goal_ideas": [
+    {
+     "title": "Defend the barrio from a Sabbat pack",
+     "scope": "significant",
+     "asset": "might",
+     "method": "force",
+     "description": "Stand up to a war party's harvest."
+    }
+   ],
+   "allies": [
+    "sapa-inca"
+   ],
+   "enemies": [
+    "Sabbat",
+    "Followers of Set"
+   ],
+   "page": "HH2 pp. 147, 149"
+  },
+  {
+   "id": "sapa-inca",
+   "name": "Sapa Inca (Santos de Sanza's cartel)",
+   "line": "hunter",
+   "kind": "cartel",
+   "parent": "underworld-hunters",
+   "summary": "The Colombian cartel that captured and tortured a reckless Kindred in Detroit in 2005, then drove out the Giovanni and destroyed a Setite temple. Led by Miguel 'Santos' de Sanza, it now spreads the 'Dark Word' and operates in most major US cities and parts of Mexico; Detroit is its domain and the Justicars have declared it a danger zone. Secretly fed intelligence by the Caitiff coterie Kerberos.",
+   "local_presence": "In Detroit, effective control of the underworld; elsewhere a crew allied to local gangs, plus informants who sometimes pose as 'angels'.",
+   "leader_titles": [
+    "Santos (Miguel de Sanza)"
+   ],
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 4,
+    "wealth": 4,
+    "influence": 3,
+    "intel": 4,
+    "mystique": 0
+   },
+   "methods": {
+    "force": 5,
+    "intrigue": 3,
+    "politics": 1,
+    "commerce": 3,
+    "ritual": 0,
+    "stealth": 3
+   },
+   "stat_rationale": "National reach, cartel money and guns, unusually good intel courtesy of Kerberos (HH2 pp. 149-151; V20 pp. 376-377).",
+   "goal_ideas": [
+    {
+     "title": "Spread the Dark Word to a new city",
+     "scope": "major",
+     "asset": "influence",
+     "method": "intrigue",
+     "description": "Arm and educate the local gangs against their vampire masters."
+    },
+    {
+     "title": "Set the sects against each other",
+     "scope": "major",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "Trick an Archon and a Sabbat pack into fighting, then mop up."
+    },
+    {
+     "title": "Lock Archons out of the city",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "stealth",
+     "description": "Deny Camarilla agents any foothold."
+    }
+   ],
+   "allies": [
+    "kerberos (secret)",
+    "clique-hunters",
+    "mafia-absolvers"
+   ],
+   "enemies": [
+    "Giovanni",
+    "Followers of Set",
+    "Camarilla Justicars",
+    "Sabbat nomad packs"
+   ],
+   "signature_consequences": [
+    {
+     "table": "schism",
+     "text": "The rank and file learn that their informants are vampires; riots break out over whether Santos swapped one devil for another.",
+     "effects": [
+      "stability(-4)",
+      "relation(kerberos,-3)"
+     ]
+    },
+    {
+     "table": "triumph",
+     "text": "The city's Kindred withdraw; the neighbourhood decays but is free of them.",
+     "effects": [
+      "place_control(underworld)",
+      "asset(wealth,-1)",
+      "rumour(Gang war ends; the clubs downtown close)"
+     ]
+    }
+   ],
+   "page": "HH2 pp. 149-151; V20 pp. 376-377"
+  },
+  {
+   "id": "tong-hunters",
+   "name": "Tong hunters",
+   "line": "hunter",
+   "kind": "cell",
+   "parent": "underworld-hunters",
+   "summary": "Chinese-American secret brotherhoods whose public Tong Halls double as cultural centres. Their hunters are often ex-private security, well equipped, and frequently Numina users following old practices. Retired or crippled hunters (and ex-vampire puppets) become hidden sages, and hunters are honoured as near-certain martyrs.",
+   "local_presence": "A Tong Hall with community standing, a handful of hunters, a protected elder sage.",
+   "leader_titles": [
+    "Tong elder"
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 3,
+    "influence": 3,
+    "intel": 2,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 2,
+    "politics": 1,
+    "commerce": 2,
+    "ritual": 3,
+    "stealth": 3
+   },
+   "stat_rationale": "Community influence plus common hedge magic and psychic Numina (HH2 pp. 147, 149).",
+   "goal_ideas": [
+    {
+     "title": "Shelter a sage",
+     "scope": "minor",
+     "asset": "influence",
+     "method": "stealth",
+     "description": "Hide a retired hunter the vampires want dead."
+    }
+   ],
+   "allies": [
+    "underworld-hunters"
+   ],
+   "enemies": [
+    "Kindred controlling Chinatown rackets",
+    "Asian vampires"
+   ],
+   "page": "HH2 p. 147"
+  },
+  {
+   "id": "yakuza-kabukimono",
+   "name": "Yakuza kabuki-mono",
+   "line": "hunter",
+   "kind": "cell",
+   "parent": "underworld-hunters",
+   "summary": "'Crazy ones': trained assassins working in mentor-student pairs (oyabun and kobun) who specialise in stealth and single-target kills, or in counter-intelligence: hacking to track a vampire, trap it where the sun will rise, or hand the police everything they need. (The book spells it 'Yazuka'.)",
+   "local_presence": "One or two pairs, backed by a white-collar syndicate (gambling, protection, stock scams).",
+   "leader_titles": [
+    "Oyabun"
+   ],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 2,
+    "influence": 2,
+    "intel": 3,
+    "mystique": 0
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 3,
+    "politics": 1,
+    "commerce": 1,
+    "ritual": 0,
+    "stealth": 3
+   },
+   "stat_rationale": "Precise, remote, information-led killers (HH2 pp. 147-148).",
+   "goal_ideas": [
+    {
+     "title": "Hand a vampire to the police",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "Feed law enforcement the evidence and advantage to destroy the target."
+    }
+   ],
+   "allies": [
+    "city-police (unknowing)"
+   ],
+   "enemies": [],
+   "page": "HH2 pp. 147-148"
+  },
+  {
+   "id": "kerberos",
+   "name": "Kerberos (Caitiff conspiracy)",
+   "line": "vampire",
+   "kind": "coterie",
+   "parent": null,
+   "summary": "A five-vampire coterie posing as Caitiff that feeds Santos de Sanza and other underworld hunters information on vampires, sometimes disguised as paid informants or 'angels'. Its leader Zek (Nevesa Zekistraya) is secretly an Old Clan Tzimisce ex-KGB officer who sired and botched her brood on purpose; she wants the Sabbat and Giovanni destroyed by their own pawns. Included here because it is the hidden engine of the underworld hunter war.",
+   "local_presence": "Not resident; contacts are anonymous and constantly changing (possession, astral projection). One member knows Technomancy.",
+   "leader_titles": [
+    "Zek"
+   ],
+   "tier_range": [
+    2,
+    3
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 1,
+    "influence": 2,
+    "intel": 4,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 0,
+    "intrigue": 4,
+    "politics": 1,
+    "commerce": 0,
+    "ritual": 1,
+    "stealth": 4
+   },
+   "stat_rationale": "Tiny but exceptionally informed and hard to trace (HH2 pp. 149-151).",
+   "goal_ideas": [
+    {
+     "title": "Turn a ghouled gang on its domitor",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "Feed a gang the truth about its boss."
+    }
+   ],
+   "allies": [
+    "sapa-inca (unknowing)"
+   ],
+   "enemies": [
+    "Giovanni",
+    "Sabbat",
+    "Followers of Set",
+    "Camarilla Archons"
+   ],
+   "signature_consequences": [
+    {
+     "table": "setback",
+     "text": "The hunters discover vampires are at the centre of their information network and turn on Kerberos.",
+     "effects": [
+      "relation(sapa-inca,-3)",
+      "cast(Kerberos member,dead)"
+     ]
+    }
+   ],
+   "page": "HH2 pp. 149-151"
+  },
+  {
+   "id": "young-bloods",
+   "name": "The Young Bloods MC",
+   "line": "hunter",
+   "kind": "gang",
+   "parent": null,
+   "summary": "A Los Angeles motorcycle club of thieves, ghouled in 1992 by a reckless Brujah they then drained. Blood-hunted in three cities, they now hold a captive vampire (Eugene 'Romulus' Bargen) in an abandoned 1960s military bunker near Barstow and Calico, force him to Embrace a victim each month, and drink each new vampire once before killing it, so no one gets blood bound.",
+   "local_presence": "A chapter of unbound ghoul bikers riding into town for weeks, then returning to the Bunker for their fix.",
+   "leader_titles": [
+    "Bob 'Big Z' Zalkovsky",
+    "Vera"
+   ],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 1,
+    "influence": 0,
+    "intel": 1,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 1,
+    "politics": 0,
+    "commerce": 0,
+    "ritual": 0,
+    "stealth": 1
+   },
+   "stat_rationale": "Numerous ghouled thugs with Disciplines; crude (HH2 pp. 151-152).",
+   "goal_ideas": [
+    {
+     "title": "Grab a fresh vampire",
+     "scope": "minor",
+     "asset": "might",
+     "method": "force",
+     "description": "Snatch a lone Kindred to replace a used-up supply."
+    }
+   ],
+   "allies": [],
+   "enemies": [
+    "southwestern Kindred of all sects"
+   ],
+   "signature_consequences": [
+    {
+     "table": "botch",
+     "text": "Romulus breaks loose, or a newly Embraced victim escapes the Bunker.",
+     "effects": [
+      "cast(captive,missing)",
+      "exposure(+2)"
+     ]
+    }
+   ],
+   "page": "HH2 pp. 151-152"
+  },
+  {
+   "id": "ikhwan-al-safa",
+   "name": "Ikhwan al-Safa (Brotherhood of Purity)",
+   "line": "hunter",
+   "kind": "order",
+   "parent": null,
+   "summary": "The foremost Muslim hunter brotherhood, formed when Sultan Mehmet II bound vengeful sayyadin tribesmen to elite Sipahi horsemen; scholars trace it to Basra's Brethren of Sincerity. Headquartered in Mecca, guarding Baghdad and Tehran, trained by the Kanun Nameh-e-Safa (perhaps the best anti-vampire manual in existence), and allied with Taftani mages who bind djinn.",
+   "local_presence": "Outside the Middle East: a small circle of scholar-warriors with library access and, rarely, a Taftani ally.",
+   "leader_titles": [
+    "(council of the Brotherhood)"
+   ],
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 3,
+    "influence": 3,
+    "intel": 4,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 2,
+    "politics": 2,
+    "commerce": 1,
+    "ritual": 4,
+    "stealth": 2
+   },
+   "stat_rationale": "Ancient libraries, trained soldiers and djinn-binding allies (HH2 pp. 152-153).",
+   "goal_ideas": [
+    {
+     "title": "Return the stolen Knights' archive",
+     "scope": "major",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Resolve the raid on two Knights chapterhouses before it becomes war."
+    },
+    {
+     "title": "Rein in rogue sayyadin",
+     "scope": "significant",
+     "asset": "might",
+     "method": "force",
+     "description": "Stop young members waging their own war on the Knights and Judges."
+    }
+   ],
+   "allies": [
+    "Taftani mages"
+   ],
+   "enemies": [
+    "knights-of-st-george (tense)",
+    "judges (tense)",
+    "rogue sayyadin"
+   ],
+   "signature_consequences": [
+    {
+     "table": "schism",
+     "text": "Violent young sayyadin break away to keep fighting rival hunters.",
+     "effects": [
+      "stability(-2)",
+      "spawn_goal(Rogue sayyadin attack a Knights chapterhouse)"
+     ]
+    }
+   ],
+   "page": "HH2 pp. 152-153"
+  },
+  {
+   "id": "akritai",
+   "name": "The Akritai",
+   "line": "hunter",
+   "kind": "order",
+   "parent": null,
+   "summary": "Eastern Orthodox witch-hunters descended from Byzantine border guards: mostly priests and nuns without families, with dozens of regional groups but no firm hierarchy. At peace with other religious hunters only because they work with none of them. In 2011 the whole order destroyed the stirring seer Tryphosa at Domazlice at heavy cost, recovering a Book of Nod and the prophetic Apostate Auguries; now recruiting laymen to recover.",
+   "local_presence": "In the Americas, a new and inexperienced chapter of a few devout hunters that can call on Old World veterans.",
+   "leader_titles": [
+    "(regional elders; sacred order of monks)"
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 4,
+    "intrigue": 0,
+    "politics": 0,
+    "commerce": 0,
+    "ritual": 3,
+    "stealth": 2
+   },
+   "stat_rationale": "Faith-driven combatants who killed a Methuselah; poor, isolated, depleted (HH2 pp. 153-154).",
+   "goal_ideas": [
+    {
+     "title": "Decipher the Apostate Auguries",
+     "scope": "grand",
+     "asset": "intel",
+     "method": "ritual",
+     "description": "Study the seer's prophecy of a beast rising from the Abyss."
+    },
+    {
+     "title": "Rebuild the order",
+     "scope": "major",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Recruit lay hunters without letting the modern world corrupt them."
+    }
+   ],
+   "allies": [],
+   "enemies": [
+    "Tzimisce",
+    "vampire elders"
+   ],
+   "page": "HH2 pp. 153-154"
+  },
+  {
+   "id": "knights-of-st-george",
+   "name": "Resolute Knights of St. George",
+   "line": "hunter",
+   "kind": "order",
+   "parent": null,
+   "summary": "An 11th-century Syrian knighthood, now one of the largest hunter organisations with chapterhouses in nearly every major nation (the Varghese in India, the Church of the Union in Canada, the Caballeros de Posadas in Central America). It admits women and non-Christians and includes alchemists and Numina users; a splinter, the Society of St. George, is said to wield real magic. Accused of pride. Two chapterhouses were ransacked by Ikhwan members and their archives on libraries and undercover agents were never returned.",
+   "local_presence": "A chapterhouse with a few knights, researchers and the odd alchemist or numinist.",
+   "leader_titles": [
+    "(chapter masters)"
+   ],
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 3,
+    "influence": 3,
+    "intel": 3,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 2,
+    "politics": 3,
+    "commerce": 1,
+    "ritual": 2,
+    "stealth": 2
+   },
+   "stat_rationale": "Broad, international, well rounded (HH2 p. 154).",
+   "goal_ideas": [
+    {
+     "title": "Protect exposed undercover agents",
+     "scope": "major",
+     "asset": "intel",
+     "method": "stealth",
+     "description": "Relocate the agents named in the stolen files."
+    }
+   ],
+   "allies": [],
+   "enemies": [
+    "ikhwan-al-safa (tense)",
+    "rogue sayyadin"
+   ],
+   "page": "HH2 p. 154"
+  },
+  {
+   "id": "judges",
+   "name": "The Judges (Shoftim)",
+   "line": "hunter",
+   "kind": "order",
+   "parent": null,
+   "summary": "Jewish hunters guided by Torah, Talmud and a secret Talmud of past Judges' teachings. They can tell the kinds of vampire magic apart and prioritise infernalists and 'Children of Lilith', and have historically kept bargains with vampires against greater evils. In ten years they went from scattered cells to a hierarchy centred in Tel Aviv with covert Israeli sanction and Rabbinical Council of America funding, subdivided into Kabbalists, intelligence agents, scouts and strike units, and heavy soldiers. They are at war with the Lilith-worshipping Bahari in northern Mexico and central Anatolia.",
+   "local_presence": "A cell of Jewish hunters, either part of the new hierarchy or a rogue holdout like Dallas's Kess Aronowicz, who claims the hierarchy is controlled by Kindred.",
+   "leader_titles": [
+    "(Tel Aviv hierarchy)"
+   ],
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 3,
+    "influence": 3,
+    "intel": 4,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 3,
+    "politics": 2,
+    "commerce": 1,
+    "ritual": 3,
+    "stealth": 3
+   },
+   "stat_rationale": "State-sanctioned, funded and organised, with Kabbalistic Theurgy (HH2 pp. 154-155).",
+   "goal_ideas": [
+    {
+     "title": "Destroy a Bahari cult",
+     "scope": "significant",
+     "asset": "might",
+     "method": "force",
+     "description": "Root out young Lilith-worshipping vampires."
+    },
+    {
+     "title": "Bring a rogue cell into the hierarchy",
+     "scope": "minor",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Convince independent Jewish hunters to accept orders."
+    },
+    {
+     "title": "Temporary pact against an infernalist",
+     "scope": "significant",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Bargain with a vampire against a greater evil, and keep the bargain."
+    }
+   ],
+   "allies": [
+    "arcanum"
+   ],
+   "enemies": [
+    "Bahari",
+    "infernalists",
+    "ikhwan-al-safa (tense)",
+    "Kess Aronowicz's rogues"
+   ],
+   "signature_consequences": [
+    {
+     "table": "schism",
+     "text": "A respected cell goes rogue, claiming Kindred have taken over the hierarchy.",
+     "effects": [
+      "stability(-2)",
+      "cast(cell leader,defects)"
+     ]
+    }
+   ],
+   "page": "HH2 pp. 154-155"
+  },
+  {
+   "id": "independent-hunter-cell",
+   "name": "Independent hunter cell",
+   "line": "hunter",
+   "kind": "cell",
+   "parent": null,
+   "summary": "The commonest hunters: ordinary people (the Desperate, Disenfranchised, Driven, Different, Discredited and Deranged) who found one another after first contact. Three to six is the ideal size. Groups that settle their ground rules early (function, leader, decision-making, roles, meeting places, alibis, and what to do when one of them is compromised) last longer; paranoia makes other hunters as big a killer as vampires.",
+   "local_presence": "3-6 people with day jobs, a pooled Base of Operations (a basement, garage or church hall), secondary stashes, and whatever Armory they can assemble legally.",
+   "leader_titles": [
+    "Group leader",
+    "Field leader"
+   ],
+   "roles": [
+    {
+     "title": "Group leader",
+     "what": "Has final say or breaks ties."
+    },
+    {
+     "title": "Field leader",
+     "what": "Commands during the hunt."
+    },
+    {
+     "title": "Quartermaster",
+     "what": "Provisions and weapons."
+    },
+    {
+     "title": "Medic / calmer",
+     "what": "Safety, medical emergencies, keeping people sane."
+    },
+    {
+     "title": "Researcher",
+     "what": "Occult research, obituaries, the web."
+    }
+   ],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 0
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 1,
+    "politics": 1,
+    "commerce": 0,
+    "ritual": 0,
+    "stealth": 2
+   },
+   "stat_rationale": "Fragile mortals with little money or pull; strength lies in planning (HH2 pp. 17-25, 53-63).",
+   "goal_ideas": [
+    {
+     "title": "Confirm the target is a vampire",
+     "scope": "minor",
+     "asset": "intel",
+     "method": "stealth",
+     "description": "Stake out, tail and document a suspect."
+    },
+    {
+     "title": "Kill one vampire",
+     "scope": "significant",
+     "asset": "might",
+     "method": "force",
+     "description": "Plan and execute a single hunt (Plan Dice)."
+    },
+    {
+     "title": "Rescue a thrall",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "force",
+     "description": "Free a loved one from blood addiction or Domination."
+    },
+    {
+     "title": "Recruit another believer",
+     "scope": "minor",
+     "asset": "influence",
+     "method": "intrigue",
+     "description": "Flyers for a support group, cops who've 'seen things', parents on the block."
+    },
+    {
+     "title": "Take back the block",
+     "scope": "major",
+     "asset": "might",
+     "method": "force",
+     "description": "Clear one neighbourhood of a gang of Anarchs."
+    }
+   ],
+   "allies": [
+    "arcanum (sometimes)",
+    "hunter-info-network"
+   ],
+   "enemies": [
+    "local vampires",
+    "society-of-leopold (if it judges them)",
+    "project-twilight (acceptable losses)",
+    "city-police"
+   ],
+   "signature_consequences": [
+    {
+     "table": "botch",
+     "text": "The explosives fail and the vampire calls 911; the hunters are arrested as terrorists in front of their target.",
+     "effects": [
+      "cast(hunter,compromised)",
+      "exposure(+3)",
+      "relation(city-police,-2)"
+     ]
+    },
+    {
+     "table": "complication",
+     "text": "A viral video of the attack makes the hunters look like psychos and gives the vampires their faces.",
+     "effects": [
+      "exposure(+2)",
+      "tie_threat"
+     ]
+    },
+    {
+     "table": "schism",
+     "text": "Paranoia wins: the group decides one of its own is compromised and turns on him.",
+     "effects": [
+      "stability(-3)",
+      "cast(hunter,dead)"
+     ]
+    },
+    {
+     "table": "setback",
+     "text": "The hunter who knew too much was turned; the group must carry out its own compromise protocol.",
+     "effects": [
+      "cast(hunter,dead)",
+      "stability(-1)"
+     ]
+    }
+   ],
+   "page": "HH2 pp. 17-25, 53-63"
+  },
+  {
+   "id": "hunter-info-network",
+   "name": "Hunter information network",
+   "line": "hunter",
+   "kind": "network",
+   "parent": null,
+   "summary": "'Observe and report' groups that collect and spread knowledge rather than kill: an underground survival zine, an anonymous online database (a 'Wikipedia of fighting the undead'), survivor support groups, a woman who pinpointed vampires through a sex-offender watchdog site until it was compromised. Vampires mostly let them rant: noise without names is harmless.",
+   "local_presence": "A forum, a zine, a support group meeting in a church basement; a few dozen readers, a handful of contributors.",
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 0,
+    "wealth": 0,
+    "influence": 1,
+    "intel": 3,
+    "mystique": 0
+   },
+   "methods": {
+    "force": 0,
+    "intrigue": 1,
+    "politics": 2,
+    "commerce": 0,
+    "ritual": 0,
+    "stealth": 2
+   },
+   "stat_rationale": "Pure information, high exposure risk (HH2 pp. 24, 52, 54).",
+   "goal_ideas": [
+    {
+     "title": "Publish a name",
+     "scope": "minor",
+     "asset": "intel",
+     "method": "politics",
+     "description": "Post a specific vampire's identity, which crosses the line the Kindred tolerate."
+    }
+   ],
+   "allies": [
+    "independent-hunter-cell"
+   ],
+   "enemies": [
+    "Kindred Nosferatu and hackers"
+   ],
+   "signature_consequences": [
+    {
+     "table": "botch",
+     "text": "The site is compromised; its operator is found and silenced.",
+     "effects": [
+      "cast(operator,dead)",
+      "asset(intel,-2)"
+     ]
+    }
+   ],
+   "page": "HH2 pp. 24, 52, 54"
+  },
+  {
+   "id": "militarized-cell",
+   "name": "Militarised hunter cell",
+   "line": "hunter",
+   "kind": "cell",
+   "parent": "independent-hunter-cell",
+   "summary": "Structured cells of ex-military, survivalists, militiamen, game hunters or agency colleagues with a chain of command, sometimes formed inside criminal hierarchies. They plan like missions and train in group tactics.",
+   "local_presence": "A team of four to eight with a fortified base and a gray-area Armory.",
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 1,
+    "influence": 0,
+    "intel": 2,
+    "mystique": 0
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 0,
+    "politics": 0,
+    "commerce": 0,
+    "ritual": 0,
+    "stealth": 2
+   },
+   "stat_rationale": "Training and weapons over subtlety (HH2 p. 24).",
+   "goal_ideas": [
+    {
+     "title": "Daylight assault on a haven",
+     "scope": "significant",
+     "asset": "might",
+     "method": "force",
+     "description": "Storm a lair while the vampire sleeps."
+    }
+   ],
+   "page": "HH2 p. 24"
+  },
+  {
+   "id": "hunter-networkers",
+   "name": "Networker hunters",
+   "line": "hunter",
+   "kind": "cell",
+   "parent": "independent-hunter-cell",
+   "summary": "Politicians, lobbyists, lawyers and activists who use public opinion and social pressure against the vampires' need for secrecy, or who negotiate deals and treaties; includes victim and survivor support groups.",
+   "local_presence": "A lawyer, an alderman's aide, a journalist and a pastor who meet quietly.",
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 0,
+    "wealth": 2,
+    "influence": 3,
+    "intel": 2,
+    "mystique": 0
+   },
+   "methods": {
+    "force": 0,
+    "intrigue": 2,
+    "politics": 3,
+    "commerce": 1,
+    "ritual": 0,
+    "stealth": 1
+   },
+   "stat_rationale": "Influence without muscle (HH2 p. 24).",
+   "goal_ideas": [
+    {
+     "title": "Pull a vampire's front from city contracts",
+     "scope": "significant",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Use hearings and press to break a Kindred-run business."
+    }
+   ],
+   "page": "HH2 p. 24"
+  },
+  {
+   "id": "thrill-killers",
+   "name": "Blood-junkie hunters (Thrill Killas)",
+   "line": "hunter",
+   "kind": "cell",
+   "parent": null,
+   "summary": "The Deranged end of hunting: junkies, sociopaths and ghouls who hunt vampires for the high of their blood, or serial killers who like a victim that keeps healing. As dangerous to mortals as to the Kindred.",
+   "local_presence": "Two to five addicts with stolen guns and a captive or two.",
+   "tier_range": [
+    1,
+    1
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 0,
+    "influence": 0,
+    "intel": 1,
+    "mystique": 1
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 0,
+    "politics": 0,
+    "commerce": 0,
+    "ritual": 0,
+    "stealth": 1
+   },
+   "stat_rationale": "Desperate, violent, small (HH2 pp. 18-19, 32).",
+   "goal_ideas": [
+    {
+     "title": "Score vitae",
+     "scope": "minor",
+     "asset": "might",
+     "method": "force",
+     "description": "Bleed a vampire for the next fix."
+    }
+   ],
+   "signature_consequences": [
+    {
+     "table": "schism",
+     "text": "An addict sells out the group for a vampire's blood.",
+     "effects": [
+      "cast(junkie,defects)",
+      "tie_threat"
+     ]
+    }
+   ],
+   "page": "HH2 pp. 18-19, 32"
+  },
+  {
+   "id": "city-police",
+   "name": "City police department",
+   "line": "mortal",
+   "kind": "institution",
+   "parent": null,
+   "summary": "Most cops are oblivious to the factions trying to co-opt them; some are ghouls, some on the take, a few have 'seen things' and quietly help hunters. To the police a vampire hunter looks like a terrorist, arsonist or stalker, and a killed cop is taken personally. The police are the main mortal mechanism by which any visible act, by hunter or monster, turns into consequences.",
+   "local_presence": "Precincts, a detective squad that catches the strange cases, patrol cars that notice stakes and gasoline cans, an evidence room; perhaps a captain or commissioner in a vampire's pocket.",
+   "leader_titles": [
+    "Commissioner / Chief",
+    "Captain",
+    "Detective"
+   ],
+   "roles": [
+    {
+     "title": "Detective on the case",
+     "what": "Gives a face to the extended Investigation roll against hunters."
+    },
+    {
+     "title": "Ghoul cop",
+     "what": "A vampire's enforcer with a badge."
+    },
+    {
+     "title": "Sympathetic cop",
+     "what": "Possible Contact or Ally for hunters after an arrest."
+    }
+   ],
+   "tier_range": [
+    2,
+    3
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 2,
+    "influence": 3,
+    "intel": 3,
+    "mystique": 0
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 1,
+    "politics": 2,
+    "commerce": 0,
+    "ritual": 0,
+    "stealth": 1
+   },
+   "stat_rationale": "Armed numbers, legal authority and investigation, frequently infiltrated (HH2 pp. 26, 53, 114-115; V20 p. 375). Note: the Las Vegas police are 'surprisingly adept' at supernatural threats (HH2 p. 140).",
+   "goal_ideas": [
+    {
+     "title": "Solve the arson on Elm Street",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "politics",
+     "description": "Extended Investigation that walks towards the hunters' doors."
+    },
+    {
+     "title": "Crack down on a gang war",
+     "scope": "major",
+     "asset": "might",
+     "method": "force",
+     "description": "Saturation patrols that disrupt every faction's night business."
+    },
+    {
+     "title": "Bury a strange death",
+     "scope": "minor",
+     "asset": "influence",
+     "method": "stealth",
+     "description": "A compromised captain closes a case that looked like a bite."
+    }
+   ],
+   "allies": [
+    "district-attorney",
+    "city-hall"
+   ],
+   "enemies": [
+    "anyone breaking the law visibly"
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "The detectives get a warrant for a hunter's home and find the stakes, gasoline and notes.",
+     "effects": [
+      "cast(hunter,compromised)",
+      "exposure(+1)"
+     ]
+    },
+    {
+     "table": "windfall",
+     "text": "A sympathetic cop quietly loses a piece of evidence.",
+     "effects": [
+      "exposure(-1)",
+      "spawn_goal(Cultivate the sympathetic officer)"
+     ]
+    }
+   ],
+   "page": "HH2 pp. 26, 53, 114-115; V20 p. 375"
+  },
+  {
+   "id": "district-attorney",
+   "name": "District attorney and courts",
+   "line": "mortal",
+   "kind": "institution",
+   "parent": null,
+   "summary": "Where hunters end up when the plan fails. A vampire who greases the prosecutor's office can make sure a framed hunter gets no bail; a slick lawyer may get the case thrown out against a DA in the monsters' pocket; an unpaid bail is an opening for a mysterious benefactor.",
+   "local_presence": "A DA's office, public defenders, judges, the county jail.",
+   "tier_range": [
+    2,
+    3
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 1,
+    "influence": 4,
+    "intel": 2,
+    "mystique": 0
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 2,
+    "politics": 4,
+    "commerce": 0,
+    "ritual": 0,
+    "stealth": 1
+   },
+   "stat_rationale": "Pure legal power (HH2 pp. 53, 115).",
+   "goal_ideas": [
+    {
+     "title": "Prosecute the vigilantes",
+     "scope": "significant",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Turn a hunter arrest into a showcase trial."
+    }
+   ],
+   "allies": [
+    "city-police"
+   ],
+   "enemies": [],
+   "signature_consequences": [
+    {
+     "table": "setback",
+     "text": "Bail is set beyond the hunters' means; someone offers to pay, at a price.",
+     "effects": [
+      "spawn_goal(Repay the benefactor)",
+      "relation(pcs,-1)"
+     ]
+    }
+   ],
+   "page": "HH2 pp. 53, 115"
+  },
+  {
+   "id": "local-press",
+   "name": "Local press and media",
+   "line": "mortal",
+   "kind": "institution",
+   "parent": null,
+   "summary": "Newspapers, TV and the social-media swarm. Kindred run a shell game with police, universities and media so that every strange event has a logical explanation, and viral hunter videos get dismissed as fakes or stunts, which helps the vampires. A reporter who won't let go becomes one of the Discredited.",
+   "local_presence": "A daily paper (one sensationalist tabloid), two TV newsrooms, a few bloggers; an editor or two under Kindred influence.",
+   "leader_titles": [
+    "Editor-in-chief",
+    "Station manager"
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 0,
+    "wealth": 2,
+    "influence": 3,
+    "intel": 3,
+    "mystique": 0
+   },
+   "methods": {
+    "force": 0,
+    "intrigue": 2,
+    "politics": 2,
+    "commerce": 1,
+    "ritual": 0,
+    "stealth": 1
+   },
+   "stat_rationale": "Shapes belief; easily steered (HH2 pp. 4-9, 18, 52, 54, 58).",
+   "goal_ideas": [
+    {
+     "title": "Run the story",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "politics",
+     "description": "A reporter publishes something specific: names, places."
+    },
+    {
+     "title": "Spin the incident",
+     "scope": "minor",
+     "asset": "influence",
+     "method": "intrigue",
+     "description": "A compromised editor reframes a Masquerade breach as gang violence."
+    }
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "A webcam 'last testament' video from a hunter goes viral; the comments call it fake.",
+     "effects": [
+      "exposure(+1)",
+      "rumour(Viral video: man claims monsters are real, then vanishes)"
+     ]
+    }
+   ],
+   "page": "HH2 pp. 18, 52, 54, 58"
+  },
+  {
+   "id": "catholic-diocese",
+   "name": "Local church / diocese",
+   "line": "mortal",
+   "kind": "institution",
+   "parent": null,
+   "summary": "The ordinary Church knows nothing of the Inquisition, but Inquisitors may hold real ecclesial rank (priest, bishop, archbishop), and congregations are the raw material of Inquisition mobs. Churches are holy ground for the Faithful, and church volunteers are among the first to notice something wrong with the poor.",
+   "local_presence": "Parishes, a cathedral, soup kitchens, parochial schools; a bishop who may or may not be an Inquisitor.",
+   "leader_titles": [
+    "Archbishop",
+    "Bishop",
+    "Parish priest"
+   ],
+   "tier_range": [
+    2,
+    3
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 3,
+    "influence": 3,
+    "intel": 1,
+    "mystique": 1
+   },
+   "methods": {
+    "force": 0,
+    "intrigue": 1,
+    "politics": 3,
+    "commerce": 1,
+    "ritual": 1,
+    "stealth": 1
+   },
+   "stat_rationale": "Wealthy and respected; True Faith is rare (HH2 pp. 18, 122-124; V20 p. 370).",
+   "goal_ideas": [
+    {
+     "title": "Organise a parish mob",
+     "scope": "minor",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Fiery sermons online turn worshippers on a 'devil'."
+    }
+   ],
+   "allies": [
+    "society-of-leopold"
+   ],
+   "enemies": [],
+   "page": "HH2 pp. 18, 122-124"
+  },
+  {
+   "id": "city-hall",
+   "name": "City hall",
+   "line": "mortal",
+   "kind": "institution",
+   "parent": null,
+   "summary": "If the vampires don't have the police chief, they have the commissioner or the mayor. Appealing upward is how hunters get their names known to the monsters. Zoning, permits and blueprints are also a hunter's research source.",
+   "local_presence": "Mayor, council, aldermen, permits office, records office.",
+   "tier_range": [
+    2,
+    3
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 3,
+    "influence": 4,
+    "intel": 2,
+    "mystique": 0
+   },
+   "methods": {
+    "force": 0,
+    "intrigue": 2,
+    "politics": 4,
+    "commerce": 2,
+    "ritual": 0,
+    "stealth": 1
+   },
+   "stat_rationale": "Civic influence, usually compromised (HH2 pp. 26, 54, 112).",
+   "goal_ideas": [
+    {
+     "title": "Rezone the neighbourhood",
+     "scope": "major",
+     "asset": "influence",
+     "method": "commerce",
+     "description": "A vampire-backed development threatens a hunter or werewolf area."
+    }
+   ],
+   "page": "HH2 pp. 26, 112"
+  },
+  {
+   "id": "organized-crime-syndicate",
+   "name": "Organised crime syndicate (non-hunter)",
+   "line": "mortal",
+   "kind": "institution",
+   "parent": null,
+   "summary": "Mafia families, the Organizatsiya, cartels, Tongs, the Yakuza, bikers and street gangs: tight hierarchies or charismatic-leader gangs, generations-long feuds, often devout members. Vampires have long used them as cannon fodder, scapegoats and food, and most crooks do not know it. The source of every underworld hunter cell.",
+   "local_presence": "One or two families or crews controlling vice, gambling, protection and smuggling; a vampire capo or ghouled lieutenant somewhere in the chain.",
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 4,
+    "influence": 3,
+    "intel": 2,
+    "mystique": 0
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 3,
+    "politics": 1,
+    "commerce": 4,
+    "ritual": 0,
+    "stealth": 2
+   },
+   "stat_rationale": "Money and guns, infiltrated (HH2 pp. 144-148; V20 p. 376).",
+   "goal_ideas": [
+    {
+     "title": "Expand into a rival's turf",
+     "scope": "major",
+     "asset": "might",
+     "method": "force",
+     "description": "A gang war that spills onto the streets."
+    },
+    {
+     "title": "Launder through a casino",
+     "scope": "significant",
+     "asset": "wealth",
+     "method": "commerce",
+     "description": "Legitimise income."
+    }
+   ],
+   "signature_consequences": [
+    {
+     "table": "schism",
+     "text": "Someone in the family learns the boss can laugh off a gunshot; a hunter cell is born inside the syndicate.",
+     "effects": [
+      "spawn_goal(Purge vampire influence from the family)",
+      "stability(-1)"
+     ]
+    }
+   ],
+   "page": "HH2 pp. 144-148; V20 p. 376"
+  },
+  {
+   "id": "fbi-field-office",
+   "name": "FBI field office",
+   "line": "mortal",
+   "kind": "institution",
+   "parent": null,
+   "summary": "Ordinary federal agents, the pool from which SAD borrows help; they work 'mundane' cases until called in on something strange, and the Bureau would shut SAD down if it found the Virginia retreat.",
+   "local_presence": "A field office with special agents, forensics access and the power to request police or National Guard support.",
+   "tier_range": [
+    2,
+    3
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 2,
+    "influence": 3,
+    "intel": 3,
+    "mystique": 0
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 1,
+    "politics": 2,
+    "commerce": 0,
+    "ritual": 0,
+    "stealth": 2
+   },
+   "stat_rationale": "Federal law enforcement (HH2 pp. 129-130).",
+   "goal_ideas": [
+    {
+     "title": "Domestic-terror investigation",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "politics",
+     "description": "Treat a hunter cell or a werewolf pack as a militia."
+    }
+   ],
+   "page": "HH2 pp. 129-130"
+  },
+  {
+   "id": "cia",
+   "name": "CIA (the Company)",
+   "line": "mortal",
+   "kind": "institution",
+   "parent": null,
+   "summary": "A pawn rather than a player: the Company doesn't believe in the supernatural, which makes it the first port of call when a connected vampire wants information or a mage wants a covert strike team, and an excellent fall guy. Its only believer, the aging, half-right conspiracy theorist Bob Schnoblin, is stuck on dead-end desk jobs at Langley.",
+   "local_presence": "Rarely visible locally; a contractor, an asset, a burned spy (Riley has seven in LA, Miami and Portland).",
+   "tier_range": [
+    1,
+    4
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 4,
+    "influence": 3,
+    "intel": 4,
+    "mystique": 0
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 4,
+    "politics": 2,
+    "commerce": 1,
+    "ritual": 0,
+    "stealth": 4
+   },
+   "stat_rationale": "Huge capability, wielded by others (HH2 pp. 130-132).",
+   "goal_ideas": [
+    {
+     "title": "Black-bag job for a patron",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "stealth",
+     "description": "A vampire or mage uses CIA assets as cat's-paws."
+    }
+   ],
+   "page": "HH2 pp. 130-132"
+  },
+  {
+   "id": "dhs",
+   "name": "Department of Homeland Security",
+   "line": "mortal",
+   "kind": "institution",
+   "parent": null,
+   "summary": "Wide powers against terrorism and disaster; its upper levels are thoroughly compromised by vampires, who make managers ignore drug smuggling and trafficking and even send field agents after werewolf packs as 'domestic terrorists'.",
+   "local_presence": "Field office, task forces, fusion centre.",
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 3,
+    "influence": 4,
+    "intel": 3,
+    "mystique": 0
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 2,
+    "politics": 3,
+    "commerce": 0,
+    "ritual": 0,
+    "stealth": 2
+   },
+   "stat_rationale": "Compromised federal muscle (HH2 p. 132; V20 p. 375).",
+   "goal_ideas": [
+    {
+     "title": "Raid a 'radicalised' compound",
+     "scope": "significant",
+     "asset": "might",
+     "method": "force",
+     "description": "Kindred-directed raid on a werewolf caern or hunter base."
+    }
+   ],
+   "page": "HH2 p. 132"
+  },
+  {
+   "id": "public-health",
+   "name": "CDC / public health",
+   "line": "mortal",
+   "kind": "institution",
+   "parent": null,
+   "summary": "At the CDC in Atlanta, a few people under vampiric sway (deliberately not blood bound, so they evade chaoscopes) suppress incidents involving suspicious blood or corpses. One sample slipping past them could let real epidemiologists see the whole picture.",
+   "local_presence": "County health department, hospital labs, the coroner's office.",
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 0,
+    "wealth": 2,
+    "influence": 2,
+    "intel": 3,
+    "mystique": 0
+   },
+   "methods": {
+    "force": 0,
+    "intrigue": 1,
+    "politics": 2,
+    "commerce": 0,
+    "ritual": 0,
+    "stealth": 2
+   },
+   "stat_rationale": "Gatekeepers of physical evidence (V20 p. 375).",
+   "goal_ideas": [
+    {
+     "title": "Bury an anomalous autopsy",
+     "scope": "minor",
+     "asset": "influence",
+     "method": "stealth",
+     "description": "Make vampire blood disappear from the lab."
+    }
+   ],
+   "page": "V20 p. 375"
+  },
+  {
+   "id": "star-chamber",
+   "name": "The Star Chamber",
+   "line": "mortal",
+   "kind": "secret society",
+   "parent": null,
+   "summary": "A human secret society whose cat's-paw Maurice Edwards engineered General Clifford's fall to gut the NSA's supernatural knowledge. Nobody knows how it knew or why it wanted this. Edwards also knows of Colonel Riley's burned spies and can intercept his messages.",
+   "local_presence": "Unknown; perhaps a single well-placed functionary.",
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 3,
+    "influence": 4,
+    "intel": 4,
+    "mystique": 0
+   },
+   "methods": {
+    "force": 0,
+    "intrigue": 4,
+    "politics": 3,
+    "commerce": 1,
+    "ritual": 0,
+    "stealth": 4
+   },
+   "stat_rationale": "Shown only through one decisive political hit (HH2 pp. 127-128).",
+   "goal_ideas": [
+    {
+     "title": "Discredit a knowing official",
+     "scope": "significant",
+     "asset": "influence",
+     "method": "intrigue",
+     "description": "Repeat the Clifford play on a local official who learns too much."
+    }
+   ],
+   "page": "HH2 pp. 127-128"
+  },
+  {
+   "id": "homeowners-association",
+   "name": "Homeowners' association / neighbourhood watch",
+   "line": "mortal",
+   "kind": "institution",
+   "parent": null,
+   "summary": "Suburban hunting: the HOA board, complaint records and neighbourhood watch are how suburban residents notice the woman who never comes out by day. In the anthology an HOA officer's paperwork feeds an elderly neighbour's vampire obsession, which ends in a barricaded house fire, with the officer left to take the blame.",
+   "local_presence": "An HOA board, covenant records, a few busybodies with time and a gun.",
+   "tier_range": [
+    1,
+    1
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 0
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 1,
+    "politics": 1,
+    "commerce": 0,
+    "ritual": 0,
+    "stealth": 0
+   },
+   "stat_rationale": "Fiction-derived (Of Predators and Prey, 'HOA/DOA'). Small but nosy.",
+   "goal_ideas": [
+    {
+     "title": "Enforce the covenant",
+     "scope": "minor",
+     "asset": "intel",
+     "method": "politics",
+     "description": "Escalating complaints about the house with blacked-out windows."
+    }
+   ],
+   "signature_consequences": [
+    {
+     "table": "botch",
+     "text": "A neighbour burns down the suspect's house with them barred inside.",
+     "effects": [
+      "exposure(+2)",
+      "rumour(Suburban arson: homeowner dies in barricaded house fire)"
+     ]
+    }
+   ],
+   "page": "Of Predators and Prey pp. 17-27"
+  },
+  {
+   "id": "ghost-hunter-tv",
+   "name": "Reality-TV 'vampire hunters'",
+   "line": "mortal",
+   "kind": "media crew",
+   "parent": null,
+   "summary": "A web or reality show crew filming 'modern Van Helsings' among the vampire subculture who stumble on the real thing. In the age of viral video, camera-hungry hunters are both an Exposure engine and easy to discredit.",
+   "local_presence": "A host, a camera operator, a producer, a small online audience.",
+   "tier_range": [
+    1,
+    1
+   ],
+   "assets": {
+    "might": 0,
+    "wealth": 1,
+    "influence": 2,
+    "intel": 1,
+    "mystique": 0
+   },
+   "methods": {
+    "force": 0,
+    "intrigue": 1,
+    "politics": 1,
+    "commerce": 1,
+    "ritual": 0,
+    "stealth": 0
+   },
+   "stat_rationale": "Fiction-derived (Of Predators and Prey, 'Showbiz').",
+   "goal_ideas": [
+    {
+     "title": "Get the money shot",
+     "scope": "minor",
+     "asset": "influence",
+     "method": "commerce",
+     "description": "Film something unmistakable."
+    }
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "The crew films a real feeding; the footage goes online.",
+     "effects": [
+      "exposure(+2)",
+      "spawn_goal(Kindred find and silence the film crew)"
+     ]
+    }
+   ],
+   "page": "Of Predators and Prey pp. 89-99"
+  }
+ ],
+ "place_types": [
+  {
+   "id": "cenaculum",
+   "name": "Cenaculum",
+   "summary": "An Inquisition retreat house and base of operations: chapel (holy ground), records, cells; larger ones have a Condotierri guard. The Society's headquarters is the Monasterio di San Michele in Rome.",
+   "page": "HH2 p. 119"
+  },
+  {
+   "id": "convent-saint-joan",
+   "name": "Convent of the Order of Saint Joan",
+   "summary": "The Order's own Cenacula, closed to men beyond guest areas; the Convent of Chartres has never been visited by outsiders.",
+   "page": "HH2 p. 120"
+  },
+  {
+   "id": "combat-college",
+   "name": "Inquisition combat college",
+   "summary": "Training grounds in Nevada's Black Rock Desert and the Spanish Pyrenees.",
+   "page": "HH2 p. 119; V20 p. 371"
+  },
+  {
+   "id": "vatican-reliquary",
+   "name": "Reliquary vault",
+   "summary": "Church vaults holding relics and confiscated witchery, loaned to trusted Inquisitors.",
+   "page": "HH2 p. 122"
+  },
+  {
+   "id": "arcanum-chapter-house",
+   "name": "Arcanum Chapter House",
+   "summary": "A city's Arcanum headquarters and library, sometimes with lodgings; reports to a primary House.",
+   "page": "HH2 pp. 137-138"
+  },
+  {
+   "id": "arcanum-colony",
+   "name": "Arcanum Colony",
+   "summary": "Several Arcanists working in an area without a House; can petition to become one.",
+   "page": "HH2 p. 138"
+  },
+  {
+   "id": "foundation-house",
+   "name": "Foundation House and the Axis Mundi",
+   "summary": "Secret Arcanum seat in the Cambridgeshire Fens, holding the off-network Axis Mundi library; the Initiation Rite is held here.",
+   "page": "HH2 p. 137"
+  },
+  {
+   "id": "sad-virginia-retreat",
+   "name": "SAD Virginia retreat",
+   "summary": "Isolated mountain training site, archive and armoury (stakes, silver rounds); if the FBI found it, SAD would be finished.",
+   "page": "HH2 p. 130"
+  },
+  {
+   "id": "sad-evidence-vault",
+   "name": "Sealed SAD evidence vault",
+   "summary": "Unopened vault inside the FBI Counterintelligence Division's offices in the Hoover Building; needs an active SAD agent to open.",
+   "page": "HH2 p. 129"
+  },
+  {
+   "id": "chaoscope-checkpoint",
+   "name": "Chaoscope checkpoint",
+   "summary": "Disguised as a metal detector at federal sites; reveals 'negative bodies' (vampires, ghouls, ghosts) but not victims of Dominate or Presence.",
+   "page": "V20 pp. 373-375; HH2 p. 127"
+  },
+  {
+   "id": "nsa-training-facility",
+   "name": "NSA New Mexico facility",
+   "summary": "Isolated site where agents train in armoured suits against mind control.",
+   "page": "HH2 p. 128"
+  },
+  {
+   "id": "hunter-base",
+   "name": "Hunter base of operations / safehouse",
+   "summary": "An apartment, garage, church hall or warehouse rated in Luxury, Size and Security; groups should keep secondary locations and not store all supplies in one place.",
+   "page": "HH2 pp. 23, 38-39"
+  },
+  {
+   "id": "mafia-safehouse",
+   "name": "Underworld safe base",
+   "summary": "Anything from an anonymous warehouse to a casino penthouse used by crime-family hunters.",
+   "page": "HH2 p. 145"
+  },
+  {
+   "id": "tong-hall",
+   "name": "Tong Hall",
+   "summary": "Publicly known community hall that also serves a criminal brotherhood and its hunters.",
+   "page": "HH2 p. 147"
+  },
+  {
+   "id": "the-bunker",
+   "name": "The Bunker (Barstow)",
+   "summary": "Abandoned 1960s military bunker near Calico where the Young Bloods keep their captive vampire.",
+   "page": "HH2 p. 151"
+  },
+  {
+   "id": "arca-lab",
+   "name": "Arca",
+   "summary": "Romanian lab of ex-KGB scientists keeping vampires in torpor and selling vitae injections to Bratva hunters.",
+   "page": "HH2 p. 146"
+  },
+  {
+   "id": "danger-zone-city",
+   "name": "Danger zone (Detroit model)",
+   "summary": "A city the Camarilla has abandoned to an underworld hunter cartel; Kindred are told not to settle.",
+   "page": "HH2 p. 149"
+  },
+  {
+   "id": "knights-chapterhouse",
+   "name": "Knights of St. George chapterhouse",
+   "summary": "Local seat of the knighthood, with libraries and undercover agent records.",
+   "page": "HH2 p. 154"
+  },
+  {
+   "id": "holy-ground",
+   "name": "Holy ground",
+   "summary": "Churches, temples and consecrated sites where True Faith works (and, with the Ecumenist Merit, other faiths' sites too).",
+   "page": "HH2 pp. 124, 157"
+  },
+  {
+   "id": "police-precinct",
+   "name": "Police precinct / evidence room",
+   "summary": "Where an investigation against hunters (or monsters) is built, and where evidence can vanish.",
+   "page": "HH2 pp. 114-115"
+  }
+ ],
+ "consequences": {
+  "botch": [
+   {
+    "text": "The plan's key action fails catastrophically (the explosive doesn't go off, the alarm trips); the target calls 911 and the hunters are arrested as terrorists.",
+    "methods": [
+     "force"
+    ],
+    "effects": [
+     "cast(hunter,compromised)",
+     "exposure(+3)",
+     "relation(city-police,-2)",
+     "stability(-1)"
+    ],
+    "page": "HH2 p. 61"
+   },
+   {
+    "text": "A bystander's phone video goes viral: the hunters' faces are online and the internet hunts down their addresses for the vampires.",
+    "methods": [
+     "force",
+     "stealth"
+    ],
+    "effects": [
+     "exposure(+3)",
+     "tie_threat"
+    ],
+    "page": "HH2 p. 54"
+   },
+   {
+    "text": "A hunter was already compromised (Dominated, blood addicted or a Manchurian Candidate) and leads the group into an ambush.",
+    "methods": [
+     "intrigue",
+     "stealth"
+    ],
+    "effects": [
+     "cast(hunter,defects)",
+     "goal_progress(-5)",
+     "stability(-2)"
+    ],
+    "page": "HH2 pp. 24, 132"
+   },
+   {
+    "text": "The target's daytime servants trace the hunters' movements by working back from the attack: obituaries, missing-person reports, a changed will.",
+    "methods": [
+     "force"
+    ],
+    "effects": [
+     "exposure(+2)",
+     "tie_threat"
+    ],
+    "page": "HH2 p. 58"
+   },
+   {
+    "text": "A mob raised by sermon and social media burns the wrong house.",
+    "methods": [
+     "force",
+     "politics"
+    ],
+    "effects": [
+     "exposure(+2)",
+     "relation(city-police,-2)",
+     "rumour(Mob violence in the parish; police make arrests)"
+    ],
+    "page": "HH2 p. 122"
+   },
+   {
+    "text": "A relic is lost or destroyed in the fight; the Background points are gone and the Church will think twice about the next loan.",
+    "methods": [
+     "ritual",
+     "force"
+    ],
+    "effects": [
+     "asset(mystique,-1)",
+     "relation(society-of-leopold,-1)"
+    ],
+    "page": "HH2 p. 122"
+   },
+   {
+    "text": "The hunter's research source was a plant: vampire-written lore with a grain of truth. The method fails at the worst moment.",
+    "methods": [
+     "ritual",
+     "intrigue"
+    ],
+    "effects": [
+     "goal_progress(-5)",
+     "cast(hunter,dead)"
+    ],
+    "page": "HH2 p. 49"
+   },
+   {
+    "text": "The Requisition paper trail leads a compromised manager straight to the operation.",
+    "methods": [
+     "politics",
+     "commerce"
+    ],
+    "effects": [
+     "goal_progress(-4)",
+     "cast(agent,compromised)"
+    ],
+    "page": "HH2 pp. 132, 134"
+   }
+  ],
+  "complication": [
+   {
+    "text": "A police cruiser at a stoplight notices the stakes, mallet and gasoline in the back seat. Nothing illegal, but now there's a record.",
+    "methods": [
+     "force",
+     "stealth"
+    ],
+    "effects": [
+     "exposure(+1)",
+     "calendar_event(+7,Detectives call with questions)"
+    ],
+    "page": "HH2 p. 62"
+   },
+   {
+    "text": "Outmanned: the target has co-conspirators over, or blood-addicted guard dogs, or Dominated junkies.",
+    "methods": [
+     "force"
+    ],
+    "effects": [
+     "goal_progress(-2)"
+    ],
+    "page": "HH2 p. 59"
+   },
+   {
+    "text": "Outgunned: the vampire is awake and armed with a submachine gun.",
+    "methods": [
+     "force"
+    ],
+    "effects": [
+     "asset(might,-1)"
+    ],
+    "page": "HH2 p. 59"
+   },
+   {
+    "text": "Unknown ability: the target shows a power the research never mentioned.",
+    "methods": [
+     "force",
+     "ritual"
+    ],
+    "effects": [
+     "goal_progress(-2)"
+    ],
+    "page": "HH2 pp. 59-60"
+   },
+   {
+    "text": "Loose cannon: one hunter freezes, loses his temper, or follows his own agenda mid-hunt.",
+    "methods": [
+     "force",
+     "intrigue"
+    ],
+    "effects": [
+     "stability(-1)",
+     "goal_progress(-1)"
+    ],
+    "page": "HH2 p. 60"
+   },
+   {
+    "text": "Someone at the agency asks why you need armour-piercing rounds; justify it or lose the requisition.",
+    "methods": [
+     "politics",
+     "commerce"
+    ],
+    "effects": [
+     "goal_progress(-1)"
+    ],
+    "page": "HH2 p. 155"
+   },
+   {
+    "text": "A Censor arrives to place the Cenaculum in certiorari.",
+    "methods": [
+     "intrigue",
+     "politics"
+    ],
+    "effects": [
+     "goal_progress(-2)",
+     "calendar_event(+14,Certiorari ends)"
+    ],
+    "page": "HH2 p. 120"
+   },
+   {
+    "text": "A werewolf sept's territory lies across the investigation's path.",
+    "methods": [
+     "stealth",
+     "force"
+    ],
+    "effects": [
+     "relation(local sept,-1)",
+     "goal_progress(-1)"
+    ],
+    "page": "HH2 pp. 27, 112"
+   },
+   {
+    "text": "A Setite offers leads, weapons and money, and sells the hunters' location to the local Kindred at the same time.",
+    "methods": [
+     "intrigue",
+     "commerce"
+    ],
+    "effects": [
+     "relation(local vampire court,-1)",
+     "tie_threat"
+    ],
+    "page": "HH2 p. 110"
+   },
+   {
+    "text": "The vampire mentions a hunter's workplace or family in passing.",
+    "methods": [
+     "intrigue"
+    ],
+    "effects": [
+     "tie_threat"
+    ],
+    "page": "HH2 p. 106"
+   }
+  ],
+  "windfall": [
+   {
+    "text": "Lucky chaos: a thunderstorm covers the approach (-2 Stealth difficulty for the night) or the target's alarm goes down for an hour.",
+    "methods": [
+     "stealth"
+    ],
+    "effects": [
+     "goal_progress(+2)"
+    ],
+    "page": "HH2 p. 63"
+   },
+   {
+    "text": "A sympathetic cop who has 'seen things' agrees to keep patrols away on the night.",
+    "methods": [
+     "politics",
+     "intrigue"
+    ],
+    "effects": [
+     "exposure(-1)"
+    ],
+    "page": "HH2 p. 56"
+   },
+   {
+    "text": "An anonymous source (Arcanum scholar-spies, or an informant who may be a vampire) hands over a haven's location.",
+    "methods": [
+     "intrigue"
+    ],
+    "effects": [
+     "asset(intel,+1)",
+     "goal_progress(+2)"
+    ],
+    "page": "HH2 p. 139; V20 p. 375"
+   },
+   {
+    "text": "A ghoul is freed from the vampire's control and turns informant.",
+    "methods": [
+     "intrigue",
+     "force"
+    ],
+    "effects": [
+     "asset(intel,+1)",
+     "spawn_goal(Keep the ex-ghoul clean and alive)"
+    ],
+    "page": "HH2 p. 110"
+   },
+   {
+    "text": "A raid recovers an artifact or occult library from the haven.",
+    "methods": [
+     "force",
+     "stealth"
+    ],
+    "effects": [
+     "asset(mystique,+1)"
+    ],
+    "page": "HH2 pp. 108, 150"
+   },
+   {
+    "text": "Non-Standard Access: classified information useful to the operation arrives from an old friend in the Pentagon.",
+    "methods": [
+     "intrigue"
+    ],
+    "effects": [
+     "asset(intel,+1)"
+    ],
+    "page": "HH2 p. 133"
+   }
+  ],
+  "triumph": [
+   {
+    "text": "The vampire is destroyed and its servants scatter; the neighbourhood breathes.",
+    "methods": [
+     "force"
+    ],
+    "effects": [
+     "place_control(neighbourhood)",
+     "relation(local vampire court,-2)",
+     "rumour(The disappearances on the east side have stopped)"
+    ],
+    "page": "HH2 pp. 24, 108"
+   },
+   {
+    "text": "The case is officially closed under a mundane cover story (gang hit, militia raid, faulty wiring).",
+    "methods": [
+     "stealth",
+     "politics"
+    ],
+    "effects": [
+     "exposure(-2)"
+    ],
+    "page": "HH2 p. 129"
+   },
+   {
+    "text": "A captured vampire is interrogated; the secrets of the local Kindred spread through the hunters' network.",
+    "methods": [
+     "force",
+     "intrigue"
+    ],
+    "effects": [
+     "asset(intel,+2)",
+     "spawn_goal(The Kindred hunt for the leak)"
+    ],
+    "page": "HH2 p. 149"
+   },
+   {
+    "text": "The hunters' success brings an offer from a larger organisation: the Inquisition, Project Twilight or the Arcanum.",
+    "methods": [
+     "politics"
+    ],
+    "effects": [
+     "relation(society-of-leopold,+1)",
+     "spawn_goal(Answer the recruiter)"
+    ],
+    "page": "HH2 pp. 26, 115"
+   },
+   {
+    "text": "The city's Kindred withdraw entirely.",
+    "methods": [
+     "force"
+    ],
+    "effects": [
+     "place_control(city district)",
+     "exposure(+1)"
+    ],
+    "page": "HH2 p. 149"
+   }
+  ],
+  "setback": [
+   {
+    "text": "The vampire escapes and now knows the hunters' names; within a week one is fired, evicted and wanted on a framed felony.",
+    "methods": [
+     "force",
+     "stealth"
+    ],
+    "effects": [
+     "cast(hunter,compromised)",
+     "exposure(+2)",
+     "tie_threat"
+    ],
+    "page": "HH2 p. 53"
+   },
+   {
+    "text": "Someone hires an Assamite to deal with the hunters who were doing their job too well.",
+    "methods": [
+     "force"
+    ],
+    "effects": [
+     "spawn_goal(Survive the assassin)",
+     "calendar_event(+14,A figure seen on the rooftops)"
+    ],
+    "page": "HH2 p. 109"
+   },
+   {
+    "text": "The Giovanni strike by day: liens on houses, lawsuits, a new substitute teacher at a hunter's child's school.",
+    "methods": [
+     "commerce",
+     "politics"
+    ],
+    "effects": [
+     "asset(wealth,-1)",
+     "tie_threat"
+    ],
+    "page": "HH2 p. 110"
+   },
+   {
+    "text": "The Camarilla offers to talk: leave the city or make a deal, or face the Sheriff.",
+    "methods": [
+     "politics"
+    ],
+    "effects": [
+     "relation(local vampire court,+1)",
+     "spawn_goal(Negotiate or flee)"
+    ],
+    "page": "HH2 pp. 27, 107"
+   },
+   {
+    "text": "A hunter is Embraced or ghouled and has to be put down by the group, under its compromise protocol.",
+    "methods": [
+     "force"
+    ],
+    "effects": [
+     "cast(hunter,dead)",
+     "stability(-2)"
+    ],
+    "page": "HH2 pp. 24, 29"
+   },
+   {
+    "text": "The armoury is confiscated after a raid; years of gathering are gone in a night.",
+    "methods": [
+     "force",
+     "commerce"
+    ],
+    "effects": [
+     "asset(might,-2)"
+    ],
+    "page": "HH2 p. 37"
+   }
+  ],
+  "schism": [
+   {
+    "text": "Paranoia: the group decides one member is compromised, and is wrong, or right too late.",
+    "methods": [],
+    "effects": [
+     "stability(-3)",
+     "cast(hunter,dead)"
+    ],
+    "page": "HH2 p. 25"
+   },
+   {
+    "text": "A moral split over torture or killing ghouls; the ethical faction walks away, losing its True Faith or keeping it.",
+    "methods": [],
+    "effects": [
+     "stability(-2)",
+     "cast(Faithful hunter,defects)",
+     "asset(mystique,-1)"
+    ],
+    "page": "V20 pp. 371-372"
+   },
+   {
+    "text": "Members learn their best source of intelligence is a vampire (as with Kerberos and Sapa Inca); the group riots.",
+    "methods": [],
+    "effects": [
+     "stability(-3)",
+     "spawn_goal(Purge the informant)"
+    ],
+    "page": "HH2 p. 150"
+   },
+   {
+    "text": "A member turns blood junkie and sells the group out for vitae.",
+    "methods": [],
+    "effects": [
+     "cast(hunter,defects)",
+     "tie_threat"
+    ],
+    "page": "HH2 p. 110"
+   },
+   {
+    "text": "The cell refuses to join a hierarchy (as rogue Judges did) and declares the leadership compromised.",
+    "methods": [],
+    "effects": [
+     "relation(parent org,-2)",
+     "stability(-1)"
+    ],
+    "page": "HH2 p. 155"
+   }
+  ]
+ },
+ "rules": [
+  {
+   "topic": "Plan Dice (hunt planning as a group project)",
+   "summary": "Each planning step earns Plan Dice: +1 per piece of information the group lists as used in the plan; +1 per discrete step of the plan; +1 per specific job assigned to a character; +1 per character who practises with the plan's gear (at least half a day); +1 per change or decision resulting from 'poking holes' (ST controls this); +1 if a player plays a scene of their character preparing for death (a second die, or a full Willpower refill, if it fits the character's Nature). At the end, divide the total by the number of hunter players: that is the usable Plan Dice pool, added to rolls during the hunt. Optional: before the hunt, add up to 5 extra 'chaos' dice to the usable total; the ST rolls them secretly at difficulty 8 and an unplanned event fires (botch: car accident on the record; failure: food poisoning, +3 difficulty for one hunter; 1-5 successes: increasingly helpful accidents).",
+   "page": "HH2 pp. 54-58, 62-63"
+  },
+  {
+   "topic": "Using Plan Dice when the plan goes wrong",
+   "summary": "Outmanned: adapting a planned step to the unexpected opponents doubles the Plan Dice put into it, but that step can't then be used on the main target. Outgunned: Plan Dice can bolster suitable equipment (e.g. added to soak with body armour). Unknown ability: Plan Dice can be added to resistance rolls or used to raise the difficulty of powers used on the hunters, but only if the plan included some supernatural intel, and never against direct physical attacks. Loose cannon: Plan Dice can go to making an abandoned assigned task happen another way. Failure: Plan Dice from putting affairs in order can be added to rolls that mitigate a botch on a critical action.",
+   "page": "HH2 pp. 59-61"
+  },
+  {
+   "topic": "Planning checks",
+   "summary": "If players are stuck, Intelligence + Investigation (difficulty by quality and clarity of information) lets the ST suggest which facts matter. Intelligence + Leadership (difficulty 6, higher if complex or rushed) lets the ST point out what the plan misses.",
+   "page": "HH2 pp. 54-55"
+  },
+  {
+   "topic": "Police investigation against hunters (or any faction leaving evidence)",
+   "summary": "Extended Intelligence + Investigation roll for the police or named detectives; each roll is a day (tense) or a week (background pressure). Difficulty depends on the trail: 10 for no traceable evidence, down to 5 for a gun registered to a character. More evidence lowers the difficulty or adds dice (more officers). At 5 successes detectives phone a character 'to ask some questions'; at 10 they turn up in person; at 25 they get a search warrant. Advice: shooting cops is a disaster; going quietly through the legal system can win sympathetic officers, a lawyer or a mysterious bail benefactor.",
+   "page": "HH2 pp. 114-115"
+  },
+  {
+   "topic": "Group combat tactics (training as downtime)",
+   "summary": "To use a group tactic the hunters must have trained together for at least 8 hours; untrained use is +3 difficulty to everything related to the tactic. Everyone rolls initiative and the group acts on the highest result, or the lowest if any member is untrained. Same Damn Spot: +1 difficulty per follow-up attack, but each extra hit adds +1 to the vampire's soak difficulty. Staking: tackle (Strength + Athletics, difficulty 7, combined, opposed by the vampire's Strength + Athletics + Potence at 7), pin (Strength + Brawl, difficulty the vampire's Strength + Potence, max 10), then the stake (Dexterity + Melee, difficulty 7 +1 per failed pinner); a hammer adds an automatic level per strike, so a pinned vampire is always staked in 3 turns. Beast Baiting: a bleeding hunter forces a Self-Control/Instinct roll; on a failure the others attack at -2 difficulty and may donate successes to the bait's dodge.",
+   "page": "HH2 pp. 60-62"
+  },
+  {
+   "topic": "Requisition (government agencies)",
+   "summary": "Begin each story with Requisition points equal to dots; spend on items from the list (silver bullets 2 per box of 24, Kevlar vest 1, forensic team 2 with results in weeks, urgent forensic team 4 with results in 1-2 days, phone tap 2, GPS tracker 2 with a one-week battery, laser mic 3, confidential files 2, secret 3, top secret 4, military/other-agency files 5, chaoscope records 2 and portable chaoscope 5 for NSA Rank only, apartment raid 2, block raid 3, compound raid 5, drone strike 5). No single item may cost more than Rank + 2. Items are used up or must be returned at story's end; points can be saved within the story. Raids require local police cooperation and draw significant attention. The ST may allow Armory instead.",
+   "page": "HH2 pp. 134, 155-157"
+  },
+  {
+   "topic": "Rank and Status (organisational hierarchy)",
+   "summary": "Rank (government): the difference in Rank is a bonus to Social pools with lower-ranked people in the same agency; outside the agency, treat Rank as two dots lower. Status (Society of Leopold): Tertiary, Councilor, Abbé, Censor, Provincial; the difference applies as a Social bonus when dealing with lower-Status Inquisitors.",
+   "page": "HH2 pp. 123, 133-134"
+  },
+  {
+   "topic": "Censor investigation (certiorari)",
+   "summary": "When the Office of the Censor investigates a Cenaculum or an Inquisitor, they keep working but a Censor must accompany them at all times, all records are open, and members may be interrogated. Random investigations are now increasingly frequent. All Theurgists must register; only those with the Sanctuary of the Disciplina Arcani (Sanctioned Witch Merit) are immune to punishment for occult study.",
+   "page": "HH2 pp. 120-124"
+  },
+  {
+   "topic": "Occult research with libraries",
+   "summary": "Library Background reduces research roll difficulty by 1 per dot (not combinable with the Axis Mundi). Axis Mundi access: a full day gives +2 successes on occult or supernatural research rolls; alternatively, spending hours equal to the roll's difficulty gives +2 dice. Occult texts risk planted disinformation: vampires leave grain-of-truth lures for hunters.",
+   "page": "HH2 pp. 49, 137, 140"
+  },
+  {
+   "topic": "True Faith at faction scale",
+   "summary": "HH2: each dot of True Faith adds a Willpower point; when a power that needs a roll targets the Faithful, spend Willpower and roll Faith (difficulty 7), each success subtracting one from the power's activation successes. Level 1: spend Willpower and roll Faith against the creature's permanent Willpower; each success is a turn the creature must flee (zero successes: it can't advance; botch: it advances unhindered; holy symbol on a vampire's skin does 1 aggravated level per success). 2: sense vampires in quiet surroundings. 3: immune to mind-confounding powers (Dominate, Obfuscate, Dementation, Chimerstry). 4: can't be ghouled; immune to Presence. 5: vampires who hear the Faithful pray or are touched must pass Rötschreck at difficulty 9 or flee for the scene. No character starts with more than 1 dot; increases are only at ST discretion for devotion; flagrant violation of the faith calls for a Conscience roll (difficulty 9) or lose a dot. At most one miracle per story, for selfless prayers. (V20 core gives an older version: repel difficulty is the vampire's current Willpower; level 2 resists Dominate with Willpower.) Faction-level: the Society of Leopold's Faith is eroding through torture and doubt; an Ecumenist lets several faiths pool True Faith; relics can add a dot (Ring of Chrysostom, Dagger of Thorns) or raise a room's Faith by 1 (Byzantine Thurible).",
+   "page": "HH2 pp. 83-85, 124, 157-158; V20 pp. 371-373"
+  },
+  {
+   "topic": "Numina among hunter organisations",
+   "summary": "Hedge magic and psychic Numina are common among Tong hunters, held by some Knights of St. George, governed in the Inquisition (Theurgy registered with the Censors, Judas Witches sanctioned), Kabbalistic among the Judges, alchemical in the Arcanum. Agencies recruited psychics aggressively (NSA Project WINTERGREEN, now shut), so psychic powers are more common among agents than in the public. Faction-level, these feed the Mystique Asset.",
+   "page": "HH2 pp. 121-125, 134-135, 142, 147, 154-155"
+  },
+  {
+   "topic": "Sensing supernatural influence",
+   "summary": "Sense Influence (3-pt Merit, trained by experienced underworld hunters): Perception + Awareness, difficulty 8, to tell that someone is under supernatural or ghostly control. Clear Sighted (5-pt Merit): Perception + Alertness against the power's level + 3 to see through Obfuscate, Chimerstry and similar. Useful for 'purge the infiltrators' goals.",
+   "page": "HH2 pp. 141, 150"
+  },
+  {
+   "topic": "Vampire tolerance of hunters",
+   "summary": "Kindred deliberately let believers rant; generic 'vampires are real' noise is harmless, while specifics (clan names, identities of particular Kindred) draw a response. Mortals in groups are the real threat: one mortal is no danger, five are, and twenty can overwhelm an elder. Camarilla Kindred often prefer a deal over war; the Sabbat sees compromise as weakness.",
+   "page": "HH2 pp. 27, 52, 60, 107-108"
+  }
+ ],
+ "background_ties": [
+  {
+   "background": "Allies (with the Thugs Merit)",
+   "points_at": "Hardened gang members, mafiosi or syndicate soldiers",
+   "setting_use": "Tie to an organised-crime syndicate or underworld hunter cell; unlike normal Allies they will fight, intimidate, lock down a block or commit crimes for the character, and draw police attention when they do.",
+   "page": "HH2 p. 150"
+  },
+  {
+   "background": "Contacts (with the Legacy Merit)",
+   "points_at": "A hunter lineage's network; Legacy doubles the specific contacts per dot",
+   "setting_use": "Tie to families of past hunters across factions; a good source for the 'work a lead' action. Legacy can instead justify an heirloom Artifact or Reliquary.",
+   "page": "HH2 p. 150"
+  },
+  {
+   "background": "Mob",
+   "points_at": "Congregants an Inquisitor can raise: 2/4/7/15/25 people for 1-5 dots",
+   "setting_use": "Tie to a parish or the local diocese; committing the mob to a faction goal adds Force but carries an Exposure risk, because mobs spread out of control.",
+   "page": "HH2 p. 122"
+  },
+  {
+   "background": "Reliquary",
+   "points_at": "A relic loaned from the Church's vaults (minor to legendary)",
+   "setting_use": "Tie to the Society of Leopold. If the relic is lost or destroyed the points are gone and the Society grows reluctant; relics can be targets of rival factions' goals. Can be pooled.",
+   "page": "HH2 p. 122"
+  },
+  {
+   "background": "Status (Society of Leopold)",
+   "points_at": "Rank among Inquisitors",
+   "setting_use": "Tie to a Cenacle or the Society; lets a PC lobby for Condotierri support or resist a Censor. Endangered by the Rebel Flaw or a certiorari.",
+   "page": "HH2 p. 123"
+  },
+  {
+   "background": "Ecclesial Rank (Merit)",
+   "points_at": "Real office in the Catholic hierarchy: priest (one parish), bishop (a diocese), archbishop (several)",
+   "setting_use": "Tie to catholic-diocese: influence over parishes, buildings and congregations.",
+   "page": "HH2 p. 123"
+  },
+  {
+   "background": "Rank (government)",
+   "points_at": "Position in SAD, the NSA or another agency's chain of command",
+   "setting_use": "Tie to project-twilight sub-factions; caps Requisition item cost (Rank + 2). Endangered when a compromised superior quashes a case.",
+   "page": "HH2 pp. 133-134"
+  },
+  {
+   "background": "Requisition",
+   "points_at": "Per-story pool of agency equipment and services",
+   "setting_use": "Tie to an agency; spend for raids, files, surveillance and forensics. Raids pull in the city-police faction.",
+   "page": "HH2 pp. 134, 155-157"
+  },
+  {
+   "background": "Inter-Agency Liaison / Embedded Agent / Non-Standard Access / Sanction (Merits)",
+   "points_at": "Dual agency access; cover inside a normal agency; once-per-story classified information; licence to use lethal force on named targets",
+   "setting_use": "Each represents a specific institutional tie (FBI, CIA, DHS, NSA). Sanction can be revoked for sloppiness. The Credulous Flaw makes the PC the scapegoat when a supernatural faction needs one.",
+   "page": "HH2 pp. 132-133"
+  },
+  {
+   "background": "Mentor (Arcanum)",
+   "points_at": "The Elder Brother or Sister who initiated the character",
+   "setting_use": "Higher ratings mean more pull in the Chapter House; tie to arcanum-chapter-house.",
+   "page": "HH2 p. 140"
+  },
+  {
+   "background": "Resources (Arcanum)",
+   "points_at": "Society housing and allowance (at most 1 dot from the Arcanum)",
+   "setting_use": "Anything more must come from elsewhere; the Research Grant Merit gives a stipend and library credentials.",
+   "page": "HH2 pp. 140-141"
+  },
+  {
+   "background": "Library",
+   "points_at": "A personal or Chapter House library",
+   "setting_use": "-1 research difficulty per dot; poolable; can be destroyed by a faction's raid (asset loss).",
+   "page": "HH2 p. 140"
+  },
+  {
+   "background": "Artifact",
+   "points_at": "A supernaturally potent item, maybe one the Arcanum hasn't yet asked to 'study'",
+   "setting_use": "A magnet for rival factions; truly legendary artifacts are quest objects, not purchasable.",
+   "page": "HH2 pp. 140, 157-158"
+  },
+  {
+   "background": "Armory",
+   "points_at": "A stocked, maintained weapons collection (street level to platoon-sized)",
+   "setting_use": "Adds Might to a hunter faction; the ST may require Influence or legal/military Allies to prevent confiscation. Confiscation is a natural setback.",
+   "page": "HH2 pp. 37-38"
+  },
+  {
+   "background": "Base of Operations",
+   "points_at": "A headquarters with dots split among Luxury, Size and Security",
+   "setting_use": "The hunter faction's place; Security adds +1 difficulty (or +1 required success) per dot to break in. Poolable; a target for 'raid the hunters' goals.",
+   "page": "HH2 pp. 38-39"
+  },
+  {
+   "background": "Guide",
+   "points_at": "A mysterious spirit or anomaly that advises the hunter",
+   "setting_use": "An NPC with its own agenda; may demand food, shelter, companionship or blood; a Strong or Puissant Guide offers major Numina once per story.",
+   "page": "HH2 pp. 39-40"
+  },
+  {
+   "background": "Alternate Identity / Backup Identity (Merit)",
+   "points_at": "A cover identity the agency doesn't know about",
+   "setting_use": "Protects against 'to be known is to be dead': spend to reduce the PC's own Exposure or escape a framing.",
+   "page": "HH2 p. 133"
+  }
+ ],
+ "downtime_actions": [
+  {
+   "name": "Investigate a target",
+   "pool": "Intelligence + Investigation",
+   "difficulty": "varies with information quality (6 typical)",
+   "target": "each success = one usable fact (+1 Plan Die when used in the plan)",
+   "all_or_nothing": false,
+   "summary": "Stake-outs, tails, records, obituaries and missing-person reports, blueprints from city hall. Know what you know; one vampire tells you about one vampire.",
+   "page": "HH2 pp. 52-55"
+  },
+  {
+   "name": "Occult research",
+   "pool": "Intelligence + Occult (or Academics)",
+   "difficulty": "6-8, minus Library dots",
+   "target": "extended; +2 successes for a full day at the Axis Mundi",
+   "all_or_nothing": false,
+   "summary": "Search rare-book rooms, estate sales, asylums and survivalist compounds for genuine accounts; beware planted lore.",
+   "page": "HH2 pp. 49-50, 137, 140"
+  },
+  {
+   "name": "Train group tactics",
+   "pool": "none (time)",
+   "difficulty": "n/a",
+   "target": "8 hours of training together per tactic",
+   "all_or_nothing": true,
+   "summary": "Without training, the tactic is at +3 difficulty and the group acts on its lowest initiative.",
+   "page": "HH2 p. 60"
+  },
+  {
+   "name": "Practise with gear",
+   "pool": "none (time)",
+   "difficulty": "n/a",
+   "target": "half a day per character = +1 Plan Die",
+   "all_or_nothing": true,
+   "summary": "Untested weapons are a risk even to skilled fighters.",
+   "page": "HH2 p. 57"
+  },
+  {
+   "name": "Put affairs in order",
+   "pool": "roleplayed scene",
+   "difficulty": "n/a",
+   "target": "+1 Plan Die (+1 more or a Willpower refill if it resonates with Nature)",
+   "all_or_nothing": true,
+   "summary": "Write a will, see loved ones, record a testament video. Each is a clue the Kindred watch for afterwards.",
+   "page": "HH2 p. 58"
+  },
+  {
+   "name": "Tool up / gather gear",
+   "pool": "Resources, Armory or Streetwise to obtain; Crafts or Science to build (ST call)",
+   "difficulty": "by legality and region",
+   "target": "one item or set per action",
+   "all_or_nothing": false,
+   "summary": "Gasoline is untraceable; reliable guns leave paper trails; homemade explosives and chemicals risk disaster. Armory dots can be confiscated.",
+   "page": "HH2 pp. 57, 63-68"
+  },
+  {
+   "name": "Requisition equipment",
+   "pool": "Requisition points",
+   "difficulty": "no roll; justify heavy items",
+   "target": "items up to Rank + 2 each",
+   "all_or_nothing": true,
+   "summary": "Agency gear, files, raids and forensics; returned at story's end.",
+   "page": "HH2 pp. 134, 155-157"
+  },
+  {
+   "name": "Recruit a fellow hunter",
+   "pool": "Charisma + Empathy or Manipulation + Streetwise (suggested)",
+   "difficulty": "7 (suggested)",
+   "target": "one recruit",
+   "all_or_nothing": false,
+   "summary": "Flyers for a vaguely worded support group, cops who have seen things, other parents on the block; asking around may get you noticed by them (Exposure +1 on a botch). Pool is a suggestion: the book gives the methods but no roll.",
+   "page": "HH2 pp. 22-23"
+  },
+  {
+   "name": "Raise a mob",
+   "pool": "Mob Background (+ Expression or Leadership roll at ST discretion)",
+   "difficulty": "n/a",
+   "target": "2-25 people",
+   "all_or_nothing": true,
+   "summary": "Sermons and social media turn a congregation into armed vigilantes; mobs spread like fire.",
+   "page": "HH2 p. 122"
+  },
+  {
+   "name": "Check for supernatural influence",
+   "pool": "Perception + Awareness (Sense Influence Merit)",
+   "difficulty": "8",
+   "target": "1 success",
+   "all_or_nothing": true,
+   "summary": "Screen family, crew or colleagues for ghouling, Domination or ghostly control.",
+   "page": "HH2 p. 150"
+  },
+  {
+   "name": "Spot the plan's flaws",
+   "pool": "Intelligence + Leadership",
+   "difficulty": "6 (higher if complex or rushed)",
+   "target": "1 success",
+   "all_or_nothing": true,
+   "summary": "The ST points out what the plan misses.",
+   "page": "HH2 p. 54"
+  },
+  {
+   "name": "Stay ahead of the police",
+   "pool": "(opposes) police Intelligence + Investigation, extended",
+   "difficulty": "10 with no evidence, 5 with a registered gun",
+   "target": "police: 5 call / 10 visit / 25 warrant",
+   "all_or_nothing": false,
+   "summary": "Lying low, destroying evidence and laundering identities raise the police difficulty; the Storyteller rolls daily or weekly.",
+   "page": "HH2 pp. 114-115"
+  },
+  {
+   "name": "Seek Faith",
+   "pool": "Storyteller award for devotion",
+   "difficulty": "n/a",
+   "target": "next True Faith dot when the ST deems it earned",
+   "all_or_nothing": true,
+   "summary": "Acts of devotion; regaining lost Faith is harder than gaining it the first time.",
+   "page": "HH2 p. 83"
+  }
+ ],
+ "calendar": [
+  {
+   "what": "Requisition, Non-Standard Access, Strong Guide aid, miracles",
+   "when": "once per story",
+   "relevance": "Agency gear resets and is returned per story; one classified tip per story; a Strong Guide gives major Numina once per story; at most one miracle per story.",
+   "page": "HH2 pp. 40, 85, 133-134"
+  },
+  {
+   "what": "Police investigation tick",
+   "when": "every day or every week (ST choice)",
+   "relevance": "Cadence for the police extended roll against a faction that left evidence.",
+   "page": "HH2 p. 115"
+  },
+  {
+   "what": "Young Bloods' feeding",
+   "when": "monthly",
+   "relevance": "The captive vampire Embraces a new victim each month, who is drained and killed. A disappearance every month around Barstow and LA.",
+   "page": "HH2 p. 151"
+  },
+  {
+   "what": "Watch List reminder",
+   "when": "monthly",
+   "relevance": "The DHS list warns members that it is compromised.",
+   "page": "HH2 p. 132"
+  },
+  {
+   "what": "Annual Proceedings of the Arcanum",
+   "when": "yearly",
+   "relevance": "Public journal; Chapter Houses must contribute; a recruiting channel and a leak risk.",
+   "page": "HH2 pp. 136-137"
+  },
+  {
+   "what": "Silver Chalice / Garou's Claw",
+   "when": "full moon",
+   "relevance": "The Chalice's healing recharges at the next full moon; the Claw senses nearby Kindred under a full moon.",
+   "page": "HH2 p. 157"
+  },
+  {
+   "what": "Holy days",
+   "when": "Church calendar",
+   "relevance": "Condotierri wear formal Renaissance uniforms at holy days and formal gatherings; the Inquisition's ceremonial calendar.",
+   "page": "HH2 p. 119"
+  },
+  {
+   "what": "Forensic timelines",
+   "when": "weeks (standard) / 1-2 days (urgent) / 24 hours (records)",
+   "relevance": "Delay before government evidence goals pay off.",
+   "page": "HH2 pp. 155-156"
+  },
+  {
+   "what": "Historic anniversaries",
+   "when": "1910 (Boston Chapter House fire), 2005 (Detroit), 2007 (London House attack; Middle East hunter war), 2008 (treaty), 2011 (Domazlice)",
+   "relevance": "Grudges and policies date from these events.",
+   "page": "HH2 pp. 138-140, 149, 153"
+  }
+ ],
+ "open_questions": [
+  "Faction stats are this slice's estimates from the book's descriptions; the book gives no faction-scale numbers.",
+  "The 4/7/10 mapping in exposure_responses is a suggestion; the book describes responses but not thresholds.",
+  "'Recruit a fellow hunter' pool and difficulty are invented (the book lists methods only).",
+  "'Tool up' pools for building devices are not specified; the ST decides.",
+  "Is the global Inquisitor-General Ingrid Bauer era current in the chronicle? Is the Order of Saint Joan schism live?",
+  "Does Sandeep D'Souza become Grand Chancellor, turning the Arcanum militant?",
+  "When does NSA General Shivers 'act'? It is a ready-made epochal event.",
+  "Project Twilight is named only in passing (HH2 pp. 26, 115, 140) as the umbrella for government hunters; how formal is it in this chronicle?",
+  "Kerberos is a vampire coterie (line 'vampire') kept in this slice because it drives the underworld hunter war; move it to the vampire slice if preferred.",
+  "The two fiction-derived institutions (HOA, reality-TV crew) come from Of Predators and Prey and are flavour, not rules; that book's page numbers are anthology pages.",
+  "The 'Others' (empowered hunters with angelic guidance, i.e. Hunter: the Reckoning imbued) are hinted at (HH2 pp. 28, 114) but not detailed; include them?",
+  "Top-level 'line' is 'hunter'; mortal institutions carry a per-faction 'line':'mortal' override.",
+  "HH2 spells Yakuza 'Yazuka' throughout; the id uses the standard spelling."
+ ]
+}
