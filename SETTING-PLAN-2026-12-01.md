@@ -539,6 +539,26 @@ Each phase is shippable as its own PR.
   players (phase 5), and `place_types` are built into the template file but
   not used yet (phase 6).
 
+**Phase 2 status (2026-12-01): built** on `feat/setting-calendar`.
+- **Server:** the chronicle columns `calendar_now`, `calendar_start` and
+  `calendar_rules`, which hold the observance packs and the city's UTC
+  offset; the session columns `ingame_start` and `ingame_end`; and the
+  `setting_events` table, whose events can repeat monthly or yearly.
+  Sessions open and close on the in-game date.
+- **Astronomy:** `js/setting-astro.js`, shared by the server and the browser.
+  It computes moon phases (Meeus ch. 49), equinoxes and solstices (ch. 27),
+  Easter, and the observance packs: Verbena sabbats, Garou moots and
+  seasonal rites, Kindred gatherings, and church and civic holidays, each
+  with page references. Days follow the city's time zone. The results are
+  checked against Meeus's worked examples and published dates, to within
+  ΔT.
+- **Client:** `js/setting-calendar.js` adds the today bar (+1 day, week or
+  month), the Calendar tab (month grid with the moon and W20 auspice, a day
+  panel, and the next 30 days), calendar settings and the event editor.
+  The session screen shows its in-game dates.
+- **Not yet:** moving the date doesn't roll anything. Phase 3 hooks faction
+  goals into Advance Time.
+
 | # | Phase | Delivers |
 |---|---|---|
 | 1 | **Factions and Cast** | Tables, CRUD routes, game-line registry for Mage, Vampire, Werewolf, Hunter and Mortal, templates, faction and cast UI, relations matrix |

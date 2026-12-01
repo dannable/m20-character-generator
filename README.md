@@ -192,7 +192,9 @@ WizardEgg.speed = 30   // in the console, on a Nephandi creator or sheet
 ```
 
 The living-setting tests: `setting-test.js` is an in-process API test
-(`node tools/setting-test.js app`); `setting-ui-test.js` boots the real
+(`node tools/setting-test.js app`); `setting-astro-test.js` checks the
+calendar's moon phases, seasons and observances against Meeus's worked
+examples and published dates; `setting-ui-test.js` boots the real
 server on a throwaway `DATA_DIR`, signs in and drives the setting workspace
 at desktop and phone widths. Like `session-ui-test.js`, it needs the
 `playwright` package (point `NODE_PATH` at any `node_modules` that has it):

@@ -113,6 +113,13 @@ const SessionUI = {
           <span class="session-started">${formatDateTime(s.started_at)}</span>
         </div>
         <input type="text" class="form-input" id="session-title" maxlength="120" placeholder="Session title" value="${escHtml(s.title)}">
+        <div class="session-ingame" title="When this session took place in the story. It opens and closes on the chronicle's in-game date (The Setting → Calendar).">
+          <span class="chronicle-info-label">In game</span>
+          <input type="date" class="form-input" id="session-ingame-start" value="${escHtml(s.ingame_start || '')}" aria-label="In-game start date">
+          <span>–</span>
+          <input type="date" class="form-input" id="session-ingame-end" value="${escHtml(s.ingame_end || '')}" aria-label="In-game end date">
+          <span class="session-save-state" id="session-ingame-state"></span>
+        </div>
         <div class="session-grid">
           <div>
             <div class="ornate-divider">— Characters —</div>
@@ -188,6 +195,9 @@ const SessionUI = {
         .then(() => this._saved(stateEl)).catch(e => { toast(e.message, 'error'); stateEl && (stateEl.textContent = 'Not saved'); });
     };
     $('#session-title').addEventListener('input', e => this._debounce('title', () => patch({ title: e.target.value })));
+    for (const k of ['start', 'end']) {
+      $(`#session-ingame-${k}`).addEventListener('change', e => patch({ [`ingame_${k}`]: e.target.value }, $('#session-ingame-state')));
+    }
     $('#session-recap').addEventListener('input', e => this._debounce('recap', () => patch({ recap: e.target.value }, $('#session-recap-state'))));
 
     $('#session-end')?.addEventListener('click', async () => {

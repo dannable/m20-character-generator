@@ -27,7 +27,8 @@ const SettingUI = {
   cardHTML(c) {
     return `<div class="chronicle-join-block setting-card">
       <div class="chronicle-info-label">The Setting</div>
-      <p class="chronicle-join-hint">Factions, cast and the politics between them.</p>
+      ${c.calendar_now && typeof SettingAstro !== 'undefined' ? `<p class="setting-card-date">${escHtml(this._date(c.calendar_now))}</p>` : ''}
+      <p class="chronicle-join-hint">Factions, cast, the calendar and the politics between them.</p>
       <button class="btn-secondary btn-sm" id="btn-open-setting">Open setting</button>
     </div>`;
   },
@@ -37,6 +38,7 @@ const SettingUI = {
 
   // ── Workspace ──────────────────────────────────────────────────────────────
   async open(c, tab) {
+    if (this._c?.id !== c.id) this._cal = { month: null, day: null };
     this._c = c; this._view = null;
     if (tab) this._tab = tab;
     App.showPage('chronicle');
@@ -56,10 +58,11 @@ const SettingUI = {
   _render() {
     const d = this._d, ch = d.chronicle;
     const tabs = [['factions', 'Factions', d.factions.filter(f => !f.archived).length], ['cast', 'Cast', d.cast.length],
-      ['relations', 'Relations', d.relations.length], ['reference', 'Reference', '']];
+      ['relations', 'Relations', d.relations.length], ['calendar', 'Calendar', ''], ['reference', 'Reference', '']];
     let body;
     if (this._view?.kind === 'faction') body = this._factionEditorHTML();
-    else body = { factions: () => this._factionsHTML(), cast: () => this._castHTML(), relations: () => this._relationsHTML(), reference: () => this._referenceHTML() }[this._tab]();
+    else body = { factions: () => this._factionsHTML(), cast: () => this._castHTML(), relations: () => this._relationsHTML(),
+      calendar: () => this._calendarHTML(), reference: () => this._referenceHTML() }[this._tab]();
     $('#chronicle-content').innerHTML = `
       <div class="chronicle-page setting-page">
         <div class="session-top">
@@ -68,6 +71,7 @@ const SettingUI = {
           <span class="setting-era" title="Set the year in the chronicle's settings">Era: ${ch.year ? escHtml(ch.year) : '<em>year not set</em>'}${ch.setting ? ' · ' + escHtml(ch.setting) : ''}</span>
         </div>
         ${this._ro() ? '<div class="chronicle-inactive-notice">This chronicle is inactive, so its setting is read-only.</div>' : ''}
+        ${this._todayBarHTML()}
         <div class="setting-tabs" role="tablist">
           ${tabs.map(([k, label, n]) => `<button class="setting-tab${this._tab === k && !this._view ? ' active' : ''}" data-tab="${k}" role="tab">${label}${n !== '' ? ` <span class="setting-count">${n}</span>` : ''}</button>`).join('')}
         </div>
@@ -82,8 +86,10 @@ const SettingUI = {
       Chronicle.showDetail(this._c.id);
     });
     $$('.setting-tab').forEach(b => b.addEventListener('click', () => { this._view = null; this._tab = b.dataset.tab; this._render(); }));
+    this._wireTodayBar();
     if (this._view?.kind === 'faction') return this._wireFactionEditor();
-    ({ factions: () => this._wireFactions(), cast: () => this._wireCast(), relations: () => this._wireRelations(), reference: () => {} })[this._tab]();
+    ({ factions: () => this._wireFactions(), cast: () => this._wireCast(), relations: () => this._wireRelations(),
+      calendar: () => this._wireCalendar(), reference: () => {} })[this._tab]();
   },
 
   // ── Shared bits ────────────────────────────────────────────────────────────
