@@ -4,6 +4,9 @@
 const express = require('express');
 const db      = require('../db');
 const S       = require('../setting');
+const Turns   = require('../setting-turns');
+const Engine  = require('../../public/js/setting-engine');
+const Astro   = require('../../public/js/setting-astro');
 const router  = express.Router();
 
 const fail = (res, err) => { console.error(err); res.status(500).json({ error: 'Internal server error' }); };
@@ -69,10 +72,13 @@ function settingPayload(c) {
   const events = db.prepare('SELECT * FROM setting_events WHERE chronicle_id = ? ORDER BY date, id').all(c.id);
   const sessions = db.prepare(`SELECT id, number, title, status, ingame_start, ingame_end, started_at
                                FROM chronicle_sessions WHERE chronicle_id = ? ORDER BY number`).all(c.id);
+  const goals = db.prepare('SELECT * FROM setting_goals WHERE chronicle_id = ? ORDER BY id').all(c.id).map(S.goalOut);
+  const turns = db.prepare(`SELECT id, from_date, to_date, status, report, created_at, committed_at
+                            FROM setting_turns WHERE chronicle_id = ? ORDER BY id DESC LIMIT 100`).all(c.id);
   return {
     chronicle: { id: c.id, name: c.name, year: c.year, setting: c.setting, is_active: c.is_active },
     calendar: S.calendarOut(c),
-    factions, cast, relations, npc_sheets, events, sessions,
+    factions, cast, relations, npc_sheets, events, sessions, goals, turns,
   };
 }
 
@@ -190,6 +196,9 @@ router.put('/:id/setting/calendar', (req, res) => {
     const c = loadChronicle(req, res, { write: true }); if (!c) return;
     const r = S.sanitizeCalendar(req.body, c);
     if (!r.ok) return res.status(400).json({ error: r.error });
+    if ('calendar_now' in r.value && r.value.calendar_now !== c.calendar_now && draftTurn(c.id)) {
+      return res.status(409).json({ error: 'A turn is waiting for review. Commit or discard it before moving the date.' });
+    }
     const v = r.value;
     // The first time a date is set, it is also where the chronicle began
     if (v.calendar_now && !c.calendar_start && !('calendar_start' in v)) v.calendar_start = v.calendar_now;
@@ -239,6 +248,264 @@ router.delete('/:id/setting/events/:eid', (req, res) => {
     if (!e) return res.status(404).json({ error: 'Event not found' });
     db.prepare('DELETE FROM setting_events WHERE id = ?').run(e.id);
     res.json({ ok: true });
+  } catch (err) { fail(res, err); }
+});
+
+// ── Goals ────────────────────────────────────────────────────────────────────
+const getGoal = (cid, gid) => db.prepare('SELECT * FROM setting_goals WHERE id = ? AND chronicle_id = ?').get(gid, cid);
+function checkGoalRefs(cid, v, existing = {}) {
+  const fid = v.faction_id ?? existing.faction_id;
+  const lead = getFaction(cid, fid);
+  if (!lead) return 'That faction is not in this chronicle.';
+  const tf = 'target_faction_id' in v ? v.target_faction_id : existing.target_faction_id;
+  if (tf != null) {
+    if (tf === fid) return 'A faction cannot target itself.';
+    if (!getFaction(cid, tf)) return 'That target faction is not in this chronicle.';
+  }
+  for (const l of v.leverage ? JSON.parse(v.leverage) : []) {
+    if (!getCast(cid, l.cast_id)) return 'An NPC lending a hand is not in this chronicle.';
+  }
+  const parts = v.participants ? JSON.parse(v.participants) : (S.goalOut(existing).participants || []);
+  const tiers = [lead.tier];
+  for (const id of parts) {
+    if (id === fid) return 'A faction cannot be its own ally on a goal.';
+    const f = getFaction(cid, id);
+    if (!f) return 'An allied faction is not in this chronicle.';
+    tiers.push(f.tier);
+  }
+  const scope = v.scope ?? existing.scope;
+  if (!Engine.scopeAllowed(scope, tiers)) {
+    return `${Engine.SCOPES[scope].label} goals need a Tier ${Engine.SCOPES[scope].minTier} faction, or allies of that size.`;
+  }
+  return null;
+}
+
+router.post('/:id/setting/goals', (req, res) => {
+  try {
+    const c = loadChronicle(req, res, { write: true }); if (!c) return;
+    const r = S.sanitizeGoal(req.body, null, c.calendar_now);
+    if (!r.ok) return res.status(400).json({ error: r.error });
+    const bad = checkGoalRefs(c.id, r.value);
+    if (bad) return res.status(400).json({ error: bad });
+    const id = insert('setting_goals', c.id, r.value);
+    res.status(201).json(S.goalOut(getGoal(c.id, id)));
+  } catch (err) { fail(res, err); }
+});
+
+router.put('/:id/setting/goals/:gid', (req, res) => {
+  try {
+    const c = loadChronicle(req, res, { write: true }); if (!c) return;
+    const g = getGoal(c.id, req.params.gid);
+    if (!g) return res.status(404).json({ error: 'Goal not found' });
+    const r = S.sanitizeGoal(req.body, g, c.calendar_now);
+    if (!r.ok) return res.status(400).json({ error: r.error });
+    const bad = checkGoalRefs(c.id, r.value, g);
+    if (bad) return res.status(400).json({ error: bad });
+    update('setting_goals', g.id, r.value);
+    res.json(S.goalOut(getGoal(c.id, g.id)));
+  } catch (err) { fail(res, err); }
+});
+
+router.delete('/:id/setting/goals/:gid', (req, res) => {
+  try {
+    const c = loadChronicle(req, res, { write: true }); if (!c) return;
+    const g = getGoal(c.id, req.params.gid);
+    if (!g) return res.status(404).json({ error: 'Goal not found' });
+    db.prepare('DELETE FROM setting_goals WHERE id = ?').run(g.id);
+    res.json({ ok: true });
+  } catch (err) { fail(res, err); }
+});
+
+// ── Turns ────────────────────────────────────────────────────────────────────
+const draftTurn = cid => db.prepare("SELECT * FROM setting_turns WHERE chronicle_id = ? AND status = 'draft'").get(cid);
+const getTurn = (cid, tid) => db.prepare('SELECT * FROM setting_turns WHERE id = ? AND chronicle_id = ?').get(tid, cid);
+const parseJSON = (s, d) => { try { return JSON.parse(s || ''); } catch { return d; } };
+
+// The state a turn simulates from
+function loadBase(cid) {
+  const factions = {};
+  for (const f of db.prepare('SELECT * FROM setting_factions WHERE chronicle_id = ?').all(cid).map(S.factionOut)) factions[f.id] = f;
+  const cast = {};
+  for (const k of db.prepare('SELECT id, name, status FROM setting_cast WHERE chronicle_id = ?').all(cid)) cast[k.id] = k;
+  return {
+    factions, cast,
+    goals: db.prepare('SELECT * FROM setting_goals WHERE chronicle_id = ? ORDER BY id').all(cid).map(S.goalOut),
+    relations: db.prepare('SELECT faction_a, faction_b, value FROM setting_relations WHERE chronicle_id = ?').all(cid),
+  };
+}
+
+// Simulate a draft, persisting any dice it had to roll for new entries
+function draftView(c, t) {
+  const base = loadBase(c.id);
+  const params = parseJSON(t.params, {});
+  params.entries ||= {};
+  const sim = Turns.simulate(base, t.from_date, t.to_date, params);
+  if (Object.keys(sim.seeds).length) {
+    for (const [k, v] of Object.entries(sim.seeds)) params.entries[k] = { ...(params.entries[k] || {}), seeds: { ...(params.entries[k]?.seeds || {}), ...v } };
+    db.prepare('UPDATE setting_turns SET params = ? WHERE id = ?').run(JSON.stringify(params), t.id);
+  }
+  return { base, sim, view: { id: t.id, status: 'draft', from_date: t.from_date, to_date: t.to_date, entries: sim.entries, summary: Turns.summarise(base, sim.state) } };
+}
+function turnOut(c, t) {
+  if (t.status === 'draft') return draftView(c, t).view;
+  const r = parseJSON(t.results, {});
+  return { id: t.id, status: t.status, from_date: t.from_date, to_date: t.to_date, report: t.report, committed_at: t.committed_at, entries: r.entries || [], summary: r.summary || { factions: [], goals: [] } };
+}
+
+// A plain-text report the Storyteller can edit before committing
+function defaultReport(view) {
+  const lines = [];
+  const outcomeText = e => e.type === 'deadline' ? (e.outcome === 'missed' ? 'missed its deadline' : 'met its deadline')
+    : e.outcome === 'botch' ? 'botched' : e.outcome === 'success' ? `${e.successes} success${e.successes === 1 ? '' : 'es'}` : 'no progress';
+  for (const e of view.entries) {
+    if (!e.included || e.skipped) continue;
+    lines.push(`${e.date}  ${e.faction_name}: ${e.goal_title} (${outcomeText(e)}${e.type === 'roll' ? `, ${e.progress_after}` : ''})`);
+    for (const f of e.flags) lines.push(`           ${f}`);
+  }
+  const done = view.summary.goals.filter(g => g.status !== g.status_from);
+  if (done.length) { lines.push(''); for (const g of done) lines.push(`${g.title}: ${g.status}.`); }
+  return lines.join('\n');
+}
+
+router.post('/:id/setting/turns', (req, res) => {
+  try {
+    const c = loadChronicle(req, res, { write: true }); if (!c) return;
+    if (!c.calendar_now) return res.status(400).json({ error: 'Set the in-game date before advancing time.' });
+    if (draftTurn(c.id)) return res.status(409).json({ error: 'A turn is already waiting for review.' });
+    const to = S.sanitizeDate(req.body?.to);
+    if (!to) return res.status(400).json({ error: 'Advance to a real date.' });
+    if (to <= c.calendar_now) return res.status(400).json({ error: 'A turn must move time forward.' });
+    if (Astro.diffDays(c.calendar_now, to) > Turns.MAX_WINDOW_DAYS) return res.status(400).json({ error: `A turn can cover at most ${Turns.MAX_WINDOW_DAYS} days.` });
+    const id = db.prepare('INSERT INTO setting_turns (chronicle_id, from_date, to_date) VALUES (?, ?, ?)').run(c.id, c.calendar_now, to).lastInsertRowid;
+    res.status(201).json(turnOut(c, getTurn(c.id, id)));
+  } catch (err) { fail(res, err); }
+});
+
+router.get('/:id/setting/turns/:tid', (req, res) => {
+  try {
+    const c = loadChronicle(req, res); if (!c) return;
+    const t = getTurn(c.id, req.params.tid);
+    if (!t) return res.status(404).json({ error: 'Turn not found' });
+    const out = turnOut(c, t);
+    if (t.status === 'draft') out.report_suggestion = defaultReport(out);
+    res.json(out);
+  } catch (err) { fail(res, err); }
+});
+
+// PATCH { key, reroll?, override? ({successes, botch} | null), included?, spend?, note? }
+router.patch('/:id/setting/turns/:tid/entries', (req, res) => {
+  try {
+    const c = loadChronicle(req, res, { write: true }); if (!c) return;
+    const t = getTurn(c.id, req.params.tid);
+    if (!t) return res.status(404).json({ error: 'Turn not found' });
+    if (t.status !== 'draft') return res.status(409).json({ error: 'Only a draft turn can be changed.' });
+    const b = req.body || {};
+    const known = Turns.schedule(loadBase(c.id).goals, t.from_date, t.to_date).some(e => e.key === b.key);
+    if (!known) return res.status(400).json({ error: 'That roll is not part of this turn.' });
+    const params = parseJSON(t.params, {}); params.entries ||= {};
+    const e = { ...(params.entries[b.key] || {}) };
+    if (b.reroll) delete e.seeds;
+    if ('override' in b) {
+      if (b.override == null) delete e.override;
+      else e.override = { successes: Math.max(0, Math.min(99, parseInt(b.override.successes, 10) || 0)), botch: !!b.override.botch };
+    }
+    if ('included' in b) e.included = !!b.included;
+    if ('spend' in b) e.spend = !!b.spend;
+    if ('note' in b) e.note = String(b.note ?? '').slice(0, 2000);
+    params.entries[b.key] = e;
+    db.prepare('UPDATE setting_turns SET params = ? WHERE id = ?').run(JSON.stringify(params), t.id);
+    const out = turnOut(c, getTurn(c.id, t.id));
+    out.report_suggestion = defaultReport(out);
+    res.json(out);
+  } catch (err) { fail(res, err); }
+});
+
+router.delete('/:id/setting/turns/:tid', (req, res) => {
+  try {
+    const c = loadChronicle(req, res, { write: true }); if (!c) return;
+    const t = getTurn(c.id, req.params.tid);
+    if (!t) return res.status(404).json({ error: 'Turn not found' });
+    if (t.status !== 'draft') return res.status(409).json({ error: 'Only a draft turn can be discarded. Undo a committed one instead.' });
+    db.prepare('DELETE FROM setting_turns WHERE id = ?').run(t.id);
+    res.json({ ok: true });
+  } catch (err) { fail(res, err); }
+});
+
+const FACTION_FIELDS = ['assets', 'stability', 'exposure'];
+const GOAL_FIELDS = ['progress', 'status', 'next_roll', 'completed_on'];
+
+router.post('/:id/setting/turns/:tid/commit', (req, res) => {
+  try {
+    const c = loadChronicle(req, res, { write: true }); if (!c) return;
+    const t = getTurn(c.id, req.params.tid);
+    if (!t) return res.status(404).json({ error: 'Turn not found' });
+    if (t.status !== 'draft') return res.status(409).json({ error: 'This turn is not a draft.' });
+    if (c.calendar_now !== t.from_date) return res.status(409).json({ error: 'The date has moved since this turn was drafted. Discard it and advance again.' });
+    const { base, sim, view } = draftView(c, t);
+    const next = Turns.nextRolls(base.goals, t.from_date, t.to_date);
+    const report = String(req.body?.report ?? '').slice(0, 20000) || defaultReport(view);
+    db.transaction(() => {
+      // Snapshot every row the turn touches, so it can be undone
+      const snap = { calendar_now: c.calendar_now, factions: {}, goals: {} };
+      for (const [id, f] of Object.entries(sim.state.factions)) {
+        const b = base.factions[id];
+        if (FACTION_FIELDS.some(k => JSON.stringify(b[k]) !== JSON.stringify(f[k]))) {
+          snap.factions[id] = { assets: JSON.stringify(b.assets), stability: b.stability, exposure: b.exposure };
+          db.prepare('UPDATE setting_factions SET assets = ?, stability = ?, exposure = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?')
+            .run(JSON.stringify(f.assets), f.stability, f.exposure, +id);
+        }
+      }
+      for (const g of base.goals) {
+        const s2 = sim.state.goals[g.id];
+        const after = { progress: s2.progress, status: s2.status, next_roll: next[g.id] ?? g.next_roll, completed_on: s2.completed_on || '' };
+        if (GOAL_FIELDS.some(k => after[k] !== g[k])) {
+          snap.goals[g.id] = Object.fromEntries(GOAL_FIELDS.map(k => [k, g[k]]));
+          db.prepare('UPDATE setting_goals SET progress = ?, status = ?, next_roll = ?, completed_on = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?')
+            .run(after.progress, after.status, after.next_roll, after.completed_on, g.id);
+        }
+      }
+      const ins = db.prepare(`INSERT INTO setting_rolls (chronicle_id, turn_id, goal_id, faction_id, date, kind, pool, difficulty, dice, successes, outcome, detail)
+                              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+      for (const e of sim.entries) {
+        if (!e.included || e.skipped) continue;
+        const lead = e.rolls?.[0];
+        ins.run(c.id, t.id, e.goal_id, e.faction_id, e.date, e.type, lead ? lead.dice.length : 0, e.difficulty || 0,
+          JSON.stringify(lead ? lead.dice : []), e.successes || 0, e.outcome || '',
+          JSON.stringify({ rolls: e.rolls || [], effects: e.effects, flags: e.flags, override: e.override, spend: e.spend, note: e.note }));
+      }
+      db.prepare('UPDATE chronicles SET calendar_now = ? WHERE id = ?').run(t.to_date, c.id);
+      db.prepare("UPDATE setting_turns SET status = 'committed', results = ?, snapshot = ?, report = ?, committed_at = CURRENT_TIMESTAMP WHERE id = ?")
+        .run(JSON.stringify({ entries: sim.entries, summary: view.summary }), JSON.stringify(snap), report, t.id);
+    })();
+    res.json(turnOut(c, getTurn(c.id, t.id)));
+  } catch (err) { fail(res, err); }
+});
+
+// Undo the latest committed turn: restore every row it changed and the date
+router.post('/:id/setting/turns/:tid/undo', (req, res) => {
+  try {
+    const c = loadChronicle(req, res, { write: true }); if (!c) return;
+    const t = getTurn(c.id, req.params.tid);
+    if (!t) return res.status(404).json({ error: 'Turn not found' });
+    if (t.status !== 'committed') return res.status(409).json({ error: 'Only a committed turn can be undone.' });
+    const latest = db.prepare("SELECT MAX(id) AS id FROM setting_turns WHERE chronicle_id = ? AND status = 'committed'").get(c.id).id;
+    if (latest !== t.id) return res.status(409).json({ error: 'Only the most recent turn can be undone.' });
+    if (draftTurn(c.id)) return res.status(409).json({ error: 'Discard the turn waiting for review first.' });
+    const snap = parseJSON(t.snapshot, {});
+    db.transaction(() => {
+      for (const [id, f] of Object.entries(snap.factions || {})) {
+        db.prepare('UPDATE setting_factions SET assets = ?, stability = ?, exposure = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND chronicle_id = ?')
+          .run(f.assets, f.stability, f.exposure, +id, c.id);
+      }
+      for (const [id, g] of Object.entries(snap.goals || {})) {
+        db.prepare('UPDATE setting_goals SET progress = ?, status = ?, next_roll = ?, completed_on = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND chronicle_id = ?')
+          .run(g.progress, g.status, g.next_roll, g.completed_on, +id, c.id);
+      }
+      db.prepare('DELETE FROM setting_rolls WHERE turn_id = ?').run(t.id);
+      db.prepare('UPDATE chronicles SET calendar_now = ? WHERE id = ?').run(t.from_date, c.id);
+      db.prepare("UPDATE setting_turns SET status = 'undone' WHERE id = ?").run(t.id);
+    })();
+    res.json({ ok: true, calendar_now: t.from_date });
   } catch (err) { fail(res, err); }
 });
 

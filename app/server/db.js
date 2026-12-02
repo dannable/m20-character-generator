@@ -801,4 +801,74 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_setting_events_chronicle ON setting_events(chronicle_id, date);
 `);
 
+// ── Living setting, phase 3: goals and downtime turns ───────────────────────
+// A goal is a faction's M20 extended action. A turn advances the calendar and
+// rolls every goal due in that window: drafted, reviewed by the Storyteller,
+// then committed (and undoable while it is the latest). setting_rolls is the
+// log of committed rolls.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS setting_goals (
+    id                INTEGER PRIMARY KEY AUTOINCREMENT,
+    chronicle_id      INTEGER NOT NULL REFERENCES chronicles(id) ON DELETE CASCADE,
+    faction_id        INTEGER NOT NULL REFERENCES setting_factions(id) ON DELETE CASCADE,
+    title             TEXT NOT NULL,
+    description       TEXT NOT NULL DEFAULT '',
+    public_text       TEXT NOT NULL DEFAULT '',
+    kind              TEXT NOT NULL DEFAULT 'standard',
+    scope             TEXT NOT NULL DEFAULT 'minor',
+    target            INTEGER NOT NULL DEFAULT 5,
+    progress          INTEGER NOT NULL DEFAULT 0,
+    asset             TEXT NOT NULL DEFAULT 'influence',
+    method            TEXT NOT NULL DEFAULT 'politics',
+    difficulty_mod    INTEGER NOT NULL DEFAULT 0,
+    cadence_days      INTEGER NOT NULL DEFAULT 7,
+    next_roll         TEXT NOT NULL DEFAULT '',
+    deadline          TEXT NOT NULL DEFAULT '',
+    status            TEXT NOT NULL DEFAULT 'active',
+    all_or_nothing    INTEGER NOT NULL DEFAULT 0,
+    target_faction_id INTEGER REFERENCES setting_factions(id) ON DELETE SET NULL,
+    leverage          TEXT NOT NULL DEFAULT '[]',
+    participants      TEXT NOT NULL DEFAULT '[]',
+    on_complete       TEXT NOT NULL DEFAULT '',
+    on_fail           TEXT NOT NULL DEFAULT '',
+    completed_on      TEXT NOT NULL DEFAULT '',
+    created_at        DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at        DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE INDEX IF NOT EXISTS idx_setting_goals_chronicle ON setting_goals(chronicle_id);
+
+  CREATE TABLE IF NOT EXISTS setting_turns (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    chronicle_id INTEGER NOT NULL REFERENCES chronicles(id) ON DELETE CASCADE,
+    from_date    TEXT NOT NULL,
+    to_date      TEXT NOT NULL,
+    status       TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','committed','undone')),
+    params       TEXT NOT NULL DEFAULT '{}',
+    results      TEXT NOT NULL DEFAULT '{}',
+    snapshot     TEXT NOT NULL DEFAULT '{}',
+    report       TEXT NOT NULL DEFAULT '',
+    created_at   DATETIME DEFAULT CURRENT_TIMESTAMP,
+    committed_at DATETIME
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_one_draft_turn ON setting_turns(chronicle_id) WHERE status = 'draft';
+
+  CREATE TABLE IF NOT EXISTS setting_rolls (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    chronicle_id INTEGER NOT NULL REFERENCES chronicles(id) ON DELETE CASCADE,
+    turn_id      INTEGER NOT NULL REFERENCES setting_turns(id) ON DELETE CASCADE,
+    goal_id      INTEGER REFERENCES setting_goals(id) ON DELETE SET NULL,
+    faction_id   INTEGER REFERENCES setting_factions(id) ON DELETE SET NULL,
+    date         TEXT NOT NULL,
+    kind         TEXT NOT NULL DEFAULT 'roll',
+    pool         INTEGER NOT NULL DEFAULT 0,
+    difficulty   INTEGER NOT NULL DEFAULT 6,
+    dice         TEXT NOT NULL DEFAULT '[]',
+    successes    INTEGER NOT NULL DEFAULT 0,
+    outcome      TEXT NOT NULL DEFAULT '',
+    detail       TEXT NOT NULL DEFAULT '{}',
+    created_at   DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE INDEX IF NOT EXISTS idx_setting_rolls_goal ON setting_rolls(goal_id, date);
+`);
+
 module.exports = db;

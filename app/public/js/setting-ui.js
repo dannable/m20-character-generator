@@ -57,12 +57,15 @@ const SettingUI = {
 
   _render() {
     const d = this._d, ch = d.chronicle;
-    const tabs = [['factions', 'Factions', d.factions.filter(f => !f.archived).length], ['cast', 'Cast', d.cast.length],
-      ['relations', 'Relations', d.relations.length], ['calendar', 'Calendar', ''], ['reference', 'Reference', '']];
+    const draft = d.turns.find(t => t.status === 'draft');
+    const tabs = [['factions', 'Factions', d.factions.filter(f => !f.archived).length],
+      ['goals', 'Goals', d.goals.filter(g => g.status === 'active').length], ['cast', 'Cast', d.cast.length],
+      ['relations', 'Relations', d.relations.length], ['calendar', 'Calendar', ''], ['turns', draft ? 'Turns ●' : 'Turns', ''], ['reference', 'Reference', '']];
     let body;
     if (this._view?.kind === 'faction') body = this._factionEditorHTML();
-    else body = { factions: () => this._factionsHTML(), cast: () => this._castHTML(), relations: () => this._relationsHTML(),
-      calendar: () => this._calendarHTML(), reference: () => this._referenceHTML() }[this._tab]();
+    else if (this._view?.kind === 'goal') body = this._goalEditorHTML();
+    else body = { factions: () => this._factionsHTML(), goals: () => this._goalsHTML(), cast: () => this._castHTML(), relations: () => this._relationsHTML(),
+      calendar: () => this._calendarHTML(), turns: () => this._turnsHTML(), reference: () => this._referenceHTML() }[this._tab]();
     $('#chronicle-content').innerHTML = `
       <div class="chronicle-page setting-page">
         <div class="session-top">
@@ -85,11 +88,15 @@ const SettingUI = {
       if (this._view) { this._view = null; this._render(); return; }
       Chronicle.showDetail(this._c.id);
     });
-    $$('.setting-tab').forEach(b => b.addEventListener('click', () => { this._view = null; this._tab = b.dataset.tab; this._render(); }));
+    $$('.setting-tab').forEach(b => b.addEventListener('click', () => {
+      if (b.dataset.tab !== 'turns' && this._turn?.status !== 'draft') this._turn = null;
+      this._view = null; this._tab = b.dataset.tab; this._render();
+    }));
     this._wireTodayBar();
     if (this._view?.kind === 'faction') return this._wireFactionEditor();
-    ({ factions: () => this._wireFactions(), cast: () => this._wireCast(), relations: () => this._wireRelations(),
-      calendar: () => this._wireCalendar(), reference: () => {} })[this._tab]();
+    if (this._view?.kind === 'goal') return this._wireGoalEditor();
+    ({ factions: () => this._wireFactions(), goals: () => this._wireGoals(), cast: () => this._wireCast(), relations: () => this._wireRelations(),
+      calendar: () => this._wireCalendar(), turns: () => this._wireTurns(), reference: () => {} })[this._tab]();
   },
 
   // ── Shared bits ────────────────────────────────────────────────────────────
@@ -186,6 +193,7 @@ const SettingUI = {
         <span class="${this._relClass(f.pc_standing)}" title="Standing with the players' group">PCs ${this._signed(f.pc_standing)}</span>
         ${leader ? `<span title="Leader">♛ ${escHtml(leader.name)}</span>` : ''}
         ${members ? `<span title="Cast members">${members} cast</span>` : ''}
+        ${(() => { const n = this._d.goals.filter(g => g.faction_id === f.id && g.status === 'active').length; return n ? `<span title="Active goals">${n} goal${n > 1 ? 's' : ''}</span>` : ''; })()}
       </span>
     </button>`;
   },
@@ -399,6 +407,10 @@ const SettingUI = {
         </div>
 
         <aside class="setting-editor-side">
+          ${v.id ? `<div class="setting-side-block"><div class="chronicle-info-label">Goals</div>
+            ${this._d.goals.filter(g => g.faction_id === v.id).map(g => `<button class="setting-side-goal" data-gid="${g.id}">${this._clock(g.progress, g.target, 22)}
+              <span>${escHtml(g.title)}</span><span class="setting-kind">${g.status === 'active' ? g.progress + '/' + g.target : escHtml(this._statusLabel(g.status))}</span></button>`).join('') || '<p class="setting-hint">No goals yet.</p>'}
+            ${ro ? '' : '<button class="btn-ghost btn-sm" id="sf-add-goal">+ Goal</button>'}</div>` : ''}
           ${v.id ? `<div class="setting-side-block"><div class="chronicle-info-label">Cast (${members.length})</div>
             ${members.map(k => `<div class="setting-side-row"><span>${escHtml(k.name)}</span><span class="setting-kind">${escHtml(k.role)}${k.status !== 'active' ? ' · ' + escHtml(k.status) : ''}</span></div>`).join('') || '<p class="setting-hint">No one yet.</p>'}
             ${ro ? '' : '<button class="btn-ghost btn-sm" id="sf-add-cast">+ Add cast member</button>'}</div>
@@ -456,6 +468,8 @@ const SettingUI = {
     $$('.setting-trait-label').forEach(b => b.addEventListener('click', () => this._showDoc(b.dataset.doc)));
     $('#sf-cancel')?.addEventListener('click', () => { this._view = null; this._render(); });
     $('#sf-add-cast')?.addEventListener('click', () => this._editCast(null, v.id));
+    $('#sf-add-goal')?.addEventListener('click', () => this._editGoal(null, v.id));
+    $$('.setting-side-goal').forEach(b => b.addEventListener('click', () => this._editGoal(+b.dataset.gid)));
     $('#sf-save')?.addEventListener('click', async e => {
       const body = {
         name: $('#sf-name').value, line: $('#sf-line').value, kind: $('#sf-kind').value, template_id: f.template_id || '',

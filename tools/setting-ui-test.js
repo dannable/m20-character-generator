@@ -23,8 +23,9 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
     for (const [label, viewport] of [['desktop', { width: 1280, height: 950 }], ['mobile', { width: 390, height: 844 }]]) {
       const page = await browser.newPage({ viewport });
       page.on('pageerror', e => errors.push(`${label} pageerror: ${e.message}`));
-      // The app probes /api/auth/me before signing in; that 401 is expected
-      page.on('console', m => { if (m.type() === 'error' && !/favicon|net::ERR|status of 401/.test(m.text())) errors.push(`${label} console: ${m.text()}`); });
+      // Expected: the app probes /api/auth/me before signing in (401), and the
+      // test deliberately tries to move the date while a turn waits (409)
+      page.on('console', m => { if (m.type() === 'error' && !/favicon|net::ERR|status of 401|status of 409/.test(m.text())) errors.push(`${label} console: ${m.text()}`); });
       page.on('dialog', d => d.accept());
       const api = (m, u, b) => page.evaluate(async ([m, u, b]) => {
         const r = await fetch(u, { method: m, headers: { 'Content-Type': 'application/json' }, body: b ? JSON.stringify(b) : undefined });
@@ -141,8 +142,11 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       ok(/Elysium/.test(await page.textContent('.setting-cal-side')), `${label}: agenda lists the event`);
       await page.click('#cal-goto-today'); await page.waitForTimeout(150);
       // Advance a week
-      await page.click('[data-adv="d7"]'); await page.waitForTimeout(400);
+      // (Since phase 3 an advance is a turn to review; with no goals it is empty)
+      await page.click('[data-adv="d7"]'); await page.waitForSelector('#turn-commit');
+      await page.click('#turn-commit'); await page.waitForTimeout(500);
       ok((await api('GET', `/api/chronicles/${cid}/setting`)).b.calendar.now === '1999-10-19', `${label}: +1 week advances today`);
+      await page.click('.setting-tab[data-tab="calendar"]'); await page.waitForSelector('.setting-today-date');
       ok((await page.textContent('.setting-today-date')).includes('19'), `${label}: today bar updates`);
       // A session opens on the in-game date and shows it
       const sess = await api('POST', `/api/chronicles/${cid}/sessions`, { title: 'Night one' });
@@ -160,8 +164,72 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       ok(!!(await page.$('.setting-cal-day[data-day="1999-10-19"] .chip-session, .setting-cal-day[data-day="1999-10-19"] .setting-cal-dots')), `${label}: the session appears on the calendar`);
       await shot('9-calendar-with-session');
 
+      // ── Goals and turns (phase 3) ── today is 1999-10-19
+      await page.click('.setting-tab[data-tab="goals"]'); await page.waitForSelector('#btn-goal-new');
+      await page.click('#btn-goal-new'); await page.waitForSelector('#sg-title');
+      await page.selectOption('#sg-faction', String(trem.id)); await page.waitForSelector('#sg-idea');
+      await page.selectOption('#sg-idea', '0'); await page.waitForTimeout(150);
+      ok((await page.inputValue('#sg-title')).length > 0, `${label}: a sourcebook idea fills the goal`);
+      ok(/dice/.test(await page.textContent('#sg-pool')), `${label}: live pool preview`);
+      await page.fill('#sg-title', 'Secure the Primogen seat');
+      await page.selectOption('#sg-scope', 'significant'); await page.waitForTimeout(100);
+      await page.selectOption('#sg-asset', 'mystique'); await page.selectOption('#sg-method', 'ritual');
+      await page.fill('#sg-deadline', '1999-12-31');
+      await page.fill('#sg-target', '40'); await page.dispatchEvent('#sg-target', 'change');   // big enough that all four rolls stay live
+      await shot('10-goal-editor');
+      await page.click('#sg-save'); await page.waitForSelector('.setting-goal-card');
+      let goals = (await api('GET', `/api/chronicles/${cid}/setting`)).b.goals;
+      ok(goals.length === 1 && goals[0].next_roll === '1999-10-26' && goals[0].target === 40 && goals[0].faction_id === trem.id, `${label}: goal saved, first roll a week out`);
+      ok(!!(await page.$('.setting-goal-card .setting-bar')), `${label}: a 40-success goal shows a progress bar (clocks stop at 12)`);
+      await shot('11-goals');
+
+      // Advance a month: a draft turn with four weekly rolls
+      await page.click('[data-adv="m1"]'); await page.waitForSelector('.setting-turn');
+      let entries = await page.$$('.setting-entry');
+      ok(entries.length === 4, `${label}: advancing a month drafts four rolls (${entries.length})`);
+      ok((await page.$$('.setting-entry .setting-dice i')).length > 0, `${label}: dice are shown`);
+      ok((await api('GET', `/api/chronicles/${cid}/setting`)).b.calendar.now === '1999-10-19', `${label}: nothing changes until commit`);
+      const keys = await page.$$eval('[data-act="reroll"]', bs => bs.map(b => b.dataset.k));
+      // Set the first result, re-roll the second, leave out the third, spend Stability on the fourth
+      await page.fill(`[data-act="ov-succ"][data-k="${keys[0]}"]`, '3'); await page.dispatchEvent(`[data-act="ov-succ"][data-k="${keys[0]}"]`, 'change'); await page.waitForTimeout(400);
+      ok(/0 → 3/.test(await page.textContent('.setting-entry')), `${label}: overriding a result updates its progress`);
+      await page.click(`[data-act="reroll"][data-k="${keys[1]}"]`); await page.waitForTimeout(400);
+      await page.uncheck(`[data-act="included"][data-k="${keys[2]}"]`); await page.waitForTimeout(400);
+      ok((await page.$$('.setting-entry.excluded')).length === 1, `${label}: a roll can be left out`);
+      await page.check(`[data-act="spend"][data-k="${keys[3]}"]`); await page.waitForTimeout(400);
+      ok(/Stability spent/.test(await page.textContent('.setting-turn')), `${label}: Stability can be spent on a roll`);
+      ok((await page.inputValue('#turn-report')).length > 0, `${label}: a report is suggested`);
+      await page.fill('#turn-report', 'The Tremere lean on the Prince.');
+      await shot('12-turn-review');
+      // While the draft waits, the date cannot move and the today bar points at it
+      ok(!!(await page.$('.setting-today [data-review-turn]')), `${label}: today bar points at the waiting turn`);
+      ok((await api('PUT', `/api/chronicles/${cid}/setting/calendar`, { now: '1999-10-25' })).s === 409, `${label}: the date is locked while a turn waits`);
+      const expected = (await api('GET', `/api/chronicles/${cid}/setting/turns/${(await api('GET', `/api/chronicles/${cid}/setting`)).b.turns[0].id}`)).b.summary.goals[0];
+      await page.click('#turn-commit'); await page.waitForTimeout(600);
+      let d2 = (await api('GET', `/api/chronicles/${cid}/setting`)).b;
+      ok(d2.calendar.now === '1999-11-19', `${label}: commit moves the date a month`);
+      ok(expected && d2.goals[0].progress === expected.to, `${label}: committed progress matches the review (${expected && expected.to})`);
+      ok(d2.turns[0].status === 'committed' && d2.turns[0].report === 'The Tremere lean on the Prince.', `${label}: report saved with the turn`);
+      ok(!!(await page.$('#turn-undo')), `${label}: the latest turn offers undo`);
+      await shot('13-turn-committed');
+      await page.click('#turn-undo'); await page.waitForSelector('#modal-confirm'); await page.click('#modal-confirm'); await page.waitForTimeout(600);
+      d2 = (await api('GET', `/api/chronicles/${cid}/setting`)).b;
+      ok(d2.calendar.now === '1999-10-19' && d2.goals[0].progress === 0 && d2.goals[0].next_roll === '1999-10-26', `${label}: undo restores the date and the goal`);
+      // A draft can be discarded
+      await page.click('[data-adv="d7"]'); await page.waitForSelector('#turn-discard');
+      await page.click('#turn-discard'); await page.waitForSelector('#modal-confirm'); await page.click('#modal-confirm'); await page.waitForTimeout(500);
+      ok(!(await api('GET', `/api/chronicles/${cid}/setting`)).b.turns.some(t => t.status === 'draft'), `${label}: discard a draft`);
+      // The deadline shows on the calendar
+      await page.click('.setting-tab[data-tab="calendar"]'); await page.waitForSelector('.setting-cal-grid');
+      for (let i = 0; i < 2; i++) { await page.click('#cal-next'); await page.waitForTimeout(100); }
+      ok((await page.getAttribute('.setting-cal-day[data-day="1999-12-31"]', 'aria-label')).includes('item'), `${label}: the goal deadline is on the calendar`);
+      await page.click('.setting-cal-day[data-day="1999-12-31"]'); await page.waitForTimeout(100);
+      await page.click('.setting-cal-item[data-gid]'); await page.waitForSelector('#sg-title');
+      ok((await page.inputValue('#sg-title')) === 'Secure the Primogen seat', `${label}: clicking the deadline opens the goal`);
+      await page.click('#sg-cancel'); await page.waitForTimeout(150);
+
       // No horizontal page scroll (the matrix scrolls inside its own box)
-      for (const tab of ['factions', 'cast', 'relations', 'calendar', 'reference']) {
+      for (const tab of ['factions', 'goals', 'cast', 'relations', 'calendar', 'turns', 'reference']) {
         await page.click(`.setting-tab[data-tab="${tab}"]`); await page.waitForTimeout(150);
         const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         ok(over <= 1, `${label}: no horizontal page scroll on ${tab} (${over}px)`);

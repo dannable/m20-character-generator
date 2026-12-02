@@ -155,6 +155,89 @@ const srv = app.listen(0, async () => {
     ok((await j('GET', P)).b.sessions.length === 1, 'payload lists sessions with their dates');
 
     ok((await j('DELETE', `${P}/events/${ev}`)).s === 200 && !db.prepare('SELECT 1 FROM setting_events WHERE id = ?').get(ev), 'delete event');
+
+    // ── goals and turns (phase 3) ── today is 1999-10-21; Tremere is Tier 1, the Camarilla Tier 3
+    ok((await j('POST', `${P}/goals`, { title: 'No faction' })).s === 400, 'goal needs a faction');
+    ok((await j('POST', `${P}/goals`, { title: 'Big', faction_id: trem, scope: 'grand' })).s === 400, 'Tier 1 cannot take a Grand goal alone');
+    r = await j('POST', `${P}/goals`, { title: 'Big', faction_id: trem, scope: 'grand', participants: [cam] });
+    ok(r.s === 201 && r.b.target === 25 && r.b.participants[0] === cam, 'a Tier 3 ally lifts the scope ceiling');
+    ok((await j('DELETE', `${P}/goals/${r.b.id}`)).s === 200, 'delete goal');
+    ok((await j('POST', `${P}/goals`, { title: 'Grow', faction_id: trem, kind: 'expand', scope: 'minor' })).s === 400, 'Expand must be Major or larger');
+    ok((await j('POST', `${P}/goals`, { title: 'Self', faction_id: trem, target_faction_id: trem })).s === 400, 'a faction cannot target itself');
+    ok((await j('POST', `${P}/goals`, { title: 'Self ally', faction_id: trem, participants: [trem] })).s === 400, 'a faction cannot be its own ally');
+    ok((await j('POST', `${P}/goals`, { title: 'Far', faction_id: trem, target_faction_id: theirs })).s === 400, 'target must be in this chronicle');
+    ok((await j('POST', `${P}/goals`, { title: 'Crowd', faction_id: trem, leverage: [{ cast_id: 1 }, { cast_id: 2 }, { cast_id: 3 }] })).s === 400, 'at most two NPCs lend a hand');
+    r = await j('POST', `${P}/goals`, { title: 'Quiet', faction_id: trem, kind: 'lie_low', method: 'force' });
+    ok(r.s === 201 && r.b.method === 'stealth', 'Lie low is always Stealth'); await j('DELETE', `${P}/goals/${r.b.id}`);
+    r = await j('POST', `${P}/goals`, { title: 'Secure the Primogen seat', faction_id: trem, target_faction_id: cam, scope: 'significant', asset: 'mystique', method: 'ritual', cadence_days: 7, deadline: '1999-12-01' });
+    ok(r.s === 201 && r.b.next_roll === '1999-10-28' && r.b.target === 10 && r.b.progress === 0, 'goal created; first roll one cadence from today');
+    const g1 = r.b.id;
+    r = await j('PUT', `${P}/goals/${g1}`, { cadence_days: 3 });
+    ok(r.b.next_roll === '1999-10-24', 'changing the cadence reschedules the next roll');
+    await j('PUT', `${P}/goals/${g1}`, { cadence_days: 7 });
+
+    // turns
+    ok((await j('POST', `${P}/turns`, { to: '1999-10-21' })).s === 400, 'a turn must move time forward');
+    ok((await j('POST', `${P}/turns`, { to: '2001-01-01' })).s === 400, 'a turn covers at most a year');
+    sess = { userId: 3, role: 'awakened' };
+    ok((await j('POST', `${P}/turns`, { to: '1999-11-04' })).s === 403, 'player cannot advance time');
+    sess = { userId: 2, role: 'awakened' };
+    r = await j('POST', `${P}/turns`, { to: '1999-11-04' });
+    ok(r.s === 201 && r.b.status === 'draft' && r.b.entries.length === 2 && r.b.entries[0].date === '1999-10-28', 'draft turn rolls the weekly goal twice');
+    const tid = r.b.id, firstDice = JSON.stringify(r.b.entries.map(e => e.rolls[0].dice));
+    ok(JSON.stringify((await j('GET', `${P}/turns/${tid}`)).b.entries.map(e => e.rolls[0].dice)) === firstDice, 'the draft keeps its dice between views');
+    ok(typeof (await j('GET', `${P}/turns/${tid}`)).b.report_suggestion === 'string', 'draft comes with a suggested report');
+    ok((await j('POST', `${P}/turns`, { to: '1999-11-10' })).s === 409, 'only one draft at a time');
+    ok((await j('PUT', `${P}/calendar`, { now: '1999-11-01' })).s === 409, 'the date cannot move while a draft waits');
+    ok((await j('PUT', `${P}/calendar`, { rules: { packs: ['moon'] } })).s === 200, '... but calendar settings can change');
+    ok((await j('PATCH', `${P}/turns/${tid}/entries`, { key: 'nonsense', reroll: true })).s === 400, 'unknown entry refused');
+    const ek1 = '' + g1 + '@1999-10-28', ek2 = '' + g1 + '@1999-11-04';
+    const p1 = JSON.parse(db.prepare('SELECT params FROM setting_turns WHERE id = ?').get(tid).params).entries[ek1].seeds;
+    r = await j('PATCH', `${P}/turns/${tid}/entries`, { key: ek1, reroll: true });
+    const p2 = JSON.parse(db.prepare('SELECT params FROM setting_turns WHERE id = ?').get(tid).params).entries[ek1].seeds;
+    ok(r.s === 200 && JSON.stringify(p1) !== JSON.stringify(p2), 're-roll replaces the dice');
+    r = await j('PATCH', `${P}/turns/${tid}/entries`, { key: ek1, override: { successes: 4, botch: false } });
+    ok(r.b.entries[0].successes === 4 && r.b.entries[0].progress_after === 4, 'override sets successes');
+    r = await j('PATCH', `${P}/turns/${tid}/entries`, { key: ek2, override: { successes: 3 } });
+    ok(r.b.entries[1].progress_before === 4 && r.b.entries[1].progress_after === 7, 'later rolls build on earlier ones');
+    r = await j('PATCH', `${P}/turns/${tid}/entries`, { key: ek2, note: 'The regent calls in a favour.' });
+    ok(r.b.entries[1].note === 'The regent calls in a favour.', 'notes kept');
+    // Editing the goal while the draft is open is reflected at once
+    await j('PUT', `${P}/goals/${g1}`, { target: 6 });
+    r = await j('GET', `${P}/turns/${tid}`);
+    ok(r.b.entries[1].progress_after === 6 && r.b.summary.goals[0].status === 'complete', 'the draft re-simulates from current goals');
+    await j('PUT', `${P}/goals/${g1}`, { target: 10 });
+    sess = { userId: 3, role: 'awakened' };
+    ok((await j('POST', `${P}/turns/${tid}/commit`, {})).s === 403, 'player cannot commit');
+    sess = { userId: 2, role: 'awakened' };
+    r = await j('POST', `${P}/turns/${tid}/commit`, { report: 'Quiet fortnight.' });
+    ok(r.s === 200 && r.b.status === 'committed' && r.b.report === 'Quiet fortnight.', 'commit');
+    let gnow = db.prepare('SELECT * FROM setting_goals WHERE id = ?').get(g1);
+    ok(gnow.progress === 7 && gnow.next_roll === '1999-11-11', 'commit writes progress and the next roll');
+    ok(db.prepare('SELECT calendar_now FROM chronicles WHERE id = ?').get(c1).calendar_now === '1999-11-04', 'commit advances the calendar');
+    ok(db.prepare('SELECT COUNT(*) n FROM setting_rolls WHERE turn_id = ?').get(tid).n === 2, 'rolls logged');
+    ok((await j('POST', `${P}/turns/${tid}/commit`, {})).s === 409, 'cannot commit twice');
+    ok((await j('PATCH', `${P}/turns/${tid}/entries`, { key: ek1, reroll: true })).s === 409, 'committed turns are read-only');
+    ok((await j('DELETE', `${P}/turns/${tid}`)).s === 409, 'committed turns cannot be discarded');
+    r = await j('GET', P);
+    ok(r.b.turns[0].id === tid && r.b.goals.some(g => g.id === g1), 'payload has goals and turn history');
+
+    // A second turn, discarded, then another committed: only the latest undoes
+    r = await j('POST', `${P}/turns`, { to: '1999-11-05' });
+    ok((await j('DELETE', `${P}/turns/${r.b.id}`)).s === 200 && !db.prepare("SELECT 1 FROM setting_turns WHERE status = 'draft'").get(), 'discard a draft');
+    const t2 = (await j('POST', `${P}/turns`, { to: '1999-11-11' })).b.id;
+    await j('PATCH', `${P}/turns/${t2}/entries`, { key: '' + g1 + '@1999-11-11', override: { successes: 0, botch: true } });
+    r = await j('POST', `${P}/turns/${t2}/commit`, {});
+    ok(r.s === 200 && db.prepare('SELECT assets FROM setting_factions WHERE id = ?').get(trem).assets.includes('"mystique":3'), 'a committed botch costs the Asset dot');
+    ok((await j('POST', `${P}/turns/${tid}/undo`, {})).s === 409, 'only the latest turn can be undone');
+    r = await j('POST', `${P}/turns/${t2}/undo`, {});
+    ok(r.s === 200 && r.b.calendar_now === '1999-11-04', 'undo the latest turn');
+    ok(db.prepare('SELECT assets FROM setting_factions WHERE id = ?').get(trem).assets.includes('"mystique":4')
+      && db.prepare('SELECT next_roll FROM setting_goals WHERE id = ?').get(g1).next_roll === '1999-11-11'
+      && db.prepare('SELECT COUNT(*) n FROM setting_rolls WHERE turn_id = ?').get(t2).n === 0, 'undo restores the Asset, the schedule and the roll log');
+    ok((await j('POST', `${P}/turns/${t2}/undo`, {})).s === 409, 'cannot undo twice');
+    ok((await j('POST', `${P}/turns/${tid}/undo`, {})).s === 200 && db.prepare('SELECT progress FROM setting_goals WHERE id = ?').get(g1).progress === 0, 'then the turn before it can be undone too');
+    ok((await j('POST', `/api/chronicles/${c2}/setting/turns`, { to: '2000-01-01' })).s === 400, 'inactive chronicle cannot advance');
     await j('POST', `${P}/events`, { title: 'Moot', date: '1999-10-24', faction_id: trem });
 
     // deletes
