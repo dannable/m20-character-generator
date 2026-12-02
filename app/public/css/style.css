@@ -10837,16 +10837,18 @@ html[data-theme="light"] .mf-badge-investment { color: #f6f0fb; background: #4a1
 .setting-line-mage { color: var(--purple-mid); }
 .setting-line-hunter { color: var(--gold-bright); }
 .setting-line-mortal { color: var(--text-dim); }
+.setting-line-changeling { color: #c9a0dc; }
+.setting-line-wraith { color: #8fa3b3; }
 
 .setting-group { margin-bottom: .5rem; }
-.setting-faction-row, .setting-cast-row, .setting-rel-row, .setting-tpl-row {
+.setting-faction-row, .setting-cast-row, .setting-rel-row, .setting-tpl-row, .setting-place-row {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem .9rem;
   width: 100%; text-align: left; font: inherit; color: var(--text-mid); cursor: pointer;
   background: var(--bg-card); border: 1px solid var(--border-dim); border-radius: var(--radius-sm);
   padding: .55rem .75rem; margin-bottom: .3rem;
 }
 .setting-faction-row { padding-left: calc(.75rem + var(--depth, 0) * 1.4rem); }
-.setting-faction-row:hover, .setting-cast-row:hover, .setting-rel-row:hover, .setting-tpl-row:hover { border-color: var(--gold-dim); background: var(--bg-hover); }
+.setting-faction-row:hover, .setting-cast-row:hover, .setting-rel-row:hover, .setting-tpl-row:hover, .setting-place-row:hover { border-color: var(--gold-dim); background: var(--bg-hover); }
 .setting-faction-row.archived { opacity: .55; }
 .setting-faction-name strong, .setting-cast-name strong { color: var(--text-bright); }
 .setting-faction-stats, .setting-cast-meta { display: flex; flex-wrap: wrap; gap: .35rem .9rem; font-size: .78rem; color: var(--text-dim); }
@@ -10860,6 +10862,11 @@ html[data-theme="light"] .mf-badge-investment { color: #f6f0fb; background: #4a1
 .setting-rel-zero { color: var(--text-faint); }
 .setting-status { color: var(--crimson); font-weight: 600; }
 .setting-cast-row.status-dead .setting-cast-name { text-decoration: line-through; opacity: .7; }
+/* Places (phase 6) */
+.setting-place-group { margin-bottom: .9rem; }
+.setting-place-group > .chronicle-info-label { margin-bottom: .3rem; }
+.setting-place-row.contested { border-left: 3px solid var(--crimson); }
+.setting-place-ref { color: var(--gold-mid); }
 
 /* Editor */
 .setting-editor { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }

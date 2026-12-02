@@ -21,7 +21,7 @@ const path = require('path');
 const SRC = path.join(__dirname, 'setting-src');
 const OUT = path.join(__dirname, '..', 'app', 'public', 'data', 'setting-templates.json');
 
-const LINES = ['mage', 'vampire', 'werewolf', 'hunter', 'mortal'];
+const LINES = ['mage', 'vampire', 'werewolf', 'changeling', 'wraith', 'hunter', 'mortal'];
 const ASSETS = ['might', 'wealth', 'influence', 'intel', 'mystique'];
 const METHODS = ['force', 'intrigue', 'politics', 'commerce', 'ritual', 'stealth'];
 

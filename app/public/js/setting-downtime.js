@@ -40,7 +40,7 @@
   // Goal reveal stages; other entities are simply revealed (stage 1)
   const STAGES = { 1: 'rumour', 2: 'known', 3: 'tracked' };
   const STAGE_LABELS = { 1: 'Rumour', 2: 'Known', 3: 'Tracked' };
-  const REVEAL_KINDS = ['faction', 'cast', 'goal', 'event'];
+  const REVEAL_KINDS = ['faction', 'cast', 'goal', 'event', 'place'];
   // Successes on a lead → the goal stage reached
   const stageFromSuccesses = n => n >= 5 ? 3 : n >= 3 ? 2 : n >= 1 ? 1 : 0;
 
@@ -89,10 +89,10 @@
       out.background = body.background;
     }
     if (has(body, 'dots') || !existing) out.dots = clampInt(body.dots, 1, 10, cur.dots || 1);
-    for (const k of ['faction_id', 'cast_id']) if (has(body, k)) out[k] = idOrNull(body[k]);
+    for (const k of ['faction_id', 'cast_id', 'place_id']) if (has(body, k)) out[k] = idOrNull(body[k]);
     if (has(body, 'note')) out.note = str(body.note, 500);
-    const f = has(out, 'faction_id') ? out.faction_id : cur.faction_id, c = has(out, 'cast_id') ? out.cast_id : cur.cast_id;
-    if (f && c) return { ok: false, error: 'Tie it to a faction or a person, not both.' };
+    const pick = k => has(out, k) ? out[k] : cur[k];
+    if (['faction_id', 'cast_id', 'place_id'].filter(k => pick(k)).length > 1) return { ok: false, error: 'Tie it to one faction, person or place.' };
     return { ok: true, value: out };
   }
 

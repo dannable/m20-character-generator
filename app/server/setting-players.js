@@ -41,7 +41,7 @@ function stageMap(rows, charId) {
 
 // ── Ties, actions, projects ──
 const tieOut = t => ({ id: t.id, character_id: t.character_id, background: t.background, dots: t.dots, faction_id: t.faction_id,
-  cast_id: t.cast_id, note: t.note, threatened: !!t.threatened, threat_note: t.threat_note });
+  cast_id: t.cast_id, place_id: t.place_id ?? null, note: t.note, threatened: !!t.threatened, threat_note: t.threat_note });
 const actionOut = a => ({ id: a.id, character_id: a.character_id, kind: a.kind, faction_id: a.faction_id, goal_id: a.goal_id, tie_id: a.tie_id,
   project_id: a.project_id, traits: parse(a.traits, []), difficulty: a.difficulty, note: a.note, status: a.status, turn_id: a.turn_id,
   result: parse(a.result, {}), created_at: a.created_at });
@@ -100,6 +100,10 @@ function playerView(c, ch) {
       if (stage >= 3) { out.progress = g.progress; out.target = g.target; out.status = g.status; }
       return out;
     });
+  // A place shows who holds it only if the player knows that faction
+  const places = db.prepare('SELECT * FROM setting_places WHERE chronicle_id = ? ORDER BY name').all(c.id)
+    .filter(p => seen('place', p.id))
+    .map(p => ({ id: p.id, name: p.name, line: p.line, kind: p.kind, public_text: p.public_text, controller_id: fset.has(p.controller_id) ? p.controller_id : null }));
   const events = db.prepare('SELECT * FROM setting_events WHERE chronicle_id = ? ORDER BY date').all(c.id)
     .filter(e => seen('event', e.id))
     .map(e => ({ id: e.id, title: e.title, date: e.date, end_date: e.end_date, repeat: e.repeat, kind: e.kind, public_text: e.public_text }));
@@ -110,8 +114,11 @@ function playerView(c, ch) {
     const o = tieOut(t);
     // A tie to something the player has not been shown keeps its target's name to itself
     o.target_name = t.faction_id ? (seen('faction', t.faction_id) ? factions.find(f => f.id === t.faction_id)?.name : null)
-      : t.cast_id ? (seen('cast', t.cast_id) ? cast.find(k => k.id === t.cast_id)?.name : null) : null;
-    if ((t.faction_id && !seen('faction', t.faction_id)) || (t.cast_id && !seen('cast', t.cast_id))) { o.faction_id = null; o.cast_id = null; o.hidden_target = true; }
+      : t.cast_id ? (seen('cast', t.cast_id) ? cast.find(k => k.id === t.cast_id)?.name : null)
+      : t.place_id ? (seen('place', t.place_id) ? places.find(p => p.id === t.place_id)?.name : null) : null;
+    if ((t.faction_id && !seen('faction', t.faction_id)) || (t.cast_id && !seen('cast', t.cast_id)) || (t.place_id && !seen('place', t.place_id))) {
+      o.faction_id = null; o.cast_id = null; o.place_id = null; o.hidden_target = true;
+    }
     return o;
   });
   const actions = db.prepare('SELECT * FROM downtime_actions WHERE character_id = ? ORDER BY id DESC LIMIT 100').all(ch.id).map(a => {
@@ -128,7 +135,7 @@ function playerView(c, ch) {
     chronicle: { id: c.id, name: c.name, year: c.year, setting: c.setting, is_active: c.is_active },
     character: { id: ch.id, name: ch.name },
     calendar: { now: cal.now, rules: cal.rules },
-    factions, cast, goals, events, news, ties, actions, projects,
+    factions, cast, goals, events, news, ties, actions, projects, places,
     traits: Downtime.traits(ch),
     backgrounds: Object.fromEntries(Object.entries(parse(ch.backgrounds, {})).filter(([k, v]) => Downtime.TIE_BACKGROUNDS[k] && Number(v) > 0)),
     options: { actions_per_turn: opts.actions_per_turn },

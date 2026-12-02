@@ -53,6 +53,7 @@ function checkTie(a, ch, v, tieId = null) {
   if (used + dots > rating) return `${ch.name} has ${rating} dot${rating === 1 ? '' : 's'} of ${Downtime.TIE_BACKGROUNDS[bg]}, ${used} already tied.`;
   if (v.faction_id != null && (!inChronicle('setting_factions', a.c.id, v.faction_id) || !visible(a, ch, 'faction', v.faction_id))) return 'That faction is not one you know.';
   if (v.cast_id != null && (!inChronicle('setting_cast', a.c.id, v.cast_id) || !visible(a, ch, 'cast', v.cast_id))) return 'That person is not someone you know.';
+  if (v.place_id != null && (!inChronicle('setting_places', a.c.id, v.place_id) || !visible(a, ch, 'place', v.place_id))) return 'That place is not one you know.';
   return null;
 }
 router.post('/:id/setting/player/ties', (req, res) => {
@@ -81,8 +82,9 @@ router.put('/:id/setting/player/ties/:tid', (req, res) => {
     const o = ownTie(a, req, res); if (!o) return;
     const body = { ...req.body };
     // Changing the target replaces the other one
-    if ('faction_id' in body && body.faction_id) body.cast_id = null;
-    if ('cast_id' in body && body.cast_id) body.faction_id = null;
+    if ('faction_id' in body && body.faction_id) { body.cast_id = null; body.place_id = null; }
+    if ('cast_id' in body && body.cast_id) { body.faction_id = null; body.place_id = null; }
+    if ('place_id' in body && body.place_id) { body.faction_id = null; body.cast_id = null; }
     const r = Downtime.sanitizeTie(body, o.t);
     if (!r.ok) return res.status(400).json({ error: r.error });
     const bad = checkTie(a, o.ch, r.value, o.t.id);

@@ -903,7 +903,7 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS setting_reveals (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
     chronicle_id INTEGER NOT NULL REFERENCES chronicles(id) ON DELETE CASCADE,
-    entity_kind  TEXT NOT NULL CHECK (entity_kind IN ('faction','cast','goal','event')),
+    entity_kind  TEXT NOT NULL CHECK (entity_kind IN ('faction','cast','goal','event','place')),
     entity_id    INTEGER NOT NULL,
     character_id INTEGER REFERENCES characters(id) ON DELETE CASCADE,
     stage        INTEGER NOT NULL DEFAULT 1,
@@ -967,5 +967,63 @@ db.exec(`
   );
   CREATE INDEX IF NOT EXISTS idx_downtime_actions_chronicle ON downtime_actions(chronicle_id, status);
 `);
+
+// ── Living setting, phase 6: places ─────────────────────────────────────────
+// Districts and sites (a Node, an Elysium, a caern, a freehold, a Haunt) held
+// by a faction and contested by others. Holding an uncontested place adds dice
+// to the holder's goals that use the Asset it feeds; a Seize goal takes one.
+// contested is a JSON array of faction ids the Storyteller has marked as
+// contesting it (active Seize goals count as well, without being stored).
+db.exec(`
+  CREATE TABLE IF NOT EXISTS setting_places (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    chronicle_id  INTEGER NOT NULL REFERENCES chronicles(id) ON DELETE CASCADE,
+    name          TEXT NOT NULL,
+    line          TEXT NOT NULL DEFAULT 'mortal',
+    kind          TEXT NOT NULL DEFAULT '',
+    rating        INTEGER NOT NULL DEFAULT 1,
+    asset         TEXT NOT NULL DEFAULT '',
+    controller_id INTEGER REFERENCES setting_factions(id) ON DELETE SET NULL,
+    contested     TEXT NOT NULL DEFAULT '[]',
+    description   TEXT NOT NULL DEFAULT '',
+    public_text   TEXT NOT NULL DEFAULT '',
+    notes         TEXT NOT NULL DEFAULT '',
+    created_at    DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at    DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE INDEX IF NOT EXISTS idx_setting_places_chronicle ON setting_places(chronicle_id);
+`);
+try { db.exec(`ALTER TABLE setting_goals ADD COLUMN target_place_id INTEGER REFERENCES setting_places(id) ON DELETE SET NULL`); } catch {}
+try { db.exec(`ALTER TABLE character_ties ADD COLUMN place_id INTEGER REFERENCES setting_places(id) ON DELETE SET NULL`); } catch {}
+// Databases from phase 5 have a CHECK on setting_reveals.entity_kind without
+// 'place'. SQLite cannot alter a CHECK, so rebuild the table once.
+{
+  const row = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'setting_reveals'").get();
+  if (row && !row.sql.includes("'place'")) {
+    try { db.transaction(() => {
+      db.exec(`
+        CREATE TABLE setting_reveals_v6 (
+          id           INTEGER PRIMARY KEY AUTOINCREMENT,
+          chronicle_id INTEGER NOT NULL REFERENCES chronicles(id) ON DELETE CASCADE,
+          entity_kind  TEXT NOT NULL CHECK (entity_kind IN ('faction','cast','goal','event','place')),
+          entity_id    INTEGER NOT NULL,
+          character_id INTEGER REFERENCES characters(id) ON DELETE CASCADE,
+          stage        INTEGER NOT NULL DEFAULT 1,
+          revealed_at  DATETIME DEFAULT CURRENT_TIMESTAMP
+        );
+        INSERT INTO setting_reveals_v6 (id, chronicle_id, entity_kind, entity_id, character_id, stage, revealed_at)
+          SELECT id, chronicle_id, entity_kind, entity_id, character_id, stage, revealed_at FROM setting_reveals
+          WHERE chronicle_id IN (SELECT id FROM chronicles) AND (character_id IS NULL OR character_id IN (SELECT id FROM characters));
+        DROP TABLE setting_reveals;
+        ALTER TABLE setting_reveals_v6 RENAME TO setting_reveals;
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_setting_reveal_one ON setting_reveals(entity_kind, entity_id, IFNULL(character_id, 0));
+        CREATE INDEX IF NOT EXISTS idx_setting_reveals_chronicle ON setting_reveals(chronicle_id);
+      `);
+    })(); } catch (err) {
+      // Never block startup over this: only revealing places to players fails
+      console.error('  ✗ Could not upgrade setting_reveals for places:', err.message);
+    }
+  }
+}
 
 module.exports = db;

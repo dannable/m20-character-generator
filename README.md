@@ -243,7 +243,7 @@ PNGs as fallback.
 
 **Living setting.** `tools/setting-src/*.json` holds faction templates,
 Exposure rules, consequences, Background ties and downtime projects read out
-of the M20, V20 and W20 sourcebooks (paraphrased, with page cites; the brief
+of the M20, V20, W20, C20 and Wr20 sourcebooks (paraphrased, with page cites; the brief
 the extraction followed is `tools/setting-src/BRIEF.md`). Merge them into the
 lazily loaded template file the app uses with:
 

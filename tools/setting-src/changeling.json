@@ -1,0 +1,4365 @@
+{
+ "slice": "changeling",
+ "line": "changeling",
+ "sources": [
+  {
+   "book": "Changeling: The Dreaming 20th Anniversary Edition (C20)",
+   "notes": "Ch.1 A World of Darkness (Banality/Glamour/Mists pp. 44-45; Houses overview p. 50; Places of Glamour pp. 51-53; Courts pp. 56-62; Households, Motleys, Liege & Vassal, Escheat pp. 62-64; Concordia pp. 64-81; history of the Accordance War and Evanescence pp. 38-41); Ch.2 Noble Houses pp. 119-137; Ch.3 Backgrounds pp. 168-172, Glamour/Banality pp. 172-174; Ch.5 Extended/Resisted/Teamwork pp. 246-248; Ch.6 Glamour, Wyrd, Five Paths to Epiphany pp. 259-264, Oaths pp. 264-267, Banality/Mists/Quests pp. 267-274, Bedlam p. 294; Ch.7 Freeholds pp. 311-315, Chimera and crafting pp. 316-320, Treasures pp. 323-325; Ch.9 Dauntain pp. 359-362, Autumn People and Bastions of Autumn pp. 363-366, Thallain p. 368, Adhene pp. 384-386; App. I Nunnehi pp. 393-396; App. II Enchanted pp. 454-462."
+  },
+  {
+   "book": "Changeling: The Dreaming 20th Anniversary Players Guide (C20 PG)",
+   "notes": "Ch.1 The Great Game: Arcadian Order pp. 18-24 (house strategies pp. 21-24, 15th chair p. 24), House of Concordia and Concordian parties pp. 25-29, Parliamentary Procedure p. 29, Agendas system pp. 30-35, Banner Houses pp. 35-41; Ch.2 Shadows and Light: Shadow Court pp. 43-46, Black Court pp. 46-48, Samhain & Wyld Hunt pp. 50-54, Shadow Court Backgrounds pp. 54-56, Secret Societies pp. 56-69."
+  },
+  {
+   "book": "Changeling: The Dreaming 20th Anniversary - Book of Freeholds (BoF)",
+   "notes": "Lexicon pp. 8-9; Ch.1 freeholds by owner type pp. 15-17 (incl. Thallain freeholds p. 17); Ch.2 Building a Mystery: Acquisition p. 20, Archetypes pp. 20-23, Hierarchy/Glamour Investment/Rule of Hospitality/Mandate pp. 24-25, Point-buy features, Powers, Quirks pp. 25-28; Ch.3 Freehold Maintenance: Ratification, Oaths of Demesne and Regency pp. 31-32, Rights and Responsibilities and Imbolc pp. 32-35, Repercussions/Contested Ownership/Lost Ones pp. 34-36, Neglect/Infestation/Reaving/Banality Encroachment pp. 36-37, Departure/Destruction pp. 37-39, Leveraging p. 39; Ch.4 example freeholds pp. 41-47; Appendix Glades pp. 49-51."
+  }
+ ],
+ "exposure": {
+  "name": "Banality",
+  "summary": "Banality is the cold force of disbelief, conformity and routine. It wears down Glamour, the Dreaming and every changeling's fae soul; elders call it the Endless Night or Long Winter. For a faction it works two ways. First, it is an exposure track: breaking the Right of Ignorance, Ravaging Dreamers and open Wyrd magic draw the eyes of high-Banality mortals, Autumn People, the Bastions of Autumn and the Dauntain. Second, it is erosion: members pile up temporary Banality, slide into the Mists (memory loss) and in the end become Undone, forgetting they are fae. Freeholds in high-Banality districts lose dots, and balefires gutter. The Mists hide most fae activity from mortals, so a faction is rarely 'exposed' in the Masquerade sense. Instead, rising Banality means its people, places and Dreamers are being smothered or hunted. A changeling who gains more than 10 points of temporary Banality gains a permanent dot. Only Glamour gained at the moment, or a sworn Quest, removes it.",
+  "rises_when": [
+   "Members Ravage or Rhapsodize Dreamers (a Banality trigger for the Ravager, and Rhapsody victims often become Autumn People or sworn enemies of the fae) (C20 pp. 174, 262-264)",
+   "Oaths are broken, cold iron is wielded, a Treasure is wilfully destroyed, or a changeling, Kinain or Dreamer is killed (common Banality triggers, C20 pp. 174, 268-269)",
+   "Members spend long periods in Banal structures such as cubicle farms, fundamentalist megachurches or testing-day schools: +1 cantrip difficulty there, and 1 temporary Banality per scene beyond the changeling's Glamour rating (C20 p. 268)",
+   "Ambient Banality around a freehold reaches 8+: the freehold loses a dot per month (BoF p. 37)",
+   "A freeholder refuses hospitality (Banality trigger, and the Dreaming withdraws its protection for a week) or neglects Imbolc rites (BoF pp. 33-34)",
+   "Reaving a balefire, or destroying a freehold, by anyone (Banality trigger, BoF pp. 36-38)",
+   "Members Invoke the Autumn to shield themselves from chimerical effects (always a trigger, C20 p. 271)",
+   "Wyrd-level magic or enchanted mortals leak the Dreaming into mortal awareness (Right of Ignorance breaches), drawing Bellerophon-style 'treatment' and Dauntain hunters (C20 pp. 64, 359-366)",
+   "A Quest fails or is abandoned (+1 Banality dot) or a Quest of Dreaming curdles a mortal into an Autumn Person (C20 pp. 271-274)"
+  ],
+  "escalation": [
+   {
+    "level": "low",
+    "what_happens": "At about 4: the Mists start to bite. Members whose Banality points exceed their Glamour suffer lapses, tune out or become confused (C20 pp. 269-271). Some of the faction's Dreamers go flat after over-harvesting. A favourite haunt drifts toward a fluctuating Banal location, and cantrips there cost +1 difficulty. Mortal witnesses still remember fragments, as hazy memories or vivid flashbacks. A local high-Banality mortal (8+) starts making careless remarks that wound the faction's members."
+   },
+   {
+    "level": "mid",
+    "what_happens": "At about 7: Autumn People take a personal interest. They trample a Dreamer's work, post scathing comments and push enchanted kin toward 'help'. A Bastion of Autumn appears nearby, such as a Bellerophon Foundation clinic diagnosing Kinain children with PPFD or a Roots and Leaves Conclave chapter (C20 pp. 365-366). A Dauntain catches the scent of the faction's market or hearth (BoF p. 23 gives a Typhoid Dauntain example). Members hit memory gaps and blackouts, and one forgets her liege or freehold. The faction's balefire weakens, with Glamour harvests down by 1."
+   },
+   {
+    "level": "high",
+    "what_happens": "At about 9: ambient Banality around the faction's freehold is 8+, so it loses a dot each month until mortals are coaxed back into dreaming through Reverie (BoF p. 37). Dauntain strike with Ruin: Poison the Well taints the balefire with Nightmare dice, and Salt the Earth snuffs a balefire or a Dreamer's Glamour for days to a season (C20 pp. 361-362). Members fall into amnesia, and a weakened member may be Undone."
+   },
+   {
+    "level": "max",
+    "what_happens": "At 10: Banality wins locally. The balefire goes out and the freehold crumbles, so each freeholder gains Banality equal to the Glamour they invested (BoF p. 25, C20 p. 311). Several members are Undone and live on as ordinary mortals, or are committed by well-meaning families to Banal institutions. Survivors must invoke the Right of Rescue or scatter to other domains. The site may become a Banal structure where changelings take Banality just by being present."
+   }
+  ],
+  "page": "C20 pp. 44-45, 173-174, 267-274; BoF pp. 36-38"
+ },
+ "factions": [
+  {
+   "id": "seelie-court",
+   "name": "The Seelie Court",
+   "kind": "court",
+   "parent": null,
+   "summary": "The court of summer and spring: light, order, tradition and community. Its code is Death before dishonor, Love conquers all, Beauty is life, Never forget a debt. It sees itself as guardian of Kithain society and steward of Glamour, prefers Reverie, and will fight to the last for a freehold or Dreamer. It holds more territory worldwide than the Unseelie, including the High Throne of Concordia, and it rejects calls that the balance between courts must shift.",
+   "local_presence": "In a city, the Seelie Court is the leading noble household(s) and most of the titled sidhe and ennobled commoners. Expect a baron's or count's court with seasonal pageantry, tourneys and courtly love, run out of a manor or stronghold. Usually more than half of local Kithain lean Seelie.",
+   "leader_titles": [
+    "High King",
+    "King/Queen",
+    "Duke/Duchess",
+    "Count/Countess",
+    "Baron/Baroness"
+   ],
+   "roles": [
+    {
+     "title": "Liege",
+     "what": "Owes protection and sanctuary to vassals in exchange for service (C20 pp. 63-64)."
+    },
+    {
+     "title": "Vassal",
+     "what": "Tends the balefires, builds and mans the defences for the liege."
+    },
+    {
+     "title": "Knight",
+     "what": "Title 2. The usual rank for distinguished commoners and sidhe."
+    }
+   ],
+   "tier_range": [
+    2,
+    5
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 3,
+    "influence": 3,
+    "intel": 3,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 2,
+    "politics": 4,
+    "commerce": 2,
+    "ritual": 3,
+    "stealth": 1
+   },
+   "stat_rationale": "Holds most territory and the throne (C20 p. 58) and leans on law, tradition and alliance (Politics) over secrecy. Ready to fight for Glamour, so Force 3.",
+   "goal_ideas": [
+    {
+     "title": "Cultivate a circle of Dreamers",
+     "scope": "significant",
+     "asset": "mystique",
+     "method": "politics",
+     "description": "Sponsor artists through Reverie and ban Ravaging in their neighbourhood (C20 p. 263)."
+    },
+    {
+     "title": "Defend a threatened freehold",
+     "scope": "major",
+     "asset": "might",
+     "method": "force",
+     "description": "Rally vassals to hold a hearth against encroaching Banality or a rival claim."
+    },
+    {
+     "title": "Hold a Beltaine tourney",
+     "scope": "minor",
+     "asset": "wealth",
+     "method": "politics",
+     "description": "Bind wavering commoners to the court through pageantry and boons."
+    }
+   ],
+   "allies": [
+    "house-gwydion",
+    "house-dougal",
+    "house-fiona",
+    "high-court-concordia"
+   ],
+   "enemies": [
+    "black-court",
+    "dauntain"
+   ],
+   "signature_consequences": [
+    {
+     "table": "setback",
+     "text": "A vassal invokes 'passion before duty' and walks out mid-campaign; the court must honour the debt or lose face.",
+     "effects": [
+      "stability(-1)",
+      "relation(unseelie-court,-1)"
+     ]
+    },
+    {
+     "table": "triumph",
+     "text": "A Dreamer the court sheltered produces a masterwork; Glamour flows to every vassal at the next revel.",
+     "effects": [
+      "asset(mystique,+1)",
+      "stability(+1)"
+     ]
+    }
+   ],
+   "page": "C20 pp. 56-60"
+  },
+  {
+   "id": "unseelie-court",
+   "name": "The Unseelie Court",
+   "kind": "court",
+   "parent": null,
+   "summary": "The court of autumn and winter: night, change, passion and individuality. Its code is Change is good, Glamour is free, Honor is a lie, Passion before duty. It sees itself as the liberator of individuals and the sworn enemy of Banality, confronting it directly. It blames the Shattering and the Evanescence on Seelie tradition, and its preachers 'hate the sin, not the sinner'. It holds that Glamour hoarded by the few should be freed.",
+   "local_presence": "A loose network of Unseelie nobles (Ailil, Balor, Leanhaun, Varich, Aesin, Daireann) and commoner wilders. It may hold a duchy or barony outright, as with the Duchess of Pewter, or work within a Seelie domain. Its gatherings peak from Samhain onward.",
+   "leader_titles": [
+    "High Lord of an Unseelie House",
+    "Duke/Duchess",
+    "Count/Countess"
+   ],
+   "roles": [
+    {
+     "title": "Unseelie noble",
+     "what": "Rules or schemes for a house; formal hierarchy matters less than personal power."
+    },
+    {
+     "title": "Wilder agitator",
+     "what": "Pushes change and 'liberates' hoarded Glamour."
+    }
+   ],
+   "tier_range": [
+    2,
+    5
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 2,
+    "influence": 3,
+    "intel": 3,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 4,
+    "politics": 3,
+    "commerce": 1,
+    "ritual": 2,
+    "stealth": 3
+   },
+   "stat_rationale": "Takes the fight to Banality and to sidhe Glamour monopolies, and attacks freehold security (C20 PG p. 30). Intrigue and Force over formal politics.",
+   "goal_ideas": [
+    {
+     "title": "Free a hoarded freehold",
+     "scope": "significant",
+     "asset": "might",
+     "method": "intrigue",
+     "description": "Pressure or raid a noble who bars commoners from a balefire ('Glamour is free')."
+    },
+    {
+     "title": "Purge a source of Banality",
+     "scope": "major",
+     "asset": "might",
+     "method": "force",
+     "description": "Send a band to destroy a Banal institution, even at the cost of lives (C20 PG p. 30)."
+    },
+    {
+     "title": "Turn a Seelie domain at Samhain",
+     "scope": "major",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Use the winter half of the year to install an Unseelie lord."
+    }
+   ],
+   "allies": [
+    "house-ailil",
+    "shadow-court",
+    "house-balor"
+   ],
+   "enemies": [
+    "beltaine-blade",
+    "seelie-court"
+   ],
+   "signature_consequences": [
+    {
+     "table": "botch",
+     "text": "A strike against a Banal institution kills mortal Dreamers; the old War of the Courts is whispered about again.",
+     "effects": [
+      "exposure(+2)",
+      "relation(seelie-court,-2)",
+      "stability(-1)"
+     ]
+    }
+   ],
+   "page": "C20 pp. 56-61; C20 PG pp. 22-24, 30"
+  },
+  {
+   "id": "shadow-court",
+   "name": "The Shadow Court",
+   "kind": "movement",
+   "parent": null,
+   "summary": "Founded in the Interregnum by Unseelie malcontents as a one-night Samhain mockery of Seelie rule. Since the Evanescence it has become a mass movement of the dispossessed: commoners and landless nobles without freeholds or Dreamers, who stage Occupy-style protests and expose corrupt nobles. The Dreaming has now given it a 15th chair in the Arcadian Order. It is split between a reformist 'New Generation' and a radical wing secretly run by the Thallain Black Court.",
+   "local_presence": "Cells of a handful to a few dozen changelings without a freehold, organised around protests, mutual aid and a huge costumed Samhain revel. Leaders often wear masks. Liberty City Rising in Philadelphia rotates its Parliament representative every season.",
+   "leader_titles": [
+    "(no formal ranks; honorary titles swapped yearly)",
+    "Hunt leader (Huntsman/Huntress)",
+    "Representative of the 15th Chair"
+   ],
+   "roles": [
+    {
+     "title": "Sponsor",
+     "what": "Inducts a newcomer for a year of assisted assignments (C20 PG p. 54)."
+    },
+    {
+     "title": "Huntmaster",
+     "what": "Leads the Samhain Wyld Hunt and can Conscript changelings into it (C20 PG pp. 52-53)."
+    }
+   ],
+   "tier_range": [
+    1,
+    4
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 1,
+    "influence": 2,
+    "intel": 3,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 4,
+    "politics": 3,
+    "commerce": 0,
+    "ritual": 1,
+    "stealth": 3
+   },
+   "stat_rationale": "Many members and good intel (they dig into nobles' pasts) but poor in freeholds and wealth. Protest and sabotage = Intrigue/Force/Stealth.",
+   "goal_ideas": [
+    {
+     "title": "Expose a corrupt baron",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "Leak a lord's secrets on social media and in Parliament until his vassals revolt."
+    },
+    {
+     "title": "Disrupt a noble's public appearance",
+     "scope": "minor",
+     "asset": "might",
+     "method": "force",
+     "description": "Gather in impossible numbers to make the dispossessed seen."
+    },
+    {
+     "title": "Win a Parliament vote via the 15th chair",
+     "scope": "major",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Tip a deadlocked Arcadian vote (C20 PG p. 24)."
+    }
+   ],
+   "allies": [
+    "unseelie-court",
+    "house-ailil",
+    "new-dream"
+   ],
+   "enemies": [
+    "beltaine-blade",
+    "house-beaumayn",
+    "seelie-court"
+   ],
+   "signature_consequences": [
+    {
+     "table": "schism",
+     "text": "Reformists discover their orders came from Thallain; the cell splits between New Generation and Black Court loyalists.",
+     "effects": [
+      "stability(-3)",
+      "spawn_goal(Purge the Black Court's agents)",
+      "relation(black-court,-2)"
+     ]
+    },
+    {
+     "table": "complication",
+     "text": "A protest turns violent; the Winter's Edge publicly disowns the cell.",
+     "effects": [
+      "relation(winters-edge,-1)",
+      "exposure(+1)"
+     ]
+    }
+   ],
+   "page": "C20 pp. 61-62; C20 PG pp. 24, 33-34, 43-56"
+  },
+  {
+   "id": "black-court",
+   "name": "The Black Court",
+   "kind": "court",
+   "parent": "shadow-court",
+   "summary": "A secret cabal of Thallain who usurped the Shadow Court's founders after being invited in as 'useful tools'. Named for their Fomorian masters, they steer the Court's radical wing toward anarchy and reprisal, not reform, aiming to restore the Fomorian Dream. A sevartal is known to be among them. They capture freeholds and twist them into nightmare.",
+   "local_presence": "Invisible: a few Thallain hidden at undisclosed sites, working through enthralled or anarchic changelings, Samhain conclaves and agents planted as court leaders (Unseen Masters 4+). May hold a captured freehold turned Thallain.",
+   "leader_titles": [
+    "(unknown Thallain masters)",
+    "sevartal"
+   ],
+   "roles": [
+    {
+     "title": "Unseen Master",
+     "what": "Anonymous patron who supplies and directs Shadow Court cells (C20 PG p. 55)."
+    },
+    {
+     "title": "Puppet",
+     "what": "A Shadow Court leader or court official secretly in their service."
+    }
+   ],
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 1,
+    "influence": 2,
+    "intel": 4,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 5,
+    "politics": 1,
+    "commerce": 0,
+    "ritual": 4,
+    "stealth": 5
+   },
+   "stat_rationale": "Masters of infiltration and nightmare (Intrigue/Stealth 5). Thallain Endowments and dark Glamour make Mystique 4. They avoid open politics because the Dreaming backs Parliament.",
+   "goal_ideas": [
+    {
+     "title": "Seize a freehold and turn its balefire",
+     "scope": "major",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Seed nightmare locusts or force a takeover, making a Thallain freehold (BoF pp. 17, 36)."
+    },
+    {
+     "title": "Plant a puppet in a ducal court",
+     "scope": "grand",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "Install a spy as a court's leader (Unseen Masters 4)."
+    }
+   ],
+   "allies": [
+    "shadow-court (radical wing)"
+   ],
+   "enemies": [
+    "house-beaumayn",
+    "house-firinne",
+    "seelie-court",
+    "oathbound"
+   ],
+   "signature_consequences": [
+    {
+     "table": "windfall",
+     "text": "A disgruntled Shadow Court veteran swears herself to the Unseen Masters.",
+     "effects": [
+      "asset(intel,+1)",
+      "cast(agent,defects)"
+     ]
+    }
+   ],
+   "page": "C20 p. 62; C20 PG pp. 45-48, 53, 55"
+  },
+  {
+   "id": "high-court-concordia",
+   "name": "High Court of Concordia (Tara-Nar)",
+   "kind": "kingdom",
+   "parent": null,
+   "summary": "The High Kingship of North America under David Ardry ap Gwydion, ruling from Tara-Nar in the Catskills. The Treaty of Concord created it: sidhe rule, a medieval model, ennoblement for commoners and an advisory Parliament of Dreams. David's disappearance during the Evanescence nearly brought civil war among rival regents (Morwen, Lenore, Faerilyth). He has returned but is scarred and broods over his dreams, while his sister and wife prop up the throne.",
+   "local_presence": "Rarely present in person. In a city the High Court appears as royal envoys, Firebrands carrying Imbolc flame from the Well of Flames, Oathbound agents, and appeals to the throne over a duke's head.",
+   "leader_titles": [
+    "High King",
+    "Queen Regent",
+    "High Queen",
+    "Heir"
+   ],
+   "roles": [
+    {
+     "title": "Firebrand",
+     "what": "Carries lanterns lit at the Well of Flames to every freehold at Imbolc (BoF p. 33)."
+    },
+    {
+     "title": "Speaker of Parliament",
+     "what": "Reads newly passed laws aloud from the tome (C20 PG p. 29)."
+    }
+   ],
+   "tier_range": [
+    5,
+    5
+   ],
+   "assets": {
+    "might": 4,
+    "wealth": 4,
+    "influence": 3,
+    "intel": 4,
+    "mystique": 5
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 3,
+    "politics": 5,
+    "commerce": 2,
+    "ritual": 3,
+    "stealth": 2
+   },
+   "stat_rationale": "The source of every Concordian balefire, backed by the Dreaming and a continent of vassals. Its power runs through politics and the treaty, and the king's frailty keeps Force moderate.",
+   "goal_ideas": [
+    {
+     "title": "Find the traitors behind David's disappearance",
+     "scope": "grand",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "Morwen's Oathbound investigation into King Meilge's court (C20 PG pp. 56-57)."
+    },
+    {
+     "title": "Ratify a commoner duchy",
+     "scope": "major",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Confirm or crush the Commonwealth of Hope's Boundary (C20 p. 67)."
+    }
+   ],
+   "allies": [
+    "house-gwydion",
+    "oathbound",
+    "house-of-concordia"
+   ],
+   "enemies": [
+    "beltaine-blade",
+    "black-court"
+   ],
+   "signature_consequences": [
+    {
+     "table": "schism",
+     "text": "Rival claimants to the regency split the court again; duchies pick sides.",
+     "effects": [
+      "stability(-3)",
+      "spawn_goal(Secure the succession)"
+     ]
+    }
+   ],
+   "page": "C20 pp. 38-41, 64-65; C20 PG pp. 56-57"
+  },
+  {
+   "id": "local-noble-court",
+   "name": "Local noble court (barony/county/duchy)",
+   "kind": "kingdom",
+   "parent": "high-court-concordia",
+   "summary": "The everyday Concordian power in a city: a baron, count or duke holding a stronghold or manor freehold, with households of vassals, knights and ennobled commoners sworn by the Oath of Fealty. Under the Right of Demesne the lord judges all crimes in the domain. Rulers must now hold yearly town halls (a Winter's Edge measure the Dreaming backs), and commoners may petition through the House of Concordia.",
+   "local_presence": "One ruling noble and their freehold, 2-6 household knights and squires, vassal motleys, and perhaps 10-40 Kithain who owe fealty, often grudgingly. Examples: the Barony of Vellumton at Whitehall Keep (Holdings 3), Duke Kelodin's Wintersnow.",
+   "leader_titles": [
+    "Baron/Baroness",
+    "Count/Countess",
+    "Duke/Duchess",
+    "Seneschal/Regent",
+    "Champion"
+   ],
+   "roles": [
+    {
+     "title": "Regent",
+     "what": "Runs a freehold in the owner's absence under the Oath of Regency (BoF p. 32)."
+    },
+    {
+     "title": "Knight/Champion",
+     "what": "Fights duels and chimerical battles in the lord's name."
+    },
+    {
+     "title": "Vassal household",
+     "what": "Swears fealty; gets sanctuary and Glamour in return."
+    }
+   ],
+   "tier_range": [
+    2,
+    3
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 3,
+    "influence": 2,
+    "intel": 2,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 2,
+    "politics": 4,
+    "commerce": 1,
+    "ritual": 2,
+    "stealth": 1
+   },
+   "stat_rationale": "Holds the local balefire and sworn knights. Rules by custom and oath (Politics 4) and, when forced, by chimerical arms.",
+   "goal_ideas": [
+    {
+     "title": "Claim an abandoned freehold",
+     "scope": "significant",
+     "asset": "might",
+     "method": "politics",
+     "description": "Ratify a smouldering balefire found in the domain and install a regent."
+    },
+    {
+     "title": "Bring a rebel motley to heel",
+     "scope": "significant",
+     "asset": "might",
+     "method": "force",
+     "description": "Evict or swear in a motley holding a mews without leave."
+    },
+    {
+     "title": "Host a grand revel",
+     "scope": "minor",
+     "asset": "wealth",
+     "method": "politics",
+     "description": "Bind wavering vassals and impress a visiting duke."
+    }
+   ],
+   "allies": [
+    "seelie-court",
+    "noble-household"
+   ],
+   "enemies": [
+    "commoner-motley (rebel)",
+    "shadow-court"
+   ],
+   "signature_consequences": [
+    {
+     "table": "setback",
+     "text": "The annual town hall goes badly; commoners petition the House of Concordia against the baron.",
+     "effects": [
+      "relation(house-of-concordia,-1)",
+      "stability(-1)"
+     ]
+    }
+   ],
+   "page": "C20 pp. 62-64, 311-315; BoF pp. 31-35; C20 PG p. 27"
+  },
+  {
+   "id": "noble-household",
+   "name": "Noble household",
+   "kind": "household",
+   "parent": "local-noble-court",
+   "summary": "A group of changelings who live in a lord's freehold and serve as vassals or retainers. It flies its lord's arms, and its lord must be at least a knight, usually a baron or above. Households are the backbone of Concordia's feudal order and compete with rivals in tourneys, courtly romance and parties. A few are run by ennobled commoners who are fiercely loyal to the system that raised them.",
+   "local_presence": "A lord plus 3-10 sworn changelings living in or around a manor or stronghold, with Kinain servants and chimerical hounds.",
+   "leader_titles": [
+    "Lord/Lady of the household"
+   ],
+   "roles": [
+    {
+     "title": "Squire",
+     "what": "Title 1. Serves a knight."
+    },
+    {
+     "title": "Retainer",
+     "what": "Kinain or enchanted servant (Retinue Background)."
+    }
+   ],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 2,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 2,
+    "politics": 3,
+    "commerce": 1,
+    "ritual": 2,
+    "stealth": 1
+   },
+   "stat_rationale": "A small sworn group with one balefire. Its tools are reputation and oath-politics.",
+   "goal_ideas": [
+    {
+     "title": "Win the Midsummer tourney",
+     "scope": "minor",
+     "asset": "might",
+     "method": "force",
+     "description": "Outshine a rival household's champion."
+    },
+    {
+     "title": "Court an alliance by marriage",
+     "scope": "significant",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Bind two households through the Oath of True Hearts."
+    }
+   ],
+   "allies": [
+    "local-noble-court"
+   ],
+   "enemies": [
+    "rival household"
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "A household knight is found forsworn; the lord must hold a trial or look weak.",
+     "effects": [
+      "cast(knight,compromised)",
+      "stability(-1)"
+     ]
+    }
+   ],
+   "page": "C20 pp. 62-63"
+  },
+  {
+   "id": "commoner-motley",
+   "name": "Commoner motley",
+   "kind": "motley",
+   "parent": null,
+   "summary": "The basic commoner grouping, born in the Interregnum when commoners banded together as circuses, freak shows and travelling troupes. A motley often elects or rotates its leader, lives outside or against the feudal order, and keeps a freehold called a mews. Nobles call motleys gangs and thieves, try to use them as catspaws, or evict them. Their existence shows commoners can thrive without nobles.",
+   "local_presence": "3-8 changelings of mixed kith and court, often holding a small hearth or mews (pooled Holdings), plus Dreamers and contacts in the local arts scene. A city may have several, some sworn to the baron and some defiant.",
+   "leader_titles": [
+    "(elected or rotating leader)"
+   ],
+   "roles": [
+    {
+     "title": "Freeholder",
+     "what": "Invested Glamour in the mews balefire; shares harvest and hospitality rights."
+    }
+   ],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 2,
+    "politics": 2,
+    "commerce": 1,
+    "ritual": 1,
+    "stealth": 2
+   },
+   "stat_rationale": "A small, flexible group with deep ties to the mortal world. No dominant method.",
+   "goal_ideas": [
+    {
+     "title": "Reclaim a lost freehold",
+     "scope": "significant",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Drive off a chimera or Lost One and rekindle an old balefire (Reclaimed Heritage, BoF p. 20)."
+    },
+    {
+     "title": "Win recognition from the baron",
+     "scope": "significant",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Use an Agenda to get the mews recognised (C20 PG pp. 30-34)."
+    }
+   ],
+   "allies": [
+    "house-of-concordia",
+    "common-rights-society",
+    "house-scathach"
+   ],
+   "enemies": [
+    "beltaine-blade",
+    "local-noble-court (traditionalist)"
+   ],
+   "signature_consequences": [
+    {
+     "table": "setback",
+     "text": "A Covenant of Flame resurfaces in a sidhe's hand; she claims joint ownership and challenges the motley to a duel on her terms.",
+     "effects": [
+      "place_control(freehold-mews)",
+      "relation(local-noble-court,-2)"
+     ]
+    }
+   ],
+   "page": "C20 pp. 62-63; BoF pp. 20, 35"
+  },
+  {
+   "id": "house-of-concordia",
+   "name": "House of Concordia (commoner chamber of Parliament)",
+   "kind": "org",
+   "parent": "high-court-concordia",
+   "summary": "Grew out of the Concordian's Committee and, after keeping Concordia running while Parliament was dissolved, now stands as the Arcadian Order's equal. It decides most immediate governance and emergency aid. When a representative says 'my people need help', it sends help within days. Representatives are elected, sent by factions, or Called to Stand by the Dreaming.",
+   "local_presence": "One or more locally chosen representatives (the Voice). Each year the domain holds an election festival whose ticket the Dreaming itself weaves. It is the local commoners' line to Tara-Nar.",
+   "leader_titles": [
+    "Voice of Concordia",
+    "Representative"
+   ],
+   "roles": [
+    {
+     "title": "Representative",
+     "what": "Walks the Way to Parliament and casts the domain's vote; the Dreaming delivers ballots anywhere."
+    }
+   ],
+   "tier_range": [
+    3,
+    5
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 2,
+    "influence": 4,
+    "intel": 3,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 2,
+    "politics": 5,
+    "commerce": 1,
+    "ritual": 1,
+    "stealth": 1
+   },
+   "stat_rationale": "Pure parliamentary power backed by the Dreaming and a continent-wide communication network. Little muscle of its own.",
+   "goal_ideas": [
+    {
+     "title": "Dispatch aid to a failing domain",
+     "scope": "significant",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Send reinforcements where a freehold or a city's Dreaming is collapsing."
+    },
+    {
+     "title": "Force a town hall on a tyrant",
+     "scope": "major",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Enforce the yearly town-hall law against a reluctant duke."
+    }
+   ],
+   "allies": [
+    "commoner-motley",
+    "stained-glass-hearts",
+    "winters-edge",
+    "eternal-harvest"
+   ],
+   "enemies": [
+    "beltaine-blade"
+   ],
+   "signature_consequences": [
+    {
+     "table": "triumph",
+     "text": "The Dreaming records a new law in the great tome; the whole domain shifts to support it.",
+     "effects": [
+      "goal_progress(+3)",
+      "relation(pcs,+1)"
+     ]
+    }
+   ],
+   "page": "C20 PG pp. 24-29"
+  },
+  {
+   "id": "house-aesin",
+   "name": "House Aesin (Northmen)",
+   "kind": "house",
+   "parent": "unseelie-court",
+   "summary": "A Scandinavian house of guardians and hunters, typically counted Unseelie though it claims to stand above the courts. Its members can speak with wild animals. They loathe their mortal flesh, so they cannot gain Glamour by Rapture. They keep the nine virtues and skaldic lore, and prepare for war against the Jotunn nightmares. Their Queen Ragnelf vanished on the return, and High Lord Magnhildr rules in her place.",
+   "local_presence": "A few Aesin in wilderness freeholds at the edge of a city: a lodge in the forest or mountains. They are silent in politics and rarely speak in Parliament, but are heeded when they do.",
+   "leader_titles": [
+    "High Lord/Lady of the House",
+    "Duke/Duchess",
+    "Count/Countess",
+    "Baron/Baroness",
+    "Knight",
+    "Jarl"
+   ],
+   "roles": [
+    {
+     "title": "Virtue Council",
+     "what": "Nine judges who hear trials and oversee major decisions."
+    },
+    {
+     "title": "Berserker",
+     "what": "One of 13 elite warriors in enchanted armour granted by the house head."
+    },
+    {
+     "title": "Skald",
+     "what": "Singer-poet who keeps the house's lore."
+    }
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 4,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 4,
+    "intrigue": 1,
+    "politics": 2,
+    "commerce": 0,
+    "ritual": 2,
+    "stealth": 2
+   },
+   "stat_rationale": "Battle-hardened hunters with berserkers and animal speech (C20 pp. 119-120). Little mortal influence, and their politics are rare but weighty.",
+   "goal_ideas": [
+    {
+     "title": "Hunt a Jotunn nightmare",
+     "scope": "significant",
+     "asset": "might",
+     "method": "force",
+     "description": "Track and slay a nightmare chimera threatening the north woods."
+    },
+    {
+     "title": "Claim a wild glade",
+     "scope": "significant",
+     "asset": "might",
+     "method": "force",
+     "description": "Take a forest glade before developers or Nunnehi do."
+    }
+   ],
+   "allies": [
+    "house-scathach"
+   ],
+   "enemies": [
+    "thallain",
+    "jotunn"
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "A lord maddened by mortal flesh (like Baron Bjorn) turns on his own household.",
+     "effects": [
+      "cast(baron,defects)",
+      "stability(-2)"
+     ]
+    }
+   ],
+   "page": "C20 pp. 119-120; C20 PG p. 23"
+  },
+  {
+   "id": "house-ailil",
+   "name": "House Ailil (Dragons)",
+   "kind": "house",
+   "parent": "unseelie-court",
+   "summary": "The self-declared head of the Unseelie Court, for whom politics is an end in itself. Its members are master manipulators and oathcrafters: they get -1 to Manipulation difficulties and never botch Subterfuge or Politics. Their flaw is that they cannot easily admit they are wrong. They are deeply invested in the Shadow Court and seed pages, aides and spies through every level of Parliament.",
+   "local_presence": "An Ailil adviser or strategist at most courts, even Seelie ones, where they are watched closely. Young Ailil nobles work as pages in both chambers. Count Clou Argent's agents buy up freeholds.",
+   "leader_titles": [
+    "High Lord/Lady of the House",
+    "Duke/Duchess",
+    "Count/Countess",
+    "Baron/Baroness",
+    "Knight"
+   ],
+   "roles": [
+    {
+     "title": "Guardians of the Silver Dragon",
+     "what": "Disciplined bodyguards for Unseelie nobles."
+    },
+    {
+     "title": "Lock-Keepers",
+     "what": "Mystics who watch forbidden places and cursed items."
+    },
+    {
+     "title": "The Disinherited",
+     "what": "Oathbreakers redeeming honour through battle or great deeds."
+    },
+    {
+     "title": "Les Amoureux",
+     "what": "Hedonists mixing business and pleasure."
+    }
+   ],
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 3,
+    "influence": 4,
+    "intel": 4,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 5,
+    "politics": 5,
+    "commerce": 2,
+    "ritual": 2,
+    "stealth": 3
+   },
+   "stat_rationale": "Their house boons and reputation make Intrigue and Politics 5. They have a strong intel network, and High Lord Erdath leads the Unseelie in Parliament.",
+   "goal_ideas": [
+    {
+     "title": "Acquire a freehold through proxies",
+     "scope": "significant",
+     "asset": "wealth",
+     "method": "commerce",
+     "description": "Real-estate manoeuvres in the style of Count Clou Argent."
+    },
+    {
+     "title": "Bind a rival with a loophole oath",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "Draft an oath the target will break by its letter."
+    },
+    {
+     "title": "Swing a Parliament vote",
+     "scope": "major",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Pull strings among pages, aides and the 15th chair."
+    }
+   ],
+   "allies": [
+    "shadow-court",
+    "unseelie-court",
+    "house-firinne"
+   ],
+   "enemies": [
+    "house-eiluned",
+    "house-gwydion"
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "An Ailil, forced to concede in public, seeks petty revenge that drags the house into a feud.",
+     "effects": [
+      "relation(house-gwydion,-1)",
+      "stability(-1)"
+     ]
+    }
+   ],
+   "page": "C20 pp. 120-122; C20 PG p. 23"
+  },
+  {
+   "id": "house-balor",
+   "name": "House Balor (Blooded)",
+   "kind": "house",
+   "parent": "unseelie-court",
+   "summary": "Fomorian-blooded generals, hunters and enforcers who show why mortals once feared the fae as gods. They are marked by deformities, capped at Willpower 6, and do not lose Glamour to cold iron. They take and fortify territory slowly and hold a surprising amount of it. They do not want to go back to Arcadia; they mean to conquer the Autumn World and starve Arcadia of Glamour.",
+   "local_presence": "A Balor lord holding a grim freehold (Twisted Oak near Oak Ridge is one example). Ties to organised crime run through the Old Firm and to private military work through Scarlet Eye Solutions. Few other fae visit.",
+   "leader_titles": [
+    "High Lord/Lady of the House",
+    "Duke/Duchess",
+    "Count/Countess",
+    "Baron/Baroness",
+    "Knight",
+    "Lieutenant General (house-style)"
+   ],
+   "roles": [
+    {
+     "title": "Eyes of Balor",
+     "what": "Spies and assassins."
+    },
+    {
+     "title": "The Old Firm",
+     "what": "Coordinates jobs across crime families."
+    },
+    {
+     "title": "Masters of the Dance",
+     "what": "Envoys to Prodigals."
+    },
+    {
+     "title": "Guardians of the Gates",
+     "what": "Trod-walkers and monster slayers."
+    },
+    {
+     "title": "The Mercy of Balor",
+     "what": "Sanctioned executioner."
+    }
+   ],
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 5,
+    "wealth": 3,
+    "influence": 3,
+    "intel": 3,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 5,
+    "intrigue": 3,
+    "politics": 2,
+    "commerce": 2,
+    "ritual": 1,
+    "stealth": 2
+   },
+   "stat_rationale": "Ruthless warriors with a PMC and criminal syndicates (C20 p. 123). They practise politics by threat in Parliament (C20 PG p. 23).",
+   "goal_ideas": [
+    {
+     "title": "Seize and fortify a neighbouring freehold",
+     "scope": "major",
+     "asset": "might",
+     "method": "force",
+     "description": "Slow territorial expansion."
+    },
+    {
+     "title": "Run a criminal racket for dross",
+     "scope": "significant",
+     "asset": "wealth",
+     "method": "commerce",
+     "description": "The Old Firm skims mortal crime and Ravages along the way."
+    }
+   ],
+   "allies": [
+    "unseelie-court"
+   ],
+   "enemies": [
+    "house-gwydion",
+    "seelie houses"
+   ],
+   "signature_consequences": [
+    {
+     "table": "botch",
+     "text": "A Scarlet Eye job spills into the mortal news; a Balor's deformity makes witnesses' descriptions memorable.",
+     "effects": [
+      "exposure(+2)",
+      "cast(agent,compromised)"
+     ]
+    },
+    {
+     "table": "triumph",
+     "text": "A rival yields territory rather than face the Blooded; the house quietly fortifies it.",
+     "effects": [
+      "place_control(freehold-stronghold)",
+      "asset(might,+1)"
+     ]
+    }
+   ],
+   "page": "C20 pp. 122-123; C20 PG p. 23"
+  },
+  {
+   "id": "house-beaumayn",
+   "name": "House Beaumayn (Dark Stars)",
+   "kind": "house",
+   "parent": "seelie-court",
+   "summary": "A Seelie house of prophets, occultists and monster hunters who avoid politics. They hunt Thallain and watch Shadow Court extremists. Their boons are a free dot of Perception, better Kenning (especially against Thallain) and a prophetic dream each story. Thallain and the Shadow Court can sense them in turn. They were imprisoned, not exiled, over Duke Geremin's heresy about cold iron.",
+   "local_presence": "One or two solitary Dark Stars obsessed with a city's secret history. They report Thallain and Prodigal threats to the Arcadian Order and are rarely seen otherwise.",
+   "leader_titles": [
+    "High Lord/Lady of the House",
+    "Duke/Duchess",
+    "Count/Countess",
+    "Baron/Baroness",
+    "Knight"
+   ],
+   "roles": [
+    {
+     "title": "Seer",
+     "what": "Interprets dark prophetic dreams (Intelligence + Enigmas)."
+    },
+    {
+     "title": "Thallain hunter",
+     "what": "Stalks nightmares in the city."
+    }
+   ],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 4,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 2,
+    "politics": 1,
+    "commerce": 0,
+    "ritual": 4,
+    "stealth": 3
+   },
+   "stat_rationale": "Small and solitary, but with the best supernatural intel and prophecy among the houses (C20 pp. 123-124).",
+   "goal_ideas": [
+    {
+     "title": "Unmask a Black Court puppet",
+     "scope": "major",
+     "asset": "intel",
+     "method": "ritual",
+     "description": "Use prophecy and Kenning to identify a Thallain agent in a noble court."
+    },
+    {
+     "title": "Map the city's secret history",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "ritual",
+     "description": "Find an old Fomorian gateway before it opens."
+    }
+   ],
+   "allies": [
+    "house-firinne",
+    "oathbound"
+   ],
+   "enemies": [
+    "black-court",
+    "shadow-court"
+   ],
+   "signature_consequences": [
+    {
+     "table": "windfall",
+     "text": "A prophetic dream names the site of the next Thallain incursion.",
+     "effects": [
+      "asset(intel,+1)",
+      "rumour(A Dark Star has foreseen blood at the old mill)"
+     ]
+    }
+   ],
+   "page": "C20 pp. 123-124; C20 PG p. 21"
+  },
+  {
+   "id": "house-danaan",
+   "name": "House Danaan (Pathfinders)",
+   "kind": "house",
+   "parent": "unseelie-court",
+   "summary": "Nominally Unseelie explorers who stayed almost wholly in the Dreaming, reopening trods and reclaiming lost strongholds there. Their High Lord, Dice, is an eshu rumoured to be Síocháin; no other house has a non-sidhe High Lord. They freely induct commoners. They are immune to Bedlam from living in the Dreaming and never botch trod rolls. Their flaw is that the Autumn world slips from their memory.",
+   "local_presence": "Rare: a chimerical messenger, or one Pathfinder guide surfacing from a trod to warn a freehold or recruit an itinerant commoner.",
+   "leader_titles": [
+    "High Lord (Dice)",
+    "Duke/Duchess",
+    "Count/Countess",
+    "Baron/Baroness",
+    "Knight",
+    "Huntsman"
+   ],
+   "roles": [
+    {
+     "title": "Trodwalker guide",
+     "what": "Leads expeditions along the Silver Path."
+    }
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 3,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 1,
+    "politics": 2,
+    "commerce": 1,
+    "ritual": 4,
+    "stealth": 3
+   },
+   "stat_rationale": "A small house scattered across worlds, with peerless Dreaming expertise and little Autumn presence (C20 pp. 124-126). It acts as spoiler on close votes (C20 PG p. 23).",
+   "goal_ideas": [
+    {
+     "title": "Reopen a lost trod",
+     "scope": "significant",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Clear and secure a Shattering-era trod to a forgotten freehold."
+    },
+    {
+     "title": "Tip a close vote",
+     "scope": "significant",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Call in banked favours as a swing vote with the Scathach."
+    }
+   ],
+   "allies": [
+    "house-scathach",
+    "crystal-circle"
+   ],
+   "enemies": [
+    "nightmare chimera"
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "A Pathfinder envoy forgets the mortal name of the contact she was sent to meet.",
+     "effects": [
+      "goal_progress(-1)"
+     ]
+    }
+   ],
+   "page": "C20 pp. 124-126; C20 PG p. 23"
+  },
+  {
+   "id": "house-daireann",
+   "name": "House Daireann (Hosts)",
+   "kind": "house",
+   "parent": "unseelie-court",
+   "summary": "Keepers of Conchobhair's Three Laws: Honor, Hospitality and Vengeance. They must shelter anyone who asks, even an enemy. Anyone who abuses their hospitality is slowly poisoned. They run cauldronhouses (open wayhouses) across Concordia and host Parliament's functions, keeping the peace through public honour and 'surgical brutality'. The banner house Barghest serves as their guards.",
+   "local_presence": "A cauldronhouse or freehold that welcomes every traveller, hosting parties where politics gets done. Herbalists of Belladonna's Chalice may be among the staff.",
+   "leader_titles": [
+    "Ard-Bantiarna (High Lady)",
+    "Duke/Duchess",
+    "Count/Countess",
+    "Baron/Baroness",
+    "Knight"
+   ],
+   "roles": [
+    {
+     "title": "Stewards of Cauldronhouse",
+     "what": "Keep the wayhouses."
+    },
+    {
+     "title": "Belladonna's Chalice",
+     "what": "Herbalist-poisoners who meet seasonally."
+    },
+    {
+     "title": "Companions of the Oaken Cudgel",
+     "what": "Oathbonded weapon masters."
+    }
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 3,
+    "influence": 2,
+    "intel": 3,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 4,
+    "politics": 3,
+    "commerce": 2,
+    "ritual": 1,
+    "stealth": 3
+   },
+   "stat_rationale": "Wealth comes from hosting, and intel from hearing every guest. Vengeance is delivered by poison (Intrigue/Stealth) (C20 pp. 126-127; PG p. 23).",
+   "goal_ideas": [
+    {
+     "title": "Avenge a violation of hospitality",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "A slow, deniable poisoning."
+    },
+    {
+     "title": "Open a new cauldronhouse",
+     "scope": "significant",
+     "asset": "wealth",
+     "method": "commerce",
+     "description": "Extend the house's network of wayhouses."
+    }
+   ],
+   "allies": [
+    "house-barghest"
+   ],
+   "enemies": [
+    "violators of hospitality"
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "A mortal enemy demands shelter; by the house's flaw they cannot refuse.",
+     "effects": [
+      "tie_threat",
+      "stability(-1)"
+     ]
+    }
+   ],
+   "page": "C20 pp. 126-127; C20 PG p. 23"
+  },
+  {
+   "id": "house-dougal",
+   "name": "House Dougal (Smiths)",
+   "kind": "house",
+   "parent": "seelie-court",
+   "summary": "Seelie craftsmen and patrons of makers, called 'Gwydion's right hand'. They are honest, hard-working coalition builders, and their political standing has risen of late. They push science, invention and maker culture to turn humanity back toward wonder. Their boon lets them trade Glamour for Willpower and craft better. Their flaw is that each Title dot replaces a body part with a working artifice.",
+   "local_presence": "A workshop freehold or makerspace with Dougal patrons, a Fabrication Society scout and perhaps a food truck in the Epicurean Caravan. Duchess Prya kindles balefires.",
+   "leader_titles": [
+    "High Lord/Lady of the House",
+    "Duke/Duchess",
+    "Count/Countess",
+    "Baron/Baroness",
+    "Knight"
+   ],
+   "roles": [
+    {
+     "title": "Fabrication Society",
+     "what": "Cultivates high-tech crafters as Dreamers."
+    },
+    {
+     "title": "Loricas",
+     "what": "Sorcerer-smiths of peerless chimerical works."
+    },
+    {
+     "title": "Temperance League",
+     "what": "Reins in Smiths whose ambitions run away."
+    },
+    {
+     "title": "Discordian Engineers",
+     "what": "Hackers who sabotage security networks."
+    }
+   ],
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 3,
+    "influence": 3,
+    "intel": 2,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 1,
+    "politics": 4,
+    "commerce": 4,
+    "ritual": 2,
+    "stealth": 1
+   },
+   "stat_rationale": "Masters of coalition-building and banked favours (C20 PG p. 21). Commerce comes from workshops and crafted goods.",
+   "goal_ideas": [
+    {
+     "title": "Forge a masterwork Treasure",
+     "scope": "major",
+     "asset": "mystique",
+     "method": "commerce",
+     "description": "Gather the components and complete a 26+ success crafting project."
+    },
+    {
+     "title": "Build a coalition in Parliament",
+     "scope": "significant",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Call in banked favours to pass a measure."
+    }
+   ],
+   "allies": [
+    "house-gwydion",
+    "jedaos-house-of-wonders",
+    "seelie-court"
+   ],
+   "enemies": [
+    "beltaine-blade (Count Mellenys is an infiltrator)"
+   ],
+   "signature_consequences": [
+    {
+     "table": "windfall",
+     "text": "A sponsored inventor's breakthrough floods the workshop with Glamour.",
+     "effects": [
+      "asset(mystique,+1)",
+      "asset(wealth,+1)"
+     ]
+    }
+   ],
+   "page": "C20 pp. 127-128; C20 PG p. 21"
+  },
+  {
+   "id": "house-eiluned",
+   "name": "House Eiluned (Sorcerers)",
+   "kind": "house",
+   "parent": "seelie-court",
+   "summary": "The Seelie 'House of Secrets', masters of sorcery who play the long game. Its founder foresaw the Sundering and fortified freeholds, and some of those are still among the most powerful today. Eiluned can identify a cantrip's caster by its signature, and Gwydion truth-sensing does not work on them. Their flaw is that they must pry into any hidden secret. King Meilge of Willows, in whose court the High King vanished, is an Eiluned.",
+   "local_presence": "Probably holds an old, strong freehold. Has lawyers at Rothman & Associates, libraries of the Knights of the Silver Key, and data-hoards of the Silver Web.",
+   "leader_titles": [
+    "High Lord/Lady of the House",
+    "Duke/Duchess",
+    "Count/Countess",
+    "Baron/Baroness",
+    "Knight"
+   ],
+   "roles": [
+    {
+     "title": "Order of Moonfall",
+     "what": "Diviners who advise kings and rebels, for a price."
+    },
+    {
+     "title": "Knights of the Silver Key / Silver Web",
+     "what": "Keepers of physical and digital libraries."
+    },
+    {
+     "title": "Rothman & Associates",
+     "what": "International law firm handling mortal legal problems."
+    }
+   ],
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 3,
+    "influence": 3,
+    "intel": 5,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 5,
+    "politics": 3,
+    "commerce": 1,
+    "ritual": 4,
+    "stealth": 4
+   },
+   "stat_rationale": "Secrets and magic (C20 pp. 128-129). Their chess-style indirect politics is Intrigue/Stealth (C20 PG p. 22).",
+   "goal_ideas": [
+    {
+     "title": "Hold a secret over a duke",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "Acquire leverage to call in at the right moment."
+    },
+    {
+     "title": "Engineer a feud between rivals",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "Introduce two nobles, whisper, let the fight start, then decry it in Parliament."
+    }
+   ],
+   "allies": [
+    "kingdom-of-willows court"
+   ],
+   "enemies": [
+    "house-ailil",
+    "house-gwydion (rivals)",
+    "oathbound (suspect Meilge)"
+   ],
+   "signature_consequences": [
+    {
+     "table": "setback",
+     "text": "A member's compulsive prying opens a sealed door best left shut.",
+     "effects": [
+      "spawn_goal(Contain what was released)",
+      "stability(-1)"
+     ]
+    }
+   ],
+   "page": "C20 pp. 128-129; C20 PG p. 22"
+  },
+  {
+   "id": "house-fiona",
+   "name": "House Fiona (Lions)",
+   "kind": "house",
+   "parent": "seelie-court",
+   "summary": "Seelie hedonists of love, passion and reckless courage who are immune to fear and lose Willpower if they back down from a challenge. Their open-door rule makes them popular with commoners, some of whom sheltered Fiona during the Shattering. Queen Mab of Apples, Queen Aeron of Pacifica and Queen Laurel of the Northern Ice are Fiona. In Parliament they rally short-term passion, not long strategy.",
+   "local_presence": "A freehold known for days-long fetes where nobles and commoners mingle. Fiona barons often co-rule, like Arawn and Ellonwy at Whitehall Keep. Ties to the Knights of Sathar and to Silver Lion Productions' reality TV shows.",
+   "leader_titles": [
+    "High Lord/Lady of the House",
+    "Duke/Duchess",
+    "Count/Countess",
+    "Baron/Baroness",
+    "Knight"
+   ],
+   "roles": [
+    {
+     "title": "Knights of Sathar",
+     "what": "Chivalric order of sidhe and commoners from the Accordance War."
+    },
+    {
+     "title": "Loki's Brood",
+     "what": "Politicos who deliberately oppose majority views."
+    },
+    {
+     "title": "Maker's Markers",
+     "what": "Artistic guild with annual galas."
+    }
+   ],
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 3,
+    "influence": 3,
+    "intel": 2,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 1,
+    "politics": 4,
+    "commerce": 2,
+    "ritual": 2,
+    "stealth": 1
+   },
+   "stat_rationale": "Popular, brave and well loved. Passionate oratory (Politics 4) and recklessness (Force 3), with little subtlety.",
+   "goal_ideas": [
+    {
+     "title": "Throw a fete that sweeps the city",
+     "scope": "minor",
+     "asset": "wealth",
+     "method": "politics",
+     "description": "Gather Glamour and goodwill through revelry."
+    },
+    {
+     "title": "Defend a lover's honour",
+     "scope": "minor",
+     "asset": "might",
+     "method": "force",
+     "description": "A dangerous public challenge."
+    }
+   ],
+   "allies": [
+    "commoner-motley",
+    "house-gwydion",
+    "cats-cradle"
+   ],
+   "enemies": [
+    "beltaine-blade"
+   ],
+   "signature_consequences": [
+    {
+     "table": "botch",
+     "text": "A tragic love affair ends in a public duel and a ruined alliance.",
+     "effects": [
+      "stability(-1)",
+      "relation(rival household,-2)"
+     ]
+    }
+   ],
+   "page": "C20 pp. 129-131; C20 PG p. 22"
+  },
+  {
+   "id": "house-gwydion",
+   "name": "House Gwydion (Falcons)",
+   "kind": "house",
+   "parent": "seelie-court",
+   "summary": "The leaders of the Seelie Court and the most noble of nobles: the High King, many dukes and more land and titles than any other house. They are conservative about ceremony and oaths and can sense lies, except from Eiluned. They must avenge any insult before sunrise or suffer a Banality trigger. Younger changelings see them as 'the Man', so they double down on simply being better.",
+   "local_presence": "Often the ducal or baronial seat itself: a stronghold, a castellan, knights of the Red Branch. Typically the local symbol of the order that commoners resent.",
+   "leader_titles": [
+    "High Lord/Lady of the House",
+    "Duke/Duchess",
+    "Count/Countess",
+    "Baron/Baroness",
+    "Knight",
+    "High King"
+   ],
+   "roles": [
+    {
+     "title": "Red Branch",
+     "what": "Order of brave, honourable knights."
+    },
+    {
+     "title": "Iron Paladins",
+     "what": "Merciless Unseelie knights loyal to Gwydion."
+    },
+    {
+     "title": "People's Voice",
+     "what": "Pushes noble-commoner dialogue and constitutional monarchy."
+    },
+    {
+     "title": "Beltaine Blade (Gwydion faction)",
+     "what": "Secretive group pushing power down from the throne to closer lords."
+    }
+   ],
+   "tier_range": [
+    3,
+    5
+   ],
+   "assets": {
+    "might": 4,
+    "wealth": 4,
+    "influence": 4,
+    "intel": 3,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 4,
+    "intrigue": 2,
+    "politics": 4,
+    "commerce": 2,
+    "ritual": 2,
+    "stealth": 1
+   },
+   "stat_rationale": "Most land and titles and the throne itself (C20 PG p. 22). Legendary rage (Force 4), with honour above intrigue.",
+   "goal_ideas": [
+    {
+     "title": "Reclaim a duchy from a commoner council",
+     "scope": "major",
+     "asset": "might",
+     "method": "force",
+     "description": "Restore a deposed Gwydion like Duke Rialdo."
+    },
+    {
+     "title": "Prove the house's worth",
+     "scope": "significant",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Out-honour every rival in a season of public deeds."
+    }
+   ],
+   "allies": [
+    "house-dougal",
+    "seelie-court",
+    "high-court-concordia",
+    "house-tinean"
+   ],
+   "enemies": [
+    "house-balor",
+    "shadow-court",
+    "house-ailil"
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "A Gwydion lord is insulted at court and must take revenge before sunrise.",
+     "effects": [
+      "spawn_goal(Avenge the insult)",
+      "relation(rival,-2)"
+     ]
+    }
+   ],
+   "page": "C20 pp. 131-132; C20 PG p. 22"
+  },
+  {
+   "id": "house-leanhaun",
+   "name": "House Leanhaun (Muses)",
+   "kind": "house",
+   "parent": "unseelie-court",
+   "summary": "Unseelie patrons of art who know that whoever directs art directs culture. They make overnight stars in return for oaths and favours, and drain those stars when it suits them. Leanhaun gain a free dot of Charisma. Their flaw is that they age a year for every week without fresh Dreamer Glamour. High Lord Eleanor is a populist voice in Parliament.",
+   "local_presence": "Patrons in a city's music, theatre or fashion scene. Exclusive parties, a talent-scout Finder, perhaps a captive Dreamer kept in a freehold by the Eternal Order of Dreams.",
+   "leader_titles": [
+    "High Lord/Lady of the House",
+    "Duke/Duchess",
+    "Count/Countess",
+    "Baron/Baroness",
+    "Knight"
+   ],
+   "roles": [
+    {
+     "title": "Finders",
+     "what": "Talent scouts who also mark targets for Ravaging or Rhapsody."
+    },
+    {
+     "title": "Revisionists",
+     "what": "Cleaners who bury evidence of Dreamer abuse."
+    },
+    {
+     "title": "Knights Protector",
+     "what": "Militant arm, led by the Midnight Pact."
+    },
+    {
+     "title": "Eternal Order of Dreams",
+     "what": "Kidnaps Dreamers into freeholds."
+    }
+   ],
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 4,
+    "influence": 4,
+    "intel": 3,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 4,
+    "politics": 3,
+    "commerce": 4,
+    "ritual": 2,
+    "stealth": 3
+   },
+   "stat_rationale": "Hold over the entertainment industries (Influence 4) and the money in it. Glamour-rich, and works by seduction and patronage.",
+   "goal_ideas": [
+    {
+     "title": "Make a Dreamer a star",
+     "scope": "significant",
+     "asset": "influence",
+     "method": "commerce",
+     "description": "Launch an artist and bind them by oath."
+    },
+    {
+     "title": "Bury a Ravaging scandal",
+     "scope": "minor",
+     "asset": "intel",
+     "method": "stealth",
+     "description": "Revisionists erase the evidence."
+    }
+   ],
+   "allies": [
+    "unseelie-court",
+    "shadow-court (Sir Strallach)"
+   ],
+   "enemies": [
+    "house-liam"
+   ],
+   "signature_consequences": [
+    {
+     "table": "botch",
+     "text": "A star the house burned out goes public with 'fairy' delusions; the Revisionists are too slow.",
+     "effects": [
+      "exposure(+2)",
+      "cast(Dreamer,compromised)"
+     ]
+    }
+   ],
+   "page": "C20 pp. 132-133; C20 PG p. 24"
+  },
+  {
+   "id": "house-liam",
+   "name": "House Liam (Monks)",
+   "kind": "house",
+   "parent": "seelie-court",
+   "summary": "A Seelie house shunned before the Shattering for defending mortals' rights. Many stayed behind and surrendered to Banality instead of going to Arcadia. Liam can reduce a mortal's Banality or a changeling's Nightmare by touch. They start with an extra Banality dot and cannot Ravage. In Parliament they quietly advise the movers and spend more time with commoners than with peers.",
+   "local_presence": "A quiet adviser at court, a social worker with Just Cause, or a Gray Monk living in a religious order. Duke Benjamin Connor's firm defends jailed Kithain pro bono.",
+   "leader_titles": [
+    "High Lord (Noman, disguised as a beggar)",
+    "Duke/Duchess",
+    "Count/Countess",
+    "Baron/Baroness",
+    "Knight"
+   ],
+   "roles": [
+    {
+     "title": "Just Cause",
+     "what": "Outreach to the very poor, cultivating children for Revelry."
+    },
+    {
+     "title": "Gray Monks",
+     "what": "Glean Glamour from true believers."
+    },
+    {
+     "title": "Knights Templar",
+     "what": "Covert defenders of the house."
+    },
+    {
+     "title": "Midnight Mummers",
+     "what": "Unseelie mockers of hypocritical Liam."
+    }
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 2,
+    "influence": 3,
+    "intel": 3,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 2,
+    "politics": 4,
+    "commerce": 1,
+    "ritual": 3,
+    "stealth": 2
+   },
+   "stat_rationale": "Small and disgraced but trusted by commoners and mortals. Works by advice and healing.",
+   "goal_ideas": [
+    {
+     "title": "Lift a neighbourhood out of Banality",
+     "scope": "major",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Reverie and touch-healing against Banality Encroachment."
+    },
+    {
+     "title": "Win a Kithain prisoner's release",
+     "scope": "minor",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Legal defence and petition."
+    }
+   ],
+   "allies": [
+    "commoner-motley",
+    "house-scathach",
+    "house-tinean"
+   ],
+   "enemies": [
+    "house-leanhaun",
+    "house-gwydion (old grudge over Melisande)"
+   ],
+   "signature_consequences": [
+    {
+     "table": "triumph",
+     "text": "A mortal community touched by Liam outreach begins to dream again.",
+     "effects": [
+      "exposure(-1)",
+      "relation(pcs,+1)"
+     ]
+    }
+   ],
+   "page": "C20 pp. 133-135; C20 PG p. 22"
+  },
+  {
+   "id": "house-scathach",
+   "name": "House Scathach (Gray Walkers)",
+   "kind": "house",
+   "parent": "seelie-court",
+   "summary": "Nominally Seelie warrior-knights-errant who mostly stayed behind during the Shattering. They fought beside commoners, ennobled on merit and learned from Prodigals, which made them pariahs among traditional sidhe. Their boons are silent, unbotchable stealth and +1 die in melee. Their flaws are +2 social difficulty with traditional nobles and a ban on Sovereign for non-Arcadian members.",
+   "local_presence": "One or two itinerant Gray Walkers, often the first suspected when a noble dies or a polished theft occurs. Could be a Dark Horse Investigations operative or a 'Native' living with a werewolf pack or mage cabal.",
+   "leader_titles": [
+    "(Morphean Oracles; true High Lord unknown)",
+    "Duke",
+    "Knight-errant"
+   ],
+   "roles": [
+    {
+     "title": "Seven League Knights",
+     "what": "Protect travellers on trods and blaze new trails."
+    },
+    {
+     "title": "Eventide Society",
+     "what": "Warrior-diplomats in contact with Prodigals."
+    },
+    {
+     "title": "Dark Horse Investigations",
+     "what": "Private investigation and security firm."
+    }
+   ],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 2,
+    "influence": 1,
+    "intel": 3,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 4,
+    "intrigue": 2,
+    "politics": 1,
+    "commerce": 1,
+    "ritual": 1,
+    "stealth": 5
+   },
+   "stat_rationale": "An elite of silent warriors who are politically marginal (C20 pp. 135-136).",
+   "goal_ideas": [
+    {
+     "title": "Hunt a Thallain stalking a hearth",
+     "scope": "significant",
+     "asset": "might",
+     "method": "stealth",
+     "description": "A quiet knight-errant's mission."
+    },
+    {
+     "title": "Broker a truce with a werewolf sept",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "politics",
+     "description": "Through the Eventide Society."
+    }
+   ],
+   "allies": [
+    "commoner-motley",
+    "house-danaan",
+    "house-barghest"
+   ],
+   "enemies": [
+    "beltaine-blade",
+    "traditionalist nobles"
+   ],
+   "signature_consequences": [
+    {
+     "table": "setback",
+     "text": "A noble is found dead; the court blames the local Gray Walker.",
+     "effects": [
+      "cast(knight,compromised)",
+      "relation(local-noble-court,-2)"
+     ]
+    }
+   ],
+   "page": "C20 pp. 135-136; C20 PG p. 22"
+  },
+  {
+   "id": "house-varich",
+   "name": "House Varich (Weavers)",
+   "kind": "house",
+   "parent": "unseelie-court",
+   "summary": "Unseelie pattern-readers from Russia who foresaw the Shattering and left early. They returned to a Banal homeland and resettled on San Francisco's Russian Hill. They predict markets, gambling and battles and trade secrets for favours; every favour spent must be repaid in information. They can never swear an oath of love, and they feud with the sluagh.",
+   "local_presence": "An information broker or bookie in the Players' rings, with money in markets and betting. Varich officers watch every conflict before committing.",
+   "leader_titles": [
+    "Varich (founder)",
+    "Tzar/Tzarina",
+    "Duke/Duchess",
+    "Count/Countess",
+    "Baron/Baroness",
+    "Knight"
+   ],
+   "roles": [
+    {
+     "title": "The Players",
+     "what": "Bookies who Ravage hopeful gamblers."
+    },
+    {
+     "title": "Notchnytza",
+     "what": "All-female assassins."
+    },
+    {
+     "title": "Obtenyani",
+     "what": "Members who deliberately break pattern."
+    }
+   ],
+   "tier_range": [
+    2,
+    3
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 4,
+    "influence": 2,
+    "intel": 5,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 4,
+    "politics": 2,
+    "commerce": 4,
+    "ritual": 2,
+    "stealth": 3
+   },
+   "stat_rationale": "Pattern-reading wealth and a secrets economy (C20 pp. 136-137; PG p. 24).",
+   "goal_ideas": [
+    {
+     "title": "Corner the city's secrets market",
+     "scope": "major",
+     "asset": "intel",
+     "method": "commerce",
+     "description": "Become the place every faction buys information."
+    },
+    {
+     "title": "Predict and exploit a rival's campaign",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "Read the pattern, then strike first."
+    }
+   ],
+   "allies": [
+    "house-ailil"
+   ],
+   "enemies": [
+    "sluagh",
+    "house-eiluned (rival secret-keepers)"
+   ],
+   "signature_consequences": [
+    {
+     "table": "windfall",
+     "text": "A pattern-reading pays off on the markets.",
+     "effects": [
+      "asset(wealth,+1)"
+     ]
+    }
+   ],
+   "page": "C20 pp. 136-137; C20 PG p. 24"
+  },
+  {
+   "id": "house-firinne",
+   "name": "House Fírinne (Wardens) — banner house of Ailil",
+   "kind": "house",
+   "parent": "house-ailil",
+   "summary": "A newly raised banner house sworn to Ailil and allied with Beaumayn. It stakes claims on lands tied to the Fomorians and Thallain, cleansing them or holding them against horrors. Thallain take +1 difficulty against Wardens. Wardens suffer +1 to all rolls more than an hour from their steadings.",
+   "local_presence": "A freehold planted on a cursed site, such as a former Fomorian gateway, with a few Wardens who rarely leave it. Others suspect an Ailil conspiracy.",
+   "leader_titles": [
+    "Duchess Severa & Duke Alexander Aetherington (co-heads)"
+   ],
+   "roles": [
+    {
+     "title": "Warden",
+     "what": "Holds and cleanses a dark steading."
+    }
+   ],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 3,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 1,
+    "politics": 1,
+    "commerce": 0,
+    "ritual": 4,
+    "stealth": 2
+   },
+   "stat_rationale": "Small, territorial and arcane-research heavy (C20 PG pp. 40-41).",
+   "goal_ideas": [
+    {
+     "title": "Cleanse a Fomorian site",
+     "scope": "major",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Turn a dark place into a holding."
+    }
+   ],
+   "allies": [
+    "house-beaumayn",
+    "house-ailil"
+   ],
+   "enemies": [
+    "black-court"
+   ],
+   "signature_consequences": [
+    {
+     "table": "setback",
+     "text": "The steading's dark heart stirs; Thallain attention spikes.",
+     "effects": [
+      "stability(-1)",
+      "spawn_goal(Hold the steading)"
+     ]
+    }
+   ],
+   "page": "C20 PG pp. 40-41"
+  },
+  {
+   "id": "house-tinean",
+   "name": "House Tinean (Redeemers) — banner house of Liam",
+   "kind": "house",
+   "parent": "house-liam",
+   "summary": "A banner house sworn to Liam and backed by Gwydion. Publicly it rescues fae lost to Banality from asylums and nursing homes. Secretly it takes revenge on mortals and Prodigals who kill Kithain. Its head, Lord Trayce of the Barony of Pines, is under Gwydion pressure for retaliatory strikes. Redeemers get -2 difficulty to locate lost fae or Kithain-killers, and need a Willpower roll to leave a comrade behind.",
+   "local_presence": "A rescue cell that tracks Undone changelings and quietly investigates Kithain deaths.",
+   "leader_titles": [
+    "Lord Eric Trayce"
+   ],
+   "roles": [
+    {
+     "title": "Redeemer",
+     "what": "Restores fallen fae to their natures."
+    },
+    {
+     "title": "Fury",
+     "what": "Exacts vengeance for Kithain deaths."
+    }
+   ],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 3,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 2,
+    "politics": 1,
+    "commerce": 0,
+    "ritual": 2,
+    "stealth": 4
+   },
+   "stat_rationale": "A rescue-and-revenge outfit relying on stealth (C20 PG pp. 40-41).",
+   "goal_ideas": [
+    {
+     "title": "Rescue an Undone noble from a care home",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "stealth",
+     "description": "Find her, break her out, rekindle her with Glamour."
+    },
+    {
+     "title": "Avenge a Kithain murdered by hunters",
+     "scope": "significant",
+     "asset": "might",
+     "method": "force",
+     "description": "Retribution on mortal or Prodigal killers."
+    }
+   ],
+   "allies": [
+    "house-liam",
+    "house-gwydion"
+   ],
+   "enemies": [
+    "dauntain",
+    "bellerophon-foundation"
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "Gwydion calls in its debt and demands a strike the Redeemers find unjust.",
+     "effects": [
+      "stability(-1)",
+      "relation(house-gwydion,-1)"
+     ]
+    }
+   ],
+   "page": "C20 PG pp. 40-41"
+  },
+  {
+   "id": "house-barghest",
+   "name": "House Barghest (Devil Dogs) — banner house of Daireann",
+   "kind": "house",
+   "parent": "house-daireann",
+   "summary": "Probably the oldest banner house, founded by titled commoners (many of them pooka) who were Daireann's huskarls, guards and huntsmen. They are allied with Scathach and hire out as guards to both courts. They cannot botch Alertness while guarding a sworn charge. They cannot rise above Title 3 and take +1 social difficulty with other houses' nobles.",
+   "local_presence": "Honour guards in green and black at a Daireann lord's side, or a few Devil Dogs hired by a freehold for protection.",
+   "leader_titles": [
+    "Baron Donovan Cóyotl of Hanging Hills"
+   ],
+   "roles": [
+    {
+     "title": "Huskarl",
+     "what": "Sworn guard."
+    }
+   ],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 2,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 1
+   },
+   "methods": {
+    "force": 4,
+    "intrigue": 1,
+    "politics": 1,
+    "commerce": 2,
+    "ritual": 0,
+    "stealth": 2
+   },
+   "stat_rationale": "Guards and hunters for hire (C20 PG p. 41).",
+   "goal_ideas": [
+    {
+     "title": "Guard a contested freehold through winter",
+     "scope": "significant",
+     "asset": "might",
+     "method": "force",
+     "description": "A paid contract."
+    }
+   ],
+   "allies": [
+    "house-daireann",
+    "house-scathach"
+   ],
+   "enemies": [],
+   "signature_consequences": [
+    {
+     "table": "windfall",
+     "text": "A grateful noble pays the Devil Dogs' contract in dross.",
+     "effects": [
+      "asset(wealth,+1)"
+     ]
+    }
+   ],
+   "page": "C20 PG p. 41"
+  },
+  {
+   "id": "stained-glass-hearts",
+   "name": "The Stained Glass Hearts",
+   "kind": "movement",
+   "parent": "house-of-concordia",
+   "summary": "A trusted, widely travelled commoner party that rescues endangered freeholds: old buildings facing demolition, glens about to become malls. Its members carry messages between warring kingdoms, lead the relief when freeholds need backup, and give Parliament early warning of a freehold in peril.",
+   "local_presence": "A few travelling activists who appear when a freehold is threatened. They know every preservation board and zoning hearing.",
+   "leader_titles": [
+    "(party representative)"
+   ],
+   "roles": [
+    {
+     "title": "Go-between",
+     "what": "Carries parley between warring kingdoms."
+    }
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 1,
+    "influence": 3,
+    "intel": 3,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 1,
+    "politics": 4,
+    "commerce": 2,
+    "ritual": 1,
+    "stealth": 2
+   },
+   "stat_rationale": "Respected, travels everywhere and works through politics and mortal preservation law (C20 PG p. 27).",
+   "goal_ideas": [
+    {
+     "title": "Save a freehold from demolition",
+     "scope": "significant",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Fight the zoning board and rally Kithain backup."
+    }
+   ],
+   "allies": [
+    "house-of-concordia",
+    "commoner-motley"
+   ],
+   "enemies": [
+    "Banal developers"
+   ],
+   "signature_consequences": [
+    {
+     "table": "triumph",
+     "text": "A landmark ruling preserves the building; the balefire flares.",
+     "effects": [
+      "place_control(freehold-hearth)",
+      "relation(pcs,+1)"
+     ]
+    }
+   ],
+   "page": "C20 PG p. 27"
+  },
+  {
+   "id": "eternal-harvest",
+   "name": "The Eternal Harvest",
+   "kind": "movement",
+   "parent": "house-of-concordia",
+   "summary": "A party of commoner historians who record every atrocity done to the commoner kiths so the nobility's excesses are never forgotten. They back legislation with historical precedent and run small experiments in government, but struggle to hold the chaotic chamber's attention.",
+   "local_presence": "An archivist or two, a lending library of grievances, oral histories of the Accordance War.",
+   "leader_titles": [],
+   "roles": [
+    {
+     "title": "Harvester",
+     "what": "Historian-advocate."
+    }
+   ],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 1,
+    "influence": 2,
+    "intel": 4,
+    "mystique": 1
+   },
+   "methods": {
+    "force": 0,
+    "intrigue": 1,
+    "politics": 4,
+    "commerce": 0,
+    "ritual": 1,
+    "stealth": 1
+   },
+   "stat_rationale": "Knowledge-rich, politically patient, no muscle (C20 PG p. 27).",
+   "goal_ideas": [
+    {
+     "title": "Publish a damning history of the local lord",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "politics",
+     "description": "Use the record to force reform."
+    }
+   ],
+   "allies": [
+    "house-of-concordia",
+    "autumn-veterans"
+   ],
+   "enemies": [
+    "beltaine-blade"
+   ],
+   "signature_consequences": [
+    {
+     "table": "windfall",
+     "text": "A recovered Shattering-era journal proves a noble's ancestor broke an oath.",
+     "effects": [
+      "asset(intel,+1)"
+     ]
+    }
+   ],
+   "page": "C20 PG p. 27"
+  },
+  {
+   "id": "winters-edge",
+   "name": "The Winter's Edge ('the Resistance')",
+   "kind": "movement",
+   "parent": "house-of-concordia",
+   "summary": "An anti-tyranny party heir to every political rebellion. Its legislation aims to bring down the noble structures, and it passed the Dreaming-backed demand for a yearly town hall in every kingdom. It protests every injustice at once but rejects the Shadow Court's violence for nonviolent direct action.",
+   "local_presence": "A loud protest network that turns out quickly whenever a noble overreaches.",
+   "leader_titles": [],
+   "roles": [
+    {
+     "title": "Organiser",
+     "what": "Stages nonviolent direct actions."
+    }
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 1,
+    "influence": 3,
+    "intel": 2,
+    "mystique": 1
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 1,
+    "politics": 4,
+    "commerce": 0,
+    "ritual": 0,
+    "stealth": 2
+   },
+   "stat_rationale": "Numbers and political leverage, nonviolent (C20 PG pp. 27-28).",
+   "goal_ideas": [
+    {
+     "title": "Force a town hall",
+     "scope": "significant",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Shame a reluctant baron into answering commoners."
+    }
+   ],
+   "allies": [
+    "house-of-concordia",
+    "commoner-motley"
+   ],
+   "enemies": [
+    "beltaine-blade",
+    "local-noble-court (tyrannical)"
+   ],
+   "signature_consequences": [
+    {
+     "table": "schism",
+     "text": "Younger members, frustrated by nonviolence, defect to the New Dream.",
+     "effects": [
+      "stability(-2)",
+      "relation(new-dream,+1)"
+     ]
+    }
+   ],
+   "page": "C20 PG pp. 27-28"
+  },
+  {
+   "id": "mothers-of-woe",
+   "name": "The Mothers of Woe",
+   "kind": "movement",
+   "parent": "house-of-concordia",
+   "summary": "A feared party of changelings who identify as women, founded in the 1960s civil rights era. They defend the weak and disenfranchised wherever they find injustice, and they made sure women shaped the post-Resurgence kingdoms. They always seat three representatives: a Maiden, a Mother and a Crone.",
+   "local_presence": "A circle that intervenes on behalf of abused or powerless changelings and Kinain.",
+   "leader_titles": [
+    "Maiden",
+    "Mother",
+    "Crone"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 1,
+    "influence": 3,
+    "intel": 3,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 2,
+    "politics": 4,
+    "commerce": 0,
+    "ritual": 1,
+    "stealth": 2
+   },
+   "stat_rationale": "Feared defenders with political seats (C20 PG p. 28).",
+   "goal_ideas": [
+    {
+     "title": "Shield a fledgling from an abusive mentor",
+     "scope": "minor",
+     "asset": "might",
+     "method": "politics",
+     "description": "Intervene and demand redress under the Escheat."
+    }
+   ],
+   "allies": [
+    "cats-cradle",
+    "house-of-concordia"
+   ],
+   "enemies": [
+    "abusive nobles"
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "Their intervention embarrasses a duke who swears vengeance.",
+     "effects": [
+      "relation(local-noble-court,-1)"
+     ]
+    }
+   ],
+   "page": "C20 PG p. 28"
+  },
+  {
+   "id": "new-dream",
+   "name": "The New Dream",
+   "kind": "movement",
+   "parent": "house-of-concordia",
+   "summary": "A radicalised party born from the failed attempt to remake Parliament wholesale. Members swear that every bill they push will be matched by a radical act in the world, from protests to bombings. Nobles suspect the Shadow Court's hand. Its support grows daily, and whether history calls it visionary or terrorist is uncertain.",
+   "local_presence": "A cell of oathbound radicals, from a handful to a dozen, planning 'direct actions'.",
+   "leader_titles": [],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 1,
+    "influence": 2,
+    "intel": 2,
+    "mystique": 1
+   },
+   "methods": {
+    "force": 4,
+    "intrigue": 3,
+    "politics": 2,
+    "commerce": 0,
+    "ritual": 0,
+    "stealth": 3
+   },
+   "stat_rationale": "Violent direct action (C20 PG p. 28).",
+   "goal_ideas": [
+    {
+     "title": "Bomb a symbol of noble power",
+     "scope": "significant",
+     "asset": "might",
+     "method": "force",
+     "description": "Radical act matched to a parliamentary bill."
+    }
+   ],
+   "allies": [
+    "shadow-court"
+   ],
+   "enemies": [
+    "beltaine-blade",
+    "high-court-concordia"
+   ],
+   "signature_consequences": [
+    {
+     "table": "botch",
+     "text": "A 'direct action' kills mortals; Banality and Prodigal attention flood the city.",
+     "effects": [
+      "exposure(+3)",
+      "stability(-2)",
+      "relation(house-of-concordia,-2)"
+     ]
+    }
+   ],
+   "page": "C20 PG p. 28"
+  },
+  {
+   "id": "series-of-tubes",
+   "name": "A Series of Tubes",
+   "kind": "movement",
+   "parent": "house-of-concordia",
+   "summary": "A meme-driven party of internet-native changeling kids who sway votes and collective mood with memes, emojis and rumour mills. They may be to blame for the Pokémon-like chimera infesting Parliament.",
+   "local_presence": "A Discord-style childling and wilder collective with viral reach in the mortal internet.",
+   "leader_titles": [],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 1,
+    "influence": 2,
+    "intel": 3,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 0,
+    "intrigue": 3,
+    "politics": 2,
+    "commerce": 0,
+    "ritual": 1,
+    "stealth": 2
+   },
+   "stat_rationale": "Viral influence and rumour (C20 PG p. 29).",
+   "goal_ideas": [
+    {
+     "title": "Meme a noble out of office",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "Turn mockery into a no-confidence wave."
+    }
+   ],
+   "allies": [
+    "house-of-concordia"
+   ],
+   "enemies": [
+    "stuffy traditionalists"
+   ],
+   "signature_consequences": [
+    {
+     "table": "windfall",
+     "text": "A meme goes mortal-viral and its creative energy becomes free Glamour.",
+     "effects": [
+      "asset(mystique,+1)"
+     ]
+    }
+   ],
+   "page": "C20 PG p. 29"
+  },
+  {
+   "id": "oathbound",
+   "name": "The Oathbound",
+   "kind": "org",
+   "parent": "high-court-concordia",
+   "summary": "Queen Regent Morwen's covert loyalists, run through Duke Allanyn of Westerlyn. They protect the Concordian Dream against enemies foreign and domestic and investigate whether King Meilge's court was behind the High King's disappearance. Killing a changeling in the faithful line of duty incurs no Banality for them. Failing to answer the Right of Rescue or Safe Haven triggers Banality.",
+   "local_presence": "One or two vetted agents hidden in a court, with broad contacts among diplomats and officials.",
+   "leader_titles": [
+    "Queen Regent Morwen",
+    "Duke Allanyn Seera ap Fiona"
+   ],
+   "roles": [
+    {
+     "title": "Agent",
+     "what": "Loyal investigator willing to sacrifice honour and life."
+    }
+   ],
+   "tier_range": [
+    2,
+    3
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 2,
+    "influence": 3,
+    "intel": 4,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 4,
+    "politics": 2,
+    "commerce": 0,
+    "ritual": 1,
+    "stealth": 4
+   },
+   "stat_rationale": "An intelligence service licensed to kill (C20 PG pp. 56-57).",
+   "goal_ideas": [
+    {
+     "title": "Prove Meilge's court guilty",
+     "scope": "grand",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "Assemble evidence of the High King's betrayal."
+    },
+    {
+     "title": "Remove a traitor quietly",
+     "scope": "significant",
+     "asset": "might",
+     "method": "stealth",
+     "description": "Execute a Black Court puppet."
+    }
+   ],
+   "allies": [
+    "high-court-concordia",
+    "house-beaumayn"
+   ],
+   "enemies": [
+    "black-court",
+    "beltaine-blade",
+    "kingdom-of-willows court"
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "An agent's cover is blown in King Meilge's domain.",
+     "effects": [
+      "cast(agent,compromised)",
+      "relation(house-eiluned,-2)"
+     ]
+    }
+   ],
+   "page": "C20 PG pp. 56-57"
+  },
+  {
+   "id": "cats-cradle",
+   "name": "The Cat's Cradle",
+   "kind": "org",
+   "parent": null,
+   "summary": "A mutual-aid society of noblewomen older than Concordia. It began among women thrust into rule after the sidhe fled, and later admitted Arcadian women such as Queen Mab. It repairs trods, relights lost freeholds and hires hunters against feral chimera and Dauntain. Any member may demand shelter from another without notice, even if that breaks the Escheat. Members may never betray their sisters to any authority.",
+   "local_presence": "One or two titled women, often ennobled commoners or Autumn sidhe whose rule is under attack, who quietly shelter one another. They meet at the summer and winter solstices.",
+   "leader_titles": [
+    "(regional sisterhood)"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 3,
+    "influence": 3,
+    "intel": 3,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 3,
+    "politics": 4,
+    "commerce": 2,
+    "ritual": 2,
+    "stealth": 3
+   },
+   "stat_rationale": "Titled, networked, discreet (C20 PG pp. 57-59).",
+   "goal_ideas": [
+    {
+     "title": "Relight a lost freehold",
+     "scope": "major",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Sponsor an expedition to a smouldering balefire."
+    },
+    {
+     "title": "Protect a sister's contested title",
+     "scope": "significant",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Shield an ennobled commoner from delegitimisation."
+    }
+   ],
+   "allies": [
+    "mothers-of-woe",
+    "house-fiona"
+   ],
+   "enemies": [
+    "beltaine-blade",
+    "dauntain"
+   ],
+   "signature_consequences": [
+    {
+     "table": "windfall",
+     "text": "A sister in another domain sends sanctuary and resources at once.",
+     "effects": [
+      "asset(wealth,+1)",
+      "stability(+1)"
+     ]
+    }
+   ],
+   "page": "C20 PG pp. 57-59"
+  },
+  {
+   "id": "common-rights-society",
+   "name": "Common Rights Society",
+   "kind": "movement",
+   "parent": null,
+   "summary": "A revolutionary but peace-bound society born in the post-disappearance chaos. Its hotbed was the Duchy of Liberty's Heart. Its oath seeks peace, safety and equality for all children of the Dreaming, self-government 'under the boot of no king', and justice under the Escheat. Members may use the Court of All Seasons, an ancient tower freehold no one with ill intent can enter, but they may do no violence to Kithain.",
+   "local_presence": "A commoner assembly with elected leaders that rejects hereditary nobility, including commoner nobility.",
+   "leader_titles": [
+    "(elected leadership)"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 1,
+    "influence": 3,
+    "intel": 2,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 0,
+    "intrigue": 2,
+    "politics": 4,
+    "commerce": 1,
+    "ritual": 1,
+    "stealth": 2
+   },
+   "stat_rationale": "Bound to peace by oath. Works by politics and organising (C20 PG pp. 59-60).",
+   "goal_ideas": [
+    {
+     "title": "Win a commonwealth",
+     "scope": "grand",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Replace a duchy's lord with an elected council, as Hope's Boundary did."
+    }
+   ],
+   "allies": [
+    "commoner-motley",
+    "winters-edge"
+   ],
+   "enemies": [
+    "beltaine-blade",
+    "local-noble-court"
+   ],
+   "signature_consequences": [
+    {
+     "table": "setback",
+     "text": "A member strikes a noble in anger; she is exiled from the Court of All Seasons until restitution.",
+     "effects": [
+      "stability(-1)",
+      "cast(member,compromised)"
+     ]
+    }
+   ],
+   "page": "C20 PG pp. 59-60; C20 p. 67"
+  },
+  {
+   "id": "jedaos-house-of-wonders",
+   "name": "Jedao's House of Wonders",
+   "kind": "org",
+   "parent": null,
+   "summary": "Concordia's leading commoner-run house of chimerical design, founded in the mid-90s by the nocker Jedao Wintersmith in a renovated Chicago industrial building. Queen Mary Elizabeth of Grass is its royal patron, and its balefire was lit from Tara-Nar. It shelters rationalist designers that other creatives dismiss as too Banal. Nobles owe it many favours, but it may not refuse a contract from the queen's court.",
+   "local_presence": "A workshop-collective freehold of toymakers and designers in an industrial district.",
+   "leader_titles": [
+    "Jedao Wintersmith"
+   ],
+   "roles": [
+    {
+     "title": "Designer",
+     "what": "Takes noble commissions for chimerical goods."
+    }
+   ],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 3,
+    "influence": 2,
+    "intel": 1,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 0,
+    "intrigue": 1,
+    "politics": 2,
+    "commerce": 4,
+    "ritual": 2,
+    "stealth": 1
+   },
+   "stat_rationale": "A crafting collective with royal patronage (C20 PG pp. 60-61).",
+   "goal_ideas": [
+    {
+     "title": "Complete a royal commission",
+     "scope": "significant",
+     "asset": "mystique",
+     "method": "commerce",
+     "description": "A Complex-crafting chimerical project for the queen's court."
+    }
+   ],
+   "allies": [
+    "house-dougal",
+    "kingdom-of-grass court"
+   ],
+   "enemies": [],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "A queen's courtier commissions something that edges toward breaking the Escheat.",
+     "effects": [
+      "spawn_goal(Fulfil or evade the contract)"
+     ]
+    }
+   ],
+   "page": "C20 PG pp. 60-61"
+  },
+  {
+   "id": "crystal-circle",
+   "name": "The Crystal Circle",
+   "kind": "org",
+   "parent": null,
+   "summary": "The foremost society of Kithain scholars, sorcerers and mystics. Membership needs one Art at 5 and another at 4. It is apolitical by oath and guaranteed neutrality by the Dreaming, and members may hold only honorary titles. It repairs trods, restores lost freeholds and contacts Gallain and Thallain. Its soothsayers gather each Beltaine at Caer Astra, and its inner sanctum is the Geomantic Heart in the French Alps.",
+   "local_presence": "A court sorcerer or two advising the local ruler, with a Treasure that alerts nearby members in an emergency.",
+   "leader_titles": [
+    "(senior soothsayers)"
+   ],
+   "roles": [
+    {
+     "title": "Court sorcerer",
+     "what": "Formal adviser to crowned heads."
+    }
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 2,
+    "influence": 2,
+    "intel": 4,
+    "mystique": 5
+   },
+   "methods": {
+    "force": 0,
+    "intrigue": 1,
+    "politics": 1,
+    "commerce": 0,
+    "ritual": 5,
+    "stealth": 2
+   },
+   "stat_rationale": "Masters of the Arts with sworn neutrality (C20 PG pp. 61-63; BoF p. 16).",
+   "goal_ideas": [
+    {
+     "title": "Restore a broken trod network",
+     "scope": "major",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Reroute or rebuild half-broken Near Dreaming trods."
+    },
+    {
+     "title": "Read the Beltaine omens",
+     "scope": "minor",
+     "asset": "intel",
+     "method": "ritual",
+     "description": "Seek a vision of coming threats."
+    }
+   ],
+   "allies": [
+    "house-danaan",
+    "house-eiluned"
+   ],
+   "enemies": [
+    "Thallain"
+   ],
+   "signature_consequences": [
+    {
+     "table": "windfall",
+     "text": "Several seers share the same clear vision; the Circle warns the city in time.",
+     "effects": [
+      "asset(intel,+1)",
+      "rumour(The Circle foresaw it)"
+     ]
+    }
+   ],
+   "page": "C20 PG pp. 61-63"
+  },
+  {
+   "id": "beltaine-blade",
+   "name": "The Beltaine Blade",
+   "kind": "org",
+   "parent": null,
+   "summary": "A secret society of sidhe of both courts, mostly Seelie lords, who hold that only sidhe may rule. They led the Accordance War's brutalities, seized freeholds during the High King's absence and work to weaken the monarchy in favour of the nobility. They may never grant quarter to a fallen commoner, and any member can find and summon another in peril. They are far larger and better hidden than suspected.",
+   "local_presence": "One or more seemingly respectable sidhe nobles, perhaps the local baron, and their commoner dupes. They meet at Beltaine in a hidden Near Dreaming freehold.",
+   "leader_titles": [
+    "Duke Dray (public face)"
+   ],
+   "roles": [
+    {
+     "title": "Sponsor",
+     "what": "Tests and inducts recruits; disposes of failures."
+    }
+   ],
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 4,
+    "wealth": 3,
+    "influence": 3,
+    "intel": 3,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 4,
+    "intrigue": 4,
+    "politics": 3,
+    "commerce": 1,
+    "ritual": 2,
+    "stealth": 4
+   },
+   "stat_rationale": "Entrenched nobles willing to use force, Sovereign and oaths, operating in secret (C20 PG pp. 63-64).",
+   "goal_ideas": [
+    {
+     "title": "Strip a commoner of a freehold",
+     "scope": "significant",
+     "asset": "might",
+     "method": "force",
+     "description": "Challenge on sidhe terms or simply seize it."
+    },
+    {
+     "title": "Weaken the throne in Parliament",
+     "scope": "grand",
+     "asset": "influence",
+     "method": "intrigue",
+     "description": "Plot in the cloakrooms."
+    },
+    {
+     "title": "Recruit a queen",
+     "scope": "major",
+     "asset": "influence",
+     "method": "intrigue",
+     "description": "Turn a monarch to the cause, as Count Mellenys courts Queen Mary Elizabeth."
+    }
+   ],
+   "allies": [
+    "traditionalist sidhe"
+   ],
+   "enemies": [
+    "commoner-motley",
+    "house-of-concordia",
+    "common-rights-society",
+    "autumn-veterans",
+    "high-court-concordia"
+   ],
+   "signature_consequences": [
+    {
+     "table": "botch",
+     "text": "A Blade atrocity against commoners is witnessed; the Autumn Veterans swear vengeance.",
+     "effects": [
+      "relation(autumn-veterans,-3)",
+      "exposure(+1)",
+      "stability(-1)"
+     ]
+    }
+   ],
+   "page": "C20 PG pp. 63-64; C20 pp. 38-39"
+  },
+  {
+   "id": "autumn-veterans",
+   "name": "Autumn Veterans of the Accordance War (AVAW)",
+   "kind": "org",
+   "parent": null,
+   "summary": "An open, highly respected support network for Autumn Kithain who fought on the commoner side of the Accordance War. It runs veterans' clinics in most duchies and excludes Arcadian sidhe. Its public face is General Dame Varda Grimmrmund, and she secretly directs a malcontent core plotting to annihilate the Arcadian 'usurpers'.",
+   "local_presence": "A branch in every barony: a clinic or veterans' hall, with members watching for reincarnated comrades.",
+   "leader_titles": [
+    "General Dame Varda Grimmrmund (ret.)"
+   ],
+   "roles": [
+    {
+     "title": "Spymaster (Valravn)",
+     "what": "Shapeshifting Autumn sidhe spymaster."
+    },
+    {
+     "title": "Mist-master",
+     "what": "Sluagh psychotherapist manipulating the Mists."
+    }
+   ],
+   "tier_range": [
+    2,
+    3
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 2,
+    "influence": 3,
+    "intel": 3,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 4,
+    "politics": 2,
+    "commerce": 1,
+    "ritual": 1,
+    "stealth": 4
+   },
+   "stat_rationale": "A legitimate network with excellent status that hides a lethal conspiracy (C20 PG pp. 64-66).",
+   "goal_ideas": [
+    {
+     "title": "Assassinate an Arcadian war criminal",
+     "scope": "major",
+     "asset": "might",
+     "method": "stealth",
+     "description": "Black Maggie Dalziel's specialty."
+    },
+    {
+     "title": "Open a veterans' clinic",
+     "scope": "minor",
+     "asset": "wealth",
+     "method": "politics",
+     "description": "Public good works that widen the network."
+    }
+   ],
+   "allies": [
+    "commoner-motley",
+    "eternal-harvest"
+   ],
+   "enemies": [
+    "beltaine-blade",
+    "Arcadian sidhe"
+   ],
+   "signature_consequences": [
+    {
+     "table": "schism",
+     "text": "Rank-and-file members learn their charity fronts a murder plot.",
+     "effects": [
+      "stability(-3)",
+      "cast(leader,compromised)"
+     ]
+    }
+   ],
+   "page": "C20 PG pp. 64-66"
+  },
+  {
+   "id": "walkers-of-white-road",
+   "name": "Walkers of the White Road",
+   "kind": "org",
+   "parent": "nunnehi-lodge",
+   "summary": "Nunnehi champions chosen from many tribes to venture into the Dreaming. They seek a way back to the Higher Hunting Grounds, recover lodges and artifacts lost in the Shattering and fight the naayéé nightmares pouring through broken paths. Fallen Walkers are reborn and take up the task again.",
+   "local_presence": "A Walker or two guarding a lodge near broken paths, carrying ancient treasures.",
+   "leader_titles": [
+    "(tribal convocation)"
+   ],
+   "roles": [
+    {
+     "title": "Walker",
+     "what": "Spirit-talker, healer, scout or warrior on the White Road."
+    }
+   ],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 1,
+    "politics": 1,
+    "commerce": 0,
+    "ritual": 4,
+    "stealth": 3
+   },
+   "stat_rationale": "Dreaming warriors with medicine and relics (C20 PG pp. 66-67).",
+   "goal_ideas": [
+    {
+     "title": "Recover a lost lodge",
+     "scope": "major",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Bring a drifting lodge back to its moorings."
+    }
+   ],
+   "allies": [
+    "nunnehi-lodge"
+   ],
+   "enemies": [
+    "naayéé nightmares",
+    "Kithain land-grabbers"
+   ],
+   "signature_consequences": [
+    {
+     "table": "triumph",
+     "text": "A relic of the Nunnehi returns from the Dreaming.",
+     "effects": [
+      "asset(mystique,+1)"
+     ]
+    }
+   ],
+   "page": "C20 PG pp. 66-67"
+  },
+  {
+   "id": "nunnehi-lodge",
+   "name": "Nunnehi Nation (local tribe/lodge)",
+   "kind": "kith-group",
+   "parent": null,
+   "summary": "The native fae of the Americas, who harvest Medicine from natural wellsprings, not Glamour from Dreamers. They are organised by tribes and by Summer, Winter and Midseason camps instead of courts. Their history with European Kithain is one of broken treaties, captivity and seized lands, and they fought back by razing freeholds. Every glen turned into a western freehold costs them a source of Medicine, so they distrust Kithain and guard their glades fiercely.",
+   "local_presence": "A handful of Nunnehi born into native communities, guarding one or more glades or lodges (e.g. dancing grounds at Chimney Top). Some local Kithain lords ally with them, like Countess Toireasa.",
+   "leader_titles": [
+    "Tribal leaders",
+    "Camp elders"
+   ],
+   "roles": [
+    {
+     "title": "Camp member",
+     "what": "Summer (Dogwood), Winter or Midseason (Laurel) camp affiliation shapes conduct."
+    }
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 3,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 1,
+    "politics": 2,
+    "commerce": 0,
+    "ritual": 4,
+    "stealth": 4
+   },
+   "stat_rationale": "Natural sites and potent Medicine, but marginal in Concordian politics (C20 pp. 393-396; BoF p. 17).",
+   "goal_ideas": [
+    {
+     "title": "Reclaim a glade a Kithain lord developed",
+     "scope": "major",
+     "asset": "might",
+     "method": "force",
+     "description": "Force the freehold back into a glade."
+    },
+    {
+     "title": "Treat with a friendly countess",
+     "scope": "significant",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Trade safety for respect of sacred land."
+    }
+   ],
+   "allies": [
+    "walkers-of-white-road",
+    "house-scathach (sometimes)"
+   ],
+   "enemies": [
+    "local-noble-court (land-grabbing)"
+   ],
+   "signature_consequences": [
+    {
+     "table": "triumph",
+     "text": "A Kithain freeholder swears the land back; the freehold is dismantled into its glade without ill effect.",
+     "effects": [
+      "place_control(glade)",
+      "relation(local-noble-court,+1)"
+     ]
+    }
+   ],
+   "page": "C20 pp. 66-67, 314, 393-396; BoF pp. 17, 38"
+  },
+  {
+   "id": "dauntain",
+   "name": "The Dauntain",
+   "kind": "org",
+   "parent": null,
+   "summary": "Changelings who 'awaken wrong': souls scarred before or during Chrysalis whom the Dreaming spat back out incomplete. Each is branded with its Doom: Forsaken (the Lost), Iconoclast (Nihilists obsessed with destroying freeholds, Kithain and Dreaming), Lich (Warlocks tied to phylacteries), Quisling (Apostates who can only Ravage) or Unholy (the Cursed). They wield Ruin: Cold Iron Infusion, Poison the Well and Salt the Earth.",
+   "local_presence": "Usually one to three in a region, hunting freeholds, markets and Dreamers. A Typhoid Dauntain may be drawn by a crowded market's Glamour.",
+   "leader_titles": [],
+   "roles": [
+    {
+     "title": "Nihilist",
+     "what": "Fixates on one Glamour target at a time."
+    },
+    {
+     "title": "Warlock",
+     "what": "Bound to a phylactery; whoever holds it commands him."
+    }
+   ],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 3,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 4,
+    "intrigue": 3,
+    "politics": 0,
+    "commerce": 0,
+    "ritual": 4,
+    "stealth": 4
+   },
+   "stat_rationale": "Few but deadly. Ruin cantrips target balefires and Dreamers directly (C20 pp. 359-362).",
+   "goal_ideas": [
+    {
+     "title": "Salt a freehold's balefire",
+     "scope": "significant",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Score more successes than the freehold's rating to snuff it for a day to a season."
+    },
+    {
+     "title": "Poison a Dreamer circle",
+     "scope": "minor",
+     "asset": "mystique",
+     "method": "stealth",
+     "description": "Taint a Glamour source so harvesters gain Nightmare dice."
+    }
+   ],
+   "allies": [
+    "bellerophon-foundation (unwitting)"
+   ],
+   "enemies": [
+    "all Kithain",
+    "house-tinean",
+    "cats-cradle"
+   ],
+   "signature_consequences": [
+    {
+     "table": "setback",
+     "text": "A Dauntain salts the faction's balefire for a season.",
+     "effects": [
+      "asset(mystique,-2)",
+      "stability(-1)",
+      "exposure(+1)"
+     ]
+    }
+   ],
+   "page": "C20 pp. 359-362"
+  },
+  {
+   "id": "bellerophon-foundation",
+   "name": "Bastions of Autumn (Bellerophon Foundation & Roots and Leaves Conclave)",
+   "kind": "org",
+   "parent": null,
+   "summary": "Online-organised mortal groups that harden Banality. The Bellerophon Foundation treats the invented 'pervasive paracosm-fixation disorder' with antipsychotics and worse. It runs clinics in the US and Europe and is now headed by Stark's first patient. The for-profit Roots and Leaves Conclave sells 'cures' and books to parents. Their sites are intensely Banal places into which families drag Kinain and changeling children.",
+   "local_presence": "A clinic, a support-group chapter, a few devoted Autumn People (consultants, therapists, parents). Mortal staff are mostly well-meaning and do not know what they are doing.",
+   "leader_titles": [
+    "Dr. Sarah Shaunnessy",
+    "Dr. Anton Stark (emeritus)"
+   ],
+   "roles": [
+    {
+     "title": "Autumn Person",
+     "what": "Mortal avatar of Banality with Stigmas (C20 p. 363)."
+    },
+    {
+     "title": "RLC consultant",
+     "what": "Community recruiter selling the programme."
+    }
+   ],
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 4,
+    "influence": 4,
+    "intel": 2,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 1,
+    "politics": 3,
+    "commerce": 4,
+    "ritual": 0,
+    "stealth": 1
+   },
+   "stat_rationale": "Money, medical and legal authority, and Banality itself (counted as 'mystique' against fae). No supernatural agency (C20 pp. 365-366).",
+   "goal_ideas": [
+    {
+     "title": "Open a treatment centre",
+     "scope": "major",
+     "asset": "wealth",
+     "method": "commerce",
+     "description": "Create a new Banal structure in the city."
+    },
+    {
+     "title": "Get a Kinain child committed",
+     "scope": "minor",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Persuade a family that their imaginative child needs 'help'."
+    }
+   ],
+   "allies": [
+    "dauntain (sometimes)"
+   ],
+   "enemies": [
+    "house-liam",
+    "house-tinean",
+    "commoner-motley"
+   ],
+   "signature_consequences": [
+    {
+     "table": "triumph",
+     "text": "A local school board adopts PPFD screening.",
+     "effects": [
+      "exposure(+2)",
+      "asset(influence,+1)"
+     ]
+    }
+   ],
+   "page": "C20 pp. 363-366"
+  }
+ ],
+ "place_types": [
+  {
+   "id": "freehold-hearth",
+   "name": "Freehold: Hearth",
+   "summary": "The most common freehold. It is a wayhouse, coffee shop or taproom, usually commoner-run, and it welcomes all changelings. Hearths are held sacrosanct and most fae will defend one to the death. Freeholders get -2 difficulty on Leadership or Socialize while inside.",
+   "page": "C20 p. 313; BoF p. 21"
+  },
+  {
+   "id": "freehold-stronghold",
+   "name": "Freehold: Stronghold",
+   "summary": "A fortified seat of noble power built to withstand siege. Strongholds are the first line of defence against Lost Ones and Fomorian incursions. Many vanished in the Shattering and returned with the sidhe, and they are hotbeds of noble politics. -2 difficulty on Firearms or Melee inside.",
+   "page": "C20 p. 313; BoF p. 23"
+  },
+  {
+   "id": "freehold-manor",
+   "name": "Freehold: Manor",
+   "summary": "A small community around one balefire, usually ruled by a sidhe or ennobled Lord or Lady of the Manor. The second most common freehold. -2 difficulty on Etiquette inside.",
+   "page": "C20 p. 313; BoF p. 21"
+  },
+  {
+   "id": "freehold-thorpe",
+   "name": "Freehold: Thorpe",
+   "summary": "A rare fae village or neighbourhood with several balefires of different ratings, run by a Mayor. Each balefire needs its own Glamour investment unless the Oath of Fire and Unity binds them. That oath makes the whole thorpe vulnerable to chained Reaving. -2 difficulty on Empathy inside.",
+   "page": "C20 p. 313; BoF pp. 23, 25"
+  },
+  {
+   "id": "freehold-market",
+   "name": "Freehold: Market",
+   "summary": "An urban freehold reached through hidden raths, where chimerical goods, Treasures and jobs are traded. Goblin Markets deliberately evade noble oversight and deal in contraband and plots. -2 difficulty on Persuasion or Subterfuge inside.",
+   "page": "C20 p. 313; BoF p. 22"
+  },
+  {
+   "id": "freehold-homestead",
+   "name": "Freehold: Homestead",
+   "summary": "Sits almost entirely in the Near Dreaming and raises chimerical crops and animals. Usually run by a commoner Regent for a liege, and it depends on another freehold for defence. -2 difficulty on Survival or Animal Ken, and it produces chimerical goods.",
+   "page": "C20 pp. 313-314; BoF p. 21"
+  },
+  {
+   "id": "freehold-workshop",
+   "name": "Freehold: Workshop",
+   "summary": "An almost wholly physical forge, brewery or sewing room, usually with a nocker or boggan Regent under a noble patron. Its Glamour goes into making Treasures and goods. -2 difficulty on Craft inside.",
+   "page": "C20 p. 314; BoF p. 23"
+  },
+  {
+   "id": "freehold-academy",
+   "name": "Freehold: Academy",
+   "summary": "The commoner answer to noble fosterage: a school of lore, combat and history (e.g. Emperor Norton Academy, Ayo's Well). Gives -2 difficulty on one chosen Ability, and study there counts as training. Conservative nobles often resent them.",
+   "page": "BoF p. 21"
+  },
+  {
+   "id": "freehold-repository",
+   "name": "Freehold: Repository",
+   "summary": "A rare library or oracle freehold dedicated to lore, jealously held and coveted by ranking nobles. -2 difficulty on Lore rolls inside.",
+   "page": "BoF pp. 22-23"
+  },
+  {
+   "id": "freehold-mews",
+   "name": "Motley freehold (mews)",
+   "summary": "The name for a freehold held by a commoner motley. Some mews are semi-nomadic, often because their holders are evicted.",
+   "page": "C20 p. 63"
+  },
+  {
+   "id": "freehold-thallain",
+   "name": "Thallain freehold",
+   "summary": "A freehold captured by Thallain, whose dream is twisted into a Fomorian nightmare. The balefire burns with a sickly light and feeds Nightmare realms, and Kithain who harvest it risk addiction to dark Glamour. Nightmare locust infestations can turn an ordinary freehold into one.",
+   "page": "BoF pp. 17, 36"
+  },
+  {
+   "id": "freehold-lost-one",
+   "name": "Lost One freehold",
+   "summary": "A freehold sealed since the Shattering by a fae who fell into permanent Bedlam and became its Aspect personified. Powerful, chaotic and Bedlam-inducing. The Lost One is nearly godlike inside but helpless outside.",
+   "page": "C20 p. 314; BoF pp. 35-36"
+  },
+  {
+   "id": "glade",
+   "name": "Glade (Glen, Hollow, Eyrie, Subterrane, Grotto, Isle, Ring)",
+   "summary": "A natural wellspring of Glamour around a sacred stone (heartstone) instead of a balefire. Only the first sleeper each night harvests its Glamour. Removing or destroying the stone ends it. Most glades in the Americas are held by the Nunnehi. A glade can be refined into a freehold, which costs the Nunnehi a source of Medicine.",
+   "page": "C20 pp. 51, 312; BoF pp. 8, 17, 49-51"
+  },
+  {
+   "id": "wellspring",
+   "name": "Wellspring",
+   "summary": "Raw untapped Glamour bubbling through, often near creative people or places. It is step one of founding a freehold. Free wellsprings are very rare and contested with mages and shapeshifters.",
+   "page": "C20 p. 314; BoF p. 9"
+  },
+  {
+   "id": "trod",
+   "name": "Trod",
+   "summary": "A road through the Dreaming linking freeholds and dream-realms along the Silver Path. Cantrips cost no Glamour along it and travellers avoid Banality, but trods are eroded, unpredictable in time, and stalked by predators. A freeholder must maintain the trods tied to the freehold or things crawl through.",
+   "page": "C20 pp. 52-53, 307-310; BoF p. 34"
+  },
+  {
+   "id": "rath",
+   "name": "Rath",
+   "summary": "A single doorway connecting one place in the Dreaming to a freehold, glade or Autumn-world location. Every freehold comes with one free rath or trod.",
+   "page": "BoF pp. 8, 27"
+  },
+  {
+   "id": "balefire",
+   "name": "Balefire (Ignis Vesta)",
+   "summary": "The heart of a freehold. While it burns the freehold exists and gives Glamour or dross equal to its rating. In Concordia every balefire descends from the Great Balefire (Well of Flames) at Tara-Nar, and lanterns are carried out from it each Imbolc. If it goes out, the freehold crumbles.",
+   "page": "C20 p. 52; BoF pp. 26, 33"
+  },
+  {
+   "id": "cauldronhouse",
+   "name": "Cauldronhouse",
+   "summary": "A House Daireann wayhouse that offers hospitality to all comers. A poisoning risk for anyone who abuses that hospitality.",
+   "page": "C20 pp. 126-127"
+  },
+  {
+   "id": "parliament-of-dreams",
+   "name": "Parliament of Dreams / Hall of Advocates",
+   "summary": "A Dreaming-backed legislature on an island beside Tara-Nar with an Arcadian (noble) chamber and a House of Concordia (commoner) chamber. The Dreaming enforces votes and records laws in a great tome.",
+   "page": "C20 p. 65; C20 PG pp. 24-29"
+  },
+  {
+   "id": "lodge",
+   "name": "Nunnehi lodge",
+   "summary": "A Nunnehi sacred place, more spiritual than chimerical, where Medicine is gathered from untouched natural wellsprings. Western-style balefires are useless to the Nunnehi.",
+   "page": "C20 pp. 314, 393; BoF p. 17"
+  },
+  {
+   "id": "banal-structure",
+   "name": "Banal structure / Bastion of Autumn site",
+   "summary": "A building soaked in institutional Banality: cubicle farms, dogmatic megachurches, a PPFD treatment centre. Cantrips cost +1 difficulty there, and changelings take 1 temporary Banality per scene beyond their Glamour rating. Mortals who work there drift up to its rating at 1 dot a month.",
+   "page": "C20 pp. 268, 365-366"
+  },
+  {
+   "id": "artists-colony",
+   "name": "Reverie/Rapture site",
+   "summary": "A place where Reverie or Rapture happens again and again (a Dreamer's loft, a dance school) becomes infused with Glamour and draws Dreamers. Unseelie treat such places as hunting grounds, and nobles may ban Ravaging there and ward them with Contract.",
+   "page": "C20 p. 263"
+  },
+  {
+   "id": "domain",
+   "name": "Barony / County / Duchy / Kingdom (domain)",
+   "summary": "Concordia's feudal layers: High King > kings/queens of the seven kingdoms > dukes (roughly a US state) > counts > barons > knights. A domain is usually anchored on its lord's freehold, and lords judge all crimes in their demesne under the Escheat.",
+   "page": "C20 pp. 63-81"
+  }
+ ],
+ "consequences": {
+  "botch": [
+   {
+    "text": "A Ravaging goes too far and leaves the Dreamer an empty husk with a breakdown that the family blames on 'those weirdos'. The Ravager gains a Banality dot.",
+    "methods": [
+     "intrigue",
+     "ritual"
+    ],
+    "effects": [
+     "exposure(+2)",
+     "stability(-1)",
+     "cast(Dreamer,compromised)"
+    ],
+    "page": "C20 p. 262"
+   },
+   {
+    "text": "A cantrip fails in front of a mortal. The Mists cover the details, but the witness keeps vivid flashbacks and starts asking questions online.",
+    "methods": [
+     "ritual"
+    ],
+    "effects": [
+     "exposure(+1)",
+     "rumour(Someone saw a man with horns downtown)"
+    ],
+    "page": "C20 pp. 269-271"
+   },
+   {
+    "text": "A sworn oath is broken by its letter. The Dreaming punishes the oathbreaker at once, and allies stop trusting the faction's word.",
+    "methods": [
+     "politics",
+     "intrigue"
+    ],
+    "effects": [
+     "stability(-2)",
+     "relation(pcs,-1)"
+    ],
+    "page": "C20 pp. 264-267"
+   },
+   {
+    "text": "A crafting project botches: tools shatter, rare components are lost and accumulated successes vanish.",
+    "methods": [
+     "commerce"
+    ],
+    "effects": [
+     "goal_progress(-3)",
+     "asset(wealth,-1)"
+    ],
+    "page": "C20 p. 318"
+   },
+   {
+    "text": "A raid on a rival freehold kills a changeling's mortal seeming. Cold iron was used, and the Escheat's Right of Life is invoked against the faction.",
+    "methods": [
+     "force"
+    ],
+    "effects": [
+     "exposure(+1)",
+     "relation(local-noble-court,-2)",
+     "stability(-1)"
+    ],
+    "page": "C20 pp. 64, 174"
+   },
+   {
+    "text": "An Agenda collapses at its final reading and all accumulated successes are lost. The opposing party gloats in the Hall of Advocates.",
+    "methods": [
+     "politics"
+    ],
+    "effects": [
+     "goal_progress(-3)",
+     "asset(influence,-1)"
+    ],
+    "page": "C20 PG p. 30; C20 p. 246"
+   },
+   {
+    "text": "An attempt to Unleash against a rival's balefire fails. The attacker suffers a Banality trigger, and the target knows who did it.",
+    "methods": [
+     "ritual",
+     "force"
+    ],
+    "effects": [
+     "exposure(+1)",
+     "relation(target,-3)"
+    ],
+    "page": "BoF p. 38"
+   },
+   {
+    "text": "Rhapsody leaves an artist burnt out and newly Banal, and that mortal becomes an Autumn Person who targets the faction's Dreamers.",
+    "methods": [
+     "ritual"
+    ],
+    "effects": [
+     "exposure(+2)",
+     "spawn_goal(Deal with the new Autumn Person)"
+    ],
+    "page": "C20 pp. 263-264, 363"
+   }
+  ],
+  "complication": [
+   {
+    "text": "A guest invokes the Rule of Hospitality at the worst time: a rival or Dauntain-adjacent stranger must be sheltered for three nights.",
+    "methods": [
+     "politics"
+    ],
+    "effects": [
+     "tie_threat",
+     "stability(-1)"
+    ],
+    "page": "BoF pp. 24, 34"
+   },
+   {
+    "text": "A member's Banality now exceeds her Glamour. She forgets the plan, her liege and the meeting place.",
+    "methods": [
+     "stealth"
+    ],
+    "effects": [
+     "cast(member,missing)",
+     "goal_progress(-1)"
+    ],
+    "page": "C20 pp. 269-270"
+   },
+   {
+    "text": "A lost Covenant of Flame surfaces, giving another party joint claim to the freehold.",
+    "methods": [
+     "politics"
+    ],
+    "effects": [
+     "spawn_goal(Settle the contested freehold)",
+     "relation(rival,-1)"
+    ],
+    "page": "BoF p. 35"
+   },
+   {
+    "text": "The Shadow Court stages a protest at the faction's revel and live-streams a lord's indiscretions.",
+    "methods": [
+     "intrigue"
+    ],
+    "effects": [
+     "asset(influence,-1)",
+     "relation(shadow-court,-1)"
+    ],
+    "page": "C20 PG pp. 44-45"
+   },
+   {
+    "text": "Dream weevils infest the balefire. Harvest drops until exterminators are found.",
+    "methods": [
+     "ritual"
+    ],
+    "effects": [
+     "asset(mystique,-1)",
+     "calendar_event(+30,Freehold recovers from infestation)"
+    ],
+    "page": "BoF p. 36"
+   },
+   {
+    "text": "A Bellerophon Foundation counsellor targets a Kinain child in the faction's household.",
+    "methods": [
+     "commerce"
+    ],
+    "effects": [
+     "tie_threat",
+     "exposure(+1)"
+    ],
+    "page": "C20 pp. 365-366"
+   },
+   {
+    "text": "A chimerical beast escapes a trod into the freehold, and the trod's maintenance is overdue.",
+    "methods": [
+     "force"
+    ],
+    "effects": [
+     "stability(-1)",
+     "spawn_goal(Clear the trod)"
+    ],
+    "page": "BoF p. 34; C20 p. 52"
+   },
+   {
+    "text": "A noble demands the faction answer a Call to Arms under the Escheat's Right of Rescue in the middle of its own crisis.",
+    "methods": [
+     "force",
+     "politics"
+    ],
+    "effects": [
+     "goal_progress(-1)",
+     "relation(local-noble-court,+1)"
+    ],
+    "page": "C20 p. 64"
+   }
+  ],
+  "windfall": [
+   {
+    "text": "A new Dreamer blossoms nearby: a composer or kid inventor whose Reverie fills the hearth.",
+    "methods": [
+     "politics"
+    ],
+    "effects": [
+     "asset(mystique,+1)"
+    ],
+    "page": "C20 pp. 260-261"
+   },
+   {
+    "text": "A smouldering balefire is discovered in an abandoned building. It can be ratified if claimed first.",
+    "methods": [
+     "ritual"
+    ],
+    "effects": [
+     "spawn_goal(Ratify the found freehold)",
+     "asset(mystique,+1)"
+    ],
+    "page": "BoF pp. 20, 31"
+   },
+   {
+    "text": "A Treasure turns up in an estate sale. Its oath-history ties it to a lost house.",
+    "methods": [
+     "commerce"
+    ],
+    "effects": [
+     "asset(mystique,+1)",
+     "rumour(An heirloom of the Shattering has surfaced)"
+    ],
+    "page": "C20 p. 325"
+   },
+   {
+    "text": "An Imbolc Firebrand brings a strong flame. The year's harvest rises.",
+    "methods": [
+     "ritual"
+    ],
+    "effects": [
+     "asset(mystique,+1)",
+     "stability(+1)"
+    ],
+    "page": "BoF p. 33"
+   },
+   {
+    "text": "A rival's servant swears the Oath of Clasped Hands with a faction member and becomes an informant.",
+    "methods": [
+     "intrigue"
+    ],
+    "effects": [
+     "asset(intel,+1)",
+     "cast(servant,defects)"
+    ],
+    "page": "C20 p. 265"
+   },
+   {
+    "text": "Revelry at a festival refills everyone's Glamour, and wavering vassals rediscover their loyalty.",
+    "methods": [
+     "politics"
+    ],
+    "effects": [
+     "stability(+1)"
+    ],
+    "page": "C20 p. 263"
+   },
+   {
+    "text": "The House of Concordia answers 'my people need help' within days, sending aid.",
+    "methods": [
+     "politics"
+    ],
+    "effects": [
+     "asset(might,+1)",
+     "relation(house-of-concordia,+1)"
+    ],
+    "page": "C20 PG pp. 25-26"
+   }
+  ],
+  "triumph": [
+   {
+    "text": "A Quest of Inspiration succeeds. A neighbourhood's Banality eases and the freehold's encroachment halts.",
+    "methods": [
+     "ritual",
+     "politics"
+    ],
+    "effects": [
+     "exposure(-2)",
+     "asset(mystique,+1)"
+    ],
+    "page": "C20 pp. 272-273; BoF p. 37"
+   },
+   {
+    "text": "A new freehold is lit from the Great Balefire's seed fire and ratified with vassals' Oaths of Demesne.",
+    "methods": [
+     "ritual"
+    ],
+    "effects": [
+     "place_control(freehold-hearth)",
+     "asset(mystique,+1)",
+     "stability(+1)"
+    ],
+    "page": "C20 pp. 314-315; BoF pp. 31-32"
+   },
+   {
+    "text": "The faction's Agenda passes. The Dreaming records the law and the whole domain bends to it.",
+    "methods": [
+     "politics"
+    ],
+    "effects": [
+     "goal_progress(+3)",
+     "asset(influence,+1)"
+    ],
+    "page": "C20 PG pp. 29-30"
+   },
+   {
+    "text": "A rival lord is defeated in a formal duel and yields a barony.",
+    "methods": [
+     "force"
+    ],
+    "effects": [
+     "place_control(domain)",
+     "asset(might,+1)"
+    ],
+    "page": "C20 p. 63"
+   },
+   {
+    "text": "A masterwork Treasure is completed, and nobles across the duchy now owe the crafter favours.",
+    "methods": [
+     "commerce"
+    ],
+    "effects": [
+     "asset(wealth,+1)",
+     "asset(mystique,+1)",
+     "relation(pcs,+1)"
+    ],
+    "page": "C20 pp. 318, 323-324"
+   },
+   {
+    "text": "A Dauntain is redeemed or driven off. Its Salt the Earth effect lifts.",
+    "methods": [
+     "force",
+     "ritual"
+    ],
+    "effects": [
+     "exposure(-1)",
+     "stability(+1)"
+    ],
+    "page": "C20 pp. 359-362"
+   },
+   {
+    "text": "A faction leader is ennobled or raised in Title, sworn with the Oath of Escheat.",
+    "methods": [
+     "politics"
+    ],
+    "effects": [
+     "asset(influence,+1)",
+     "stability(+1)"
+    ],
+    "page": "C20 pp. 172, 266"
+   }
+  ],
+  "setback": [
+   {
+    "text": "Ambient Banality around the freehold passes 8, and it loses a dot this month.",
+    "methods": [
+     "ritual"
+    ],
+    "effects": [
+     "asset(mystique,-1)",
+     "exposure(+1)"
+    ],
+    "page": "BoF p. 37"
+   },
+   {
+    "text": "A rival Reaves the faction's balefire. For every two successes over its rating, it loses a rank.",
+    "methods": [
+     "force",
+     "ritual"
+    ],
+    "effects": [
+     "asset(mystique,-1)",
+     "stability(-1)"
+    ],
+    "page": "C20 p. 312"
+   },
+   {
+    "text": "A Dauntain uses Salt the Earth on the balefire, and it is cold for a season.",
+    "methods": [
+     "ritual"
+    ],
+    "effects": [
+     "asset(mystique,-2)",
+     "calendar_event(+90,Balefire rekindles)"
+    ],
+    "page": "C20 p. 362"
+   },
+   {
+    "text": "A trusted member is Undone and wakes up a mortal accountant with no memory of the court.",
+    "methods": [
+     "stealth"
+    ],
+    "effects": [
+     "cast(member,missing)",
+     "stability(-1)"
+    ],
+    "page": "C20 pp. 45, 270"
+   },
+   {
+    "text": "The faction refuses hospitality and the Dreaming withdraws its Banality protection for a week.",
+    "methods": [
+     "politics"
+    ],
+    "effects": [
+     "exposure(+1)",
+     "stability(-1)"
+    ],
+    "page": "BoF p. 34"
+   },
+   {
+    "text": "A Huntmaster's Wyld Hunt rides through on Samhain and conscripts a member.",
+    "methods": [
+     "force"
+    ],
+    "effects": [
+     "cast(member,missing)",
+     "calendar_event(+1,Hunt ends at sunrise)"
+    ],
+    "page": "C20 PG pp. 50-53"
+   },
+   {
+    "text": "The faction's regent abandons the freehold. Without the Oath of Regency honoured, the freehold falters.",
+    "methods": [
+     "politics"
+    ],
+    "effects": [
+     "cast(regent,defects)",
+     "asset(mystique,-1)"
+    ],
+    "page": "BoF p. 32"
+   }
+  ],
+  "schism": [
+   {
+    "text": "Seelie and Unseelie members split over the court change at Samhain. Half refuse to serve an Unseelie lord through winter.",
+    "methods": [
+     "politics"
+    ],
+    "effects": [
+     "stability(-2)",
+     "spawn_goal(Reconcile the courts)"
+    ],
+    "page": "C20 p. 58"
+   },
+   {
+    "text": "Commoners in the household accuse the sidhe of Beltaine Blade sympathies and walk out to form a motley.",
+    "methods": [
+     "politics"
+    ],
+    "effects": [
+     "stability(-3)",
+     "relation(commoner-motley,-1)"
+    ],
+    "page": "C20 PG pp. 63-64"
+   },
+   {
+    "text": "Members find that their Shadow Court cell's orders come from Thallain masters.",
+    "methods": [
+     "intrigue"
+    ],
+    "effects": [
+     "stability(-2)",
+     "relation(black-court,-2)"
+    ],
+    "page": "C20 PG pp. 46-48"
+   },
+   {
+    "text": "A dispute over the freehold's Glamour harvest — who gets the Right of Harvest — splits the freeholders, and some swear new oaths elsewhere.",
+    "methods": [
+     "commerce"
+    ],
+    "effects": [
+     "stability(-2)",
+     "cast(freeholder,defects)"
+    ],
+    "page": "C20 p. 312; BoF p. 32"
+   },
+   {
+    "text": "A faction member breaks a Crossed Blades oath to make peace with an enemy, dividing loyalists and pragmatists.",
+    "methods": [
+     "politics"
+    ],
+    "effects": [
+     "stability(-1)",
+     "relation(enemy,+1)"
+    ],
+    "page": "C20 p. 267"
+   },
+   {
+    "text": "New Dream radicals inside the faction stage a bombing without approval; moderates disown them.",
+    "methods": [
+     "force"
+    ],
+    "effects": [
+     "stability(-2)",
+     "exposure(+2)"
+    ],
+    "page": "C20 PG p. 28"
+   }
+  ]
+ },
+ "rules": [
+  {
+   "topic": "Banality triggers and permanent Banality",
+   "summary": "When a changeling hits a Banality trigger, the player rolls Glamour at difficulty 8. Failure adds 1 temporary Banality point; a botch adds one per 1 rolled. More than 10 points converts into a permanent dot. Common triggers include Invoking the Autumn, failed enchantments, destroying Treasures, killing changelings or Kinain, wielding cold iron, Ravaging, Rhapsody and oathbreaking. Seemings and personal antitheses add their own. A temporary point can be removed only by spending Glamour at the moment it is gained.",
+   "page": "C20 pp. 174, 268-269"
+  },
+  {
+   "topic": "Banality ratings (mortals and NPCs)",
+   "summary": "Ratings 1-3 are Dreamers and 4-5 are creative 'flakes'. At 6 a person resists but bows to pressure, and at 7 they are beaten down. At 8 Banality controls them; they threaten changelings, and cantrips against them get +1 difficulty. At 9-10 they are close to Autumn People.",
+   "page": "C20 pp. 267-268"
+  },
+  {
+   "topic": "Banal structures",
+   "summary": "Cantrips get +1 difficulty inside. A changeling takes 1 temporary Banality per scene beyond her Glamour rating. Mortals working there drift 1 dot per month toward the building's rating.",
+   "page": "C20 p. 268"
+  },
+  {
+   "topic": "The Mists",
+   "summary": "When Banality points exceed Glamour, memory loss sets in; recall needs a Glamour roll at difficulty equal to Banality. Mortals use a Mists chart running from Perfect Recall to Complete Blank. Changelings suffer Lapses, then Tuned Out, Confusion, Detachment, Blackouts, Memory Gaps and finally Amnesia. Other changelings present shift the result 2 steps less severe.",
+   "page": "C20 pp. 269-271"
+  },
+  {
+   "topic": "Quests to remove Banality",
+   "summary": "A dot of permanent Banality can be removed only by a Quest sworn by oath. Quest of Deed: Glamour roll at difficulty equal to Banality against a 4-5 dot icon. Quest of Inspiration: inspire as many mortals as your Banality, using timing and Manipulation + Empathy rolls. Quest of Dreaming: a contested roll to change a Banality 9 mortal's life. Failure adds a dot, and a failed Dreaming can create an Autumn Person.",
+   "page": "C20 pp. 271-274"
+  },
+  {
+   "topic": "Glamour: Five Paths to Epiphany",
+   "summary": "Reverie is gentle musing: timing on Perception + Kenning at 8, then Manipulation + Ability at 6, with 5+ successes granting a Glamour dot. Rapture is personal creation, at difficulty (Banality - Glamour) + 6. Ravaging rolls Banality dice at 6; failure adds Banality, and the victim cannot create for a day per Glamour point taken. Revelry is once per story, playing to one's kith, and refills the pool. Rhapsody is forbidden: the work holds 2 Glamour per success, and the artist is burned out or turned Banal.",
+   "page": "C20 pp. 260-264"
+  },
+  {
+   "topic": "Sanctuary, dross and freehold Glamour",
+   "summary": "Sleeping by a balefire grants Glamour equal to its rating, split among sleepers with a minimum of 1 each. The Right of Harvest gives Glamour equal to the rank, up to the owner's Glamour rating. Dross can be spent as Glamour, and an Imbalanced Willpower restores 1.",
+   "page": "C20 pp. 259, 312, 319"
+  },
+  {
+   "topic": "Invoking the Wyrd and Invoking the Autumn",
+   "summary": "Invoking the Wyrd makes chimerical things real for mortals. It costs 1 Glamour and 1 Willpower, then a Glamour roll at the higher of ambient or own Banality, and is a serious Right of Ignorance concern. Invoking the Autumn costs 1 Willpower to ignore chimerical effects for one action, and it is always a Banality trigger.",
+   "page": "C20 pp. 259, 271"
+  },
+  {
+   "topic": "Chimerical vs real",
+   "summary": "Chimerical damage and objects affect only the fae seeming and enchanted beings. Chimerical death sends a changeling's fae self into slumber, and killing a chimerical self is a Banality trigger. Enchantment lets a mortal perceive the Dreaming: temporary enchantment costs Glamour above the subject's Banality and fades 1 per day; lasting enchantment through the Ritual of Parted Mists costs 20 Glamour at a balefire.",
+   "page": "C20 pp. 174, 459-462"
+  },
+  {
+   "topic": "Extended, resisted and teamwork actions",
+   "summary": "Extended actions add up successes toward a target at set intervals. A botch wipes all accumulated successes, and the ST may rule the attempt cannot restart. Resisted extended actions keep a running tally of each side's margin. Teamwork adds successes together, but more rolls mean more botch risk.",
+   "page": "C20 pp. 246-248"
+  },
+  {
+   "topic": "Parliamentary Agendas",
+   "summary": "An Agenda is an extended action. The ST sets the target successes and difficulty, for example Manipulation + Politics, 10 successes, difficulty 6, rolled weekly. Total successes must exceed total failures. Charisma or Manipulation 4+ and/or Law or Politics 3+ lower the successes needed. A changeling may pursue only one Agenda at a time, and teammates add successes with varied rolls. Opposing Agendas are resolved as opposed extended actions. Etiquette: flashy magic is fine, coercive magic is not, and whoever casts the first cantrip loses.",
+   "page": "C20 PG pp. 29-34"
+  },
+  {
+   "topic": "Oaths",
+   "summary": "An oath needs everyone gathered in one place, exact wording and at least 1 Glamour invested; the Dreaming enforces it, and coerced oaths do not bind. Breaking one is a Banality trigger plus the oath's own curse; an Oath of Atonement can restore a forsworn changeling. Examples: Clasped Hands (+1 Willpower each; breaking costs 2). Fealty (1 Willpower; -2 difficulty against mental domination; breaking costs 3 Willpower, or blindness for a year and a day). True Hearts. Accepted Burden. Long Road (failing the quest costs 3 Glamour and 3 Willpower; abandoning it strips Glamour, a permanent Willpower dot and adds 2 Banality). Crossed Blades.",
+   "page": "C20 pp. 264-267; C20 PG p. 33"
+  },
+  {
+   "topic": "Fealty and the Oath of Escheat",
+   "summary": "A vassal swears the Oath of Fealty and the liege replies with the Oath of Escheat, investing 1 Glamour and a chimerical gold coin. A liege who breaks the Escheat gains a Banality point. A liege in good standing gains +1 Willpower per week. Lieges owe vassals protection and sanctuary, and vassals owe tending of balefires, defence and service.",
+   "page": "C20 pp. 63-64, 265-266"
+  },
+  {
+   "topic": "The Escheat",
+   "summary": "The six Rights of Concordian law are Demesne (a lord judges in her domain), Dream (no Ravaging), Ignorance (keep the Dreaming hidden from Banality), Rescue, Safe Haven, and Life (no slaying of Kithain). In practice each right is observed with notable exceptions.",
+   "page": "C20 p. 64"
+  },
+  {
+   "topic": "Title Background",
+   "summary": "Title ranks run Squire (1), Knight (2), Baron (3), Count (4) and Duke (5). It grants status and command of vassals, not wealth or territory, which come from Holdings and Resources. Commoners can be ennobled, and the Beltaine Blade and traditionalists dispute such titles. A banner house needs a petitioner of Title 2+.",
+   "page": "C20 p. 172; C20 PG pp. 35-38"
+  },
+  {
+   "topic": "Freehold ownership and destruction",
+   "summary": "Freeholds are created, inherited, discovered or stolen. Owners swear an oath and invest Glamour equal to the rating, and if the freehold is destroyed each owner gains Banality equal to its level. Rights include Harvest, Hospitality, Sanctuary (+rating to defence dice, +half rating to soak), Mandate (those who defy the owner lose dice equal to the rating) and Passage.",
+   "page": "C20 pp. 311-313; BoF pp. 24-25, 32-35"
+  },
+  {
+   "topic": "Founding a freehold",
+   "summary": "Find a wellspring, open a rath (Wayfare 3 + Fae 5), then light a balefire, either by feeding it 7x its level in Glamour or by carrying seed fire, which weakens the parent by 1. Finally invest Glamour through a chimera or Treasure sacrifice. Spending a week in the Dreaming during the process risks Bedlam.",
+   "page": "C20 pp. 314-315"
+  },
+  {
+   "topic": "Freehold point-buy (Book of Freeholds)",
+   "summary": "Each Holdings dot gives 3 feature points to spend on Balefire output (Glamour and/or dross), Size 0-5, Sanctuary (defence dice, also resists Reaving and intrusion), Resources, Passages (1 free, then 1 each), Powers and Quirks. Powers include Warning Call (1), Glamour to Dross (2), Resonant Dreams (2), Call Forth the Flame (3), Dual Nature (3) and cantrips at 2x rating. Each archetype gives -2 difficulty to its Abilities inside.",
+   "page": "BoF pp. 20-28"
+  },
+  {
+   "topic": "Oaths of Demesne and Regency",
+   "summary": "Oath of Demesne: each freeholder invests Glamour equal to the rating, and breaking it adds Banality equal to that investment. Oath of Regency: 1 Glamour dot. If the freehold falls on the regent's watch, the regent gains Banality equal to her Glamour and the owner gains Banality equal to the rating.",
+   "page": "BoF pp. 32-33"
+  },
+  {
+   "topic": "Imbolc renewal",
+   "summary": "Each Imbolc (Feb 2) Firebrands carry flame from the Well of Flames at Tara-Nar, and a story must be told at each freehold. Freeholds that skip it lose 1 Glamour per harvest and their balefires weaken.",
+   "page": "BoF p. 33"
+  },
+  {
+   "topic": "Reaving and freehold sieges",
+   "summary": "Reaving drains a balefire: roll Banality dice at difficulty 7, and every 2 successes over the rating costs a rank. Ranks regenerate 1 per season if harvested daily, or 1 per month if left to rest. Freeholds can be besieged by changelings, Thallain, chimera, werewolves, mages or vampires. Unleashing against a balefire needs more successes than its rating, and each excess success costs 1 rating; the owner may roll Glamour at 7 to add to the rating, and the destroyer suffers a trigger.",
+   "page": "C20 p. 312; BoF pp. 35-38"
+  },
+  {
+   "topic": "Neglect, infestation, addiction and encroachment",
+   "summary": "Infestation: dream weevils that succeed on Steal Glamour cost 1 rating, recovering 1 per month, and nightmare locusts can turn a freehold Thallain. Addiction: a week inside, or harvesting more than one's Glamour rating, gives an Imbalance. Banality Encroachment: ambient Banality 8+ costs 1 rating per month, countered by Reverie at the target's Banality to lower it 1.",
+   "page": "BoF pp. 36-37"
+  },
+  {
+   "topic": "Crafting chimera and Treasures",
+   "summary": "First a planning roll: Intelligence + Crafts at 6, daily, with every 5 successes giving -1 difficulty. Then Dexterity + Crafts plus helpers, rolled weekly, against thresholds of 1-5, 6-10, 11-15, 16-25 and 26+ successes. Working in a freehold gives -1 difficulty, extreme Banality +3, minimum 3. A botch breaks tools, loses materials or costs successes equal to Banality. Crafted Treasures need components equal to the Art level. Imbued Treasures use Intelligence + Gremayre, hourly, 5 successes and 1 Glamour per level, and the maker must know the Art.",
+   "page": "C20 pp. 317-318, 323-325"
+  },
+  {
+   "topic": "Dross extraction",
+   "summary": "Roll Glamour at difficulty 7 each turn to draw Glamour from a chimera into dross, up to 5x the chimera's Glamour.",
+   "page": "C20 p. 319"
+  },
+  {
+   "topic": "Pooling Backgrounds",
+   "summary": "A motley or household may pool Backgrounds such as Holdings, Contacts or Resources around one anchor Background. Contributions cannot exceed the anchor's rating, and the ST caps the pool at 10.",
+   "page": "C20 pp. 168-169"
+  },
+  {
+   "topic": "Shadow Court Wyld Hunt",
+   "summary": "On Samhain night a Huntmaster may Conscript changelings (resist at difficulty 9 for Unseelie, 7 for Seelie), and Ravaging is compulsory during the Hunt. Freeholds leave offerings to be passed by. The Hunt lasts until sunrise on November 1.",
+   "page": "C20 PG pp. 50-53"
+  }
+ ],
+ "background_ties": [
+  {
+   "background": "Chimera",
+   "points_at": "A chimerical companion (built on 20-60 points) or a chimerical item.",
+   "setting_use": "Make it a creature the faction covets, or a dream left behind by a lost freehold.",
+   "page": "C20 p. 168"
+  },
+  {
+   "background": "Contacts",
+   "points_at": "Informants in the mortal or fae world, rolled Manipulation/Wits + Contacts at 7 for minor ones.",
+   "setting_use": "Tie contacts to factions such as a Varich bookie, a Bellerophon nurse or a House of Concordia page.",
+   "page": "C20 p. 169"
+  },
+  {
+   "background": "Dreamers",
+   "points_at": "Mortal creatives (1/2/4/6/8) who supply Glamour; each dot adds an automatic success on the Reverie timing roll.",
+   "setting_use": "Dreamers are the obvious target for Leanhaun Finders, Autumn People and Ravagers. Threats to them make good tie_threat effects.",
+   "page": "C20 p. 169"
+  },
+  {
+   "background": "Holdings",
+   "points_at": "A share in a freehold (Glamour 1-5). Poolable, and in the Book of Freeholds each dot buys 3 feature points.",
+   "setting_use": "The PC's freehold is a place that factions want to seize, Reave, salt or tax.",
+   "page": "C20 p. 169; BoF p. 25"
+  },
+  {
+   "background": "Mentor",
+   "points_at": "A patron changeling; at 5 dots, an audience with the High King.",
+   "setting_use": "Link to a house elder or a society leader whose own goals pull the PC in.",
+   "page": "C20 p. 170"
+  },
+  {
+   "background": "Remembrance",
+   "points_at": "Memories of past fae lives (Intelligence + Remembrance at 6-8).",
+   "setting_use": "Old oaths, old enemies, and Covenants of Flame from a previous incarnation.",
+   "page": "C20 p. 170"
+  },
+  {
+   "background": "Resources",
+   "points_at": "Mortal wealth.",
+   "setting_use": "Collateral for leveraging a freehold for favours, or a target for Old Firm extortion.",
+   "page": "C20 p. 171; BoF p. 39"
+  },
+  {
+   "background": "Retinue",
+   "points_at": "Kinain or enchanted followers (1/2/4/6/10).",
+   "setting_use": "Servants who can be threatened, turned or committed by a Bastion of Autumn.",
+   "page": "C20 p. 171"
+  },
+  {
+   "background": "Title",
+   "points_at": "Squire through Duke. Status, vassals and duties without inherent wealth.",
+   "setting_use": "Binds the PC into the local-noble-court's politics. A Title is the thing to win or strip in a feud.",
+   "page": "C20 p. 172"
+  },
+  {
+   "background": "Treasures",
+   "points_at": "A Treasure (1 dot per Art level). Holding it prevents the Mists from making the bearer forget.",
+   "setting_use": "An heirloom a house wants back, or a wonder made by Jedao's or by Dougal smiths.",
+   "page": "C20 p. 172, 325"
+  },
+  {
+   "background": "Dark Reputation (Shadow Court)",
+   "points_at": "Standing in the Shadow Court: New Blood, Veteran, Revolutionary, Mastermind, Icon (1-5).",
+   "setting_use": "A lever with Shadow Court cells, and a liability with Seelie courts.",
+   "page": "C20 PG p. 54"
+  },
+  {
+   "background": "Unseen Masters (Shadow Court)",
+   "points_at": "Anonymous patrons who supply and direct the character (1-5). At 4+ they are almost certainly the Black Court.",
+   "setting_use": "A ready-made hook to the black-court faction. A good reveal for a Shadow Court PC.",
+   "page": "C20 PG p. 55"
+  }
+ ],
+ "downtime_actions": [
+  {
+   "name": "Reverie (musing a Dreamer)",
+   "pool": "Perception + Kenning (timing), then Manipulation + Ability",
+   "difficulty": "8 for timing; 6 for musing",
+   "target": "Timing successes set the interval (1 = a month, 5 = a few hours); Glamour gained = successes",
+   "all_or_nothing": false,
+   "summary": "Inspire a Dreamer and gain Glamour. 5+ successes on the musing threshold grants a Glamour dot. Failure means waiting a week, and a botch gives the Dreamer creative block.",
+   "page": "C20 pp. 260-261"
+  },
+  {
+   "name": "Rapture",
+   "pool": "Perception + Kenning (timing), then Attribute + Ability",
+   "difficulty": "(Banality - Glamour) + 6",
+   "target": "5+ successes: a Glamour dot and full refill",
+   "all_or_nothing": false,
+   "summary": "Personal creative ecstasy. A botch adds 1 Banality.",
+   "page": "C20 pp. 261-262"
+  },
+  {
+   "name": "Ravaging (downtime)",
+   "pool": "Banality rating in dice",
+   "difficulty": "6",
+   "target": "Successes = Glamour taken (Ravaging threshold)",
+   "all_or_nothing": false,
+   "summary": "Drain a mortal's creativity. Failure adds a Banality point, a botch adds a dot, and the victim cannot create for a day per point taken. Forbidden under the Right of Dream.",
+   "page": "C20 p. 262"
+  },
+  {
+   "name": "Revelry",
+   "pool": "Roleplayed scene of kith behaviour",
+   "difficulty": "n/a",
+   "target": "Once per story",
+   "all_or_nothing": true,
+   "summary": "Indulge one's kith nature to refill Glamour.",
+   "page": "C20 p. 263"
+  },
+  {
+   "name": "Craft a chimerical item",
+   "pool": "Intelligence + Crafts (planning), then Dexterity + Crafts",
+   "difficulty": "6 planning; simple to masterwork difficulty, -1 in a freehold, minimum 3",
+   "target": "Thresholds 1-5 / 6-10 / 11-15 / 16-25 / 26+ successes; weekly rolls",
+   "all_or_nothing": false,
+   "summary": "Build chimerical goods. A botch can break tools, lose materials or cost successes equal to Banality.",
+   "page": "C20 pp. 317-318"
+  },
+  {
+   "name": "Imbue a Treasure",
+   "pool": "Intelligence + Gremayre",
+   "difficulty": "ST-set",
+   "target": "5 successes and 1 Glamour per Treasure level; hourly",
+   "all_or_nothing": false,
+   "summary": "Requires knowing the Art. Crafted Treasures instead need components equal to the Art level plus a crafting roll.",
+   "page": "C20 pp. 323-324"
+  },
+  {
+   "name": "Extract dross",
+   "pool": "Glamour",
+   "difficulty": "7",
+   "target": "Per turn, up to 5x the chimera's Glamour",
+   "all_or_nothing": false,
+   "summary": "Draw Glamour from a chimera into dross.",
+   "page": "C20 p. 319"
+  },
+  {
+   "name": "Swear an oath",
+   "pool": "Roleplay plus Glamour investment",
+   "difficulty": "n/a",
+   "target": "Everyone present, exact wording, at least 1 Glamour",
+   "all_or_nothing": true,
+   "summary": "Binds allies, vassals, lovers or enemies, and the Dreaming enforces the terms.",
+   "page": "C20 pp. 264-267"
+  },
+  {
+   "name": "Court a Dreamer / enchant a mortal",
+   "pool": "Glamour spend",
+   "difficulty": "Spend more Glamour than the subject's Banality; 20 Glamour at a balefire for lasting enchantment",
+   "target": "n/a",
+   "all_or_nothing": true,
+   "summary": "Bring a mortal into the faction's sphere. Failure is a Banality trigger.",
+   "page": "C20 pp. 459-462"
+  },
+  {
+   "name": "Push an Agenda in Parliament",
+   "pool": "Manipulation + Politics (or other fitting pools)",
+   "difficulty": "ST-set, often 6",
+   "target": "ST-set, e.g. 10 successes over a week; successes must exceed failures",
+   "all_or_nothing": false,
+   "summary": "Advance legislation. Charisma/Manipulation 4+ or Law/Politics 3+ reduce the target. A botch loses all successes.",
+   "page": "C20 PG pp. 30-34"
+  },
+  {
+   "name": "Tend a freehold (Imbolc rite / cleanse encroachment)",
+   "pool": "Reverie pool against nearby mortals",
+   "difficulty": "Target's Banality",
+   "target": "Lower a target's Banality by 1",
+   "all_or_nothing": false,
+   "summary": "Counter Banality Encroachment or keep up the Imbolc story-telling so the balefire stays strong.",
+   "page": "BoF pp. 33, 37"
+  },
+  {
+   "name": "Pursue a Quest",
+   "pool": "Varies by Quest (Glamour; Willpower; Manipulation + Empathy)",
+   "difficulty": "Banality, or the subject's Banality (minimum 6)",
+   "target": "As set by the Quest",
+   "all_or_nothing": true,
+   "summary": "Remove a permanent Banality dot through Deed, Inspiration or Dreaming. Failure adds a dot.",
+   "page": "C20 pp. 271-274"
+  }
+ ],
+ "calendar": [
+  {
+   "what": "Samhain",
+   "when": "October 31",
+   "relevance": "The Unseelie half of the year begins and courts may change hands. The Shadow Court holds its great revel, and the Wyld Hunt rides until sunrise on November 1.",
+   "page": "C20 p. 58; C20 PG pp. 50-53"
+  },
+  {
+   "what": "Beltaine",
+   "when": "May 1",
+   "relevance": "The Seelie half of the year begins. Beltaine Blade inductions take place and the Crystal Circle gathers at Caer Astra. Anniversary of the Beltaine Massacre.",
+   "page": "C20 pp. 38, 58; C20 PG pp. 62-64"
+  },
+  {
+   "what": "Imbolc (Bard's Day)",
+   "when": "February 2",
+   "relevance": "Firebrands carry flame from Tara-Nar to every freehold, where stories must be told. Freeholds that skip it lose harvest Glamour.",
+   "page": "BoF p. 33"
+  },
+  {
+   "what": "Summer and winter solstices",
+   "when": "~June 21 and ~December 21",
+   "relevance": "Cat's Cradle gatherings. Midsummer fashion show and Midwinter Kristkindlmarkt for chimerical design.",
+   "page": "C20 PG pp. 57-61"
+  },
+  {
+   "what": "Fashion Week",
+   "when": "Beltaine and Samhain",
+   "relevance": "Jedao's House of Wonders and design-society showcases, where noble commissions are made.",
+   "page": "C20 PG p. 61"
+  },
+  {
+   "what": "Annual town hall",
+   "when": "Yearly, per domain",
+   "relevance": "Rulers must answer commoners. A natural point for checks on stability and on relations with house-of-concordia.",
+   "page": "C20 PG pp. 27-28"
+  },
+  {
+   "what": "House of Concordia elections",
+   "when": "Yearly, following the mortal campaign season",
+   "relevance": "Election festivals; the Dreaming weaves the ticket.",
+   "page": "C20 PG pp. 25-26"
+  },
+  {
+   "what": "Seasonal regeneration",
+   "when": "Each season / month",
+   "relevance": "A Reaved freehold regains 1 rank per season if harvested daily, or 1 per month if rested. Infested freeholds recover 1 per month.",
+   "page": "C20 p. 312; BoF p. 36"
+  }
+ ],
+ "open_questions": [
+  "Adhene (Dark-kin), Inanimae and Thallain are presented as Dreaming-bound or nightmare beings, not as organised local groups. Only the Black Court (Thallain) and the Nunnehi are included as factions. Should Thallain packs or Inanimae circles be added as generic 'kith-group' factions?",
+  "Faction stats (assets/methods/tier) are judgment calls based on each book's descriptions; the books give no numeric power ratings.",
+  "The Bastions of Autumn are mortal organisations. Their 'mystique' value of 3 represents Banality used as a weapon, and the app may want Banality-aligned factions to raise exposure rather than use mystique.",
+  "Several escalation details are synthesised from separate rules: Bellerophon committing Kinain at mid-level and freehold collapse at max. The specific level thresholds are not given in the books.",
+  "Kingdom-level courts (Apples, Willows, Grass, Burning Sun, White Sands, Pacifica, Northern Ice) are referenced as allies/enemies but not given their own factions. Should each be added as a 'kingdom'?",
+  "Allies/enemies sometimes name groups without faction ids (e.g. 'sluagh', 'Banal developers'). These are descriptive, not references."
+ ]
+}

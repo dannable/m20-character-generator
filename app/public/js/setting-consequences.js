@@ -19,6 +19,7 @@ Object.assign(SettingUI, {
     }
     if (x.kind === 'relation') return `Relation, ${x.label}: ${SettingData.RELATION[x.from] || x.from} → ${SettingData.RELATION[x.to] || x.to}`;
     if (x.kind === 'spawn') return `New goal for ${x.label}`;
+    if (x.kind === 'place' || x.kind === 'tie') return x.label;
     if (x.kind === 'event') return `On the calendar: ${x.label}`;
     if (x.field === 'pc_standing') return `${this._faction(x.id)?.name || 'Faction'} standing with the players: ${SettingData.STANDING[x.from] || x.from} → ${SettingData.STANDING[x.to] || x.to}`;
     return this._effectText(x);
@@ -91,6 +92,13 @@ Object.assign(SettingUI, {
       li.push(`<li><strong>${escHtml(this._faction(r.faction_a)?.name || '?')} and ${escHtml(this._faction(r.faction_b)?.name || '?')}</strong>: ${escHtml(SettingData.RELATION[r.from])} → ${escHtml(SettingData.RELATION[r.to])}</li>`);
     }
     for (const g of s.spawned || []) li.push(`<li>New goal for <strong>${escHtml(this._faction(g.faction_id)?.name || '?')}</strong>: ${escHtml(g.title)}</li>`);
+    // Phase 6: places
+    for (const pl of s.places || []) {
+      const who = id => id ? escHtml(this._faction(id)?.name || '?') : 'nobody';
+      if (pl.controller_id !== pl.controller_from) li.push(`<li><strong>${escHtml(pl.name)}</strong>: now held by ${who(pl.controller_id)} (was ${who(pl.controller_from)})</li>`);
+      const added = (pl.contested || []).filter(id => !(pl.contested_from || []).includes(id));
+      if (added.length) li.push(`<li><strong>${escHtml(pl.name)}</strong>: contested by ${added.map(who).join(', ')}</li>`);
+    }
     for (const ev of s.events || []) li.push(`<li>On the calendar, ${escHtml(this._shortDate(ev.date))}: ${escHtml(ev.title)}</li>`);
     // Phase 5: the players
     for (const p of s.projects || []) li.push(`<li><strong>${escHtml(p.character_name)}</strong>’s ${escHtml(p.title)}: ${p.from} → ${p.to} of ${p.target}${p.status !== p.status_from ? ` (${escHtml(p.status)})` : ''}</li>`);
@@ -185,6 +193,7 @@ Object.assign(SettingUI, {
       ${m.n ? `<input type="number" class="form-input setting-num" data-f="n" min="-5" max="5" value="${e.n ?? -1}" aria-label="Amount">` : ''}
       ${m.status ? `<select class="form-input" data-f="pick" aria-label="Which NPC"><option value="member"${e.pick !== 'leverage' ? ' selected' : ''}>A member</option><option value="leverage"${e.pick === 'leverage' ? ' selected' : ''}>A leverage NPC</option></select>
         <select class="form-input" data-f="status" aria-label="Becomes">${T.CAST_STATUSES.map(k => `<option value="${k}"${(e.status || 'compromised') === k ? ' selected' : ''}>${k}</option>`).join('')}</select>` : ''}
+      ${m.place ? `<select class="form-input" data-f="action" aria-label="What happens">${Object.entries({ lose: 'Loses a place', gain: 'Takes a place', contest: 'Has a place contested' }).map(([k, l]) => `<option value="${k}"${(e.action || 'lose') === k ? ' selected' : ''}>${l}</option>`).join('')}</select>` : ''}
       ${m.days ? `<input type="number" class="form-input setting-num" data-f="days" min="0" max="365" value="${e.days ?? 7}" aria-label="Days later">` : ''}
       ${m.title ? `<input type="text" class="form-input" data-f="title" maxlength="160" value="${escHtml(e.title || '')}" placeholder="Title (may use {self}, {rival})" aria-label="Title">` : ''}
       <button class="btn-ghost btn-sm" data-f="remove" aria-label="Remove effect">✕</button>

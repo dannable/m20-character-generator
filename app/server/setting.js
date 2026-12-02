@@ -5,7 +5,7 @@
 const Astro   = require('../public/js/setting-astro');
 const Engine  = require('../public/js/setting-engine');
 
-const LINES   = ['mage', 'vampire', 'werewolf', 'hunter', 'mortal'];
+const LINES   = ['mage', 'vampire', 'werewolf', 'changeling', 'wraith', 'hunter', 'mortal'];
 const ASSETS  = ['might', 'wealth', 'influence', 'intel', 'mystique'];
 const METHODS = ['force', 'intrigue', 'politics', 'commerce', 'ritual', 'stealth'];
 const CAST_STATUS = ['active', 'missing', 'compromised', 'dead'];
@@ -88,6 +88,43 @@ function sanitizeCast(body = {}, existing = null) {
 }
 
 // Relations are symmetric; store each pair once with the lower id first.
+// ── Places (phase 6) ─────────────────────────────────────────────────────────
+// rating 1–5 is how much the place matters (a Node's rating, a caern's level);
+// asset is what holding it feeds ('' for none). Ids are checked by the route.
+const MAX_CONTESTED = 6;
+function sanitizePlace(body = {}, existing = null) {
+  const cur = existing || {};
+  const out = {};
+  if (has(body, 'name') || !existing) {
+    const name = text(body.name, LIMITS.name).trim();
+    if (!name) return { ok: false, error: 'A place needs a name.' };
+    out.name = name;
+  }
+  if (has(body, 'line') || !existing) out.line = LINES.includes(body.line) ? body.line : (cur.line || 'mortal');
+  if (has(body, 'kind')) out.kind = text(body.kind, LIMITS.kind).trim();
+  if (has(body, 'rating') || !existing) out.rating = int(body.rating, 1, 5, cur.rating || 1);
+  if (has(body, 'asset')) out.asset = ASSETS.includes(body.asset) ? body.asset : '';
+  for (const k of ['description', 'public_text', 'notes']) if (has(body, k)) out[k] = text(body[k], LIMITS.text);
+  if (has(body, 'controller_id')) out.controller_id = body.controller_id == null || body.controller_id === '' ? null : int(body.controller_id, 1, 2 ** 31, null);
+  if (has(body, 'contested')) {
+    const ids = [...new Set((Array.isArray(body.contested) ? body.contested : []).map(x => int(x, 1, 2 ** 31, 0)).filter(Boolean))];
+    if (ids.length > MAX_CONTESTED) return { ok: false, error: `At most ${MAX_CONTESTED} factions can contest a place.` };
+    out.contested = JSON.stringify(ids);
+  }
+  // The holder never contests its own place
+  const ctl = has(out, 'controller_id') ? out.controller_id : cur.controller_id;
+  if (ctl && (has(out, 'contested') || has(out, 'controller_id'))) {
+    const list = JSON.parse(out.contested ?? cur.contested ?? '[]');
+    out.contested = JSON.stringify(list.filter(id => id !== ctl));
+  }
+  return { ok: true, value: out };
+}
+function placeOut(row) {
+  let c = [];
+  try { c = JSON.parse(row.contested || '[]'); } catch {}
+  return { ...row, contested: Array.isArray(c) ? c : [] };
+}
+
 function relationKey(a, b) {
   a = int(a, 1, 2 ** 31, 0); b = int(b, 1, 2 ** 31, 0);
   if (!a || !b || a === b) return null;
@@ -227,6 +264,10 @@ function sanitizeGoal(body = {}, existing = null, now = '') {
     }
   }
   if (has(body, 'all_or_nothing')) out.all_or_nothing = body.all_or_nothing ? 1 : 0;
+  if (has(body, 'target_place_id')) out.target_place_id = body.target_place_id == null || body.target_place_id === '' ? null : int(body.target_place_id, 1, 2 ** 31, null);
+  if (Engine.KINDS[kind].needsPlace && !(has(out, 'target_place_id') ? out.target_place_id : cur.target_place_id)) {
+    return { ok: false, error: `${Engine.KINDS[kind].label} goals need a target place.` };
+  }
   if (has(body, 'target_faction_id')) out.target_faction_id = body.target_faction_id == null || body.target_faction_id === '' ? null : int(body.target_faction_id, 1, 2 ** 31, null);
   if (has(body, 'leverage')) {
     const seen = new Set();
@@ -252,7 +293,7 @@ function goalOut(row) {
 module.exports = {
   LINES, ASSETS, METHODS, CAST_STATUS, LIMITS,
   maxStability, sanitizeAssets, sanitizeMethods, sanitizeFaction, sanitizeCast,
-  relationKey, sanitizeRelationValue, factionOut,
+  relationKey, sanitizeRelationValue, factionOut, MAX_CONTESTED, sanitizePlace, placeOut,
   EVENT_KINDS, EVENT_REPEAT, sanitizeDate, sanitizeCalendarRules, sanitizeCalendar, sanitizeEvent, calendarOut,
   sanitizeGoal, goalOut,
 };

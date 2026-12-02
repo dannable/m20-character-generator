@@ -59,12 +59,12 @@ const SettingUI = {
     const d = this._d, ch = d.chronicle;
     const draft = d.turns.find(t => t.status === 'draft');
     const tabs = [['factions', 'Factions', d.factions.filter(f => !f.archived).length],
-      ['goals', 'Goals', d.goals.filter(g => g.status === 'active').length], ['cast', 'Cast', d.cast.length],
+      ['goals', 'Goals', d.goals.filter(g => g.status === 'active').length], ['cast', 'Cast', d.cast.length], ['places', 'Places', (d.places || []).length],
       ['relations', 'Relations', d.relations.length], ['calendar', 'Calendar', ''], ['turns', draft ? 'Turns ●' : 'Turns', ''], ['players', 'Players', (d.players.actions || []).filter(a => a.status === 'submitted').length || ''], ['tables', 'Tables', ''], ['reference', 'Reference', '']];
     let body;
     if (this._view?.kind === 'faction') body = this._factionEditorHTML();
     else if (this._view?.kind === 'goal') body = this._goalEditorHTML();
-    else body = { factions: () => this._factionsHTML(), goals: () => this._goalsHTML(), cast: () => this._castHTML(), relations: () => this._relationsHTML(),
+    else body = { factions: () => this._factionsHTML(), goals: () => this._goalsHTML(), cast: () => this._castHTML(), places: () => this._placesHTML(), relations: () => this._relationsHTML(),
       calendar: () => this._calendarHTML(), turns: () => this._turnsHTML(), players: () => this._playersHTML(), tables: () => this._tablesHTML(), reference: () => this._referenceHTML() }[this._tab]();
     $('#chronicle-content').innerHTML = `
       <div class="chronicle-page setting-page">
@@ -95,7 +95,7 @@ const SettingUI = {
     this._wireTodayBar();
     if (this._view?.kind === 'faction') return this._wireFactionEditor();
     if (this._view?.kind === 'goal') return this._wireGoalEditor();
-    ({ factions: () => this._wireFactions(), goals: () => this._wireGoals(), cast: () => this._wireCast(), relations: () => this._wireRelations(),
+    ({ factions: () => this._wireFactions(), goals: () => this._wireGoals(), cast: () => this._wireCast(), places: () => this._wirePlaces(), relations: () => this._wireRelations(),
       calendar: () => this._wireCalendar(), turns: () => this._wireTurns(), players: () => this._wirePlayers(), tables: () => this._wireTables(), reference: () => {} })[this._tab]();
   },
 
@@ -412,6 +412,7 @@ const SettingUI = {
             ${this._d.goals.filter(g => g.faction_id === v.id).map(g => `<button class="setting-side-goal" data-gid="${g.id}">${this._clock(g.progress, g.target, 22)}
               <span>${escHtml(g.title)}</span><span class="setting-kind">${g.status === 'active' ? g.progress + '/' + g.target : escHtml(this._statusLabel(g.status))}</span></button>`).join('') || '<p class="setting-hint">No goals yet.</p>'}
             ${ro ? '' : '<button class="btn-ghost btn-sm" id="sf-add-goal">+ Goal</button>'}</div>` : ''}
+          ${v.id ? this._factionPlacesHTML(v.id) : ''}
           ${v.id ? `<div class="setting-side-block"><div class="chronicle-info-label">Cast (${members.length})</div>
             ${members.map(k => `<div class="setting-side-row"><span>${escHtml(k.name)}</span><span class="setting-kind">${escHtml(k.role)}${k.status !== 'active' ? ' · ' + escHtml(k.status) : ''}</span></div>`).join('') || '<p class="setting-hint">No one yet.</p>'}
             ${ro ? '' : '<button class="btn-ghost btn-sm" id="sf-add-cast">+ Add cast member</button>'}</div>
@@ -471,6 +472,8 @@ const SettingUI = {
     $('#sf-cancel')?.addEventListener('click', () => { this._view = null; this._render(); });
     $('#sf-add-cast')?.addEventListener('click', () => this._editCast(null, v.id));
     $('#sf-add-goal')?.addEventListener('click', () => this._editGoal(null, v.id));
+    $('#sf-add-place')?.addEventListener('click', () => this._editPlace(null, v.id));
+    $$('.setting-side-place').forEach(b => b.addEventListener('click', () => this._editPlace(+b.dataset.pid)));
     $$('.setting-side-goal').forEach(b => b.addEventListener('click', () => this._editGoal(+b.dataset.gid)));
     $('#sf-save')?.addEventListener('click', async e => {
       const body = {

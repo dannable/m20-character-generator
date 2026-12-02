@@ -11,10 +11,17 @@ Object.assign(SettingUI, {
   _draftTurn() { return this._d.turns.find(t => t.status === 'draft') || null; },
   _castMap() { return Object.fromEntries(this._d.cast.map(k => [k.id, k])); },
   _relation(a, b) { if (!a || !b) return 0; const r = this._relValue(a, b); return r ? r.value : 0; },
+  // Who a goal is aimed at: its target faction, or whoever holds its target place
+  _goalTarget(g) {
+    if (g.target_faction_id) return this._faction(g.target_faction_id);
+    const pl = g.target_place_id ? this._place(g.target_place_id) : null;
+    return pl?.controller_id && pl.controller_id !== g.faction_id ? this._faction(pl.controller_id) : null;
+  },
+  _holdings(fid) { return SettingEngine.holdings(fid, this._d.places || [], this._d.goals); },
   _goalPool(g) {
     const f = this._faction(g.faction_id); if (!f) return null;
-    const t = g.target_faction_id ? this._faction(g.target_faction_id) : null;
-    return SettingEngine.pool(f, g, { cast: this._castMap(), target: t, relation: this._relation(f.id, t?.id), lead: true });
+    const t = this._goalTarget(g);
+    return SettingEngine.pool(f, g, { cast: this._castMap(), target: t, relation: this._relation(f.id, t?.id), lead: true, holdings: this._holdings(f.id) });
   },
 
   // A Blades-style clock for up to 12 segments; a bar above that
@@ -86,6 +93,7 @@ Object.assign(SettingUI, {
   },
   _goalCardHTML(g) {
     const f = this._faction(g.faction_id), p = this._goalPool(g), t = g.target_faction_id && this._faction(g.target_faction_id);
+    const pl = g.target_place_id && this._place(g.target_place_id);
     const K = SettingEngine.KINDS[g.kind], S = SettingEngine.SCOPES[g.scope];
     return `<button class="setting-goal-card status-${escHtml(g.status)}" data-gid="${g.id}">
       ${this._clock(g.progress, g.target)}
@@ -95,7 +103,7 @@ Object.assign(SettingUI, {
           ${g.all_or_nothing ? '<span class="setting-badge badge-risk" title="A botch wipes all progress and ends it">All or nothing</span>' : ''}
           ${g.status !== 'active' ? `<span class="setting-badge">${escHtml(this._statusLabel(g.status))}</span>` : ''}</span>
         <span class="setting-goal-meta">
-          ${f ? `${this._glyph(f.line)} ${escHtml(f.name)}` : '?'}${t ? ` → ${escHtml(t.name)}` : ''}
+          ${f ? `${this._glyph(f.line)} ${escHtml(f.name)}` : '?'}${t ? ` → ${escHtml(t.name)}` : ''}${pl ? ` → <span class="setting-place-ref">⌂ ${escHtml(pl.name)}</span>` : ''}
           · ${escHtml(S.label)} ${g.progress}/${g.target}
           ${p ? `· ${escHtml(SettingData.ASSETS[g.asset].label)} + ${escHtml(SettingData.METHODS[g.method].label)} <b>${p.dice}</b> @ ${p.difficulty}` : ''}
         </span>
@@ -124,7 +132,7 @@ Object.assign(SettingUI, {
     const f0 = this._faction(factionId) || this._d.factions.find(f => !f.archived) || this._d.factions[0];
     const blank = { id: null, faction_id: f0?.id, title: '', description: '', public_text: '', kind: 'standard', scope: 'minor', target: 5, progress: 0,
       asset: 'influence', method: 'politics', difficulty_mod: 0, cadence_days: 7, next_roll: '', deadline: '', status: 'active', all_or_nothing: false,
-      target_faction_id: null, leverage: [], participants: [], on_complete: '', on_fail: '' };
+      target_faction_id: null, target_place_id: null, leverage: [], participants: [], on_complete: '', on_fail: '' };
     if (!g && f0) {   // start from the faction's best pool
       const best = this._topPools(f0, 1)[0]; if (best) { blank.asset = best.a; blank.method = best.m; }
     }
@@ -159,6 +167,9 @@ Object.assign(SettingUI, {
             <label>Asset${sel('sg-asset', SettingData.ASSET_ORDER.map(a => [a, `${SettingData.ASSETS[a].label} ${f ? f.assets[a] : ''}`]), g.asset)}</label>
             <label>Method${sel('sg-method', SettingData.METHOD_ORDER.map(m => [m, `${SettingData.METHODS[m].label} ${f ? f.methods[m] : ''}`]), g.method)}</label>
             <label>Against (optional)${sel('sg-against', [['', '— No one in particular —'], ...others.map(x => [x.id, x.name])], g.target_faction_id)}</label>
+            <label>Place${kind.needsPlace ? '' : ' (optional)'}${sel('sg-place', [['', (this._d.places || []).length ? '— None —' : '— No places yet (Places tab) —'],
+              ...(this._d.places || []).map(x => [x.id, `${x.name}${x.controller_id ? ' (' + (this._faction(x.controller_id)?.name || '?') + ')' : ' (unheld)'}`])], g.target_place_id)}
+              <small class="setting-hint">${kind.needsPlace ? 'The place to take. Whoever holds it is the opposition.' : 'Where it happens. A Triumph or a place consequence can turn on it.'}</small></label>
             <label>Difficulty adjustment${sel('sg-dmod', [-3, -2, -1, 0, 1, 2, 3].map(n => [n, n === 0 ? 'None' : (n > 0 ? '+' : '−') + Math.abs(n)]), g.difficulty_mod)}</label>
           </div>
           <div class="setting-pool-preview" id="sg-pool"></div>
@@ -231,6 +242,7 @@ Object.assign(SettingUI, {
     const g = this._view.draft, v = id => $(id)?.value;
     g.title = v('#sg-title'); g.faction_id = +v('#sg-faction'); g.kind = v('#sg-kind'); g.scope = v('#sg-scope');
     g.asset = v('#sg-asset'); g.method = v('#sg-method'); g.target_faction_id = v('#sg-against') ? +v('#sg-against') : null;
+    g.target_place_id = v('#sg-place') ? +v('#sg-place') : null;
     g.difficulty_mod = +v('#sg-dmod'); g.target = Math.max(1, Math.min(100, +v('#sg-target') || 1));
     g.progress = Math.max(0, Math.min(g.target, +v('#sg-progress') || 0)); g.cadence_days = Math.max(1, Math.min(365, +v('#sg-cadence') || 7));
     g.deadline = v('#sg-deadline') || ''; if ($('#sg-status')) g.status = v('#sg-status');
@@ -250,7 +262,7 @@ Object.assign(SettingUI, {
     const tiers = [f.tier, ...allies.map(a => a.tier)];
     const scopeBad = !SettingEngine.scopeAllowed(g.scope, tiers);
     el.innerHTML = `<div><span class="chronicle-info-label">Pool</span> ${this._poolLine(p)}, ${this._diffLine(p.difficulty, p.dparts)}</div>
-      ${allies.map(a => { const ap = SettingEngine.pool(a, g, { target: g.target_faction_id ? this._faction(g.target_faction_id) : null, relation: this._relation(a.id, g.target_faction_id), lead: false });
+      ${allies.map(a => { const t = this._goalTarget(g); const ap = SettingEngine.pool(a, g, { target: t, relation: this._relation(a.id, t?.id), lead: false, holdings: this._holdings(a.id) });
         return `<div class="setting-hint">+ ${escHtml(a.name)}: ${this._poolLine(ap)}</div>`; }).join('')}
       ${scopeBad ? `<div class="setting-rel-neg">${escHtml(S.label)} goals need a Tier ${S.minTier} faction or allies that size.</div>` : ''}`;
     const clk = $('.setting-progress-edit svg, .setting-progress-edit .setting-bar');
@@ -289,7 +301,7 @@ Object.assign(SettingUI, {
     $('#sg-save')?.addEventListener('click', async e => {
       const g = this._readGoalForm();
       const body = { title: g.title, faction_id: g.faction_id, kind: g.kind, scope: g.scope, target: g.target, progress: g.progress,
-        asset: g.asset, method: g.method, target_faction_id: g.target_faction_id, difficulty_mod: g.difficulty_mod,
+        asset: g.asset, method: g.method, target_faction_id: g.target_faction_id, target_place_id: g.target_place_id, difficulty_mod: g.difficulty_mod,
         cadence_days: g.cadence_days, deadline: g.deadline, all_or_nothing: g.all_or_nothing, leverage: g.leverage,
         participants: g.participants, description: g.description, on_complete: g.on_complete, on_fail: g.on_fail, public_text: g.public_text };
       if (v.id) body.status = g.status;
@@ -364,6 +376,8 @@ Object.assign(SettingUI, {
     return `<span class="setting-dice">${dice.map(d => `<i class="${d === 1 ? 'one' : d >= diff ? 'hit' : ''}">${d}</i>`).join('')}</span>`;
   },
   _effectText(x) {
+    if (x.kind === 'place' || x.kind === 'tie') return x.label;
+    if (x.kind === 'relation') return this._changeText(x);
     const name = x.kind === 'faction' ? (this._faction(x.id)?.name || 'Faction') : (this._goal(x.id)?.title || 'Goal');
     if (x.field === 'completed_on') return null;
     const field = x.field.startsWith('assets.') ? SettingData.ASSETS[x.field.slice(7)]?.label || x.field : x.field === 'progress' ? 'progress' : x.field;
