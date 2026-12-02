@@ -60,8 +60,8 @@ Fields:
   (a consequence table fires).
 - **Exposure 0–10**: how visible it is to the wrong eyes. Each game line
   names it differently: *Paradox/Consensus* (Mage), *Masquerade* (Vampire),
-  *Veil/Delirium* (Werewolf), *Banality* (Changeling), *Shroud* (Wraith),
-  *Revelation* (Demon). Thresholds at 4, 7 and 10 trigger events such as
+  *Veil/Delirium* (Werewolf), *Banality* (Changeling), *Shroud* (Wraith).
+  Thresholds at 4, 7 and 10 trigger events such as
   Technocracy sweeps, hunter attention or Prince's justice.
 - **Visibility to players**: `hidden` / `rumoured` / `known`.
 - **Leader** (a Cast entry) and members (§2.3).
@@ -236,8 +236,7 @@ on high-stakes extended rolls.
   set plus per-game-line entries (Mage: *Paradox backlash leaves a mark on
   the neighbourhood*; Vampire: *a Masquerade breach makes the news*;
   Werewolf: *Delirium incident, a 911 call, a missing hiker*; Changeling:
-  *a freehold's glamour gutters*; Wraith: *a Fetter is destroyed*; Demon:
-  *a Thrall's faith breaks*).
+  *a freehold's glamour gutters*; Wraith: *a Fetter is destroyed*).
 - Each entry is weighted, and can be filtered by Method (a Force botch draws
   from different entries than an Intrigue botch).
 - The ST can add entries for each chronicle (a `chronicle_custom_*`-style
@@ -355,9 +354,8 @@ SPLATS = {
                leaderTitles:[...], placeTypes:['Chantry','Construct','Node','Sanctum'], templates:[...], tables:{...} },
   vampire:   { exposure:'Masquerade', types:[Camarilla, Sabbat, Anarch, Independent (Giovanni, Setite, Assamite, Ravnos…)], placeTypes:['Elysium','Haven','Domain'] ... },
   werewolf:  { exposure:'Veil / Delirium', types:[Sept (by tribe), Black Spiral Dancers, Pentex & First Teams, Fera], placeTypes:['Caern','Bawn'] ... },
-  changeling:{ exposure:'Banality', types:[Seelie Court, Unseelie Court, Shadow Court, Commoner household, Dauntain] ... },   // later
-  wraith:    { exposure:'Shroud', types:[Hierarchy legion, Renegades, Heretics, Spectres, Guilds] ... },                         // later
-  demon:     { exposure:'Revelation', types:[Faustians, Cryptics, Luciferans, Reconcilers, Ravenors, Earthbound cult] ... },      // later
+  changeling:{ exposure:'Banality', types:[Seelie Court, Unseelie Court, Shadow Court, Commoner household, Dauntain] ... },
+  wraith:    { exposure:'Shroud', types:[Hierarchy legion, Renegades, Heretics, Spectres, Guilds] ... },
   hunter:    { types:[Society of Leopold, Arcanum, Imbued cell, Project Twilight] },
   mortal:    { types:[Police, Press, City government, Corporation, Organised crime, Church] },
 }
@@ -689,6 +687,37 @@ Each phase is shippable as its own PR.
   `rumour` effects drawn, shown in the players' News.
 - **Commit and undo** cover actions, projects, ties and reveals.
 
+**Phase 6 status (2026-12-02): built** on `feat/setting-places`.
+- **Places:** `setting_places` holds a name, game line, kind, rating (1–5),
+  the Asset it feeds, its holder and the factions contesting it. Goals gain
+  `target_place_id`, ties gain `place_id`, and reveals accept places (the old
+  `setting_reveals` CHECK is rebuilt once on startup).
+- **Rules (`SettingEngine.contestedBy`, `holdings`):**
+  - A place is contested by the Storyteller's list plus every faction with
+    an active Seize goal on it.
+  - A faction gets +1 die (+2 for a place rated 4 or 5) on goals using the
+    Asset a place feeds, for each place it holds uncontested; at most +2.
+  - **Seize** goals need a target place. Whoever holds it is the goal's
+    target for difficulty and the rival in consequences. On completion the
+    place changes hands, the old holder loses 1 Stability and relations
+    drop by 1.
+  - The `place` effect (lose, take, contest) is built, with low-weight
+    default entries on five tables. Any change of hands puts PC ties to
+    that place in danger.
+  - Commit and undo cover holders and contested lists.
+- **Players** see revealed places (name, kind, public text, and the holder
+  only if they know that faction) and can tie Backgrounds such as Node or
+  Chantry to them.
+- **Changeling and Wraith:** `tools/setting-src/changeling.json` (C20, the
+  Players Guide and Book of Freeholds: 43 factions, 23 place types) and
+  `wraith.json` (Wr20: 51 factions, 16 place types). The build has 409
+  templates and 137 place types. Each line has 28 default consequence
+  entries, including Banality and Shroud entries at 4, 7 and 10. New default
+  entries are appended after the old ones, so the ids chronicles store to
+  switch defaults off do not move.
+- **Demon** is dropped: there is no 20th anniversary edition.
+- **Skipped:** posting turn reports to Discord (optional; decided against).
+
 | # | Phase | Delivers |
 |---|---|---|
 | 1 | **Factions and Cast** | Tables, CRUD routes, game-line registry for Mage, Vampire, Werewolf, Hunter and Mortal, templates, faction and cast UI, relations matrix |
@@ -696,7 +725,7 @@ Each phase is shippable as its own PR.
 | 3 | **Goals and Advance Time** | Goal clocks, `setting.js` rules engine, due-roll scheduler, draft→commit turns, roll log, undo |
 | 4 | **Consequences** | Default tables, structured effects, Stability and Exposure thresholds, custom tables UI |
 | 5 | **Ties and players** | `character_ties` with the Background "who/where?" UI, information rolls, threats, the player "The City" view, downtime actions, word-on-the-street notes |
-| 6 | **Places and more lines** | Territory and control, then Changeling, Wraith and Demon registry packs. Optional: post turn reports to Discord |
+| 6 | **Places and more lines** | Territory and control, then Changeling and Wraith registry packs (Demon dropped: it has no 20th anniversary edition). Optional: post turn reports to Discord |
 
 Tests for each phase go in `tools/setting-*-test.js`:
 - rules engine with a seeded `rng`

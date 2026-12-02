@@ -1,5 +1,5 @@
 // Living setting reference data (SETTING-PLAN-2026-12-01.md, phase 1).
-// Game-line registry, Tier, and the Asset and Method documentation. The 316
+// Game-line registry, Tier, and the Asset and Method documentation. The 409
 // faction templates live in data/setting-templates.json (built by
 // tools/build_setting_data.js) and are fetched on first use, not bundled.
 const SettingData = {
@@ -7,10 +7,12 @@ const SettingData = {
     mage:     { label: 'Mage',     exposure: 'Paradox / Consensus', glyph: '✶' },
     vampire:  { label: 'Vampire',  exposure: 'Masquerade',          glyph: '♱' },
     werewolf: { label: 'Werewolf', exposure: 'Veil / Delirium',     glyph: '☾' },
+    changeling: { label: 'Changeling', exposure: 'Banality',        glyph: '❦' },
+    wraith:   { label: 'Wraith',   exposure: 'Shroud',              glyph: '☠' },
     hunter:   { label: 'Hunter',   exposure: 'Notoriety',           glyph: '✠' },
     mortal:   { label: 'Mortal',   exposure: 'Scandal',             glyph: '◆' },
   },
-  LINE_ORDER: ['mage', 'vampire', 'werewolf', 'hunter', 'mortal'],
+  LINE_ORDER: ['mage', 'vampire', 'werewolf', 'changeling', 'wraith', 'hunter', 'mortal'],
 
   CAST_STATUS: {
     active:      { label: 'Active' },
@@ -130,7 +132,7 @@ const SettingData = {
   loadTemplates() {
     if (this._templates) return Promise.resolve(this._templates);
     if (!this._loading) {
-      this._loading = fetch('/data/setting-templates.json?v=1')
+      this._loading = fetch('/data/setting-templates.json?v=2')
         .then(r => { if (!r.ok) throw new Error('Could not load faction templates'); return r.json(); })
         .then(d => { this._templates = d; return d; })
         .catch(e => { this._loading = null; throw e; });

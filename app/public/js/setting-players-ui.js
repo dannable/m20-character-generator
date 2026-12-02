@@ -20,6 +20,7 @@ Object.assign(SettingUI, {
   _tieTarget(t) {
     if (t.faction_id) return this._faction(t.faction_id)?.name || 'a faction';
     if (t.cast_id) return this._castMember(t.cast_id)?.name || 'someone';
+    if (t.place_id) return this._place(t.place_id)?.name || 'a place';
     return 'not tied to anyone yet';
   },
 

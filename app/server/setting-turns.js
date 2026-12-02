@@ -63,6 +63,7 @@ function simulate(base, from, to, params = {}, rng = d10) {
     factions: clone(base.factions), goals: Object.fromEntries(base.goals.map(g => [g.id, clone(g)])),
     cast: clone(base.cast || {}), rel: {}, spawned: [], events: [],
     projects: clone(base.projects || {}), ties: clone(base.ties || {}), reveals: [], rumours: [],
+    places: clone(base.places || {}),
   };
   const actionsById = Object.fromEntries((base.actions || []).map(a => [a.id, a]));
   // The goal stage a character already knows: their own reveal or everyone's
@@ -105,13 +106,13 @@ function simulate(base, from, to, params = {}, rng = d10) {
     // Every state change goes through fx(), so it is shown and can be summarised
     const fx = (kind, id, field, to_, label, sink = entry.effects) => {
       const obj = kind === 'faction' ? st.factions[id] : kind === 'goal' ? st.goals[id] : kind === 'cast' ? st.cast[id]
-        : kind === 'project' ? st.projects[id] : kind === 'tie' ? st.ties[id] : null;
+        : kind === 'project' ? st.projects[id] : kind === 'tie' ? st.ties[id] : kind === 'place' ? st.places[id] : null;
       let from_;
       if (kind === 'relation') { from_ = st.rel[id] || 0; if (from_ === to_) return null; st.rel[id] = to_; }
       else {
         if (!obj) return null;
         from_ = field.includes('.') ? obj[field.split('.')[0]][field.split('.')[1]] : obj[field];
-        if (from_ === to_) return null;
+        if (from_ === to_ || (Array.isArray(to_) && JSON.stringify(from_) === JSON.stringify(to_))) return null;
         if (field.includes('.')) obj[field.split('.')[0]][field.split('.')[1]] = to_; else obj[field] = to_;
       }
       const ch = { kind, id, field, from: from_, to: to_, label };
@@ -140,7 +141,7 @@ function simulate(base, from, to, params = {}, rng = d10) {
 
     if (act) {
       if (!entry.included) { entries.push(entry); continue; }
-      const primary = resolveAction(act, entry, g, lead, p, { st, fx, reveal, rng, seeds, ev });
+      const primary = resolveAction(act, entry, g, lead, p, { st, fx, reveal, rng, seeds, ev, rel });
       if (tables && g) drawAll(primary);
       entries.push(entry);
       continue;
@@ -159,15 +160,16 @@ function simulate(base, from, to, params = {}, rng = d10) {
       } else entry.outcome = 'met';
     } else {
       // ── A roll ──
-      const target = g.target_faction_id ? st.factions[g.target_faction_id] : null;
+      const target = goalTarget(st, g);
+      const holdings = fid => E.holdings(fid, Object.values(st.places), Object.values(st.goals));
       const rollers = [lead, ...(g.participants || []).map(id => st.factions[id])].filter(f => f && !f.archived);
       if (!lead || lead.archived) { entry.skipped = lead ? `${lead.name} is archived` : 'The faction is gone'; entries.push(entry); continue; }
-      const leadPool = E.pool(lead, g, { cast: st.cast, target, relation: rel(lead.id, target?.id), lead: true });
+      const leadPool = E.pool(lead, g, { cast: st.cast, target, relation: rel(lead.id, target?.id), lead: true, holdings: holdings(lead.id) });
       entry.difficulty = leadPool.difficulty; entry.dparts = leadPool.dparts;
       const canSpend = entry.spend && lead.stability > 0;
       if (entry.spend && !canSpend) entry.flags.push('No Stability left to spend');
       entry.rolls = rollers.map((f, i) => {
-        const pr = i === 0 ? leadPool : E.pool(f, g, { cast: st.cast, target, relation: rel(f.id, target?.id), lead: false });
+        const pr = i === 0 ? leadPool : E.pool(f, g, { cast: st.cast, target, relation: rel(f.id, target?.id), lead: false, holdings: holdings(f.id) });
         let seed = p.seeds?.[f.id];
         if (!Array.isArray(seed) || seed.length < SEED_LEN) { seed = newSeed(rng); (seeds[ev.key] ||= {})[f.id] = seed; }
         let k = 0;
@@ -203,7 +205,7 @@ function simulate(base, from, to, params = {}, rng = d10) {
       } else if (total > 0) {
         fx('goal', g.id, 'progress', Math.min(g.target, g.progress + total), `+${total} progress`);
         if (total >= WINDFALL_AT && options.windfalls) primary.push({ slot: 'windfall', table: 'windfall', faction_id: lead.id });
-        if (g.progress >= g.target) primary.push(...complete(g, lead, ev.date, fx));
+        if (g.progress >= g.target) primary.push(...complete(g, lead, ev.date, fx, st, rel));
       } else {
         primary.push({ slot: 'complication', table: 'complication', faction_id: lead.id, chance: options.complications });
       }
@@ -233,7 +235,7 @@ function simulate(base, from, to, params = {}, rng = d10) {
 
 // One player's downtime action (§5.3). Returns consequence triggers (a goal
 // the players helped finish draws its Triumph).
-function resolveAction(a, entry, g, lead, p, { st, fx, reveal, rng, seeds, ev }) {
+function resolveAction(a, entry, g, lead, p, { st, fx, reveal, rng, seeds, ev, rel }) {
   const D = Downtime.ACTIONS[a.kind];
   const primary = [];
   if (a.kind === 'lie_low') { entry.outcome = 'noted'; return primary; }
@@ -260,7 +262,7 @@ function resolveAction(a, entry, g, lead, p, { st, fx, reveal, rng, seeds, ev })
         else noticed(lead);
       } else if (s > 0) {
         fx('goal', g.id, 'progress', Math.max(0, Math.min(g.target, g.progress + sign * s)), `${a.character_name}: ${sign > 0 ? '+' : '−'}${s} progress`);
-        if (g.progress >= g.target && g.status === 'active') primary.push(...complete(g, lead, ev.date, fx));
+        if (g.progress >= g.target && g.status === 'active') primary.push(...complete(g, lead, ev.date, fx, st, rel));
       }
       entry.progress_after = g.progress;
       break;
@@ -303,6 +305,24 @@ function resolveAction(a, entry, g, lead, p, { st, fx, reveal, rng, seeds, ev })
   return primary;
 }
 
+// Who a goal is aimed at: its target faction, or failing that whoever holds
+// its target place (unless that is the faction itself)
+function goalTarget(st, g) {
+  if (g.target_faction_id) return st.factions[g.target_faction_id] || null;
+  const pl = g.target_place_id ? st.places[g.target_place_id] : null;
+  return pl && pl.controller_id && pl.controller_id !== g.faction_id ? st.factions[pl.controller_id] || null : null;
+}
+
+// A place changes hands: the new holder stops contesting it, and every PC tie
+// to the place is put in danger
+function transferPlace(pl, toId, label, { st, fx, sink }) {
+  fx('place', pl.id, 'controller_id', toId, label, sink);
+  if (toId && (pl.contested || []).includes(toId)) fx('place', pl.id, 'contested', pl.contested.filter(x => x !== toId), `${pl.name} is no longer contested by the new holder`, sink);
+  for (const t of Object.values(st.ties)) {
+    if (t.place_id === pl.id && !t.threatened) fx('tie', t.id, 'threatened', 1, `${t.character_name}’s ${Downtime.TIE_BACKGROUNDS[t.background] || t.background} (${pl.name}) is in danger`, sink);
+  }
+}
+
 // The faction on worst terms with `fid` (relation below 0), ties broken by r
 function worstRival(st, rel, fid, r) {
   const others = Object.values(st.factions).filter(f => f.id !== fid && !f.archived).map(f => ({ f, v: rel(fid, f.id) })).filter(x => x.v < 0);
@@ -327,7 +347,7 @@ function drawOne(t, d, r, { g, ev, st, fx, rel, tables, entry }) {
   }
 
   // Who is involved
-  const target = isLead && g.target_faction_id ? st.factions[g.target_faction_id] : null;
+  const target = isLead ? goalTarget(st, g) : null;
   const rival = target && !target.archived ? target : worstRival(st, rel, self.id, r[2]);
   const castPool = (pickKind) => {
     const ids = pickKind === 'leverage' && isLead ? (g.leverage || []).map(l => l.cast_id) : Object.keys(st.cast).map(Number).filter(id => st.cast[id].faction_id === self.id);
@@ -360,15 +380,15 @@ function drawOne(t, d, r, { g, ev, st, fx, rel, tables, entry }) {
     const out = { desc: e.rule ? 'Force is loud: Exposure +1' : Tables.describeEffect({ ...e, title: e.title ? Tables.fill(e.title, vars) : e.title }), changes: [], skipped: null };
     c.effects.push(out);
     if (c.off) { out.skipped = 'Ignored'; continue; }
-    out.skipped = applyEffect(e, { self, rival, member, g, isLead, ev, st, fx, rel, vars, sink: out.changes, c });
+    out.skipped = applyEffect(e, { self, rival, member, g, isLead, ev, st, fx, rel, vars, sink: out.changes, c, r });
   }
   return c;
 }
 
 // Apply one structured effect. Returns null, or why it could not apply.
-function applyEffect(e, { self, rival, member, g, isLead, ev, st, fx, rel, vars, sink }) {
+function applyEffect(e, { self, rival, member, g, isLead, ev, st, fx, rel, vars, sink, r = [0, 0, 0] }) {
   const who = e.who === 'rival' ? rival : self;
-  if ((e.who === 'rival' || ['relation', 'rival_progress', 'spawn_goal'].includes(e.type)) && !rival) return 'No rival (set a target or a hostile relation)';
+  if ((e.who === 'rival' || ['relation', 'rival_progress', 'spawn_goal'].includes(e.type) || (e.type === 'place' && e.action === 'contest')) && !rival) return 'No rival (set a target or a hostile relation)';
   switch (e.type) {
     case 'stability': fx('faction', who.id, 'stability', Math.max(0, Math.min(E.maxStability(who.tier), who.stability + e.n)), 'Consequence', sink); return null;
     case 'exposure':  fx('faction', who.id, 'exposure', Math.max(0, Math.min(10, who.exposure + e.n)), 'Consequence', sink); return null;
@@ -420,14 +440,50 @@ function applyEffect(e, { self, rival, member, g, isLead, ev, st, fx, rel, vars,
       const text = Tables.fill(e.title, vars);
       st.rumours.push(text); sink.push({ kind: 'rumour', label: text }); return null;
     }
+    case 'place': {
+      // `who` is the faction the effect is about; `other` is the other side
+      const other = who === self ? rival : self;
+      const places = Object.values(st.places).sort((a, b) => a.id - b.id);
+      const tp = isLead && g.target_place_id ? st.places[g.target_place_id] : null;
+      const choose = list => list.length ? list[Math.floor(r[0] * list.length)] : null;
+      if (e.action === 'gain') {
+        const pl = tp && tp.controller_id !== who.id ? tp
+          : other ? choose(places.filter(p => p.controller_id === other.id)) : null;
+        if (!pl) return other ? `${other.name} holds no places` : 'No place to take (no target place and no rival)';
+        transferPlace(pl, who.id, `${who.name} takes ${pl.name}`, { st, fx, sink }); return null;
+      }
+      const held = places.filter(p => p.controller_id === who.id);
+      if (!held.length) return `${who.name} holds no places`;
+      if (e.action === 'contest') {
+        const open = held.filter(p => !(p.contested || []).includes(other.id));
+        const pl = (tp && open.includes(tp)) ? tp : choose(open);
+        if (!pl) return `${other.name} already contests everything ${who.name} holds`;
+        fx('place', pl.id, 'contested', [...(pl.contested || []), other.id], `${other.name} contests ${pl.name}`, sink); return null;
+      }
+      const pl = (tp && held.includes(tp)) ? tp : choose(held);
+      transferPlace(pl, other ? other.id : null, other ? `${pl.name} falls to ${other.name}` : `${who.name} loses ${pl.name}; nobody holds it now`, { st, fx, sink });
+      return null;
+    }
   }
   return 'Unknown effect';
 }
 
-function complete(g, lead, date, fx) {
+function complete(g, lead, date, fx, st, rel) {
   fx('goal', g.id, 'status', 'complete', 'Goal complete');
   fx('goal', g.id, 'completed_on', date, 'Completed on');
   if (!lead) return [];
+  if (g.kind === 'seize' && st) {
+    const pl = st.places[g.target_place_id];
+    if (pl && pl.controller_id !== lead.id) {
+      const prev = pl.controller_id ? st.factions[pl.controller_id] : null;
+      transferPlace(pl, lead.id, `${lead.name} takes ${pl.name}`, { st, fx });
+      if (prev) {
+        fx('faction', prev.id, 'stability', Math.max(0, prev.stability - 1), `${prev.name} lost ${pl.name}`);
+        const k = lead.id < prev.id ? `${lead.id}:${prev.id}` : `${prev.id}:${lead.id}`;
+        fx('relation', k, 'value', Math.max(-3, rel(lead.id, prev.id) - 1), `${lead.name} and ${prev.name}`);
+      }
+    }
+  }
   if ((g.kind === 'rebuild' || g.kind === 'expand') && E.ASSETS.includes(g.asset)) {
     fx('faction', lead.id, `assets.${g.asset}`, Math.min(5, lead.assets[g.asset] + 1), `${E.KINDS[g.kind].label}: +1 ${g.asset}`);
   } else if (g.kind === 'lie_low') {
@@ -469,8 +525,15 @@ function summarise(base, state) {
     const b = base.ties[id];
     if (b && !!b.threatened !== !!t.threatened) ties.push({ id: +id, character_name: t.character_name, background: t.background, threatened: !!t.threatened });
   }
+  const places = [];
+  for (const [id, pl] of Object.entries(state.places || {})) {
+    const b = base.places[id];
+    if (b && (b.controller_id !== pl.controller_id || JSON.stringify(b.contested || []) !== JSON.stringify(pl.contested || []))) {
+      places.push({ id: +id, name: pl.name, controller_from: b.controller_id, controller_id: pl.controller_id, contested_from: b.contested || [], contested: pl.contested || [] });
+    }
+  }
   return { factions, goals, cast, relations, spawned: state.spawned || [], events: state.events || [],
-    projects, ties, reveals: state.reveals || [], rumours: state.rumours || [] };
+    projects, ties, reveals: state.reveals || [], rumours: state.rumours || [], places };
 }
 
 // The next roll date for each goal after a committed window: the roll after the
@@ -485,4 +548,4 @@ function nextRolls(goals, from, to) {
   return out;
 }
 
-module.exports = { SEED_LEN, MAX_WINDOW_DAYS, MAX_ENTRIES, EXPOSURE_THRESHOLDS, WINDFALL_AT, MAX_DRAWS, schedule, simulate, summarise, nextRolls, newSeed };
+module.exports = { goalTarget, SEED_LEN, MAX_WINDOW_DAYS, MAX_ENTRIES, EXPOSURE_THRESHOLDS, WINDFALL_AT, MAX_DRAWS, schedule, simulate, summarise, nextRolls, newSeed };

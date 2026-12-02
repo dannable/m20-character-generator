@@ -22,12 +22,30 @@
     expand:      { label: 'Expand',      note: 'Raises the Asset rolled by one dot. Major scope or larger.', minScope: 'major' },
     lie_low:     { label: 'Lie low',     note: 'Lowers Exposure by 3. Rolled with Stealth.', method: 'stealth' },
     consolidate: { label: 'Consolidate', note: 'Restores 2 Stability.' },
+    seize:       { label: 'Seize',       note: 'Takes control of the target place. While it runs, the place is contested and its holder gets no dice from it.', needsPlace: true },
   };
   const LIE_LOW_EXPOSURE = 3, CONSOLIDATE_STABILITY = 2;
 
   const STATUSES = ['active', 'paused', 'complete', 'failed', 'abandoned'];
   const BASE_DIFFICULTY = 6, MIN_DIFFICULTY = 3, MAX_DIFFICULTY = 9;
   const MAX_LEVERAGE = 2, MAX_PARTICIPANTS = 3;
+  const MAX_HOLDINGS_BONUS = 2;
+
+  // ── Places (phase 6) ──
+  // Who is contesting a place: the Storyteller's list plus every faction with
+  // an active Seize goal on it. The holder never contests its own place.
+  function contestedBy(place, goals = []) {
+    const ids = new Set(place.contested || []);
+    for (const g of goals) if (g.kind === 'seize' && g.status === 'active' && g.target_place_id === place.id) ids.add(g.faction_id);
+    ids.delete(place.controller_id);
+    return [...ids];
+  }
+  // The places a faction holds that feed an Asset: held and uncontested.
+  // A place rated 4 or 5 is worth two dice, any other one; at most +2 in all.
+  function holdings(fid, places = [], goals = []) {
+    return places.filter(p => p.controller_id === fid && p.asset && !contestedBy(p, goals).length)
+      .map(p => ({ id: p.id, name: p.name, asset: p.asset, dice: p.rating >= 4 ? 2 : 1 }));
+  }
 
   const maxStability = tier => 4 + Math.max(1, Math.min(5, tier | 0 || 1));
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
@@ -51,6 +69,8 @@
         parts.push({ label: k.name + (usable ? '' : ` (${k.status})`), n: usable ? (l.bonus === 2 ? 2 : 1) : 0 });
       }
     }
+    const held = (ctx.holdings || []).filter(h => h.asset === goal.asset);
+    if (held.length) parts.push({ label: 'Holds ' + held.map(h => h.name).join(', '), n: Math.min(MAX_HOLDINGS_BONUS, held.reduce((s, h) => s + h.dice, 0)), holdings: true });
     if ((f.stability ?? 10) <= 3) parts.push({ label: 'Low Stability', n: -2 });
     const dice = Math.max(1, parts.reduce((s, p) => s + p.n, 0));
 
@@ -78,8 +98,8 @@
 
   const api = {
     ASSETS, METHODS, SCOPES, SCOPE_ORDER, KINDS, STATUSES, LIE_LOW_EXPOSURE, CONSOLIDATE_STABILITY,
-    BASE_DIFFICULTY, MIN_DIFFICULTY, MAX_DIFFICULTY, MAX_LEVERAGE, MAX_PARTICIPANTS,
-    maxStability, pool, scopeAllowed, botchExposure,
+    BASE_DIFFICULTY, MIN_DIFFICULTY, MAX_DIFFICULTY, MAX_LEVERAGE, MAX_PARTICIPANTS, MAX_HOLDINGS_BONUS,
+    maxStability, pool, scopeAllowed, botchExposure, contestedBy, holdings,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SettingEngine = api;

@@ -22,7 +22,7 @@
   };
   const TABLE_ORDER = ['botch', 'complication', 'windfall', 'triumph', 'setback', 'schism', 'exposure'];
   const LEVELS = [4, 7, 10];
-  const LINES = ['any', 'mage', 'vampire', 'werewolf', 'hunter', 'mortal'];
+  const LINES = ['any', 'mage', 'vampire', 'werewolf', 'changeling', 'wraith', 'hunter', 'mortal'];
   const ASSETS = ['might', 'wealth', 'influence', 'intel', 'mystique'];
   const METHODS = ['force', 'intrigue', 'politics', 'commerce', 'ritual', 'stealth'];
   const CAST_STATUSES = ['compromised', 'missing', 'dead', 'defected'];
@@ -44,7 +44,9 @@
     event:     { label: 'Follow-up event',  days: true, title: true, doc: 'Puts an event on the calendar this many days after the roll.' },
     tie_threat: { label: 'Ties in danger',  doc: 'Every PC Background tied to the faction (or to the member hit) is marked in danger. The players see the warning; you decide whether a dot is lost.' },
     rumour:    { label: 'Rumour',           title: true, doc: 'A line for the players’ news. It is added to the turn’s suggested “word on the street”.' },
+    place:     { label: 'Place',            who: true, place: true, doc: 'Lose: the faction loses a place it holds to the other side (or it falls empty). Take: it takes the goal’s target place, or one the other side holds. Contest: the other side starts contesting one of its places. PC ties to a place that changes hands are put in danger.' },
   };
+  const PLACE_ACTIONS = { lose: 'loses a place', gain: 'takes a place', contest: 'is contested' };
   const EFFECT_ORDER = Object.keys(EFFECTS);
   const MAX_EFFECTS = 6;
 
@@ -61,6 +63,7 @@
   const ev = (days, title) => ({ type: 'event', days, title });
   const threat = () => ({ type: 'tie_threat' });
   const rumour = title => ({ type: 'rumour', title });
+  const place = (action, who = 'self') => ({ type: 'place', who, action });
 
   const D = [];
   let seq = 0;
@@ -234,6 +237,106 @@
     [['Indictments and seizures. The organisation is dismantled in public.', [as(-1, 'wealth'), as(-1, 'influence'), st(-2)]],
      ['Something supernatural notices and decides they are a threat.', [spawn('Remove {self} as a threat', 'mystique', 'stealth')]]]);
 
+  // Entries added after phase 4 go below this line, so the ids of earlier
+  // defaults (which chronicles store when they switch one off) never shift.
+  // ── Places (phase 6): low weights, since a faction with no places skips them ──
+  add('botch', 'any',
+    ['{self} overreach and lose their grip on one of their holdings.', [place('lose')], { w: 1, m: ['force', 'politics'] }]);
+  add('complication', 'any',
+    ['{rival} sees an opening and starts working on one of {self}’s holdings.', [place('contest')], { w: 1 }]);
+  add('triumph', 'any',
+    ['Riding the success, {self} move in on ground that belonged to {rival}.', [place('gain'), rel(-1)], { w: 1 }]);
+  add('setback', 'any',
+    ['The failure costs {self} a place they held.', [place('lose')], { w: 1 }]);
+  add('schism', 'any',
+    ['The breakaway group walks off with one of {self}’s holdings.', [place('lose')], { w: 1 }]);
+
+  // ── Changeling (phase 6; C20, C20 Players Guide, Book of Freeholds) ──
+  add('botch', 'changeling',
+    ['A Ravaging goes too far: the Dreamer is left hollow, and the family blames “those weirdos”.', [ex(2), st(-1)], { m: ['intrigue', 'ritual'] }],
+    ['A sworn oath is broken by its letter. The Dreaming punishes the oathbreaker at once, and allies stop trusting {self}’s word.', [st(-2), rel(-1)], { m: ['politics', 'intrigue'] }],
+    ['A crafting project botches: tools shatter, rare components are lost.', [prog(-3), as(-1, 'wealth')], { m: ['commerce'] }],
+    ['Cold iron was used in the raid, and the Escheat’s Right of Life is invoked against {self}.', [ex(1), rel(-2), st(-1)], { m: ['force'] }],
+    ['Rhapsody burns an artist out. The newly Banal mortal turns on {self}’s Dreamers.', [ex(2), spawn('Deal with the new Autumn Person', 'influence', 'intrigue'), threat()], { w: 1, m: ['ritual'] }],
+  );
+  add('complication', 'changeling',
+    ['A guest invokes the Rule of Hospitality at the worst time: a stranger must be sheltered for three nights.', [st(-1)], { m: ['politics'] }],
+    ['{member}’s Banality now outweighs their Glamour. They forget the plan, their liege and the meeting place.', [cast('missing'), prog(-1)]],
+    ['Dream weevils infest the balefire. The harvest drops until they are rooted out.', [as(-1, 'mystique'), ev(30, '{self}’s freehold recovers from the infestation')], { w: 1, m: ['ritual'] }],
+    ['A Bellerophon Foundation counsellor takes an interest in a Kinain child of the household.', [ex(1), threat()], { w: 1 }],
+    ['A lost Covenant of Flame surfaces, giving {rival} a claim to the freehold.', [rel(-1), place('contest')], { w: 1, m: ['politics'] }],
+  );
+  add('windfall', 'changeling',
+    ['A new Dreamer blossoms nearby: a composer, a kid inventor. Their Reverie fills the hearth.', [as(1, 'mystique')]],
+    ['A Treasure turns up at an estate sale, its oath-history tied to a lost house.', [as(1, 'mystique'), rumour('An heirloom of the Shattering has surfaced.')], { w: 1, m: ['commerce'] }],
+    ['A servant of {rival} swears the Oath of Clasped Hands with one of {self}’s own and starts passing secrets.', [as(1, 'intel')], { w: 1, m: ['intrigue'] }],
+  );
+  add('triumph', 'changeling',
+    ['A Quest of Inspiration succeeds: the neighbourhood’s Banality eases.', [ex(-2), as(1, 'mystique')], { m: ['ritual', 'politics'] }],
+    ['A new freehold is lit from a seed fire and ratified with Oaths of Demesne.', [as(1, 'mystique'), st(1)], { w: 1, m: ['ritual'] }],
+    ['{rival}’s champion is beaten in a formal duel and yields ground.', [place('gain'), rel(-1)], { w: 1, m: ['force'] }],
+  );
+  add('setback', 'changeling',
+    ['Ambient Banality around the freehold passes 8, and it loses a dot this month.', [as(-1, 'mystique'), ex(1)]],
+    ['A Dauntain salts the earth: {self}’s balefire is cold for a season.', [as(-2, 'mystique'), ev(90, '{self}’s balefire rekindles')], { w: 1 }],
+    ['{member} is Undone and wakes as a mortal with no memory of the court.', [cast('missing'), st(-1)], { w: 1 }],
+  );
+  add('schism', 'changeling',
+    ['Seelie and Unseelie members split over the change of court at Samhain.', [spawn('Reconcile the courts of {self}', 'influence', 'politics'), st(1)]],
+    ['Commoners accuse the sidhe of Beltaine Blade sympathies and walk out to found a motley.', [as(-1, 'might'), st(1)]],
+    ['Members discover their Shadow Court cell takes orders from Thallain masters.', [cast('defected'), st(1)], { w: 1 }],
+  );
+  exposure('changeling',
+    [['The Mists start to bite: members whose Banality outweighs their Glamour suffer lapses and blank moments.'],
+     ['A favourite haunt drifts toward the Banal; cantrips there come harder.', [as(-1, 'mystique')], 1]],
+    [['Autumn People take a personal interest. A Bellerophon Foundation clinic opens nearby.', [ev(14, 'Autumn People circle {self}'), threat()]],
+     ['A Dauntain catches the scent of {self}’s hearth.', [spawn('Snuff out {self}’s hearth', 'mystique', 'stealth')]]],
+    [['The freehold goes cold: the balefire gutters out and freeholders are left Banal and scattered.', [as(-2, 'mystique'), st(-2), place('lose')]],
+     ['Several members are Undone and live on as ordinary mortals.', [cast('missing'), as(-1, 'might'), st(-1)]]]);
+
+  // ── Wraith (phase 6; Wraith: The Oblivion 20th Anniversary) ──
+  add('botch', 'wraith',
+    ['An operation in the Skinlands is caught clearly on camera, and the footage spreads faster than the Fog can cover it.', [ex(3), rel(-1)], { m: ['force', 'ritual'] }],
+    ['{member}’s Shadow seizes them mid-operation, endangering Fetters and insulting a Legion patrol.', [cast('compromised'), threat()]],
+    ['A Fetter is destroyed in the crossfire and its wraith is dragged into a Harrowing.', [cast('missing'), st(-1), threat()], { w: 1 }],
+    ['The contact was a Doppelganger, a Spectre mapping {self}’s defences.', [as(-2, 'intel'), rumour('A Spectre walks among us.')], { m: ['intrigue'] }],
+    ['A failed Castigation feeds the Shadow instead of taming it.', [st(-1), as(-1, 'mystique')], { m: ['ritual'] }],
+  );
+  add('complication', 'wraith',
+    ['A Maelstrom warning bell rings; everyone drops the plan and finds shelter.', [prog(-1), ev(1, 'A Maelstrom sweeps the Shadowlands')]],
+    ['A reality-TV crew sets up in the Haunt {self} uses as a base.', [ex(1), spawn('Get rid of the ghost hunters quietly', 'mystique', 'stealth')], { w: 1 }],
+    ['The local Anacreon wants a cut, an Artifact or a favour to look the other way.', [as(-1, 'wealth')], { m: ['commerce', 'politics'] }],
+    ['A medium {self} relies on starts blackmailing them by threatening a Fetter.', [threat()], { w: 1 }],
+    ['Two Legions’ Reapers claim the same Enfant; {rival} is happy to make it a dispute.', [prog(-1), rel(-1)], { w: 1 }],
+  );
+  add('windfall', 'wraith',
+    ['A mass tragedy floods the Shadowlands with Enfants, and {self}’s Reapers get there first.', [as(1, 'might')]],
+    ['A museum fire brings a cache of rare relics onto the market.', [as(1, 'wealth')], { m: ['commerce'] }],
+    ['The Midnight Express or a Ferryman arrives at just the right moment.', [prog(2)], { w: 1 }],
+  );
+  add('triumph', 'wraith',
+    ['{self} claims a strong Haunt, a sanctuary that will hold through the next Maelstrom.', [place('gain'), st(1)], { w: 1 }],
+    ['A Spectre incursion is broken at the walls, and the Doomslayers bring back trophies.', [rel(1), as(1, 'might')], { m: ['force'] }],
+    ['A member Resolves a Fetter in peace: a story of hope and a step toward Transcendence.', [st(2), rumour('Someone moved on.')], { w: 1 }],
+  );
+  add('setback', 'wraith',
+    ['A Maelstrom tears through {self}’s ward; the weakest are swept into the Tempest.', [as(-1, 'might'), cast('missing')]],
+    ['Legionnaires seize {self}’s Artifacts as too valuable for commoners.', [as(-1, 'mystique'), as(-1, 'wealth')], { w: 1 }],
+    ['Mortal exorcists scour one of {self}’s sites.', [threat(), place('lose')], { w: 1 }],
+  );
+  add('schism', 'wraith',
+    ['The faction splits over Transcendence: some want to Resolve and move on, others call it Heresy.', [spawn('Root out the Heretic splinter in {self}', 'intel', 'intrigue'), st(1)]],
+    ['An amnesty offer splits the ranks: {member} takes it.', [cast('defected'), st(1)]],
+    ['Some members bargain with Spectres against a common enemy; the rest refuse.', [rel(-1), st(1)], { w: 1 }],
+  );
+  exposure('wraith',
+    [['Cold spots and “did you hear that?” moments; a medium starts getting results.'],
+     ['A Centurion hears rumours and warns {self} to be careful.', [rel(-1)], 1]],
+    [['A Haunt gets famous: TV crews arrive, and the Hierarchy sends evidence suppressors.', [ev(10, 'Legion constables open a case on {self}')]],
+     ['Doppelgangers probe the thinned Shroud for Fetters to burn.', [threat(), spawn('Burn {self}’s Fetters', 'mystique', 'stealth')]]],
+    [['An Unlidded Eye sting: members are dragged to trial, and the forges wait.', [cast('dead'), st(-2)]],
+     ['The Shroud bottoms out. Spectres pour through the Nihils.', [as(-1, 'might'), place('lose'), spawn('Overrun {self}', 'might', 'force')]]]);
+
   const DEFAULTS = D;
 
   // ── Drawing ──
@@ -273,6 +376,7 @@
     if (m.status) { e.status = CAST_STATUSES.includes(raw.status) ? raw.status : 'compromised'; e.pick = raw.pick === 'leverage' ? 'leverage' : 'member'; }
     if (m.title) { e.title = str(raw.title, 160).trim(); if (!e.title) return null; }
     if (m.days) e.days = clampInt(raw.days, 0, 365, 7);
+    if (m.place) e.action = PLACE_ACTIONS[raw.action] ? raw.action : 'lose';
     return e;
   }
   function sanitizeEntry(raw = {}) {
@@ -322,13 +426,15 @@
       case 'event':     return `Event in ${e.days} day${e.days === 1 ? '' : 's'}: “${e.title}”`;
       case 'tie_threat': return 'PC ties to them are in danger';
       case 'rumour':    return `Rumour: “${e.title}”`;
+      case 'place':     return e.action === 'contest' ? (e.who === 'rival' ? 'The faction contests one of the rival’s places' : 'The rival contests one of its places')
+        : `${e.who === 'rival' ? 'Rival' : 'The faction'} ${PLACE_ACTIONS[e.action] || 'loses a place'}`;
       default: return e.type;
     }
   }
   const cap = s => s ? s[0].toUpperCase() + s.slice(1) : '';
 
   const api = {
-    TABLES, TABLE_ORDER, LEVELS, LINES, CAST_STATUSES, WHO, EFFECTS, EFFECT_ORDER, MAX_EFFECTS,
+    TABLES, TABLE_ORDER, LEVELS, LINES, CAST_STATUSES, WHO, EFFECTS, EFFECT_ORDER, MAX_EFFECTS, PLACE_ACTIONS,
     DEFAULTS, DEFAULT_OPTIONS, candidates, pick, fill, active, sanitizeEntry, sanitizeEffect, sanitizeOptions, describeEffect,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

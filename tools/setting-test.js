@@ -24,7 +24,7 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
   ok(a.might === 5 && a.wealth === 1 && a.intel === 1 && !('bogus' in a), 'assets clamp to 1-5 and drop unknown keys');
   ok(m.force === 0 && m.politics === 4 && m.stealth === 0, 'methods clamp to 0-5');
   ok(r.value.stability === 9, 'new faction starts at full Stability (4 + Tier)');
-  r = S.sanitizeFaction({ name: 'X', line: 'changeling' });
+  r = S.sanitizeFaction({ name: 'X', line: 'demon' });
   ok(r.value.line === 'mortal', 'unknown line falls back to mortal');
   const existing = { name: 'Old', line: 'mage', tier: 4, stability: 8, assets: '{"might":3}', methods: '{"ritual":4}' };
   r = S.sanitizeFaction({ tier: 1 }, existing);

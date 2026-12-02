@@ -74,7 +74,8 @@ const SettingPlayer = {
         ${g.text ? `<br><span class="setting-hint">${escHtml(g.text)}</span>` : ''}
         ${g.stage === 'tracked' ? `<br><small class="setting-hint">${g.progress} of ${g.target}</small>` : ''}</span></li>`;
     const loose = d.goals.filter(g => !g.faction_id);
-    if (!d.factions.length && !d.cast.length && !d.goals.length) return `<p class="setting-empty">You don’t know much about the city yet. Your Storyteller reveals factions, people and rumours as you learn them; you can also <strong>work a lead</strong> in Downtime.</p>`;
+    const places = d.places || [];
+    if (!d.factions.length && !d.cast.length && !d.goals.length && !places.length) return `<p class="setting-empty">You don’t know much about the city yet. Your Storyteller reveals factions, people and rumours as you learn them; you can also <strong>work a lead</strong> in Downtime.</p>`;
     return `
       ${d.factions.length ? `<h3>Factions</h3><div class="sp-cards">${d.factions.map(f => `<div class="sp-card">
         <div class="sp-card-head">${SettingUI._glyph ? SettingUI._glyph(f.line) : ''} <strong>${escHtml(f.name)}</strong>
@@ -87,7 +88,11 @@ const SettingPlayer = {
       ${d.cast.length ? `<h3>People</h3><div class="sp-cards">${d.cast.map(k => `<div class="sp-card">
         <div class="sp-card-head"><strong>${escHtml(k.name)}</strong>${k.role ? ` <span class="setting-hint" style="display:inline">${escHtml(k.role)}</span>` : ''}</div>
         ${k.faction_id ? `<div class="setting-hint">${escHtml(this._faction(k.faction_id)?.name || '')}</div>` : ''}
-        ${k.public_text ? `<p>${escHtml(k.public_text)}</p>` : ''}</div>`).join('')}</div>` : ''}`;
+        ${k.public_text ? `<p>${escHtml(k.public_text)}</p>` : ''}</div>`).join('')}</div>` : ''}
+      ${places.length ? `<h3>Places</h3><div class="sp-cards">${places.map(p => `<div class="sp-card">
+        <div class="sp-card-head">${SettingUI._glyph ? SettingUI._glyph(p.line) : ''} <strong>${escHtml(p.name)}</strong>${p.kind ? ` <span class="setting-hint" style="display:inline">${escHtml(p.kind)}</span>` : ''}</div>
+        ${p.controller_id ? `<div class="setting-hint">Held by ${escHtml(this._faction(p.controller_id)?.name || '')}</div>` : ''}
+        ${p.public_text ? `<p>${escHtml(p.public_text)}</p>` : ''}</div>`).join('')}</div>` : ''}`;
   },
 
   // ── News ──────────────────────────────────────────────────────────────────
@@ -247,7 +252,7 @@ const SettingPlayer = {
   _editTie(id) {
     const d = this._d, D = SettingDowntime, t = id ? d.ties.find(x => x.id === id) : null;
     const v = t || { background: Object.keys(d.backgrounds)[0], dots: 1, faction_id: null, cast_id: null, note: '' };
-    const cur = t?.faction_id ? 'f' + t.faction_id : t?.cast_id ? 'k' + t.cast_id : '';
+    const cur = t?.faction_id ? 'f' + t.faction_id : t?.cast_id ? 'k' + t.cast_id : t?.place_id ? 'p' + t.place_id : '';
     SettingUI._modal(t ? 'Edit tie' : 'Tie a Background', `<div class="setting-form-grid">
         <label>Background<select class="form-input" id="st-bg"${t ? ' disabled' : ''}>${Object.entries(d.backgrounds).map(([k, n]) => `<option value="${k}"${k === v.background ? ' selected' : ''}>${escHtml(D.TIE_BACKGROUNDS[k])} ${n}</option>`).join('')}</select></label>
         <label>Dots<input type="number" class="form-input" id="st-dots" min="1" max="5" value="${v.dots}"></label>
@@ -255,13 +260,14 @@ const SettingPlayer = {
       <label class="setting-block">Tied to<select class="form-input" id="st-target"><option value="">— Not tied to anyone yet —</option>
         ${d.factions.length ? `<optgroup label="Factions">${d.factions.map(f => `<option value="f${f.id}"${'f' + f.id === cur ? ' selected' : ''}>${escHtml(f.name)}</option>`).join('')}</optgroup>` : ''}
         ${d.cast.length ? `<optgroup label="People">${d.cast.map(k => `<option value="k${k.id}"${'k' + k.id === cur ? ' selected' : ''}>${escHtml(k.name)}</option>`).join('')}</optgroup>` : ''}
+        ${(d.places || []).length ? `<optgroup label="Places">${d.places.map(p => `<option value="p${p.id}"${'p' + p.id === cur ? ' selected' : ''}>${escHtml(p.name)}</option>`).join('')}</optgroup>` : ''}
         ${t?.hidden_target ? '<option value="keep" selected>(someone you have lost track of)</option>' : ''}</select></label>
-      <label class="setting-block">Who or what is it?<input class="form-input" id="st-note" maxlength="500" value="${escHtml(v.note)}" placeholder="Two ghouls at the Prince’s court; a beat cop in the 12th."></label>
+      <label class="setting-block">Who or what is it?<input class="form-input" id="st-note" maxlength="500" value="${escHtml(v.note)}" placeholder="Two ghouls at the Prince’s court; a beat cop in the 12th; the Node under the old oak."></label>
       ${t ? '<div class="setting-modal-extra"><button class="btn-danger btn-sm" id="st-delete">Remove tie</button></div>' : ''}`,
     () => {
       const tv = $('#st-target').value;
       const body = { character_id: d.character.id, background: $('#st-bg').value, dots: +$('#st-dots').value, note: $('#st-note').value };
-      if (tv !== 'keep') { body.faction_id = tv[0] === 'f' ? +tv.slice(1) : null; body.cast_id = tv[0] === 'k' ? +tv.slice(1) : null; }
+      if (tv !== 'keep') { body.faction_id = tv[0] === 'f' ? +tv.slice(1) : null; body.cast_id = tv[0] === 'k' ? +tv.slice(1) : null; body.place_id = tv[0] === 'p' ? +tv.slice(1) : null; }
       $('#modal-confirm').disabled = true;
       return t ? this._save('PUT', `${this._base()}/ties/${t.id}`, body, 'Tie saved') : this._save('POST', `${this._base()}/ties`, body, 'Tie added');
     }, t ? 'Save' : 'Add', 'btn-primary');
