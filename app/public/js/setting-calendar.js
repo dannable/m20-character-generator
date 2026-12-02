@@ -61,12 +61,12 @@ Object.assign(SettingUI, {
   },
   _setTodayDialog() {
     const cal = this._d.calendar;
-    const yr = parseInt(this._d.chronicle.year, 10);
+    const yr = parseInt(this._d.setting.year, 10);
     const guess = cal.now || (yr >= 1 && yr <= 9999 ? `${String(yr).padStart(4, '0')}-01-01` : new Date().toISOString().slice(0, 10));
     this._modal('Set the in-game date', `
       <label class="setting-block">Today in game<input type="date" class="form-input" id="cal-today-input" value="${guess}"></label>
       <p class="setting-hint">${cal.now ? '<strong>Advance</strong> rolls every faction goal due before that date, for you to review. <strong>Just move the date</strong> skips any rolls in between: use it to correct a mistake or to jump past a quiet stretch.'
-        : `This also records when the chronicle began. ${this._d.chronicle.year ? `Your chronicle's year is ${escHtml(this._d.chronicle.year)}.` : ''}`}</p>
+        : `This also records when the setting began. ${this._d.setting.year ? `The setting's year is ${escHtml(this._d.setting.year)}.` : ''}`}</p>
       ${cal.now ? '<div class="setting-modal-extra"><button class="btn-ghost btn-sm" id="cal-just-move">Just move the date</button></div>' : ''}`,
       async () => {
         const v = $('#cal-today-input').value;
@@ -140,8 +140,8 @@ Object.assign(SettingUI, {
   // ── Calendar tab ───────────────────────────────────────────────────────────
   _calendarHTML() {
     const cal = this._d.calendar;
-    const base = cal.now || (this._d.chronicle.year && /^\d{1,4}$/.test(this._d.chronicle.year.trim())
-      ? `${this._d.chronicle.year.trim().padStart(4, '0')}-01-01` : new Date().toISOString().slice(0, 10));
+    const base = cal.now || (this._d.setting.year && /^\d{1,4}$/.test(this._d.setting.year.trim())
+      ? `${this._d.setting.year.trim().padStart(4, '0')}-01-01` : new Date().toISOString().slice(0, 10));
     if (!this._cal.month || !SettingAstro.isValidISO(this._cal.month + '-01')) this._cal.month = base.slice(0, 7);
     if (!this._cal.day) this._cal.day = cal.now || base;
     const [y, m] = this._cal.month.split('-').map(Number);
@@ -160,7 +160,7 @@ Object.assign(SettingUI, {
       const cls = ['setting-cal-day', d.slice(0, 7) !== this._cal.month ? 'other' : '', d === cal.now ? 'today' : '',
         d === this._cal.day ? 'selected' : '', cal.now && d < cal.now ? 'past' : ''].filter(Boolean).join(' ');
       const chips = [
-        ...it.sessions.map(s => `<span class="setting-cal-chip chip-session" title="Session ${s.number}${s.title ? ': ' + escHtml(s.title) : ''}">S${s.number}</span>`),
+        ...it.sessions.map(s => `<span class="setting-cal-chip chip-session" title="${this._d.chronicles.length > 1 ? escHtml(s.chronicle_name) + ', ' : ''}Session ${s.number}${s.title ? ': ' + escHtml(s.title) : ''}">S${s.number}</span>`),
         ...it.events.map(e => `<span class="setting-cal-chip chip-${escHtml(e.kind)}" title="${escHtml(e.title)}">${escHtml(e.title)}</span>`),
         ...it.obs.filter(o => o.pack !== 'moon').map(o => `<span class="setting-cal-chip chip-obs" title="${escHtml(o.title)}${o.page ? ' (' + escHtml(o.page) + ')' : ''}">${escHtml(o.title)}</span>`),
       ];
@@ -209,7 +209,7 @@ Object.assign(SettingUI, {
       </div>
       ${mo ? `<p class="setting-cal-moonline">${mo.glyph} ${escHtml(mo.name)}${mo.event ? ` <span class="setting-hint" style="display:inline">(exact at ${escHtml(mo.event.utc)} UT)</span>` : ''}
         · auspice moon: <strong>${escHtml(mo.auspice.moon)}</strong> (${escHtml(mo.auspice.auspice)})</p>` : ''}
-      ${it.sessions.map(s => `<div class="setting-cal-item item-session"><span><strong>Session ${s.number}</strong>${s.title ? ': ' + escHtml(s.title) : ''}</span>
+      ${it.sessions.map(s => `<div class="setting-cal-item item-session"><span><strong>${this._d.chronicles.length > 1 ? escHtml(s.chronicle_name) + ' · ' : ''}Session ${s.number}</strong>${s.title ? ': ' + escHtml(s.title) : ''}</span>
         <span class="setting-kind">${escHtml(this._shortDate(s.occ_start))}${s.occ_end !== s.occ_start ? ' – ' + escHtml(this._shortDate(s.occ_end)) : ''}${s.status === 'active' ? ' · running' : ''}</span></div>`).join('')}
       ${it.events.map(e => `<button class="setting-cal-item item-${escHtml(e.kind)}" ${e.goal_id ? `data-gid="${e.goal_id}"` : `data-eid="${e.id}"`}>
         <strong>${escHtml(e.title)}</strong>
@@ -281,7 +281,7 @@ Object.assign(SettingUI, {
     const offsets = []; for (let h = -12; h <= 14; h += 0.5) offsets.push(h);
     const offLabel = h => `UTC${h === 0 ? '' : (h > 0 ? '+' : '−') + Math.floor(Math.abs(h)) + (Math.abs(h) % 1 ? ':30' : '')}`;
     this._modal('Calendar settings', `
-      <label class="setting-block">The chronicle began on
+      <label class="setting-block">The setting began on
         <input type="date" class="form-input" id="cal-start" value="${escHtml(cal.start)}"></label>
       <label class="setting-block">The city's time zone
         <select class="form-input" id="cal-offset">${offsets.map(h => `<option value="${h}"${h === r.utc_offset ? ' selected' : ''}>${offLabel(h)}</option>`).join('')}</select>

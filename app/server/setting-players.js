@@ -9,13 +9,19 @@ const Tables   = require('../public/js/setting-tables');
 const parse = (s, d) => { try { return JSON.parse(s || ''); } catch { return d; } };
 
 // Storyteller or admin: 'st'. A player with a character in the chronicle: 'player'.
+// `s` is the setting the chronicle is played in; without one there is nothing to see.
 function access(req, res) {
   const c = db.prepare('SELECT * FROM chronicles WHERE id = ?').get(req.params.id);
   if (!c) { res.status(404).json({ error: 'Chronicle not found' }); return null; }
-  if (c.user_id === req.session.userId || req.session.role === 'admin') return { c, role: 'st' };
-  const mine = db.prepare('SELECT id FROM characters WHERE chronicle_id = ? AND user_id = ?').get(c.id, req.session.userId);
-  if (!mine) { res.status(403).json({ error: 'Forbidden' }); return null; }
-  return { c, role: 'player' };
+  let role = 'st';
+  if (c.user_id !== req.session.userId && req.session.role !== 'admin') {
+    const mine = db.prepare('SELECT id FROM characters WHERE chronicle_id = ? AND user_id = ?').get(c.id, req.session.userId);
+    if (!mine) { res.status(403).json({ error: 'Forbidden' }); return null; }
+    role = 'player';
+  }
+  const s = c.setting_id ? db.prepare('SELECT * FROM settings WHERE id = ?').get(c.setting_id) : null;
+  if (!s) { res.status(404).json({ error: 'This chronicle has no setting yet.' }); return null; }
+  return { c, s, role };
 }
 // A character in this chronicle the user may act for (the ST may act for any)
 function characterFor(a, req, id) {
@@ -24,11 +30,13 @@ function characterFor(a, req, id) {
   if (a.role !== 'st' && ch.user_id !== req.session.userId) return null;
   return ch;
 }
-const pcs = cid => db.prepare('SELECT id, name, user_id FROM characters WHERE chronicle_id = ? AND (is_npc IS NULL OR is_npc = 0) ORDER BY name').all(cid);
+// The player characters of a setting: every non-NPC in a chronicle played in it
+const pcs = sid => db.prepare(`SELECT id, name, user_id, chronicle_id FROM characters
+  WHERE chronicle_id IN (SELECT id FROM chronicles WHERE setting_id = ?) AND (is_npc IS NULL OR is_npc = 0) ORDER BY name`).all(sid);
 const options = c => Tables.sanitizeOptions(parse(c.setting_options, {}));
 
 // ── Reveals ──
-const reveals = cid => db.prepare('SELECT * FROM setting_reveals WHERE chronicle_id = ?').all(cid);
+const reveals = sid => db.prepare('SELECT * FROM setting_reveals WHERE setting_id = ?').all(sid);
 function stageMap(rows, charId) {
   const m = {};
   for (const r of rows) {
@@ -49,10 +57,10 @@ const projectOut = p => ({ id: p.id, character_id: p.character_id, title: p.titl
   traits: parse(p.traits, []), difficulty: p.difficulty, target: p.target, progress: p.progress, all_or_nothing: !!p.all_or_nothing,
   status: p.status, st_note: p.st_note });
 
-// Background dots already tied, per Background, for one character
-function tiedDots(charId, excludeTie = null) {
+// Background dots already tied, per Background, for one character in one setting
+function tiedDots(charId, excludeTie = null, sid = null) {
   const out = {};
-  for (const t of db.prepare('SELECT id, background, dots FROM character_ties WHERE character_id = ?').all(charId)) {
+  for (const t of db.prepare('SELECT id, background, dots FROM character_ties WHERE character_id = ? AND (? IS NULL OR setting_id = ?)').all(charId, sid, sid)) {
     if (t.id !== excludeTie) out[t.background] = (out[t.background] || 0) + t.dots;
   }
   return out;
@@ -61,17 +69,17 @@ function tiedDots(charId, excludeTie = null) {
 // Everything the turn simulation needs about the players (phase 5)
 function turnBase(cid) {
   const chars = {};
-  for (const ch of db.prepare('SELECT * FROM characters WHERE chronicle_id = ?').all(cid)) chars[ch.id] = ch;
+  for (const ch of db.prepare('SELECT * FROM characters WHERE chronicle_id IN (SELECT id FROM chronicles WHERE setting_id = ?)').all(cid)) chars[ch.id] = ch;
   const ties = {};
-  for (const t of db.prepare('SELECT * FROM character_ties WHERE chronicle_id = ?').all(cid)) {
+  for (const t of db.prepare('SELECT * FROM character_ties WHERE setting_id = ?').all(cid)) {
     ties[t.id] = { ...tieOut(t), threatened: t.threatened ? 1 : 0, character_name: chars[t.character_id]?.name || '?' };
   }
   const projects = {};
-  for (const p of db.prepare('SELECT * FROM pc_projects WHERE chronicle_id = ?').all(cid)) {
+  for (const p of db.prepare('SELECT * FROM pc_projects WHERE setting_id = ?').all(cid)) {
     projects[p.id] = { ...projectOut(p), all_or_nothing: p.all_or_nothing ? 1 : 0, character_name: chars[p.character_id]?.name || '?' };
   }
   const actions = [];
-  for (const a of db.prepare("SELECT * FROM downtime_actions WHERE chronicle_id = ? AND status = 'submitted' ORDER BY id").all(cid)) {
+  for (const a of db.prepare("SELECT * FROM downtime_actions WHERE setting_id = ? AND status = 'submitted' ORDER BY id").all(cid)) {
     const ch = chars[a.character_id]; if (!ch) continue;
     const tie = a.tie_id ? ties[a.tie_id] : null;
     actions.push({ ...actionOut(a), character_name: ch.name, pool: Downtime.pool(Downtime.traits(ch), parse(a.traits, []), tie) });
@@ -80,18 +88,19 @@ function turnBase(cid) {
 }
 
 // ── The player's view ──
-// `ch` is the character the view is for. Only fields named here go out.
-function playerView(c, ch) {
-  const st = stageMap(reveals(c.id), ch.id);
+// `c` is the chronicle, `s` its setting and `ch` the character the view is
+// for. Only fields named here go out.
+function playerView(c, s, ch) {
+  const st = stageMap(reveals(s.id), ch.id);
   const seen = (kind, id) => st[`${kind}:${id}`] || 0;
-  const factions = db.prepare('SELECT * FROM setting_factions WHERE chronicle_id = ? AND archived = 0 ORDER BY name').all(c.id)
+  const factions = db.prepare('SELECT * FROM setting_factions WHERE setting_id = ? AND archived = 0 ORDER BY name').all(s.id)
     .filter(f => seen('faction', f.id))
     .map(f => ({ id: f.id, name: f.name, line: f.line, kind: f.kind, public_text: f.public_text, standing: f.pc_standing }));
   const fset = new Set(factions.map(f => f.id));
-  const cast = db.prepare('SELECT * FROM setting_cast WHERE chronicle_id = ? ORDER BY name').all(c.id)
+  const cast = db.prepare('SELECT * FROM setting_cast WHERE setting_id = ? ORDER BY name').all(s.id)
     .filter(k => seen('cast', k.id))
     .map(k => ({ id: k.id, name: k.name, role: k.role, public_text: k.public_text, faction_id: fset.has(k.faction_id) ? k.faction_id : null }));
-  const goals = db.prepare("SELECT * FROM setting_goals WHERE chronicle_id = ? AND status != 'abandoned' ORDER BY id").all(c.id)
+  const goals = db.prepare("SELECT * FROM setting_goals WHERE setting_id = ? AND status != 'abandoned' ORDER BY id").all(s.id)
     .filter(g => seen('goal', g.id))
     .map(g => {
       const stage = seen('goal', g.id);
@@ -101,16 +110,16 @@ function playerView(c, ch) {
       return out;
     });
   // A place shows who holds it only if the player knows that faction
-  const places = db.prepare('SELECT * FROM setting_places WHERE chronicle_id = ? ORDER BY name').all(c.id)
+  const places = db.prepare('SELECT * FROM setting_places WHERE setting_id = ? ORDER BY name').all(s.id)
     .filter(p => seen('place', p.id))
     .map(p => ({ id: p.id, name: p.name, line: p.line, kind: p.kind, public_text: p.public_text, controller_id: fset.has(p.controller_id) ? p.controller_id : null }));
-  const events = db.prepare('SELECT * FROM setting_events WHERE chronicle_id = ? ORDER BY date').all(c.id)
+  const events = db.prepare('SELECT * FROM setting_events WHERE setting_id = ? ORDER BY date').all(s.id)
     .filter(e => seen('event', e.id))
     .map(e => ({ id: e.id, title: e.title, date: e.date, end_date: e.end_date, repeat: e.repeat, kind: e.kind, public_text: e.public_text }));
-  const news = db.prepare("SELECT id, from_date, to_date, public_note FROM setting_turns WHERE chronicle_id = ? AND status = 'committed' AND public_note != '' ORDER BY id DESC LIMIT 50").all(c.id)
+  const news = db.prepare("SELECT id, from_date, to_date, public_note FROM setting_turns WHERE setting_id = ? AND status = 'committed' AND public_note != '' ORDER BY id DESC LIMIT 50").all(s.id)
     .map(t => ({ id: t.id, from_date: t.from_date, date: t.to_date, text: t.public_note }));
-  const cal = S.calendarOut(c);
-  const ties = db.prepare('SELECT * FROM character_ties WHERE character_id = ? ORDER BY background, id').all(ch.id).map(t => {
+  const cal = S.calendarOut(s);
+  const ties = db.prepare('SELECT * FROM character_ties WHERE character_id = ? AND setting_id = ? ORDER BY background, id').all(ch.id, s.id).map(t => {
     const o = tieOut(t);
     // A tie to something the player has not been shown keeps its target's name to itself
     o.target_name = t.faction_id ? (seen('faction', t.faction_id) ? factions.find(f => f.id === t.faction_id)?.name : null)
@@ -121,7 +130,7 @@ function playerView(c, ch) {
     }
     return o;
   });
-  const actions = db.prepare('SELECT * FROM downtime_actions WHERE character_id = ? ORDER BY id DESC LIMIT 100').all(ch.id).map(a => {
+  const actions = db.prepare('SELECT * FROM downtime_actions WHERE character_id = ? AND setting_id = ? ORDER BY id DESC LIMIT 100').all(ch.id, s.id).map(a => {
     const o = actionOut(a);
     // Targets the player can no longer see are not named
     if (o.goal_id && !seen('goal', o.goal_id)) o.goal_id = null;
@@ -129,17 +138,18 @@ function playerView(c, ch) {
     o.result = { outcome: o.result.outcome || null, successes: o.result.successes ?? null, summary: o.result.summary || [], note: o.result.note || '' };
     return o;
   });
-  const projects = db.prepare('SELECT * FROM pc_projects WHERE character_id = ? ORDER BY status, id').all(ch.id).map(projectOut);
-  const opts = options(c);
+  const projects = db.prepare('SELECT * FROM pc_projects WHERE character_id = ? AND setting_id = ? ORDER BY status, id').all(ch.id, s.id).map(projectOut);
+  const opts = options(s);
   return {
-    chronicle: { id: c.id, name: c.name, year: c.year, setting: c.setting, is_active: c.is_active },
+    chronicle: { id: c.id, name: c.name, year: s.year, setting: s.name, is_active: c.is_active },
+    setting: { id: s.id, name: s.name, year: s.year },
     character: { id: ch.id, name: ch.name },
     calendar: { now: cal.now, rules: cal.rules },
     factions, cast, goals, events, news, ties, actions, projects, places,
     traits: Downtime.traits(ch),
     backgrounds: Object.fromEntries(Object.entries(parse(ch.backgrounds, {})).filter(([k, v]) => Downtime.TIE_BACKGROUNDS[k] && Number(v) > 0)),
     options: { actions_per_turn: opts.actions_per_turn },
-    turn_waiting: !!db.prepare("SELECT 1 FROM setting_turns WHERE chronicle_id = ? AND status = 'draft'").get(c.id),
+    turn_waiting: !!db.prepare("SELECT 1 FROM setting_turns WHERE setting_id = ? AND status = 'draft'").get(s.id),
   };
 }
 

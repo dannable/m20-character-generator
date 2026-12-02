@@ -18,6 +18,9 @@ function textToHtml(text) {
     .map(p => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`).join('');
 }
 
+// The in-game "today" of the setting the chronicle is played in ('' if none)
+const settingNow = c => (c.setting_id && db.prepare('SELECT calendar_now FROM settings WHERE id = ?').get(c.setting_id)?.calendar_now) || '';
+
 function loadChronicle(req, res) {
   const c = db.prepare('SELECT * FROM chronicles WHERE id = ?').get(req.params.id);
   if (!c) { res.status(404).json({ error: 'Chronicle not found' }); return null; }
@@ -113,7 +116,7 @@ router.post('/:id/sessions', (req, res) => {
     const num = (db.prepare('SELECT MAX(number) AS n FROM chronicle_sessions WHERE chronicle_id = ?').get(c.id).n || 0) + 1;
     // A session opens on the chronicle's in-game "today" (empty if the calendar is unset)
     const id = db.prepare('INSERT INTO chronicle_sessions (chronicle_id, number, title, ingame_start) VALUES (?, ?, ?, ?)')
-      .run(c.id, num, title, c.calendar_now || '').lastInsertRowid;
+      .run(c.id, num, title, settingNow(c)).lastInsertRowid;
     const created = db.prepare('SELECT * FROM chronicle_sessions WHERE id = ?').get(id);
     Events.publish(c.id, 'session', { status: 'active', session: created });
     res.status(201).json(created);
@@ -161,7 +164,7 @@ router.post('/:id/sessions/:sid/end', (req, res) => {
     if (s.status === 'ended') return res.status(409).json({ error: 'Session already ended.' });
     const recap = req.body?.recap !== undefined ? String(req.body.recap).slice(0, 10000) : s.recap;
     // It closes on the in-game "today", unless the Storyteller already set an end date
-    const ingameEnd = s.ingame_end || c.calendar_now || '';
+    const ingameEnd = s.ingame_end || settingNow(c);
     db.prepare("UPDATE chronicle_sessions SET status = 'ended', ended_at = CURRENT_TIMESTAMP, recap = ?, ingame_end = ? WHERE id = ?")
       .run(recap, ingameEnd, s.id);
     const ended = db.prepare('SELECT * FROM chronicle_sessions WHERE id = ?').get(s.id);

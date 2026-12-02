@@ -869,9 +869,20 @@ const App = {
       <div class="dash-section" id="dash-chronicles-section">
         <div class="dash-section-header">
           <span class="dash-section-title">My Chronicles</span>
-          <button class="btn-ghost btn-sm" onclick="Chronicle.showCreate()">+ New Chronicle</button>
+          <div class="dash-section-actions">
+            <button class="btn-ghost btn-sm" id="btn-new-setting" onclick="SettingUI.showCreate()">+ New Setting</button>
+            <button class="btn-ghost btn-sm" onclick="Chronicle.showCreate()">+ New Chronicle</button>
+          </div>
         </div>
         <div id="dashboard-chronicle-list">
+          <div class="dash-loading-inline">Loading…</div>
+        </div>
+      </div>
+      <div class="dash-section" id="dash-settings-section">
+        <div class="dash-section-header">
+          <span class="dash-section-title">My Settings</span>
+        </div>
+        <div id="dashboard-setting-list">
           <div class="dash-loading-inline">Loading…</div>
         </div>
       </div>` : ''}
@@ -882,6 +893,7 @@ const App = {
       this._loadDashboardRecent(),
       !isGuest ? this._loadDashboardFavorites() : Promise.resolve(),
       !isGuest ? Chronicle.loadDashboard()       : Promise.resolve(),
+      !isGuest ? SettingUI.loadDashboard()       : Promise.resolve(),
       !isGuest ? this._loadDashboardAttention()  : Promise.resolve(),
     ]);
   },
@@ -4319,16 +4331,30 @@ const Chronicle = {
             <label class="form-label">Chronicle Name <span style="color:var(--crimson)">*</span></label>
             <input type="text" id="chron-name" class="form-input" value="${escHtml(c?.name || '')}" placeholder="The Shadow Wars…" />
           </div>
-          <div class="chronicle-form-row">
+          ${isEdit ? `<div class="chronicle-form-row">
             <div class="form-group">
               <label class="form-label">Setting</label>
-              <input type="text" id="chron-setting" class="form-input" value="${escHtml(c?.setting || '')}" placeholder="New York City, 1998…" />
+              <input type="text" id="chron-setting" class="form-input" value="${escHtml(c?.setting || '')}" placeholder="New York City" />
             </div>
             <div class="form-group">
               <label class="form-label">Year</label>
               <input type="text" id="chron-year" class="form-input" value="${escHtml(c?.year || '')}" placeholder="1998" />
             </div>
           </div>
+          ${c?.setting_id ? '<p class="form-hint" style="margin-top:-0.4rem">These are the attached setting’s city and year; changing them changes the setting.</p>' : ''}`
+          : `<fieldset class="form-group chron-setting-choice" id="chron-setting-choice">
+            <legend class="form-label">Setting</legend>
+            <label class="setting-radio"><input type="radio" name="chron-setting-mode" value="new" checked> A new setting</label>
+            <div class="chronicle-form-row chron-setting-new">
+              <div class="form-group"><label class="form-label" for="chron-setting">City</label><input type="text" id="chron-setting" class="form-input" placeholder="New York City" /></div>
+              <div class="form-group"><label class="form-label" for="chron-year">Year</label><input type="text" id="chron-year" class="form-input" placeholder="1998" /></div>
+            </div>
+            <label class="setting-check chron-setting-new"><input type="checkbox" id="chron-setting-wizard"> Build the city with the wizard after creating the chronicle</label>
+            <label class="setting-radio" id="chron-setting-existing-opt" hidden><input type="radio" name="chron-setting-mode" value="existing"> One of my settings</label>
+            <select class="form-input chron-setting-existing" id="chron-setting-existing" hidden></select>
+            <label class="setting-radio"><input type="radio" name="chron-setting-mode" value="none"> No setting for now</label>
+            <p class="form-hint">A setting is the city: its factions, people, places and calendar. Several chronicles can share one.</p>
+          </fieldset>`}
           <div class="form-group">
             <label class="form-label">Themes</label>
             <input type="text" id="chron-themes" class="form-input" value="${escHtml(c?.themes || '')}" placeholder="Awakening, Redemption, Hidden Conspiracy…" />
@@ -4567,8 +4593,8 @@ const Chronicle = {
       : npcs.map(memberRow).join('');
 
     const infoRows = [
-      c.setting && `<div class="chronicle-info-row"><span class="chronicle-info-label">Setting</span><span>${escHtml(c.setting)}</span></div>`,
-      c.year    && `<div class="chronicle-info-row"><span class="chronicle-info-label">Year</span><span>${escHtml(c.year)}</span></div>`,
+      !isST && c.setting && `<div class="chronicle-info-row"><span class="chronicle-info-label">Setting</span><span>${escHtml(c.setting)}</span></div>`,
+      !isST && c.year    && `<div class="chronicle-info-row"><span class="chronicle-info-label">Year</span><span>${escHtml(c.year)}</span></div>`,
       c.themes  && `<div class="chronicle-info-row"><span class="chronicle-info-label">Themes</span><span>${escHtml(c.themes)}</span></div>`,
       date && isActive && `<div class="chronicle-info-row"><span class="chronicle-info-label">Next Session</span><span>${date}</span></div>`,
     ].filter(Boolean).join('');
@@ -4588,6 +4614,7 @@ const Chronicle = {
 
         <div class="chronicle-detail-body">
           <div class="chronicle-detail-main">
+            ${isST ? SettingUI.sectionHTML(c) : ''}
             ${infoRows ? `<div class="chronicle-info-block">${infoRows}</div>` : ''}
             ${c.notes ? `<div class="chron-detail-description">${escHtml(c.notes)}</div>` : ''}
             ${this._rulesDisplayHTML(detailRules)}
@@ -4595,7 +4622,6 @@ const Chronicle = {
           </div>
           <div class="chronicle-detail-sidebar">
             ${isST ? SessionUI.cardHTML(c) : ''}
-            ${isST ? SettingUI.cardHTML(c) : ''}
             ${isActive ? `
             <div class="chronicle-join-block">
               <div class="chronicle-info-label">Join Code</div>
@@ -4964,6 +4990,22 @@ const Chronicle = {
   _attachFormListeners(c) {
     const isEdit = !!c;
 
+    // ── Setting choice (create only): fill "One of my settings" ──────────────
+    if (!isEdit) {
+      const showFor = () => {
+        const m = document.querySelector('input[name="chron-setting-mode"]:checked')?.value;
+        $$('.chron-setting-new').forEach(el => { el.hidden = m !== 'new'; });
+        const sel = $('#chron-setting-existing'); if (sel) sel.hidden = m !== 'existing';
+      };
+      $$('input[name="chron-setting-mode"]').forEach(r => r.addEventListener('change', showFor));
+      SettingUI._mySettings().then(list => {
+        if (!list.length || !$('#chron-setting-existing')) return;
+        $('#chron-setting-existing').innerHTML = list.map(s => `<option value="${s.id}">${escHtml(s.name)}${s.year ? ` (${escHtml(s.year)})` : ''}${s.chronicles.length ? ` · ${escHtml(s.chronicles.map(x => x.name).join(', '))}` : ''}</option>`).join('');
+        $('#chron-setting-existing-opt').hidden = false;
+        showFor();
+      }).catch(() => {});
+    }
+
     // ── Rules state ───────────────────────────────────────────────────────────
     const existingRules = (() => { try { return typeof c?.rules === 'object' ? c.rules : JSON.parse(c?.rules || '{}'); } catch { return {}; } })();
     const rulesState = {
@@ -5322,10 +5364,16 @@ const Chronicle = {
     $('#btn-save-chronicle')?.addEventListener('click', async () => {
       const name = $('#chron-name')?.value?.trim();
       if (!name) { toast('Chronicle name is required.', 'error'); return; }
+      const mode = isEdit ? null : document.querySelector('input[name="chron-setting-mode"]:checked')?.value;
+      const city = $('#chron-setting')?.value?.trim() || '', year = $('#chron-year')?.value?.trim() || '';
+      if (mode === 'new' && !city && $('#chron-setting-wizard')?.checked) { toast('Name the city to build it with the wizard.', 'error'); return; }
+      if (mode === 'existing' && !$('#chron-setting-existing')?.value) { toast('Pick one of your settings.', 'error'); return; }
       const body = {
         name,
-        setting:      $('#chron-setting')?.value || '',
-        year:         $('#chron-year')?.value || '',
+        setting:      mode === 'existing' ? '' : city,
+        year:         mode === 'existing' ? '' : year,
+        ...(mode === 'existing' ? { setting_id: +$('#chron-setting-existing').value } : {}),
+        ...(mode === 'new' && city ? { new_setting: { name: city, year } } : {}),
         themes:       $('#chron-themes')?.value || '',
         notes:        $('#chron-notes')?.value || '',
         next_session: $('#chron-next-session')?.value || '',
@@ -5344,7 +5392,9 @@ const Chronicle = {
         if (Array.isArray(data.violations) && data.violations.length) {
           toast(`${data.violations.length} member${data.violations.length === 1 ? '' : 's'} no longer satisfy the rules — see Rule Check.`, 'error');
         }
-        if (isEdit) { this.showDetail(c.id); } else { await App.showDashboard(); }
+        if (isEdit) { this.showDetail(c.id); }
+        else if (mode === 'new' && data.setting_id && $('#chron-setting-wizard')?.checked) { SettingWizard.open(data.setting_id, { from: { id: data.id, name: data.name } }); }
+        else { await App.showDashboard(); }
       } catch { toast('Failed to save chronicle.', 'error'); }
     });
 
@@ -5466,7 +5516,7 @@ const Chronicle = {
     $('#btn-create-npc')?.addEventListener('click', () => App.showNpcDialog(c.id, c.name));
     $('#btn-grant-xp')?.addEventListener('click', () => this._showGrantXpModal(c));
     SessionUI.attachCard(c);
-    SettingUI.attachCard(c);
+    SettingUI.attachSection(c);
 
     // Remove members
     $$('.chronicle-remove-member').forEach(btn => {

@@ -3,8 +3,9 @@
 // Depends on globals from app.js ($, $$, escHtml, toast, App, Chronicle) and
 // on SettingData (data-setting.js).
 const SettingUI = {
-  _c: null,          // chronicle (from the chronicle detail payload)
-  _d: null,          // { chronicle, factions, cast, relations, npc_sheets }
+  _c: null,          // the setting { id, name, year, description }
+  _from: null,       // the chronicle it was opened from ({ id, name }), or null
+  _d: null,          // the workspace payload (GET /api/living-settings/:id/setting)
   _tab: 'factions',
   _view: null,       // null = tab list; { kind: 'faction', id|null, draft }
   _filter: { line: '', q: '', archived: false, castQ: '', castFaction: '', castStatus: '', relLine: '' },
@@ -13,7 +14,7 @@ const SettingUI = {
     return fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined })
       .then(async r => { const b = await r.json().catch(() => ({})); if (!r.ok) throw new Error(b.error || 'Request failed'); return b; });
   },
-  _base() { return `/api/chronicles/${this._c.id}/setting`; },
+  _base() { return `/api/living-settings/${this._c.id}/setting`; },
   // App.showModal, plus a class that keeps tall forms inside the viewport
   // (App.closeModal removes it again)
   _modal(title, html, onConfirm, label, cls, width) {
@@ -21,26 +22,139 @@ const SettingUI = {
     const box = document.querySelector('.modal-box');
     if (box) { box.classList.add('setting-modal'); if (width) box.style.maxWidth = width; }
   },
-  _ro() { return this._d?.chronicle?.is_active === 0; },
+  // A setting is never read-only: it outlives any one chronicle
+  _ro() { return false; },
 
-  // ── Chronicle page card ────────────────────────────────────────────────────
-  cardHTML(c) {
-    return `<div class="chronicle-join-block setting-card">
-      <div class="chronicle-info-label">The Setting</div>
-      ${c.calendar_now && typeof SettingAstro !== 'undefined' ? `<p class="setting-card-date">${escHtml(this._date(c.calendar_now))}</p>` : ''}
-      <p class="chronicle-join-hint">Factions, cast, the calendar and the politics between them.</p>
-      <button class="btn-secondary btn-sm" id="btn-open-setting">Open setting</button>
+  // ── The Setting section of a chronicle's page (Storyteller only) ───────────
+  // With a setting attached: its city, year and date, and Open setting. Without
+  // one: attach one of the Storyteller's settings, or create a new one.
+  sectionHTML(c) {
+    const s = c.setting_info;
+    if (s) {
+      const shared = (s.shared_with || []).map(x => escHtml(x.name)).join(', ');
+      return `<div class="chronicle-setting-section" id="chronicle-setting-section">
+        <div class="chronicle-setting-head">
+          <div class="chronicle-info-label">Setting</div>
+          <button class="btn-ghost btn-sm" id="btn-setting-change" title="Attach a different setting, or detach this one">Change</button>
+        </div>
+        <div class="chronicle-setting-name">${escHtml(s.name)}${s.year ? ` <span class="chronicle-setting-year">${escHtml(s.year)}</span>` : ''}</div>
+        ${s.calendar_now && typeof SettingAstro !== 'undefined' ? `<p class="setting-card-date">${escHtml(this._date(s.calendar_now))}</p>` : ''}
+        ${shared ? `<p class="chronicle-join-hint">Also the setting of ${shared}.</p>` : ''}
+        <button class="btn-secondary btn-sm" id="btn-open-setting">Open setting</button>
+      </div>`;
+    }
+    return `<div class="chronicle-setting-section" id="chronicle-setting-section">
+      <div class="chronicle-setting-head"><div class="chronicle-info-label">Setting</div></div>
+      ${c.setting || c.year ? `<div class="chronicle-setting-name">${escHtml(c.setting || '')}${c.year ? ` <span class="chronicle-setting-year">${escHtml(c.year)}</span>` : ''}</div>` : ''}
+      <p class="chronicle-join-hint">No living setting yet: the city's factions, cast, places and calendar.</p>
+      <button class="btn-secondary btn-sm" id="btn-setting-change">Attach or create a setting</button>
     </div>`;
   },
-  attachCard(c) {
-    $('#btn-open-setting')?.addEventListener('click', () => this.open(c));
+  attachSection(c) {
+    $('#btn-open-setting')?.addEventListener('click', () => this.open(c.setting_info.id, { from: { id: c.id, name: c.name } }));
+    $('#btn-setting-change')?.addEventListener('click', () => this._linkDialog(c));
+  },
+  // Kept for older callers: the sidebar card is now the Setting section
+  cardHTML(c) { return this.sectionHTML(c); },
+  attachCard(c) { this.attachSection(c); },
+
+  async _mySettings() { return this._api('GET', '/api/living-settings'); },
+
+  // Attach one of my settings, create a new one, or detach
+  async _linkDialog(c) {
+    let mine = [];
+    try { mine = await this._mySettings(); } catch (err) { toast(err.message, 'error'); return; }
+    const cur = c.setting_info?.id || null;
+    const others = mine.filter(s => s.id !== cur);
+    const html = `<div class="setting-link-form">
+      ${others.length ? `<label class="setting-radio"><input type="radio" name="sl-mode" value="existing" checked> Use one of my settings</label>
+        <select class="form-input" id="sl-existing">${others.map(s => `<option value="${s.id}">${escHtml(s.name)}${s.year ? ` (${escHtml(s.year)})` : ''}${s.chronicles.length ? ` · ${escHtml(s.chronicles.map(x => x.name).join(', '))}` : ''}</option>`).join('')}</select>` : ''}
+      <label class="setting-radio"><input type="radio" name="sl-mode" value="new"${others.length ? '' : ' checked'}> Create a new setting</label>
+      <div class="chronicle-form-row" id="sl-new">
+        <div class="form-group"><label class="form-label" for="sl-name">City</label><input class="form-input" id="sl-name" placeholder="Chicago" value="${escHtml(cur ? '' : (c.setting || ''))}"></div>
+        <div class="form-group"><label class="form-label" for="sl-year">Year</label><input class="form-input" id="sl-year" placeholder="1999" value="${escHtml(cur ? '' : (c.year || ''))}"></div>
+      </div>
+      <label class="setting-check"><input type="checkbox" id="sl-wizard" checked> Build the new city with the wizard</label>
+      ${cur ? `<label class="setting-radio"><input type="radio" name="sl-mode" value="none"> Detach the current setting (it is kept, and can be attached again)</label>` : ''}
+    </div>`;
+    this._modal(cur ? 'Change the setting' : 'Attach a setting', html, async () => {
+      const mode = document.querySelector('input[name="sl-mode"]:checked')?.value;
+      let body;
+      if (mode === 'existing') body = { setting_id: +$('#sl-existing').value };
+      else if (mode === 'none') body = { setting_id: null };
+      else body = { new_setting: { name: $('#sl-name').value.trim(), year: $('#sl-year').value.trim() } };
+      if (mode === 'new' && !body.new_setting.name) { toast('Give the new setting a name.', 'error'); return false; }
+      try {
+        const r = await this._api('PUT', `/api/chronicles/${c.id}/setting-link`, body);
+        App.closeModal();
+        if (mode === 'new' && $('#sl-wizard')?.checked !== false && r.setting && typeof SettingWizard !== 'undefined') {
+          SettingWizard.open(r.setting.id, { from: { id: c.id, name: c.name } });
+        } else Chronicle.showDetail(c.id);
+      } catch (err) { toast(err.message, 'error'); }
+      return false;
+    }, cur ? 'Save' : 'Attach');
+  },
+
+  // ── Create a setting from the main page ──────────────────────────────────
+  showCreate() {
+    this._modal('New setting', `<div class="setting-link-form">
+      <p class="setting-hint">A setting is the city your chronicles are played in: its factions, people, places and calendar. It can be attached to a chronicle now or later.</p>
+      <div class="chronicle-form-row">
+        <div class="form-group"><label class="form-label" for="ns-name">City</label><input class="form-input" id="ns-name" placeholder="Chicago"></div>
+        <div class="form-group"><label class="form-label" for="ns-year">Year</label><input class="form-input" id="ns-year" placeholder="1999"></div>
+      </div>
+      <label class="setting-check"><input type="checkbox" id="ns-wizard" checked> Build it with the city wizard</label>
+    </div>`, async () => {
+      const name = $('#ns-name').value.trim(), year = $('#ns-year').value.trim(), wiz = $('#ns-wizard').checked;
+      if (!name) { toast('Give the setting a name.', 'error'); return false; }
+      try {
+        const s = await this._api('POST', '/api/living-settings', { name, year });
+        App.closeModal();
+        if (wiz && typeof SettingWizard !== 'undefined') SettingWizard.open(s.id);
+        else this.open(s.id);
+      } catch (err) { toast(err.message, 'error'); }
+      return false;
+    }, 'Create');
+    setTimeout(() => $('#ns-name')?.focus(), 30);
+  },
+
+  // ── The main page's list of settings ───────────────────────────────────────
+  async loadDashboard() {
+    const host = $('#dashboard-setting-list'); if (!host) return;
+    try {
+      const list = await this._mySettings();
+      host.innerHTML = list.length ? `<div class="chronicle-card-grid">${list.map(s => `
+        <div class="chronicle-card setting-dash-card" data-sid="${s.id}" tabindex="0" role="button">
+          <div class="chronicle-card-name">${escHtml(s.name)}</div>
+          <div class="chronicle-card-meta">${s.year ? `<span>${escHtml(s.year)}</span>` : ''}${s.calendar_now && typeof SettingAstro !== 'undefined' ? `<span>${escHtml(this._date(s.calendar_now))}</span>` : ''}</div>
+          <div class="chronicle-card-footer">
+            <span class="chronicle-member-count">${s.counts.factions} faction${s.counts.factions === 1 ? '' : 's'} · ${s.counts.cast} cast</span>
+            ${s.chronicles.length ? `<span class="chronicle-next-session">${escHtml(s.chronicles.map(c => c.name).join(', '))}</span>` : '<span class="chronicle-inactive-label">No chronicle</span>'}
+          </div>
+        </div>`).join('')}</div>`
+        : '<p class="chronicle-empty-state">No settings yet. A setting is a city your chronicles can share: factions, people, places and a calendar that moves on between sessions.</p>';
+      $$('.setting-dash-card', host).forEach(el => {
+        const go = () => { const s = list.find(x => x.id === +el.dataset.sid); (!s.counts.factions && s.wizard_draft && typeof SettingWizard !== 'undefined') ? SettingWizard.open(s.id) : this.open(s.id); };
+        el.addEventListener('click', go);
+        el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+      });
+    } catch { host.innerHTML = ''; }
   },
 
   // ── Workspace ──────────────────────────────────────────────────────────────
-  async open(c, tab) {
-    if (this._c?.id !== c.id) this._cal = { month: null, day: null };
-    this._c = c; this._view = null;
-    if (tab) this._tab = tab;
+  // open(settingId, { from, tab }). Also takes a setting object, or a chronicle
+  // (anything with setting_info: the old signature) to open its setting.
+  async open(target, opts = {}) {
+    if (typeof opts === 'string') opts = { tab: opts };
+    let sid = target, from = opts.from ?? null;
+    if (target && typeof target === 'object') {
+      if ('setting_info' in target || 'join_code' in target) { sid = target.setting_info?.id; from = { id: target.id, name: target.name }; }
+      else { sid = target.id; if (!('from' in opts)) from = this._c?.id === target.id ? this._from : null; }
+    }
+    if (!sid) { toast('This chronicle has no setting yet.', 'error'); return; }
+    if (this._c?.id !== sid) this._cal = { month: null, day: null };
+    this._c = { id: sid }; this._from = from; this._view = null;
+    if (opts.tab) this._tab = opts.tab;
     App.showPage('chronicle');
     $('#chronicle-content').innerHTML = '<div class="chronicle-loading">Loading…</div>';
     try { await this._reload(); }
@@ -48,7 +162,7 @@ const SettingUI = {
     this._render();
     SettingData.loadTemplates().then(() => { if (this._view?.kind === 'faction') this._render(); }).catch(() => {});
   },
-  async _reload() { this._d = await this._api('GET', this._base()); },
+  async _reload() { this._d = await this._api('GET', this._base()); this._c = this._d.setting; },
 
   _faction(id) { return this._d.factions.find(f => f.id === +id) || null; },
   _castMember(id) { return this._d.cast.find(k => k.id === +id) || null; },
@@ -56,7 +170,7 @@ const SettingUI = {
   _glyph(l) { return `<span class="setting-glyph setting-line-${escHtml(l)}" title="${escHtml(this._lineLabel(l))}">${SettingData.LINES[l]?.glyph || '•'}</span>`; },
 
   _render() {
-    const d = this._d, ch = d.chronicle;
+    const d = this._d;
     const draft = d.turns.find(t => t.status === 'draft');
     const tabs = [['factions', 'Factions', d.factions.filter(f => !f.archived).length],
       ['goals', 'Goals', d.goals.filter(g => g.status === 'active').length], ['cast', 'Cast', d.cast.length], ['places', 'Places', (d.places || []).length],
@@ -66,14 +180,18 @@ const SettingUI = {
     else if (this._view?.kind === 'goal') body = this._goalEditorHTML();
     else body = { factions: () => this._factionsHTML(), goals: () => this._goalsHTML(), cast: () => this._castHTML(), places: () => this._placesHTML(), relations: () => this._relationsHTML(),
       calendar: () => this._calendarHTML(), turns: () => this._turnsHTML(), players: () => this._playersHTML(), tables: () => this._tablesHTML(), reference: () => this._referenceHTML() }[this._tab]();
+    const st = d.setting, from = this._from;
     $('#chronicle-content').innerHTML = `
       <div class="chronicle-page setting-page">
-        <div class="session-top">
-          <button class="btn-ghost" id="setting-back">← ${escHtml(ch.name)}</button>
-          <h2 class="section-title" style="margin:0">The Setting</h2>
-          <span class="setting-era" title="Set the year in the chronicle's settings">Era: ${ch.year ? escHtml(ch.year) : '<em>year not set</em>'}${ch.setting ? ' · ' + escHtml(ch.setting) : ''}</span>
+        <div class="session-top setting-top">
+          <button class="btn-ghost" id="setting-back">← ${escHtml(this._view ? 'Back' : from ? from.name : 'Home')}</button>
+          <div class="setting-title-fields">
+            <label class="setting-title-field">City <input class="form-input setting-city-input" id="setting-name" value="${escHtml(st.name)}" maxlength="120" aria-label="City"></label>
+            <label class="setting-title-field">Year <input class="form-input setting-year-input" id="setting-year" value="${escHtml(st.year)}" maxlength="40" placeholder="1999" aria-label="Year"></label>
+          </div>
+          ${!d.factions.length ? '<button class="btn-primary btn-sm" id="setting-wizard">City wizard</button>' : ''}
+          <span class="setting-era">${d.chronicles.length ? 'Played in ' + d.chronicles.map(c => escHtml(c.name)).join(', ') : 'Not attached to a chronicle yet'}</span>
         </div>
-        ${this._ro() ? '<div class="chronicle-inactive-notice">This chronicle is inactive, so its setting is read-only.</div>' : ''}
         ${this._todayBarHTML()}
         <div class="setting-tabs" role="tablist">
           ${tabs.map(([k, label, n]) => `<button class="setting-tab${this._tab === k && !this._view ? ' active' : ''}" data-tab="${k}" role="tab">${label}${n !== '' ? ` <span class="setting-count">${n}</span>` : ''}</button>`).join('')}
@@ -86,8 +204,20 @@ const SettingUI = {
   _wire() {
     $('#setting-back').addEventListener('click', () => {
       if (this._view) { this._view = null; this._render(); return; }
-      Chronicle.showDetail(this._c.id);
+      if (this._from) Chronicle.showDetail(this._from.id); else App.showDashboard();
     });
+    $('#setting-wizard')?.addEventListener('click', () => SettingWizard.open(this._c.id, { from: this._from }));
+    const saveField = (id, key) => $(id)?.addEventListener('change', async e => {
+      const v = e.target.value.trim();
+      if (key === 'name' && !v) { e.target.value = this._d.setting.name; toast('The setting needs a name.', 'error'); return; }
+      try {
+        const s = await this._api('PUT', `/api/living-settings/${this._c.id}`, { [key]: v });
+        this._d.setting = { ...this._d.setting, name: s.name, year: s.year }; this._c = this._d.setting;
+        toast('Saved', 'success');
+      } catch (err) { toast(err.message, 'error'); }
+    });
+    saveField('#setting-name', 'name');
+    saveField('#setting-year', 'year');
     $$('.setting-tab').forEach(b => b.addEventListener('click', () => {
       if (b.dataset.tab !== 'turns' && this._turn?.status !== 'draft') this._turn = null;
       this._view = null; this._tab = b.dataset.tab; this._render();
@@ -173,7 +303,8 @@ const SettingUI = {
       </div>
       ${groups || `<div class="chronicle-empty-state setting-empty">
         ${all.length ? 'No factions match.' : `<p><strong>No factions yet.</strong></p>
-        <p>Start from one of 316 sourcebook templates (Mage, Vampire, Werewolf, hunters and mortal institutions), or build one from scratch.</p>`}
+        <p>Start from one of 409 sourcebook templates (Mage, Vampire, Werewolf, Changeling, Wraith, hunters and mortal institutions), or build one from scratch.</p>
+        ${ro ? '' : '<p><button class="btn-primary btn-sm" id="btn-empty-wizard">Build the city with the wizard</button></p>'}`}
       </div>`}`;
   },
 
@@ -199,6 +330,7 @@ const SettingUI = {
   },
 
   _wireFactions() {
+    $('#btn-empty-wizard')?.addEventListener('click', () => SettingWizard.open(this._c.id, { from: this._from }));
     $$('.setting-chip[data-line]').forEach(b => b.addEventListener('click', () => { this._filter.line = b.dataset.line; this._render(); }));
     const q = $('#setting-fq');
     q?.addEventListener('input', () => {
@@ -602,7 +734,7 @@ const SettingUI = {
       const f = this._faction(+$('#sk-faction').value);
       if (f && !k && !$('#sk-name').value) $('#sk-line').value = f.line;
     });
-    $('#sk-open-sheet')?.addEventListener('click', () => { App.closeModal(); App.viewMemberCharacter(this._c.id, k.character_id); });
+    $('#sk-open-sheet')?.addEventListener('click', () => { App.closeModal(); App.viewMemberCharacter((this._d.npc_sheets.find(x => x.id === k.character_id) || {}).chronicle_id, k.character_id); });
     $('#sk-delete')?.addEventListener('click', async () => {
       if (!confirm(`Delete ${k.name}? If they lead a faction, it will be left without a leader.`)) return;
       try { await this._api('DELETE', `${this._base()}/cast/${k.id}`); App.closeModal(); await this._reload(); this._render(); toast('Cast member deleted'); }

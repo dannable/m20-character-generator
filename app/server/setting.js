@@ -162,7 +162,7 @@ function sanitizeCalendarRules(raw, base = {}) {
 }
 
 // PUT /calendar body: { now?, start?, rules? }
-function sanitizeCalendar(body = {}, chronicle = {}) {
+function sanitizeCalendar(body = {}, setting = {}) {
   const out = {};
   for (const k of ['now', 'start']) {
     if (!has(body, k)) continue;
@@ -171,7 +171,7 @@ function sanitizeCalendar(body = {}, chronicle = {}) {
     out['calendar_' + k] = d;
   }
   if (has(body, 'rules')) {
-    let base = {}; try { base = JSON.parse(chronicle.calendar_rules || '{}'); } catch {}
+    let base = {}; try { base = JSON.parse(setting.calendar_rules || '{}'); } catch {}
     out.calendar_rules = JSON.stringify(sanitizeCalendarRules(body.rules, base));
   }
   return { ok: true, value: out };
@@ -208,6 +208,22 @@ function calendarOut(c) {
   let rules = {}; try { rules = JSON.parse(c.calendar_rules || '{}'); } catch {}
   return { now: c.calendar_now || '', start: c.calendar_start || '', rules: sanitizeCalendarRules(rules) };
 }
+
+// ── The setting itself: the city's name, year and description ──────────────
+const SETTING_LIMITS = { name: 120, year: 40, description: 5000 };
+function sanitizeSetting(body = {}, existing = null) {
+  const out = {};
+  if (has(body, 'name') || !existing) {
+    const name = text(body.name, SETTING_LIMITS.name).trim();
+    if (!name) return { ok: false, error: 'A setting needs a name (usually the city).' };
+    out.name = name;
+  }
+  if (has(body, 'year')) out.year = text(body.year, SETTING_LIMITS.year).trim();
+  if (has(body, 'description')) out.description = text(body.description, SETTING_LIMITS.description);
+  return { ok: true, value: out };
+}
+const settingOut = s => ({ id: s.id, user_id: s.user_id, name: s.name, year: s.year || '', description: s.description || '',
+  calendar_now: s.calendar_now || '', created_at: s.created_at, updated_at: s.updated_at });
 
 // ── Goals (phase 3) ──────────────────────────────────────────────────────────
 // Ids in leverage, participants and target_faction_id are checked against the
@@ -291,6 +307,7 @@ function goalOut(row) {
 }
 
 module.exports = {
+  sanitizeSetting, settingOut, SETTING_LIMITS,
   LINES, ASSETS, METHODS, CAST_STATUS, LIMITS,
   maxStability, sanitizeAssets, sanitizeMethods, sanitizeFaction, sanitizeCast,
   relationKey, sanitizeRelationValue, factionOut, MAX_CONTESTED, sanitizePlace, placeOut,

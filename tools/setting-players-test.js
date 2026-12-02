@@ -22,8 +22,9 @@ const mira = mk(3, 'Mira', { bg: { contacts: 3, allies: 1, avatar: 2 } }), bert 
 
 const app = express(); app.use(express.json());
 let sess = { userId: 2, role: 'awakened' }; app.use((req, res, n) => { req.session = sess; n(); });
-app.use('/api/chronicles', require(path.join(root, 'server/routes/setting.js')));
 app.use('/api/chronicles', require(path.join(root, 'server/routes/setting-players.js')));
+app.use('/api/chronicles', require(path.join(root, 'server/routes/living-settings.js')).chronicleRouter);
+app.use('/api/living-settings', require(path.join(root, 'server/routes/living-settings.js')).settingsRouter);
 const ST = { userId: 2, role: 'awakened' }, MIRA = { userId: 3, role: 'awakened' }, BOB = { userId: 4, role: 'awakened' }, OUT = { userId: 5, role: 'awakened' };
 
 const srv = app.listen(0, async () => {

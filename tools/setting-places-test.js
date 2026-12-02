@@ -144,8 +144,9 @@ const mira = Number(db.prepare(`INSERT INTO characters (user_id,name,character_t
   .run(miraId, 'Mira', 'awakened', c1, JSON.stringify({ node: 3 })).lastInsertRowid);
 const app = express(); app.use(express.json());
 let sess = { userId: stId, role: 'awakened' }; app.use((req, res, n) => { req.session = sess; n(); });
-app.use('/api/chronicles', require(path.join(root, 'server/routes/setting.js')));
 app.use('/api/chronicles', require(path.join(root, 'server/routes/setting-players.js')));
+app.use('/api/chronicles', require(path.join(root, 'server/routes/living-settings.js')).chronicleRouter);
+app.use('/api/living-settings', require(path.join(root, 'server/routes/living-settings.js')).settingsRouter);
 const ST = { userId: stId, role: 'awakened' }, MIRA = { userId: miraId, role: 'awakened' };
 
 const srv = app.listen(0, async () => {

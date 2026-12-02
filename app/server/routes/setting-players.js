@@ -1,4 +1,5 @@
-// Living setting, phase 5: the player side. Mounted at /api/chronicles.
+// Living setting, phase 5: the player side. Mounted at /api/chronicles; each
+// chronicle answers from the setting it is played in (P.access gives a.s).
 // Players see only what has been revealed to their character (see
 // server/setting-players.js) and manage their own ties, downtime actions and
 // projects. The Storyteller may do all of it for any character.
@@ -27,19 +28,20 @@ function writable(a, res) {
 // Is this setting entity revealed to the character (or are you the ST)?
 function visible(a, ch, kind, id) {
   if (a.role === 'st') return true;
-  return (P.stageMap(P.reveals(a.c.id), ch.id)[`${kind}:${id}`] || 0) > 0;
+  return (P.stageMap(P.reveals(a.s.id), ch.id)[`${kind}:${id}`] || 0) > 0;
 }
-const inChronicle = (table, cid, id) => db.prepare(`SELECT * FROM ${table} WHERE id = ? AND chronicle_id = ?`).get(id, cid);
+const inSetting = (table, sid, id) => db.prepare(`SELECT * FROM ${table} WHERE id = ? AND setting_id = ?`).get(id, sid);
 
 // ── GET /:id/setting/player?character_id= ───────────────────────────────────
 router.get('/:id/setting/player', (req, res) => {
   try {
     const a = P.access(req, res); if (!a) return;
-    const mine = a.role === 'st' ? P.pcs(a.c.id) : P.pcs(a.c.id).filter(c => c.user_id === req.session.userId);
+    const here = P.pcs(a.s.id).filter(c => c.chronicle_id === a.c.id);
+    const mine = a.role === 'st' ? here : here.filter(c => c.user_id === req.session.userId);
     const id = Number(req.query.character_id) || mine[0]?.id;
     const ch = id ? P.characterFor(a, req, id) : null;
     if (!ch) return res.status(mine.length ? 404 : 400).json({ error: mine.length ? 'Character not found' : 'This chronicle has no player characters yet.' });
-    res.json({ ...P.playerView(a.c, ch), role: a.role, my_characters: mine.map(c => ({ id: c.id, name: c.name })) });
+    res.json({ ...P.playerView(a.c, a.s, ch), role: a.role, my_characters: mine.map(c => ({ id: c.id, name: c.name })) });
   } catch (err) { fail(res, err); }
 });
 
@@ -49,11 +51,11 @@ function checkTie(a, ch, v, tieId = null) {
   const bg = v.background ?? cur.background, dots = v.dots ?? cur.dots;
   const rating = Number(parse(ch.backgrounds, {})[bg]) || 0;
   if (!rating) return `${ch.name} has no ${Downtime.TIE_BACKGROUNDS[bg]}.`;
-  const used = P.tiedDots(ch.id, tieId)[bg] || 0;
+  const used = P.tiedDots(ch.id, tieId, a.s.id)[bg] || 0;
   if (used + dots > rating) return `${ch.name} has ${rating} dot${rating === 1 ? '' : 's'} of ${Downtime.TIE_BACKGROUNDS[bg]}, ${used} already tied.`;
-  if (v.faction_id != null && (!inChronicle('setting_factions', a.c.id, v.faction_id) || !visible(a, ch, 'faction', v.faction_id))) return 'That faction is not one you know.';
-  if (v.cast_id != null && (!inChronicle('setting_cast', a.c.id, v.cast_id) || !visible(a, ch, 'cast', v.cast_id))) return 'That person is not someone you know.';
-  if (v.place_id != null && (!inChronicle('setting_places', a.c.id, v.place_id) || !visible(a, ch, 'place', v.place_id))) return 'That place is not one you know.';
+  if (v.faction_id != null && (!inSetting('setting_factions', a.s.id, v.faction_id) || !visible(a, ch, 'faction', v.faction_id))) return 'That faction is not one you know.';
+  if (v.cast_id != null && (!inSetting('setting_cast', a.s.id, v.cast_id) || !visible(a, ch, 'cast', v.cast_id))) return 'That person is not someone you know.';
+  if (v.place_id != null && (!inSetting('setting_places', a.s.id, v.place_id) || !visible(a, ch, 'place', v.place_id))) return 'That place is not one you know.';
   return null;
 }
 router.post('/:id/setting/player/ties', (req, res) => {
@@ -65,12 +67,12 @@ router.post('/:id/setting/player/ties', (req, res) => {
     if (!r.ok) return res.status(400).json({ error: r.error });
     const bad = checkTie(a, ch, r.value);
     if (bad) return res.status(400).json({ error: bad });
-    const id = insert('character_ties', { chronicle_id: a.c.id, character_id: ch.id, ...r.value });
+    const id = insert('character_ties', { setting_id: a.s.id, character_id: ch.id, ...r.value });
     res.status(201).json(P.tieOut(db.prepare('SELECT * FROM character_ties WHERE id = ?').get(id)));
   } catch (err) { fail(res, err); }
 });
 function ownTie(a, req, res) {
-  const t = inChronicle('character_ties', a.c.id, req.params.tid);
+  const t = inSetting('character_ties', a.s.id, req.params.tid);
   if (!t) { res.status(404).json({ error: 'Tie not found' }); return null; }
   const ch = P.characterFor(a, req, t.character_id);
   if (!ch) { res.status(403).json({ error: 'That is not your character.' }); return null; }
@@ -112,13 +114,13 @@ function checkAction(a, ch, v, cur = {}) {
   const get = k => k in v ? v[k] : cur[k];
   const kind = get('kind');
   if (get('goal_id') != null) {
-    const g = inChronicle('setting_goals', a.c.id, get('goal_id'));
+    const g = inSetting('setting_goals', a.s.id, get('goal_id'));
     if (!g || !visible(a, ch, 'goal', g.id)) return 'That goal is not one you know about.';
-    if (a.role !== 'st' && kind !== 'lead' && (P.stageMap(P.reveals(a.c.id), ch.id)[`goal:${g.id}`] || 0) < 2) return 'You only have a rumour of that goal. Work a lead first.';
+    if (a.role !== 'st' && kind !== 'lead' && (P.stageMap(P.reveals(a.s.id), ch.id)[`goal:${g.id}`] || 0) < 2) return 'You only have a rumour of that goal. Work a lead first.';
   }
-  if (get('faction_id') != null && (!inChronicle('setting_factions', a.c.id, get('faction_id')) || !visible(a, ch, 'faction', get('faction_id')))) return 'That faction is not one you know.';
-  if (get('tie_id') != null) { const t = inChronicle('character_ties', a.c.id, get('tie_id')); if (!t || t.character_id !== ch.id) return 'That is not one of your ties.'; }
-  if (get('project_id') != null) { const p = inChronicle('pc_projects', a.c.id, get('project_id')); if (!p || p.character_id !== ch.id) return 'That is not one of your projects.'; }
+  if (get('faction_id') != null && (!inSetting('setting_factions', a.s.id, get('faction_id')) || !visible(a, ch, 'faction', get('faction_id')))) return 'That faction is not one you know.';
+  if (get('tie_id') != null) { const t = inSetting('character_ties', a.s.id, get('tie_id')); if (!t || t.character_id !== ch.id) return 'That is not one of your ties.'; }
+  if (get('project_id') != null) { const p = inSetting('pc_projects', a.s.id, get('project_id')); if (!p || p.character_id !== ch.id) return 'That is not one of your projects.'; }
   const avail = new Set(Downtime.traits(ch).map(t => t.key));
   for (const k of parse(get('traits'), [])) if (!avail.has(k)) return `${ch.name} has no ${k.split('.').pop()} to roll.`;
   return null;
@@ -133,15 +135,15 @@ router.post('/:id/setting/player/actions', (req, res) => {
     if (a.role !== 'st') delete r.value.difficulty;
     const bad = checkAction(a, ch, r.value);
     if (bad) return res.status(400).json({ error: bad });
-    const limit = P.options(a.c).actions_per_turn;
+    const limit = P.options(a.s).actions_per_turn;
     const n = db.prepare("SELECT COUNT(*) n FROM downtime_actions WHERE character_id = ? AND status = 'submitted'").get(ch.id).n;
     if (a.role !== 'st' && n >= limit) return res.status(400).json({ error: limit ? `You can submit ${limit} action${limit === 1 ? '' : 's'} per turn.` : 'Downtime actions are closed for now.' });
-    const id = insert('downtime_actions', { chronicle_id: a.c.id, character_id: ch.id, ...r.value });
+    const id = insert('downtime_actions', { setting_id: a.s.id, character_id: ch.id, ...r.value });
     res.status(201).json(P.actionOut(db.prepare('SELECT * FROM downtime_actions WHERE id = ?').get(id)));
   } catch (err) { fail(res, err); }
 });
 function ownAction(a, req, res) {
-  const x = inChronicle('downtime_actions', a.c.id, req.params.aid);
+  const x = inSetting('downtime_actions', a.s.id, req.params.aid);
   if (!x) { res.status(404).json({ error: 'Action not found' }); return null; }
   const ch = P.characterFor(a, req, x.character_id);
   if (!ch) { res.status(403).json({ error: 'That is not your character.' }); return null; }
@@ -186,12 +188,12 @@ router.post('/:id/setting/player/projects', (req, res) => {
     if (!r.ok) return res.status(400).json({ error: r.error });
     const bad = checkTraits(ch, r.value);
     if (bad) return res.status(400).json({ error: bad });
-    const id = insert('pc_projects', { chronicle_id: a.c.id, character_id: ch.id, ...r.value });
+    const id = insert('pc_projects', { setting_id: a.s.id, character_id: ch.id, ...r.value });
     res.status(201).json(P.projectOut(db.prepare('SELECT * FROM pc_projects WHERE id = ?').get(id)));
   } catch (err) { fail(res, err); }
 });
 function ownProject(a, req, res) {
-  const p = inChronicle('pc_projects', a.c.id, req.params.pid);
+  const p = inSetting('pc_projects', a.s.id, req.params.pid);
   if (!p) { res.status(404).json({ error: 'Project not found' }); return null; }
   const ch = P.characterFor(a, req, p.character_id);
   if (!ch) { res.status(403).json({ error: 'That is not your character.' }); return null; }
