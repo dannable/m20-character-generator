@@ -161,5 +161,119 @@ const FROM = '1999-10-12', TO = '1999-11-09';   // four weekly rolls: 19, 26, 2,
   ok(nx[1] === '1999-11-16' && nx[2] === '1999-11-20', 'next roll is one cadence after the last scheduled roll');
 }
 
+
+// ── Consequences (phase 4) ──
+{
+  const Tb = require(path.join(root, 'public/js/setting-tables.js'));
+  ok(Tb.DEFAULTS.length > 80 && Tb.DEFAULTS.every(d => Tb.sanitizeEntry(d).ok && d.effects.every(e => Tb.sanitizeEffect(e))), `every default entry is valid (${Tb.DEFAULTS.length})`);
+  ok(Tb.TABLE_ORDER.every(t => Tb.DEFAULTS.some(d => d.table === t && d.line === 'any')), 'every table has generic entries');
+  for (const line of ['mage', 'vampire', 'werewolf', 'hunter', 'mortal']) {
+    ok(Tb.LEVELS.every(lv => Tb.candidates(Tb.DEFAULTS, { table: 'exposure', line, level: lv }).some(e => e.line === line)), `${line}: Exposure entries at 4, 7 and 10`);
+  }
+  const forceBotch = Tb.candidates(Tb.DEFAULTS, { table: 'botch', line: 'vampire', method: 'force' });
+  ok(forceBotch.every(e => !e.methods.length || e.methods.includes('force')) && forceBotch.some(e => e.line === 'vampire') && !forceBotch.some(e => e.line === 'mage'), 'candidates filter by line and Method');
+  ok(Tb.pick([{ weight: 1, id: 'a' }, { weight: 3, id: 'b' }], 0.2).id === 'a' && Tb.pick([{ weight: 1, id: 'a' }, { weight: 3, id: 'b' }], 0.3).id === 'b', 'weighted pick');
+  ok(Tb.fill('{self} vs {rival}: {member}', { self: 'A', rival: null }) === 'A vs a rival: a member', 'text placeholders fall back gracefully');
+  ok(!Tb.sanitizeEntry({ table: 'nope', text: 'x' }).ok && !Tb.sanitizeEntry({ table: 'botch', text: ' ' }).ok, 'entries need a table and text');
+  const se = Tb.sanitizeEntry({ table: 'exposure', text: 'x', level: 9, weight: 99, methods: ['force', 'magic'], effects: [{ type: 'asset', n: -9, asset: 'gold' }, { type: 'bogus' }, { type: 'stability', n: 0 }] });
+  ok(se.ok && se.value.level === 4 && se.value.weight === 5 && se.value.methods.join() === 'force' && se.value.effects.length === 1 && se.value.effects[0].n === -5 && se.value.effects[0].asset === 'rolled', 'entry sanitising clamps and drops bad effects');
+  ok(Tb.sanitizeOptions({ complications: 'x', disabled: ['nope', Tb.DEFAULTS[0].id] }).complications === 'third' && Tb.sanitizeOptions({ disabled: ['nope', Tb.DEFAULTS[0].id] }).disabled.length === 1, 'options sanitise');
+  ok(Tb.active([{ id: 5, table: 'botch', line: 'any', text: 'x', weight: 1, methods: [], level: 0, effects: [] }], { disabled: [Tb.DEFAULTS[0].id] }).length === Tb.DEFAULTS.length, 'active: defaults minus disabled plus custom');
+
+  const E1 = (table, effects, o = {}) => ({ id: o.id || `t:${table}`, table, line: o.line || 'any', text: o.text || `${table} for {self} against {rival} via {member}`, weight: 1, methods: o.m || [], level: o.lv || 0, effects });
+  const D = '1999-10-19', K = '1@1999-10-19';
+  const one = (g, facs, tables, p = {}, extra = {}) => {
+    const b = base([goal(1, { next_roll: D, ...g })], facs, { tables, ...extra });
+    return { b, r: T.simulate(b, FROM, D, { entries: { [K]: p } }) };
+  };
+  let { b, r } = one({}, [fac(1)], [E1('botch', [{ type: 'stability', who: 'self', n: -2 }])], { seeds: { 1: BOTCH }, draws: { botch: { r: [0, 0, 0] } } });
+  let c = r.entries[0].consequences[0];
+  ok(c && c.table === 'botch' && c.text.startsWith('botch for F1') && r.state.factions[1].stability === 4, 'a botch draws from the Botch table and applies its effects');
+  ok(r.entries[0].effects.length >= 1 && c.effects[0].changes[0].to === 4, 'consequence changes are listed on the consequence, rule changes on the entry');
+  ({ r } = one({}, [fac(1)], [E1('botch', [])], { seeds: { 1: BOTCH } }));
+  ok(Array.isArray(r.draws[K]?.botch) && r.draws[K].botch.length === 3, 'a new draw returns its random numbers for the draft to keep');
+  ({ r } = one({}, [fac(1)], null, { seeds: { 1: BOTCH } }));
+  ok(r.entries[0].consequences.length === 0, 'without tables nothing is drawn (phase 3 behaviour)');
+
+  // Complications: 1 in 3 by default
+  const cx = [E1('complication', [{ type: 'stability', n: -1 }])];
+  ({ r } = one({}, [fac(1)], cx, { seeds: { 1: FAIL }, draws: { complication: { r: [0.5, 0, 0] } } }));
+  ok(r.entries[0].consequences[0].none && r.state.factions[1].stability === 6, 'failure: no complication when the 1-in-3 misses');
+  ({ r } = one({}, [fac(1)], cx, { seeds: { 1: FAIL }, draws: { complication: { r: [0.2, 0, 0] } } }));
+  ok(!r.entries[0].consequences[0].none && r.state.factions[1].stability === 5, 'failure: a complication when the 1-in-3 hits');
+  ({ r } = one({}, [fac(1)], cx, { seeds: { 1: FAIL }, draws: { complication: { r: [0.5, 0, 0], force: true } } }));
+  ok(!r.entries[0].consequences[0].none, 'the Storyteller can draw a complication anyway');
+  ({ r } = one({}, [fac(1)], cx, { seeds: { 1: FAIL }, draws: { complication: { r: [0, 0, 0] } } }, { options: { complications: 'never' } }));
+  ok(r.entries[0].consequences[0].none, 'complications can be switched off');
+  ({ r } = one({}, [fac(1)], cx, { seeds: { 1: FAIL }, draws: { complication: { r: [0.9, 0, 0] } } }, { options: { complications: 'always' } }));
+  ok(!r.entries[0].consequences[0].none, 'or set to always');
+  ({ r } = one({ method: 'force', asset: 'might' }, [fac(1)], [E1('complication', [])], { seeds: { 1: FAIL }, draws: { complication: { r: [0, 0, 0] } } }));
+  ok(r.state.factions[1].exposure === 1, 'a Force complication adds Exposure');
+
+  // Windfall, triumph, setback
+  ({ r } = one({}, [fac(1)], [E1('windfall', [{ type: 'standing', n: 1 }])], { seeds: { 1: WIN } }));
+  ok(r.entries[0].consequences.some(k => k.table === 'windfall') && r.state.factions[1].pc_standing === 1, '5+ successes: a windfall (standing with the PCs +1)');
+  ({ r } = one({}, [fac(1)], [E1('windfall', [])], { seeds: { 1: WIN } }, { options: { windfalls: false } }));
+  ok(!r.entries[0].consequences.length, 'windfalls can be switched off');
+  ({ r } = one({ target: 3, on_complete: 'The seat is theirs.' }, [fac(1)], [E1('triumph', [])], { seeds: { 1: WIN } }));
+  c = r.entries[0].consequences.find(k => k.table === 'triumph');
+  ok(c && c.hook === 'The seat is theirs.', 'completing a goal draws a Triumph with the goal’s own hook');
+  ({ r } = one({ next_roll: '1999-11-01', deadline: D, on_fail: 'They lose face.' }, [fac(1)], [E1('setback', [])]));
+  c = T.simulate(base([goal(1, { next_roll: '1999-11-01', deadline: D, on_fail: 'They lose face.' })], [fac(1)], { tables: [E1('setback', [])] }), FROM, D, {}).entries[0].consequences[0];
+  ok(c && c.table === 'setback' && c.hook === 'They lose face.', 'a missed deadline draws a Setback with the goal’s own hook');
+
+  // Thresholds chain: a botch's consequence pushes Exposure past 4, which draws from the Exposure table
+  ({ r } = one({ method: 'commerce', asset: 'wealth' }, [fac(1, { exposure: 3, line: 'vampire' })],
+    [E1('botch', [{ type: 'exposure', n: 1 }]), E1('exposure', [{ type: 'stability', n: -6 }], { lv: 4, line: 'vampire' }), E1('exposure', [], { id: 'mage4', lv: 4, line: 'mage' }), E1('schism', [], { text: 'split' })],
+    { seeds: { 1: BOTCH } }));
+  const ks = r.entries[0].consequences.map(k => k.slot);
+  ok(ks.join() === 'botch,exposure:1:4,schism:1', `thresholds chain: botch → Exposure 4 → Schism (${ks})`);
+  ok(r.entries[0].consequences[1].entry_id !== 'mage4', 'Exposure draws from the faction’s own line');
+
+  // Rivals, cast and goals
+  const cast = { 7: { id: 7, name: 'Rosa', status: 'active', faction_id: 1 }, 8: { id: 8, name: 'Ilse', status: 'active', faction_id: 2 } };
+  ({ r } = one({}, [fac(1), fac(2)], [E1('botch', [{ type: 'relation', n: -1 }])], { seeds: { 1: BOTCH } }, { cast }));
+  ok(/No rival/.test(r.entries[0].consequences[0].effects[0].skipped), 'no target and no hostile faction: rival effects are skipped');
+  ({ r } = one({}, [fac(1), fac(2), fac(3)], [E1('botch', [{ type: 'relation', n: -1 }])], { seeds: { 1: BOTCH } }, { cast, relations: [{ faction_a: 1, faction_b: 3, value: -2 }] }));
+  ok(r.entries[0].consequences[0].rival_id === 3 && r.state.rel['1:3'] === -3, 'the rival falls back to the most hostile faction');
+  ({ b, r } = one({ target_faction_id: 2 }, [fac(1), fac(2)], [E1('botch', [{ type: 'relation', n: -2 }, { type: 'cast', status: 'defected', pick: 'member' }])], { seeds: { 1: BOTCH } }, { cast }));
+  c = r.entries[0].consequences[0];
+  ok(c.rival_id === 2 && r.state.rel['1:2'] === -2 && c.text === 'botch for F1 against F2 via Rosa', 'the goal’s target is the rival; text names the member');
+  ok(r.state.cast[7].faction_id === 2 && r.state.cast[7].status === 'active', 'a defecting member joins the rival');
+  const sum2 = T.summarise(b, r.state);
+  ok(sum2.cast.length === 1 && sum2.relations.length === 1 && sum2.relations[0].to === -2, 'summary lists cast and relation changes');
+  ({ r } = one({}, [fac(1)], [E1('botch', [{ type: 'cast', status: 'dead' }])], { seeds: { 1: BOTCH }, draws: { botch: { r: [0, 0, 0], cast: 9 } } }, { cast: { ...cast, 9: { id: 9, name: 'Max', status: 'active', faction_id: 1 } } }));
+  ok(r.state.cast[9].status === 'dead' && r.state.cast[7].status === 'active', 'the Storyteller can choose which member is hit');
+  ({ r } = one({ leverage: [{ cast_id: 7, bonus: 1 }] }, [fac(1)], [E1('botch', [{ type: 'cast', status: 'compromised', pick: 'leverage' }])], { seeds: { 1: BOTCH } }, { cast }));
+  ok(r.state.cast[7].status === 'compromised', 'a leverage NPC can be compromised');
+  // …and a compromised leverage NPC no longer adds dice to later rolls
+  {
+    const bb = base([goal(1, { next_roll: D, leverage: [{ cast_id: 7, bonus: 2 }] })], [fac(1)], { cast, tables: [E1('botch', [{ type: 'cast', status: 'compromised', pick: 'leverage' }])] });
+    const rr = T.simulate(bb, FROM, '1999-10-26', { entries: { [K]: { seeds: { 1: BOTCH } } } });
+    ok(rr.entries[1].rolls[0].parts.some(x => /Rosa \(compromised\)/.test(x.label) && x.n === 0), 'cast changes ripple into later pools');
+  }
+  ({ r } = one({ progress: 3 }, [fac(1)], [E1('windfall', [{ type: 'progress', n: 5 }])], { override: { successes: 5 } }));
+  ok(r.state.goals[1].progress === 9 && r.state.goals[1].status === 'active', 'a progress effect never completes a goal by itself');
+  {
+    const bb = base([goal(1, { next_roll: D, target_faction_id: 2 }), goal(2, { faction_id: 2, next_roll: '1999-12-01', progress: 1 })], [fac(1), fac(2)],
+      { tables: [E1('botch', [{ type: 'rival_progress', n: 2 }, { type: 'spawn_goal', title: 'Punish {self}', asset: 'might', method: 'force' }, { type: 'event', days: 3, title: 'Fallout for {self}' }])] });
+    const rr = T.simulate(bb, FROM, D, { entries: { [K]: { seeds: { 1: BOTCH } } } });
+    ok(rr.state.goals[2].progress === 3, 'the rival’s goal gains progress');
+    ok(rr.state.spawned.length === 1 && rr.state.spawned[0].faction_id === 2 && rr.state.spawned[0].target_faction_id === 1 && rr.state.spawned[0].title === 'Punish F1', 'a counter-goal is queued for the rival');
+    ok(rr.state.events.length === 1 && rr.state.events[0].date === '1999-10-22' && rr.state.events[0].title === 'Fallout for F1', 'a follow-up event is queued');
+    const rr2 = T.simulate(bb, FROM, D, { entries: { [K]: { seeds: { 1: BOTCH }, draws: { botch: { r: [0, 0, 0], off: true } } } } });
+    ok(!rr2.state.spawned.length && rr2.state.goals[2].progress === 1 && rr2.entries[0].consequences[0].effects.every(e => e.skipped === 'Ignored'), 'an ignored consequence changes nothing');
+    const rr3 = T.simulate(bb, FROM, D, { entries: { [K]: { seeds: { 1: BOTCH }, draws: { botch: { r: [0, 0, 0], custom: 'Something else entirely.' } } } } });
+    ok(rr3.entries[0].consequences[0].custom && rr3.entries[0].consequences[0].text === 'Something else entirely.' && !rr3.state.spawned.length, 'the Storyteller can write their own (text only)');
+  }
+  {
+    const tbl = [E1('botch', [], { id: 'a', text: 'A' }), E1('botch', [], { id: 'b', text: 'B' })];
+    const bb = base([goal(1, { next_roll: D })], [fac(1)], { tables: tbl });
+    const pa = T.simulate(bb, FROM, D, { entries: { [K]: { seeds: { 1: BOTCH }, draws: { botch: { r: [0, 0.1, 0] } } } } }).entries[0].consequences[0];
+    const pb = T.simulate(bb, FROM, D, { entries: { [K]: { seeds: { 1: BOTCH }, draws: { botch: { r: [0, 0.1, 0], pick: 'b' } } } } }).entries[0].consequences[0];
+    ok(pa.entry_id === 'a' && pb.entry_id === 'b' && pb.picked, 'the same numbers draw the same entry; the Storyteller can pick another');
+  }
+}
+
 console.log(fails ? `\n${fails} FAILED` : '\nAll passed');
 process.exit(fails ? 1 : 0);

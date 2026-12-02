@@ -195,7 +195,7 @@ The living-setting tests: `setting-test.js` is an in-process API test
 (`node tools/setting-test.js app`); `setting-astro-test.js` checks the
 calendar's moon phases, seasons and observances against Meeus's worked
 examples and published dates; `setting-turns-test.js` checks the
-faction goal rules and turn simulation with hand-fed dice; `setting-ui-test.js` boots the real
+faction goal rules, turn simulation and consequence tables with hand-fed dice; `setting-ui-test.js` boots the real
 server on a throwaway `DATA_DIR`, signs in and drives the setting workspace
 at desktop and phone widths. Like `session-ui-test.js`, it needs the
 `playwright` package (point `NODE_PATH` at any `node_modules` that has it):

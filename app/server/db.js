@@ -871,4 +871,26 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_setting_rolls_goal ON setting_rolls(goal_id, date);
 `);
 
+// ── Living setting, phase 4: consequence tables ─────────────────────────────
+// The default tables ship in public/js/setting-tables.js. A chronicle adds its
+// own entries here; setting_options holds which defaults are switched off and
+// how often complications and windfalls come up.
+try { db.exec(`ALTER TABLE chronicles ADD COLUMN setting_options TEXT NOT NULL DEFAULT '{}'`); } catch {}
+db.exec(`
+  CREATE TABLE IF NOT EXISTS setting_table_entries (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    chronicle_id INTEGER NOT NULL REFERENCES chronicles(id) ON DELETE CASCADE,
+    table_key    TEXT NOT NULL,
+    line         TEXT NOT NULL DEFAULT 'any',
+    text         TEXT NOT NULL,
+    weight       INTEGER NOT NULL DEFAULT 2,
+    methods      TEXT NOT NULL DEFAULT '[]',
+    level        INTEGER NOT NULL DEFAULT 0,
+    effects      TEXT NOT NULL DEFAULT '[]',
+    created_at   DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at   DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE INDEX IF NOT EXISTS idx_setting_table_entries_chronicle ON setting_table_entries(chronicle_id);
+`);
+
 module.exports = db;
