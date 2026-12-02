@@ -46,7 +46,9 @@ const pc = mk(3, 'Mira', c1), npcSheet = mk(2, 'Prince Vale', c1, 1), foreignNpc
 const app = express(); app.use(express.json());
 let sess = { userId: 2, role: 'awakened' }; app.use((req, res, n) => { req.session = sess; n(); });
 app.use('/api/chronicles', require(path.join(root, 'server/routes/sessions.js')));
-app.use('/api/chronicles', require(path.join(root, 'server/routes/setting.js')));
+app.use('/api/chronicles', require(path.join(root, 'server/routes/setting-players.js')));
+app.use('/api/chronicles', require(path.join(root, 'server/routes/living-settings.js')).chronicleRouter);
+app.use('/api/living-settings', require(path.join(root, 'server/routes/living-settings.js')).settingsRouter);
 const srv = app.listen(0, async () => {
   try {
     const base = 'http://localhost:' + srv.address().port;
@@ -214,7 +216,7 @@ const srv = app.listen(0, async () => {
     ok(r.s === 200 && r.b.status === 'committed' && r.b.report === 'Quiet fortnight.', 'commit');
     let gnow = db.prepare('SELECT * FROM setting_goals WHERE id = ?').get(g1);
     ok(gnow.progress === 7 && gnow.next_roll === '1999-11-11', 'commit writes progress and the next roll');
-    ok(db.prepare('SELECT calendar_now FROM chronicles WHERE id = ?').get(c1).calendar_now === '1999-11-04', 'commit advances the calendar');
+    ok(db.prepare('SELECT s.calendar_now FROM settings s JOIN chronicles c ON c.setting_id = s.id WHERE c.id = ?').get(c1).calendar_now === '1999-11-04', 'commit advances the calendar');
     ok(db.prepare('SELECT COUNT(*) n FROM setting_rolls WHERE turn_id = ?').get(tid).n === 2, 'rolls logged');
     ok((await j('POST', `${P}/turns/${tid}/commit`, {})).s === 409, 'cannot commit twice');
     ok((await j('PATCH', `${P}/turns/${tid}/entries`, { key: ek1, reroll: true })).s === 409, 'committed turns are read-only');
@@ -304,10 +306,14 @@ const srv = app.listen(0, async () => {
     ok(db.prepare('SELECT parent_id FROM setting_factions WHERE id = ?').get(trem).parent_id === null, 'child faction survives, unparented');
     ok(db.prepare('SELECT faction_id FROM setting_cast WHERE id = ?').get(k2).faction_id === null, 'cast survives, unattached');
     ok(db.prepare('SELECT COUNT(*) n FROM setting_relations').get().n === 0, 'relations cascade with the faction');
+    // The setting outlives the chronicle; deleting the setting takes everything in it
+    const sid1 = db.prepare('SELECT setting_id FROM chronicles WHERE id = ?').get(c1).setting_id;
     db.prepare('DELETE FROM chronicles WHERE id = ?').run(c1);
-    ok(db.prepare('SELECT COUNT(*) n FROM setting_factions WHERE chronicle_id = ?').get(c1).n === 0
-      && db.prepare('SELECT COUNT(*) n FROM setting_cast WHERE chronicle_id = ?').get(c1).n === 0
-      && db.prepare('SELECT COUNT(*) n FROM setting_events WHERE chronicle_id = ?').get(c1).n === 0, 'deleting the chronicle deletes its setting and events');
+    ok(db.prepare('SELECT COUNT(*) n FROM setting_cast WHERE setting_id = ?').get(sid1).n > 0, 'deleting the chronicle keeps its setting');
+    db.prepare('DELETE FROM settings WHERE id = ?').run(sid1);
+    ok(db.prepare('SELECT COUNT(*) n FROM setting_factions WHERE setting_id = ?').get(sid1).n === 0
+      && db.prepare('SELECT COUNT(*) n FROM setting_cast WHERE setting_id = ?').get(sid1).n === 0
+      && db.prepare('SELECT COUNT(*) n FROM setting_events WHERE setting_id = ?').get(sid1).n === 0, 'deleting the setting deletes its factions, cast and events');
   } catch (e) { fails++; console.error(e); }
   srv.close();
   console.log(fails ? `\n${fails} FAILED` : '\nAll passed');

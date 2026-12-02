@@ -200,7 +200,10 @@ faction goal rules, turn simulation, consequence tables and player actions with 
 hidden leaks into a player's view; `setting-ui-test.js` boots the real
 server on a throwaway `DATA_DIR`, signs in and drives the setting workspace
 at desktop and phone widths, and `setting-players-ui-test.js` does the same for a Storyteller and a player
-side by side. Like `session-ui-test.js`, it needs the
+side by side. `setting-standalone-test.js` checks the move to standalone settings (the one-time migration
+from a phase 6 database, built from `tools/fixtures/setting-phase6-schema.sql`), attaching settings to
+chronicles, a setting shared by two chronicles, and the city wizard's build; `setting-wizard-ui-test.js`
+walks + New Setting, the whole wizard, and attaching the setting to a new chronicle. Like `session-ui-test.js`, it needs the
 `playwright` package (point `NODE_PATH` at any `node_modules` that has it):
 
 ```bash
@@ -251,7 +254,8 @@ lazily loaded template file the app uses with:
 node tools/build_setting_data.js   # app/public/data/setting-templates.json
 ```
 
-The design is in `SETTING-PLAN-2026-12-01.md` and the Asset/Method reference
+The design is in `SETTING-PLAN-2026-12-01.md` (standalone settings and the
+city wizard in `SETTING-WIZARD-PLAN-2026-12-02.md`) and the Asset/Method reference
 text in `tools/reports/setting-assets-methods.md`.
 
 The rote and wonder data were extracted from PDFs and are cleaned by

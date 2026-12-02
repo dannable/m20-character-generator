@@ -122,7 +122,7 @@ Object.assign(SettingUI, {
       try { this._d.tables.options = await this._api('PUT', `${this._base()}/tables/options`, { actions_per_turn: +e.target.value }); toast('Saved'); }
       catch (err) { toast(err.message, 'error'); }
     });
-    $$('[data-pc-view]').forEach(b => b.addEventListener('click', () => SettingPlayer.open(this._c.id, +b.dataset.pcView, () => { this._tab = 'players'; this.open(this._c); })));
+    $$('[data-pc-view]').forEach(b => b.addEventListener('click', () => SettingPlayer.open(this._d.players.pcs.find(p => p.id === +b.dataset.pcView)?.chronicle_id, +b.dataset.pcView, () => { this.open(this._c.id, { from: this._from, tab: 'players' }); })));
     $$('[data-act-diff]').forEach(s => s.addEventListener('change', async () => {
       try { await this._api('PUT', `${this._base()}/player/actions/${s.dataset.actDiff}`, { difficulty: +s.value }); await this._reload(); toast('Difficulty set'); }
       catch (err) { toast(err.message, 'error'); }

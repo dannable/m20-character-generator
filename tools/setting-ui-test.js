@@ -36,14 +36,14 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       await page.goto(base + '/');
       const login = await api('POST', '/api/auth/login', { username: 'st', password: 'pw-setting-test' });
       ok(login.s === 200, `${label}: sign in`);
-      const chron = await api('POST', '/api/chronicles', { name: `Chicago by Night (${label})`, year: '1999', setting: 'Chicago' });
+      const chron = await api('POST', '/api/chronicles', { name: `Chicago by Night (${label})`, new_setting: { name: 'Chicago', year: '1999' } });
       ok(chron.s === 201 || chron.s === 200, `${label}: create chronicle`);
       const cid = chron.b.id;
       await page.goto(base + '/'); await page.waitForTimeout(700);
       await page.evaluate(id => Chronicle.showDetail(id), cid); await page.waitForTimeout(600);
-      ok(!!(await page.$('#btn-open-setting')), `${label}: setting card on the chronicle page`);
+      ok(!!(await page.$('#btn-open-setting')), `${label}: Open setting in the chronicle's Setting section`);
       await page.click('#btn-open-setting'); await page.waitForSelector('.setting-page');
-      ok((await page.textContent('.setting-era')).includes('1999'), `${label}: era shows the chronicle year`);
+      ok((await page.inputValue('#setting-year')) === '1999' && (await page.inputValue('#setting-name')) === 'Chicago', `${label}: the header shows the city and year`);
       ok(!!(await page.$('.setting-empty')), `${label}: empty state`);
       await shot('1-empty');
 
@@ -158,7 +158,7 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       ok((await api('GET', `/api/chronicles/${cid}/sessions/${sess.b.id}`)).b.session.ingame_end === '1999-10-20', `${label}: session end date saved`);
       await api('POST', `/api/chronicles/${cid}/sessions/${sess.b.id}/end`, {});
       await page.evaluate(id => Chronicle.showDetail(id), cid); await page.waitForSelector('#btn-open-setting');
-      ok((await page.textContent('.setting-card')).includes('1999'), `${label}: chronicle card shows the in-game date`);
+      ok((await page.textContent('#chronicle-setting-section .setting-card-date')).includes('1999'), `${label}: the chronicle's Setting section shows the in-game date`);
       await page.click('#btn-open-setting'); await page.waitForSelector('.setting-page');
       await page.click('.setting-tab[data-tab="calendar"]'); await page.waitForSelector('.setting-cal-grid');
       ok(!!(await page.$('.setting-cal-day[data-day="1999-10-19"] .chip-session, .setting-cal-day[data-day="1999-10-19"] .setting-cal-dots')), `${label}: the session appears on the calendar`);

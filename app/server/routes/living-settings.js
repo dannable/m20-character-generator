@@ -1,0 +1,186 @@
+// Standalone settings (SETTING-WIZARD-PLAN-2026-12-02.md). A setting is the
+// city a chronicle is played in; it belongs to a Storyteller and can serve
+// several chronicles. This file has two routers:
+//   settingsRouter  mounted at /api/living-settings: list, create, details,
+//                   delete, the city wizard, and the workspace routes
+//                   (routes/setting.js) under /:sid/setting
+//   chronicleRouter mounted at /api/chronicles: attach or detach a setting, and
+//                   the same workspace routes under /:id/setting, resolved
+//                   through the chronicle (creating its setting if it has none)
+const express = require('express');
+const db      = require('../db');
+const S       = require('../setting');
+const Wizard  = require('../setting-wizard');
+const workspace = require('./setting');
+
+const fail = (res, err) => { console.error(err); res.status(500).json({ error: 'Internal server error' }); };
+const mayUse = (req, s) => s && (s.user_id === req.session.userId || req.session.role === 'admin');
+const noGuests = (req, res, next) => req.session.role === 'guest'
+  ? res.status(403).json({ error: 'Guest accounts cannot use settings.' }) : next();
+
+const getSetting = id => db.prepare('SELECT * FROM settings WHERE id = ?').get(id);
+const chroniclesOf = sid => db.prepare('SELECT id, name, is_active FROM chronicles WHERE setting_id = ? ORDER BY name').all(sid);
+
+// chronicles.setting and chronicles.year mirror the attached setting, so every
+// screen that shows them (cards, exports) stays right
+function syncChronicles(sid) {
+  const s = getSetting(sid); if (!s) return;
+  db.prepare('UPDATE chronicles SET setting = ?, year = ? WHERE setting_id = ?').run(s.name, s.year, sid);
+}
+
+function createSetting(userId, body) {
+  const r = S.sanitizeSetting(body);
+  if (!r.ok) return r;
+  const v = r.value;
+  const id = Number(db.prepare('INSERT INTO settings (user_id, name, year, description) VALUES (?, ?, ?, ?)')
+    .run(userId, v.name, v.year || '', v.description || '').lastInsertRowid);
+  return { ok: true, id };
+}
+
+// A chronicle's setting, created (from its Setting text and year, and any
+// calendar it still carries from before settings were their own record) if it
+// has none
+function settingForChronicle(c) {
+  if (c.setting_id) { const s = getSetting(c.setting_id); if (s) return s; }
+  const r = createSetting(c.user_id, { name: (c.setting || '').trim() || c.name, year: c.year || '' });
+  db.prepare(`UPDATE settings SET calendar_now = ?, calendar_start = ?, calendar_rules = ?, setting_options = ? WHERE id = ?`)
+    .run(c.calendar_now || '', c.calendar_start || c.calendar_now || '', c.calendar_rules || '{}', c.setting_options || '{}', r.id);
+  db.prepare('UPDATE chronicles SET setting_id = ? WHERE id = ?').run(r.id, c.id);
+  return getSetting(r.id);
+}
+
+function summaryOut(s) {
+  const n = t => db.prepare(`SELECT COUNT(*) n FROM ${t} WHERE setting_id = ?`).get(s.id).n;
+  return { ...S.settingOut(s), chronicles: chroniclesOf(s.id),
+    counts: { factions: n('setting_factions'), cast: n('setting_cast'), places: n('setting_places') },
+    wizard_draft: !!s.wizard };
+}
+
+// ── /api/living-settings ────────────────────────────────────────────────────
+const settingsRouter = express.Router();
+settingsRouter.use(noGuests);
+
+settingsRouter.get('/', (req, res) => {
+  try {
+    const rows = req.query.all === '1' && req.session.role === 'admin'
+      ? db.prepare('SELECT * FROM settings ORDER BY updated_at DESC').all()
+      : db.prepare('SELECT * FROM settings WHERE user_id = ? ORDER BY updated_at DESC').all(req.session.userId);
+    res.json(rows.map(summaryOut));
+  } catch (err) { fail(res, err); }
+});
+
+settingsRouter.post('/', (req, res) => {
+  try {
+    const r = createSetting(req.session.userId, req.body || {});
+    if (!r.ok) return res.status(400).json({ error: r.error });
+    res.status(201).json(summaryOut(getSetting(r.id)));
+  } catch (err) { fail(res, err); }
+});
+
+// Every route below works on one setting the user may use
+settingsRouter.use('/:sid', (req, res, next) => {
+  const s = getSetting(parseInt(req.params.sid, 10));
+  if (!s) return res.status(404).json({ error: 'Setting not found' });
+  if (!mayUse(req, s)) return res.status(403).json({ error: 'Forbidden' });
+  req.setting = s;
+  next();
+});
+
+settingsRouter.get('/:sid', (req, res) => {
+  try { res.json(summaryOut(req.setting)); } catch (err) { fail(res, err); }
+});
+
+settingsRouter.put('/:sid', (req, res) => {
+  try {
+    const r = S.sanitizeSetting(req.body || {}, req.setting);
+    if (!r.ok) return res.status(400).json({ error: r.error });
+    const keys = Object.keys(r.value);
+    if (keys.length) {
+      db.prepare(`UPDATE settings SET ${keys.map(k => k + ' = ?').join(', ')}, updated_at = CURRENT_TIMESTAMP WHERE id = ?`)
+        .run(...Object.values(r.value), req.setting.id);
+      syncChronicles(req.setting.id);
+    }
+    res.json(summaryOut(getSetting(req.setting.id)));
+  } catch (err) { fail(res, err); }
+});
+
+settingsRouter.delete('/:sid', (req, res) => {
+  try {
+    const used = chroniclesOf(req.setting.id);
+    if (used.length) return res.status(409).json({ error: `Detach it from ${used.map(c => c.name).join(', ')} first.` });
+    db.prepare('DELETE FROM settings WHERE id = ?').run(req.setting.id);
+    res.json({ ok: true });
+  } catch (err) { fail(res, err); }
+});
+
+// ── The city wizard: a saved draft, then one build ──
+settingsRouter.get('/:sid/wizard', (req, res) => {
+  try {
+    let draft = null; try { draft = req.setting.wizard ? JSON.parse(req.setting.wizard) : null; } catch {}
+    res.json({ draft, empty: Wizard.isEmpty(req.setting.id) });
+  } catch (err) { fail(res, err); }
+});
+settingsRouter.put('/:sid/wizard', (req, res) => {
+  try {
+    const draft = req.body?.draft;
+    const json = draft == null ? '' : JSON.stringify(draft);
+    if (json.length > Wizard.MAX_DRAFT_BYTES) return res.status(413).json({ error: 'That draft is too big to save.' });
+    db.prepare('UPDATE settings SET wizard = ? WHERE id = ?').run(json, req.setting.id);
+    res.json({ ok: true });
+  } catch (err) { fail(res, err); }
+});
+settingsRouter.post('/:sid/wizard/build', (req, res) => {
+  try {
+    const r = Wizard.build(req.setting, req.body || {});
+    if (!r.ok) return res.status(400).json({ error: r.error });
+    syncChronicles(req.setting.id);
+    res.json(r.created);
+  } catch (err) { fail(res, err); }
+});
+
+settingsRouter.use('/:sid/setting', workspace);
+
+// ── /api/chronicles ─────────────────────────────────────────────────────────
+const chronicleRouter = express.Router();
+
+function ownChronicle(req, res) {
+  const c = db.prepare('SELECT * FROM chronicles WHERE id = ?').get(parseInt(req.params.id, 10));
+  if (!c) { res.status(404).json({ error: 'Chronicle not found' }); return null; }
+  if (c.user_id !== req.session.userId && req.session.role !== 'admin') { res.status(403).json({ error: 'Forbidden' }); return null; }
+  return c;
+}
+
+// PUT { setting_id } attaches one of the Storyteller's settings; null detaches;
+// { new_setting: { name, year } } creates one and attaches it
+chronicleRouter.put('/:id/setting-link', noGuests, (req, res) => {
+  try {
+    const c = ownChronicle(req, res); if (!c) return;
+    const b = req.body || {};
+    let sid = null;
+    if (b.new_setting && typeof b.new_setting === 'object') {
+      const r = createSetting(c.user_id, b.new_setting);
+      if (!r.ok) return res.status(400).json({ error: r.error });
+      sid = r.id;
+    } else if (b.setting_id != null) {
+      const s = getSetting(parseInt(b.setting_id, 10));
+      if (!s) return res.status(404).json({ error: 'Setting not found' });
+      if (s.user_id !== c.user_id) return res.status(403).json({ error: 'Only a setting that belongs to this chronicle’s Storyteller can be attached.' });
+      sid = s.id;
+    }
+    db.prepare('UPDATE chronicles SET setting_id = ? WHERE id = ?').run(sid, c.id);
+    if (sid) syncChronicles(sid);
+    res.json({ ok: true, setting: sid ? summaryOut(getSetting(sid)) : null });
+  } catch (err) { fail(res, err); }
+});
+
+chronicleRouter.use('/:id/setting', (req, res, next) => {
+  try {
+    const c = ownChronicle(req, res); if (!c) return;
+    // Through a chronicle, an inactive one stays read-only as it always was
+    if (req.method !== 'GET' && c.is_active === 0) return res.status(400).json({ error: 'This chronicle is inactive.' });
+    req.setting = settingForChronicle(c);
+    next();
+  } catch (err) { fail(res, err); }
+}, workspace);
+
+module.exports = { settingsRouter, chronicleRouter, createSetting, syncChronicles, getSetting, summaryOut };

@@ -46,7 +46,7 @@ const SettingPlayer = {
     $('#chronicle-content').innerHTML = `<div class="setting-workspace setting-player">
       <div class="setting-head">
         <button class="btn-ghost btn-sm" id="sp-back">← Back</button>
-        <div><h2>${escHtml(d.chronicle.name)}: the Setting</h2>
+        <div><h2>${escHtml(d.setting?.name || d.chronicle.name)}: the Setting</h2>
           <p class="setting-hint">${escHtml(d.character.name)}${d.calendar.now ? ` · ${escHtml(this._date(d.calendar.now))}` : ''}</p></div>
         ${d.my_characters.length > 1 ? `<select class="form-input" id="sp-char">${d.my_characters.map(c => `<option value="${c.id}"${c.id === d.character.id ? ' selected' : ''}>${escHtml(c.name)}</option>`).join('')}</select>` : ''}
       </div>

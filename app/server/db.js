@@ -713,13 +713,88 @@ if (!db.prepare(`SELECT 1 FROM app_meta WHERE key = 'motivation_migrated'`).get(
   db.prepare(`INSERT INTO app_meta (key, value) VALUES ('motivation_migrated', '1')`).run();
 }
 
+// ── Standalone settings (SETTING-WIZARD-PLAN-2026-12-02.md) ─────────────────
+// A setting (the city) is its own record; a chronicle points at the one it is
+// played in, and one setting may serve several chronicles. Every living-setting
+// table below is keyed by setting_id. calendar_* and setting_options used to sit
+// on chronicles. wizard is the city wizard's saved draft.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS settings (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id         INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name            TEXT NOT NULL,
+    year            TEXT NOT NULL DEFAULT '',
+    description     TEXT NOT NULL DEFAULT '',
+    calendar_now    TEXT NOT NULL DEFAULT '',
+    calendar_start  TEXT NOT NULL DEFAULT '',
+    calendar_rules  TEXT NOT NULL DEFAULT '{}',
+    setting_options TEXT NOT NULL DEFAULT '{}',
+    wizard          TEXT NOT NULL DEFAULT '',
+    created_at      DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at      DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE INDEX IF NOT EXISTS idx_settings_user ON settings(user_id);
+`);
+try { db.exec(`ALTER TABLE chronicles ADD COLUMN setting_id INTEGER REFERENCES settings(id) ON DELETE SET NULL`); } catch {}
+
+// Databases from before this change keyed every living-setting table by
+// chronicle_id. Give each chronicle that has any setting data its own setting,
+// then rebuild each table with setting_id in place of chronicle_id. Runs once:
+// afterwards no table has a chronicle_id column.
+{
+  const TABLES = ['setting_factions', 'setting_cast', 'setting_relations', 'setting_events', 'setting_goals',
+    'setting_turns', 'setting_rolls', 'setting_table_entries', 'setting_reveals', 'character_ties',
+    'pc_projects', 'downtime_actions', 'setting_places'];
+  const cols = t => db.prepare(`PRAGMA table_info(${t})`).all().map(c => c.name);
+  const legacy = TABLES.filter(t => cols(t).includes('chronicle_id'));
+  if (legacy.length) {
+    const chronCols = cols('chronicles');
+    db.transaction(() => {
+      const ids = new Set();
+      for (const t of legacy) for (const r of db.prepare(`SELECT DISTINCT chronicle_id id FROM ${t}`).all()) ids.add(r.id);
+      if (chronCols.includes('calendar_now')) {
+        for (const r of db.prepare(`SELECT id FROM chronicles WHERE calendar_now != '' OR setting_options NOT IN ('', '{}')`).all()) ids.add(r.id);
+      }
+      for (const id of ids) {
+        const c = db.prepare('SELECT * FROM chronicles WHERE id = ?').get(id);
+        if (!c || c.setting_id) continue;
+        const sid = db.prepare(`INSERT INTO settings (user_id, name, year, calendar_now, calendar_start, calendar_rules, setting_options)
+                                VALUES (?, ?, ?, ?, ?, ?, ?)`).run(c.user_id, (c.setting || '').trim() || c.name, c.year || '',
+          c.calendar_now || '', c.calendar_start || '', c.calendar_rules || '{}', c.setting_options || '{}').lastInsertRowid;
+        db.prepare('UPDATE chronicles SET setting_id = ? WHERE id = ?').run(sid, id);
+      }
+    })();
+    db.pragma('foreign_keys = OFF');
+    try {
+      db.transaction(() => {
+        for (const t of legacy) {
+          const sql = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?").get(t).sql;
+          const re = /chronicle_id(\s+)INTEGER NOT NULL(?: REFERENCES chronicles\(id\)(?: ON DELETE CASCADE)?)?/;
+          if (!re.test(sql)) throw new Error(`unexpected chronicle_id definition in ${t}`);
+          db.exec(sql.replace(/CREATE TABLE\s+"?\w+"?/, `CREATE TABLE ${t}__s`)
+                     .replace(re, 'setting_id$1INTEGER NOT NULL REFERENCES settings(id) ON DELETE CASCADE'));
+          const old = cols(t);
+          db.exec(`INSERT INTO ${t}__s (${old.map(c => c === 'chronicle_id' ? 'setting_id' : c).join(', ')})
+                   SELECT ${old.map(c => c === 'chronicle_id' ? '(SELECT setting_id FROM chronicles WHERE id = o.chronicle_id)' : 'o.' + c).join(', ')}
+                   FROM ${t} o WHERE o.chronicle_id IN (SELECT id FROM chronicles WHERE setting_id IS NOT NULL)`);
+          db.exec(`DROP TABLE ${t}`);
+          db.exec(`ALTER TABLE ${t}__s RENAME TO ${t}`);
+        }
+      })();
+      console.log(`  ✓ Moved the living setting onto standalone settings (${legacy.length} tables)`);
+    } finally {
+      db.pragma('foreign_keys = ON');
+    }
+  }
+}
+
 // ── Living setting, phase 1: factions, cast, relations ──────────────────────
 // See SETTING-PLAN-2026-12-01.md. Everything here is the Storyteller's; players
 // see none of it until the reveal system (phase 5) exposes public_text.
 db.exec(`
   CREATE TABLE IF NOT EXISTS setting_factions (
     id             INTEGER PRIMARY KEY AUTOINCREMENT,
-    chronicle_id   INTEGER NOT NULL REFERENCES chronicles(id) ON DELETE CASCADE,
+    setting_id INTEGER NOT NULL REFERENCES settings(id) ON DELETE CASCADE,
     name           TEXT NOT NULL,
     line           TEXT NOT NULL DEFAULT 'mortal',
     kind           TEXT NOT NULL DEFAULT '',
@@ -739,11 +814,11 @@ db.exec(`
     created_at     DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at     DATETIME DEFAULT CURRENT_TIMESTAMP
   );
-  CREATE INDEX IF NOT EXISTS idx_setting_factions_chronicle ON setting_factions(chronicle_id);
+  CREATE INDEX IF NOT EXISTS idx_setting_factions_setting ON setting_factions(setting_id);
 
   CREATE TABLE IF NOT EXISTS setting_cast (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
-    chronicle_id INTEGER NOT NULL REFERENCES chronicles(id) ON DELETE CASCADE,
+    setting_id INTEGER NOT NULL REFERENCES settings(id) ON DELETE CASCADE,
     faction_id   INTEGER REFERENCES setting_factions(id) ON DELETE SET NULL,
     character_id INTEGER REFERENCES characters(id) ON DELETE SET NULL,
     name         TEXT NOT NULL,
@@ -757,12 +832,12 @@ db.exec(`
     created_at   DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at   DATETIME DEFAULT CURRENT_TIMESTAMP
   );
-  CREATE INDEX IF NOT EXISTS idx_setting_cast_chronicle ON setting_cast(chronicle_id);
+  CREATE INDEX IF NOT EXISTS idx_setting_cast_setting ON setting_cast(setting_id);
 
   -- One row per unordered pair of factions, stored with faction_a < faction_b.
   -- A faction's standing with the players' group is setting_factions.pc_standing.
   CREATE TABLE IF NOT EXISTS setting_relations (
-    chronicle_id INTEGER NOT NULL REFERENCES chronicles(id) ON DELETE CASCADE,
+    setting_id INTEGER NOT NULL REFERENCES settings(id) ON DELETE CASCADE,
     faction_a    INTEGER NOT NULL REFERENCES setting_factions(id) ON DELETE CASCADE,
     faction_b    INTEGER NOT NULL REFERENCES setting_factions(id) ON DELETE CASCADE,
     value        INTEGER NOT NULL DEFAULT 0,
@@ -770,7 +845,7 @@ db.exec(`
     PRIMARY KEY (faction_a, faction_b),
     CHECK (faction_a < faction_b)
   );
-  CREATE INDEX IF NOT EXISTS idx_setting_relations_chronicle ON setting_relations(chronicle_id);
+  CREATE INDEX IF NOT EXISTS idx_setting_relations_setting ON setting_relations(setting_id);
 `);
 
 // ── Living setting, phase 2: the calendar ───────────────────────────────────
@@ -786,7 +861,7 @@ try { db.exec(`ALTER TABLE chronicle_sessions ADD COLUMN ingame_end TEXT NOT NUL
 db.exec(`
   CREATE TABLE IF NOT EXISTS setting_events (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
-    chronicle_id INTEGER NOT NULL REFERENCES chronicles(id) ON DELETE CASCADE,
+    setting_id INTEGER NOT NULL REFERENCES settings(id) ON DELETE CASCADE,
     date         TEXT NOT NULL,
     end_date     TEXT NOT NULL DEFAULT '',
     repeat       TEXT NOT NULL DEFAULT 'none' CHECK (repeat IN ('none','monthly','yearly')),
@@ -798,7 +873,7 @@ db.exec(`
     created_at   DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at   DATETIME DEFAULT CURRENT_TIMESTAMP
   );
-  CREATE INDEX IF NOT EXISTS idx_setting_events_chronicle ON setting_events(chronicle_id, date);
+  CREATE INDEX IF NOT EXISTS idx_setting_events_setting ON setting_events(setting_id, date);
 `);
 
 // ── Living setting, phase 3: goals and downtime turns ───────────────────────
@@ -809,7 +884,7 @@ db.exec(`
 db.exec(`
   CREATE TABLE IF NOT EXISTS setting_goals (
     id                INTEGER PRIMARY KEY AUTOINCREMENT,
-    chronicle_id      INTEGER NOT NULL REFERENCES chronicles(id) ON DELETE CASCADE,
+    setting_id    INTEGER NOT NULL REFERENCES settings(id) ON DELETE CASCADE,
     faction_id        INTEGER NOT NULL REFERENCES setting_factions(id) ON DELETE CASCADE,
     title             TEXT NOT NULL,
     description       TEXT NOT NULL DEFAULT '',
@@ -835,11 +910,11 @@ db.exec(`
     created_at        DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at        DATETIME DEFAULT CURRENT_TIMESTAMP
   );
-  CREATE INDEX IF NOT EXISTS idx_setting_goals_chronicle ON setting_goals(chronicle_id);
+  CREATE INDEX IF NOT EXISTS idx_setting_goals_setting ON setting_goals(setting_id);
 
   CREATE TABLE IF NOT EXISTS setting_turns (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
-    chronicle_id INTEGER NOT NULL REFERENCES chronicles(id) ON DELETE CASCADE,
+    setting_id INTEGER NOT NULL REFERENCES settings(id) ON DELETE CASCADE,
     from_date    TEXT NOT NULL,
     to_date      TEXT NOT NULL,
     status       TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','committed','undone')),
@@ -850,11 +925,11 @@ db.exec(`
     created_at   DATETIME DEFAULT CURRENT_TIMESTAMP,
     committed_at DATETIME
   );
-  CREATE UNIQUE INDEX IF NOT EXISTS idx_one_draft_turn ON setting_turns(chronicle_id) WHERE status = 'draft';
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_one_draft_turn ON setting_turns(setting_id) WHERE status = 'draft';
 
   CREATE TABLE IF NOT EXISTS setting_rolls (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
-    chronicle_id INTEGER NOT NULL REFERENCES chronicles(id) ON DELETE CASCADE,
+    setting_id INTEGER NOT NULL REFERENCES settings(id) ON DELETE CASCADE,
     turn_id      INTEGER NOT NULL REFERENCES setting_turns(id) ON DELETE CASCADE,
     goal_id      INTEGER REFERENCES setting_goals(id) ON DELETE SET NULL,
     faction_id   INTEGER REFERENCES setting_factions(id) ON DELETE SET NULL,
@@ -879,7 +954,7 @@ try { db.exec(`ALTER TABLE chronicles ADD COLUMN setting_options TEXT NOT NULL D
 db.exec(`
   CREATE TABLE IF NOT EXISTS setting_table_entries (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
-    chronicle_id INTEGER NOT NULL REFERENCES chronicles(id) ON DELETE CASCADE,
+    setting_id INTEGER NOT NULL REFERENCES settings(id) ON DELETE CASCADE,
     table_key    TEXT NOT NULL,
     line         TEXT NOT NULL DEFAULT 'any',
     text         TEXT NOT NULL,
@@ -890,7 +965,7 @@ db.exec(`
     created_at   DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at   DATETIME DEFAULT CURRENT_TIMESTAMP
   );
-  CREATE INDEX IF NOT EXISTS idx_setting_table_entries_chronicle ON setting_table_entries(chronicle_id);
+  CREATE INDEX IF NOT EXISTS idx_setting_table_entries_setting ON setting_table_entries(setting_id);
 `);
 
 // ── Living setting, phase 5: players ────────────────────────────────────────
@@ -902,7 +977,7 @@ try { db.exec(`ALTER TABLE setting_turns ADD COLUMN public_note TEXT NOT NULL DE
 db.exec(`
   CREATE TABLE IF NOT EXISTS setting_reveals (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
-    chronicle_id INTEGER NOT NULL REFERENCES chronicles(id) ON DELETE CASCADE,
+    setting_id INTEGER NOT NULL REFERENCES settings(id) ON DELETE CASCADE,
     entity_kind  TEXT NOT NULL CHECK (entity_kind IN ('faction','cast','goal','event','place')),
     entity_id    INTEGER NOT NULL,
     character_id INTEGER REFERENCES characters(id) ON DELETE CASCADE,
@@ -910,11 +985,11 @@ db.exec(`
     revealed_at  DATETIME DEFAULT CURRENT_TIMESTAMP
   );
   CREATE UNIQUE INDEX IF NOT EXISTS idx_setting_reveal_one ON setting_reveals(entity_kind, entity_id, IFNULL(character_id, 0));
-  CREATE INDEX IF NOT EXISTS idx_setting_reveals_chronicle ON setting_reveals(chronicle_id);
+  CREATE INDEX IF NOT EXISTS idx_setting_reveals_setting ON setting_reveals(setting_id);
 
   CREATE TABLE IF NOT EXISTS character_ties (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
-    chronicle_id INTEGER NOT NULL REFERENCES chronicles(id) ON DELETE CASCADE,
+    setting_id INTEGER NOT NULL REFERENCES settings(id) ON DELETE CASCADE,
     character_id INTEGER NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
     background   TEXT NOT NULL,
     dots         INTEGER NOT NULL DEFAULT 1,
@@ -926,11 +1001,11 @@ db.exec(`
     created_at   DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at   DATETIME DEFAULT CURRENT_TIMESTAMP
   );
-  CREATE INDEX IF NOT EXISTS idx_character_ties_chronicle ON character_ties(chronicle_id);
+  CREATE INDEX IF NOT EXISTS idx_character_ties_setting ON character_ties(setting_id);
 
   CREATE TABLE IF NOT EXISTS pc_projects (
     id             INTEGER PRIMARY KEY AUTOINCREMENT,
-    chronicle_id   INTEGER NOT NULL REFERENCES chronicles(id) ON DELETE CASCADE,
+    setting_id INTEGER NOT NULL REFERENCES settings(id) ON DELETE CASCADE,
     character_id   INTEGER NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
     title          TEXT NOT NULL,
     kind           TEXT NOT NULL DEFAULT 'custom',
@@ -945,11 +1020,11 @@ db.exec(`
     created_at     DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at     DATETIME DEFAULT CURRENT_TIMESTAMP
   );
-  CREATE INDEX IF NOT EXISTS idx_pc_projects_chronicle ON pc_projects(chronicle_id);
+  CREATE INDEX IF NOT EXISTS idx_pc_projects_setting ON pc_projects(setting_id);
 
   CREATE TABLE IF NOT EXISTS downtime_actions (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
-    chronicle_id INTEGER NOT NULL REFERENCES chronicles(id) ON DELETE CASCADE,
+    setting_id INTEGER NOT NULL REFERENCES settings(id) ON DELETE CASCADE,
     character_id INTEGER NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
     kind         TEXT NOT NULL,
     faction_id   INTEGER REFERENCES setting_factions(id) ON DELETE SET NULL,
@@ -965,7 +1040,7 @@ db.exec(`
     created_at   DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at   DATETIME DEFAULT CURRENT_TIMESTAMP
   );
-  CREATE INDEX IF NOT EXISTS idx_downtime_actions_chronicle ON downtime_actions(chronicle_id, status);
+  CREATE INDEX IF NOT EXISTS idx_downtime_actions_setting ON downtime_actions(setting_id, status);
 `);
 
 // ── Living setting, phase 6: places ─────────────────────────────────────────
@@ -977,7 +1052,7 @@ db.exec(`
 db.exec(`
   CREATE TABLE IF NOT EXISTS setting_places (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
-    chronicle_id  INTEGER NOT NULL REFERENCES chronicles(id) ON DELETE CASCADE,
+    setting_id INTEGER NOT NULL REFERENCES settings(id) ON DELETE CASCADE,
     name          TEXT NOT NULL,
     line          TEXT NOT NULL DEFAULT 'mortal',
     kind          TEXT NOT NULL DEFAULT '',
@@ -991,7 +1066,7 @@ db.exec(`
     created_at    DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at    DATETIME DEFAULT CURRENT_TIMESTAMP
   );
-  CREATE INDEX IF NOT EXISTS idx_setting_places_chronicle ON setting_places(chronicle_id);
+  CREATE INDEX IF NOT EXISTS idx_setting_places_setting ON setting_places(setting_id);
 `);
 try { db.exec(`ALTER TABLE setting_goals ADD COLUMN target_place_id INTEGER REFERENCES setting_places(id) ON DELETE SET NULL`); } catch {}
 try { db.exec(`ALTER TABLE character_ties ADD COLUMN place_id INTEGER REFERENCES setting_places(id) ON DELETE SET NULL`); } catch {}
@@ -1004,20 +1079,20 @@ try { db.exec(`ALTER TABLE character_ties ADD COLUMN place_id INTEGER REFERENCES
       db.exec(`
         CREATE TABLE setting_reveals_v6 (
           id           INTEGER PRIMARY KEY AUTOINCREMENT,
-          chronicle_id INTEGER NOT NULL REFERENCES chronicles(id) ON DELETE CASCADE,
+          setting_id INTEGER NOT NULL REFERENCES settings(id) ON DELETE CASCADE,
           entity_kind  TEXT NOT NULL CHECK (entity_kind IN ('faction','cast','goal','event','place')),
           entity_id    INTEGER NOT NULL,
           character_id INTEGER REFERENCES characters(id) ON DELETE CASCADE,
           stage        INTEGER NOT NULL DEFAULT 1,
           revealed_at  DATETIME DEFAULT CURRENT_TIMESTAMP
         );
-        INSERT INTO setting_reveals_v6 (id, chronicle_id, entity_kind, entity_id, character_id, stage, revealed_at)
-          SELECT id, chronicle_id, entity_kind, entity_id, character_id, stage, revealed_at FROM setting_reveals
-          WHERE chronicle_id IN (SELECT id FROM chronicles) AND (character_id IS NULL OR character_id IN (SELECT id FROM characters));
+        INSERT INTO setting_reveals_v6 (id, setting_id, entity_kind, entity_id, character_id, stage, revealed_at)
+          SELECT id, setting_id, entity_kind, entity_id, character_id, stage, revealed_at FROM setting_reveals
+          WHERE setting_id IN (SELECT id FROM settings) AND (character_id IS NULL OR character_id IN (SELECT id FROM characters));
         DROP TABLE setting_reveals;
         ALTER TABLE setting_reveals_v6 RENAME TO setting_reveals;
         CREATE UNIQUE INDEX IF NOT EXISTS idx_setting_reveal_one ON setting_reveals(entity_kind, entity_id, IFNULL(character_id, 0));
-        CREATE INDEX IF NOT EXISTS idx_setting_reveals_chronicle ON setting_reveals(chronicle_id);
+        CREATE INDEX IF NOT EXISTS idx_setting_reveals_setting ON setting_reveals(setting_id);
       `);
     })(); } catch (err) {
       // Never block startup over this: only revealing places to players fails

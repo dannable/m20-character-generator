@@ -1,6 +1,9 @@
-// Living setting, phase 1: factions, cast (setting NPCs) and faction relations.
-// Mounted at /api/chronicles after the chronicles router. Storyteller (and admin)
-// only: players get a filtered view in phase 5, built from an allow-list.
+// Living setting: the Storyteller's routes for one setting (factions, cast,
+// places, relations, calendar, goals, tables, reveals, turns). Mounted twice
+// (see routes/living-settings.js): at /api/living-settings/:sid/setting and, for
+// compatibility, at /api/chronicles/:id/setting. Either way the mount resolves
+// req.setting first and checks it is the user's (or the user is an admin).
+// Players get a filtered view from routes/setting-players.js instead.
 const express = require('express');
 const db      = require('../db');
 const S       = require('../setting');
@@ -14,19 +17,11 @@ const router  = express.Router();
 
 const fail = (res, err) => { console.error(err); res.status(500).json({ error: 'Internal server error' }); };
 
-function loadChronicle(req, res, { write = false } = {}) {
-  const c = db.prepare('SELECT * FROM chronicles WHERE id = ?').get(req.params.id);
-  if (!c) { res.status(404).json({ error: 'Chronicle not found' }); return null; }
-  if (c.user_id !== req.session.userId && req.session.role !== 'admin') {
-    res.status(403).json({ error: 'Forbidden' }); return null;
-  }
-  if (write && c.is_active === 0) { res.status(400).json({ error: 'This chronicle is inactive.' }); return null; }
-  return c;
-}
+const loadSetting = req => req.setting;
 
-const getFaction = (cid, fid) => db.prepare('SELECT * FROM setting_factions WHERE id = ? AND chronicle_id = ?').get(fid, cid);
-const getCast    = (cid, kid) => db.prepare('SELECT * FROM setting_cast WHERE id = ? AND chronicle_id = ?').get(kid, cid);
-const getPlace   = (cid, pid) => db.prepare('SELECT * FROM setting_places WHERE id = ? AND chronicle_id = ?').get(pid, cid);
+const getFaction = (cid, fid) => db.prepare('SELECT * FROM setting_factions WHERE id = ? AND setting_id = ?').get(fid, cid);
+const getCast    = (cid, kid) => db.prepare('SELECT * FROM setting_cast WHERE id = ? AND setting_id = ?').get(kid, cid);
+const getPlace   = (cid, pid) => db.prepare('SELECT * FROM setting_places WHERE id = ? AND setting_id = ?').get(pid, cid);
 
 // Would making `parentId` the parent of `fid` create a loop?
 function createsCycle(cid, fid, parentId) {
@@ -38,26 +33,26 @@ function createsCycle(cid, fid, parentId) {
   return false;
 }
 
-// Check the foreign ids in a sanitised faction against this chronicle
+// Check the foreign ids in a sanitised faction against this setting
 function checkFactionRefs(cid, v, fid = null) {
   if (v.parent_id != null) {
-    if (!getFaction(cid, v.parent_id)) return 'That parent faction is not in this chronicle.';
+    if (!getFaction(cid, v.parent_id)) return 'That parent faction is not in this setting.';
     if (fid && (v.parent_id === fid || createsCycle(cid, fid, v.parent_id))) return 'A faction cannot sit under itself.';
   }
-  if (v.leader_cast_id != null && !getCast(cid, v.leader_cast_id)) return 'That leader is not in this chronicle\'s cast.';
+  if (v.leader_cast_id != null && !getCast(cid, v.leader_cast_id)) return 'That leader is not in this setting\'s cast.';
   return null;
 }
 function checkCastRefs(cid, v) {
-  if (v.faction_id != null && !getFaction(cid, v.faction_id)) return 'That faction is not in this chronicle.';
+  if (v.faction_id != null && !getFaction(cid, v.faction_id)) return 'That faction is not in this setting.';
   if (v.character_id != null) {
-    const ch = db.prepare('SELECT id FROM characters WHERE id = ? AND chronicle_id = ? AND is_npc = 1').get(v.character_id, cid);
-    if (!ch) return 'Only this chronicle\'s NPC sheets can be linked.';
+    const ch = db.prepare('SELECT id FROM characters WHERE id = ? AND chronicle_id IN (SELECT id FROM chronicles WHERE setting_id = ?) AND is_npc = 1').get(v.character_id, cid);
+    if (!ch) return 'Only NPC sheets from this setting\'s chronicles can be linked.';
   }
   return null;
 }
 
 function insert(table, cid, v) {
-  const cols = ['chronicle_id', ...Object.keys(v)];
+  const cols = ['setting_id', ...Object.keys(v)];
   return db.prepare(`INSERT INTO ${table} (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')})`)
     .run(cid, ...Object.values(v)).lastInsertRowid;
 }
@@ -69,19 +64,21 @@ function update(table, id, v) {
 }
 
 function settingPayload(c) {
-  const factions = db.prepare('SELECT * FROM setting_factions WHERE chronicle_id = ? ORDER BY archived, line, name').all(c.id).map(S.factionOut);
-  const cast = db.prepare('SELECT * FROM setting_cast WHERE chronicle_id = ? ORDER BY name').all(c.id);
-  const relations = db.prepare('SELECT faction_a, faction_b, value, note FROM setting_relations WHERE chronicle_id = ?').all(c.id);
-  const npc_sheets = db.prepare('SELECT id, name FROM characters WHERE chronicle_id = ? AND is_npc = 1 ORDER BY name').all(c.id);
-  const events = db.prepare('SELECT * FROM setting_events WHERE chronicle_id = ? ORDER BY date, id').all(c.id);
-  const sessions = db.prepare(`SELECT id, number, title, status, ingame_start, ingame_end, started_at
-                               FROM chronicle_sessions WHERE chronicle_id = ? ORDER BY number`).all(c.id);
-  const goals = db.prepare('SELECT * FROM setting_goals WHERE chronicle_id = ? ORDER BY id').all(c.id).map(S.goalOut);
+  const factions = db.prepare('SELECT * FROM setting_factions WHERE setting_id = ? ORDER BY archived, line, name').all(c.id).map(S.factionOut);
+  const cast = db.prepare('SELECT * FROM setting_cast WHERE setting_id = ? ORDER BY name').all(c.id);
+  const relations = db.prepare('SELECT faction_a, faction_b, value, note FROM setting_relations WHERE setting_id = ?').all(c.id);
+  const chronicles = db.prepare('SELECT id, name, is_active FROM chronicles WHERE setting_id = ? ORDER BY name').all(c.id);
+  const npc_sheets = db.prepare('SELECT id, name, chronicle_id FROM characters WHERE chronicle_id IN (SELECT id FROM chronicles WHERE setting_id = ?) AND is_npc = 1 ORDER BY name').all(c.id);
+  const events = db.prepare('SELECT * FROM setting_events WHERE setting_id = ? ORDER BY date, id').all(c.id);
+  const sessions = db.prepare(`SELECT s.id, s.number, s.title, s.status, s.ingame_start, s.ingame_end, s.started_at, s.chronicle_id, c.name AS chronicle_name
+                               FROM chronicle_sessions s JOIN chronicles c ON c.id = s.chronicle_id
+                               WHERE c.setting_id = ? ORDER BY s.started_at, s.number`).all(c.id);
+  const goals = db.prepare('SELECT * FROM setting_goals WHERE setting_id = ? ORDER BY id').all(c.id).map(S.goalOut);
   const turns = db.prepare(`SELECT id, from_date, to_date, status, report, created_at, committed_at
-                            FROM setting_turns WHERE chronicle_id = ? ORDER BY id DESC LIMIT 100`).all(c.id);
-  const places = db.prepare('SELECT * FROM setting_places WHERE chronicle_id = ? ORDER BY name').all(c.id).map(S.placeOut);
+                            FROM setting_turns WHERE setting_id = ? ORDER BY id DESC LIMIT 100`).all(c.id);
+  const places = db.prepare('SELECT * FROM setting_places WHERE setting_id = ? ORDER BY name').all(c.id).map(S.placeOut);
   return {
-    chronicle: { id: c.id, name: c.name, year: c.year, setting: c.setting, is_active: c.is_active },
+    setting: S.settingOut(c), chronicles,
     calendar: S.calendarOut(c),
     factions, cast, relations, npc_sheets, events, sessions, goals, turns, places,
     tables: { custom: customEntries(c.id), options: tableOptions(c) },
@@ -92,26 +89,26 @@ function settingPayload(c) {
 // Phase 5: the player characters and everything they have going on
 function playersPayload(cid) {
   return {
-    pcs: Players.pcs(cid).map(p => ({ id: p.id, name: p.name })),
+    pcs: Players.pcs(cid).map(p => ({ id: p.id, name: p.name, chronicle_id: p.chronicle_id })),
     reveals: Players.reveals(cid).map(r => ({ id: r.id, kind: r.entity_kind, entity_id: r.entity_id, character_id: r.character_id, stage: r.stage })),
-    ties: db.prepare('SELECT * FROM character_ties WHERE chronicle_id = ? ORDER BY character_id, background').all(cid).map(Players.tieOut),
-    projects: db.prepare('SELECT * FROM pc_projects WHERE chronicle_id = ? ORDER BY character_id, id').all(cid).map(Players.projectOut),
-    actions: db.prepare("SELECT * FROM downtime_actions WHERE chronicle_id = ? ORDER BY (status = 'submitted') DESC, id DESC LIMIT 200").all(cid).map(Players.actionOut),
+    ties: db.prepare('SELECT * FROM character_ties WHERE setting_id = ? ORDER BY character_id, background').all(cid).map(Players.tieOut),
+    projects: db.prepare('SELECT * FROM pc_projects WHERE setting_id = ? ORDER BY character_id, id').all(cid).map(Players.projectOut),
+    actions: db.prepare("SELECT * FROM downtime_actions WHERE setting_id = ? ORDER BY (status = 'submitted') DESC, id DESC LIMIT 200").all(cid).map(Players.actionOut),
   };
 }
 
 // ── GET /:id/setting — everything the Storyteller's setting workspace needs ──
-router.get('/:id/setting', (req, res) => {
+router.get('/', (req, res) => {
   try {
-    const c = loadChronicle(req, res); if (!c) return;
+    const c = loadSetting(req); if (!c) return;
     res.json(settingPayload(c));
   } catch (err) { fail(res, err); }
 });
 
 // ── Factions ─────────────────────────────────────────────────────────────────
-router.post('/:id/setting/factions', (req, res) => {
+router.post('/factions', (req, res) => {
   try {
-    const c = loadChronicle(req, res, { write: true }); if (!c) return;
+    const c = loadSetting(req); if (!c) return;
     const r = S.sanitizeFaction(req.body);
     if (!r.ok) return res.status(400).json({ error: r.error });
     const bad = checkFactionRefs(c.id, r.value);
@@ -121,9 +118,9 @@ router.post('/:id/setting/factions', (req, res) => {
   } catch (err) { fail(res, err); }
 });
 
-router.put('/:id/setting/factions/:fid', (req, res) => {
+router.put('/factions/:fid', (req, res) => {
   try {
-    const c = loadChronicle(req, res, { write: true }); if (!c) return;
+    const c = loadSetting(req); if (!c) return;
     const f = getFaction(c.id, req.params.fid);
     if (!f) return res.status(404).json({ error: 'Faction not found' });
     const r = S.sanitizeFaction(req.body, f);
@@ -135,9 +132,9 @@ router.put('/:id/setting/factions/:fid', (req, res) => {
   } catch (err) { fail(res, err); }
 });
 
-router.delete('/:id/setting/factions/:fid', (req, res) => {
+router.delete('/factions/:fid', (req, res) => {
   try {
-    const c = loadChronicle(req, res, { write: true }); if (!c) return;
+    const c = loadSetting(req); if (!c) return;
     const f = getFaction(c.id, req.params.fid);
     if (!f) return res.status(404).json({ error: 'Faction not found' });
     // Child factions and cast are kept, unattached (ON DELETE SET NULL); relations go (CASCADE)
@@ -145,8 +142,8 @@ router.delete('/:id/setting/factions/:fid', (req, res) => {
       db.prepare('DELETE FROM setting_factions WHERE id = ?').run(f.id);
       db.prepare("DELETE FROM setting_reveals WHERE entity_kind = 'faction' AND entity_id = ?").run(f.id);
       // Places it held fall empty (ON DELETE SET NULL); it stops contesting any
-      db.prepare('UPDATE setting_places SET controller_id = NULL WHERE chronicle_id = ? AND controller_id = ?').run(c.id, f.id);
-      for (const pl of db.prepare('SELECT id, contested FROM setting_places WHERE chronicle_id = ?').all(c.id).map(S.placeOut)) {
+      db.prepare('UPDATE setting_places SET controller_id = NULL WHERE setting_id = ? AND controller_id = ?').run(c.id, f.id);
+      for (const pl of db.prepare('SELECT id, contested FROM setting_places WHERE setting_id = ?').all(c.id).map(S.placeOut)) {
         if (pl.contested.includes(f.id)) db.prepare('UPDATE setting_places SET contested = ? WHERE id = ?').run(JSON.stringify(pl.contested.filter(x => x !== f.id)), pl.id);
       }
     })();
@@ -155,9 +152,9 @@ router.delete('/:id/setting/factions/:fid', (req, res) => {
 });
 
 // ── Cast ─────────────────────────────────────────────────────────────────────
-router.post('/:id/setting/cast', (req, res) => {
+router.post('/cast', (req, res) => {
   try {
-    const c = loadChronicle(req, res, { write: true }); if (!c) return;
+    const c = loadSetting(req); if (!c) return;
     const r = S.sanitizeCast(req.body);
     if (!r.ok) return res.status(400).json({ error: r.error });
     const bad = checkCastRefs(c.id, r.value);
@@ -167,9 +164,9 @@ router.post('/:id/setting/cast', (req, res) => {
   } catch (err) { fail(res, err); }
 });
 
-router.put('/:id/setting/cast/:kid', (req, res) => {
+router.put('/cast/:kid', (req, res) => {
   try {
-    const c = loadChronicle(req, res, { write: true }); if (!c) return;
+    const c = loadSetting(req); if (!c) return;
     const k = getCast(c.id, req.params.kid);
     if (!k) return res.status(404).json({ error: 'Cast member not found' });
     const r = S.sanitizeCast(req.body, k);
@@ -181,13 +178,13 @@ router.put('/:id/setting/cast/:kid', (req, res) => {
   } catch (err) { fail(res, err); }
 });
 
-router.delete('/:id/setting/cast/:kid', (req, res) => {
+router.delete('/cast/:kid', (req, res) => {
   try {
-    const c = loadChronicle(req, res, { write: true }); if (!c) return;
+    const c = loadSetting(req); if (!c) return;
     const k = getCast(c.id, req.params.kid);
     if (!k) return res.status(404).json({ error: 'Cast member not found' });
     db.transaction(() => {
-      db.prepare('UPDATE setting_factions SET leader_cast_id = NULL WHERE chronicle_id = ? AND leader_cast_id = ?').run(c.id, k.id);
+      db.prepare('UPDATE setting_factions SET leader_cast_id = NULL WHERE setting_id = ? AND leader_cast_id = ?').run(c.id, k.id);
       db.prepare('DELETE FROM setting_cast WHERE id = ?').run(k.id);
       db.prepare("DELETE FROM setting_reveals WHERE entity_kind = 'cast' AND entity_id = ?").run(k.id);
     })();
@@ -197,13 +194,13 @@ router.delete('/:id/setting/cast/:kid', (req, res) => {
 
 // ── Places (phase 6) ─────────────────────────────────────────────────────────
 function checkPlaceRefs(cid, v) {
-  if (v.controller_id != null && !getFaction(cid, v.controller_id)) return 'That faction is not in this chronicle.';
-  for (const id of v.contested ? JSON.parse(v.contested) : []) if (!getFaction(cid, id)) return 'A contesting faction is not in this chronicle.';
+  if (v.controller_id != null && !getFaction(cid, v.controller_id)) return 'That faction is not in this setting.';
+  for (const id of v.contested ? JSON.parse(v.contested) : []) if (!getFaction(cid, id)) return 'A contesting faction is not in this setting.';
   return null;
 }
-router.post('/:id/setting/places', (req, res) => {
+router.post('/places', (req, res) => {
   try {
-    const c = loadChronicle(req, res, { write: true }); if (!c) return;
+    const c = loadSetting(req); if (!c) return;
     const r = S.sanitizePlace(req.body);
     if (!r.ok) return res.status(400).json({ error: r.error });
     const bad = checkPlaceRefs(c.id, r.value);
@@ -212,9 +209,9 @@ router.post('/:id/setting/places', (req, res) => {
     res.status(201).json(S.placeOut(getPlace(c.id, id)));
   } catch (err) { fail(res, err); }
 });
-router.put('/:id/setting/places/:pid', (req, res) => {
+router.put('/places/:pid', (req, res) => {
   try {
-    const c = loadChronicle(req, res, { write: true }); if (!c) return;
+    const c = loadSetting(req); if (!c) return;
     const pl = getPlace(c.id, req.params.pid);
     if (!pl) return res.status(404).json({ error: 'Place not found' });
     const r = S.sanitizePlace(req.body, pl);
@@ -225,17 +222,17 @@ router.put('/:id/setting/places/:pid', (req, res) => {
     res.json(S.placeOut(getPlace(c.id, pl.id)));
   } catch (err) { fail(res, err); }
 });
-router.delete('/:id/setting/places/:pid', (req, res) => {
+router.delete('/places/:pid', (req, res) => {
   try {
-    const c = loadChronicle(req, res, { write: true }); if (!c) return;
+    const c = loadSetting(req); if (!c) return;
     const pl = getPlace(c.id, req.params.pid);
     if (!pl) return res.status(404).json({ error: 'Place not found' });
     db.transaction(() => {
       // Goals and ties that pointed at it lose the target; a Seize goal with
       // nothing left to seize is paused rather than left unrunnable
-      db.prepare("UPDATE setting_goals SET status = 'paused' WHERE chronicle_id = ? AND target_place_id = ? AND kind = 'seize' AND status = 'active'").run(c.id, pl.id);
-      db.prepare('UPDATE setting_goals SET target_place_id = NULL WHERE chronicle_id = ? AND target_place_id = ?').run(c.id, pl.id);
-      db.prepare('UPDATE character_ties SET place_id = NULL WHERE chronicle_id = ? AND place_id = ?').run(c.id, pl.id);
+      db.prepare("UPDATE setting_goals SET status = 'paused' WHERE setting_id = ? AND target_place_id = ? AND kind = 'seize' AND status = 'active'").run(c.id, pl.id);
+      db.prepare('UPDATE setting_goals SET target_place_id = NULL WHERE setting_id = ? AND target_place_id = ?').run(c.id, pl.id);
+      db.prepare('UPDATE character_ties SET place_id = NULL WHERE setting_id = ? AND place_id = ?').run(c.id, pl.id);
       db.prepare('DELETE FROM setting_places WHERE id = ?').run(pl.id);
       db.prepare("DELETE FROM setting_reveals WHERE entity_kind = 'place' AND entity_id = ?").run(pl.id);
     })();
@@ -244,18 +241,18 @@ router.delete('/:id/setting/places/:pid', (req, res) => {
 });
 
 // ── Relations: PUT { a, b, value, note } — value 0 with no note clears the pair ──
-router.put('/:id/setting/relations', (req, res) => {
+router.put('/relations', (req, res) => {
   try {
-    const c = loadChronicle(req, res, { write: true }); if (!c) return;
+    const c = loadSetting(req); if (!c) return;
     const key = S.relationKey(req.body.a, req.body.b);
     if (!key) return res.status(400).json({ error: 'Pick two different factions.' });
-    if (!getFaction(c.id, key[0]) || !getFaction(c.id, key[1])) return res.status(400).json({ error: 'Both factions must be in this chronicle.' });
+    if (!getFaction(c.id, key[0]) || !getFaction(c.id, key[1])) return res.status(400).json({ error: 'Both factions must be in this setting.' });
     const value = S.sanitizeRelationValue(req.body.value);
     const note = String(req.body.note ?? '').slice(0, 2000);
     if (value === 0 && !note.trim()) {
       db.prepare('DELETE FROM setting_relations WHERE faction_a = ? AND faction_b = ?').run(...key);
     } else {
-      db.prepare(`INSERT INTO setting_relations (chronicle_id, faction_a, faction_b, value, note) VALUES (?, ?, ?, ?, ?)
+      db.prepare(`INSERT INTO setting_relations (setting_id, faction_a, faction_b, value, note) VALUES (?, ?, ?, ?, ?)
                   ON CONFLICT(faction_a, faction_b) DO UPDATE SET value = excluded.value, note = excluded.note`)
         .run(c.id, key[0], key[1], value, note);
     }
@@ -266,33 +263,33 @@ router.put('/:id/setting/relations', (req, res) => {
 // ── Calendar: PUT { now?, start?, rules? } ───────────────────────────────────
 // Phase 3 will roll faction goals when `now` moves forward; for now it is set
 // directly, backwards included, so a mistake can be corrected.
-router.put('/:id/setting/calendar', (req, res) => {
+router.put('/calendar', (req, res) => {
   try {
-    const c = loadChronicle(req, res, { write: true }); if (!c) return;
+    const c = loadSetting(req); if (!c) return;
     const r = S.sanitizeCalendar(req.body, c);
     if (!r.ok) return res.status(400).json({ error: r.error });
     if ('calendar_now' in r.value && r.value.calendar_now !== c.calendar_now && draftTurn(c.id)) {
       return res.status(409).json({ error: 'A turn is waiting for review. Commit or discard it before moving the date.' });
     }
     const v = r.value;
-    // The first time a date is set, it is also where the chronicle began
+    // The first time a date is set, it is also where the setting began
     if (v.calendar_now && !c.calendar_start && !('calendar_start' in v)) v.calendar_start = v.calendar_now;
     const keys = Object.keys(v);
-    if (keys.length) db.prepare(`UPDATE chronicles SET ${keys.map(k => k + ' = ?').join(', ')} WHERE id = ?`).run(...Object.values(v), c.id);
-    res.json(S.calendarOut(db.prepare('SELECT * FROM chronicles WHERE id = ?').get(c.id)));
+    if (keys.length) db.prepare(`UPDATE settings SET ${keys.map(k => k + ' = ?').join(', ')} WHERE id = ?`).run(...Object.values(v), c.id);
+    res.json(S.calendarOut(db.prepare('SELECT * FROM settings WHERE id = ?').get(c.id)));
   } catch (err) { fail(res, err); }
 });
 
 // ── Events ───────────────────────────────────────────────────────────────────
-const getEvent = (cid, eid) => db.prepare('SELECT * FROM setting_events WHERE id = ? AND chronicle_id = ?').get(eid, cid);
+const getEvent = (cid, eid) => db.prepare('SELECT * FROM setting_events WHERE id = ? AND setting_id = ?').get(eid, cid);
 function checkEventRefs(cid, v) {
-  if (v.faction_id != null && !getFaction(cid, v.faction_id)) return 'That faction is not in this chronicle.';
+  if (v.faction_id != null && !getFaction(cid, v.faction_id)) return 'That faction is not in this setting.';
   return null;
 }
 
-router.post('/:id/setting/events', (req, res) => {
+router.post('/events', (req, res) => {
   try {
-    const c = loadChronicle(req, res, { write: true }); if (!c) return;
+    const c = loadSetting(req); if (!c) return;
     const r = S.sanitizeEvent(req.body);
     if (!r.ok) return res.status(400).json({ error: r.error });
     const bad = checkEventRefs(c.id, r.value);
@@ -302,9 +299,9 @@ router.post('/:id/setting/events', (req, res) => {
   } catch (err) { fail(res, err); }
 });
 
-router.put('/:id/setting/events/:eid', (req, res) => {
+router.put('/events/:eid', (req, res) => {
   try {
-    const c = loadChronicle(req, res, { write: true }); if (!c) return;
+    const c = loadSetting(req); if (!c) return;
     const e = getEvent(c.id, req.params.eid);
     if (!e) return res.status(404).json({ error: 'Event not found' });
     const r = S.sanitizeEvent(req.body, e);
@@ -316,9 +313,9 @@ router.put('/:id/setting/events/:eid', (req, res) => {
   } catch (err) { fail(res, err); }
 });
 
-router.delete('/:id/setting/events/:eid', (req, res) => {
+router.delete('/events/:eid', (req, res) => {
   try {
-    const c = loadChronicle(req, res, { write: true }); if (!c) return;
+    const c = loadSetting(req); if (!c) return;
     const e = getEvent(c.id, req.params.eid);
     if (!e) return res.status(404).json({ error: 'Event not found' });
     db.prepare('DELETE FROM setting_events WHERE id = ?').run(e.id);
@@ -328,32 +325,32 @@ router.delete('/:id/setting/events/:eid', (req, res) => {
 });
 
 // ── Goals ────────────────────────────────────────────────────────────────────
-const getGoal = (cid, gid) => db.prepare('SELECT * FROM setting_goals WHERE id = ? AND chronicle_id = ?').get(gid, cid);
+const getGoal = (cid, gid) => db.prepare('SELECT * FROM setting_goals WHERE id = ? AND setting_id = ?').get(gid, cid);
 function checkGoalRefs(cid, v, existing = {}) {
   const fid = v.faction_id ?? existing.faction_id;
   const lead = getFaction(cid, fid);
-  if (!lead) return 'That faction is not in this chronicle.';
+  if (!lead) return 'That faction is not in this setting.';
   const tf = 'target_faction_id' in v ? v.target_faction_id : existing.target_faction_id;
   if (tf != null) {
     if (tf === fid) return 'A faction cannot target itself.';
-    if (!getFaction(cid, tf)) return 'That target faction is not in this chronicle.';
+    if (!getFaction(cid, tf)) return 'That target faction is not in this setting.';
   }
   const tp = 'target_place_id' in v ? v.target_place_id : existing.target_place_id;
   if (tp != null) {
     const pl = getPlace(cid, tp);
-    if (!pl) return 'That place is not in this chronicle.';
+    if (!pl) return 'That place is not in this setting.';
     const kind = v.kind ?? existing.kind;
     if (kind === 'seize' && pl.controller_id === fid) return `${lead.name} already holds ${pl.name}.`;
   }
   for (const l of v.leverage ? JSON.parse(v.leverage) : []) {
-    if (!getCast(cid, l.cast_id)) return 'An NPC lending a hand is not in this chronicle.';
+    if (!getCast(cid, l.cast_id)) return 'An NPC lending a hand is not in this setting.';
   }
   const parts = v.participants ? JSON.parse(v.participants) : (S.goalOut(existing).participants || []);
   const tiers = [lead.tier];
   for (const id of parts) {
     if (id === fid) return 'A faction cannot be its own ally on a goal.';
     const f = getFaction(cid, id);
-    if (!f) return 'An allied faction is not in this chronicle.';
+    if (!f) return 'An allied faction is not in this setting.';
     tiers.push(f.tier);
   }
   const scope = v.scope ?? existing.scope;
@@ -363,9 +360,9 @@ function checkGoalRefs(cid, v, existing = {}) {
   return null;
 }
 
-router.post('/:id/setting/goals', (req, res) => {
+router.post('/goals', (req, res) => {
   try {
-    const c = loadChronicle(req, res, { write: true }); if (!c) return;
+    const c = loadSetting(req); if (!c) return;
     const r = S.sanitizeGoal(req.body, null, c.calendar_now);
     if (!r.ok) return res.status(400).json({ error: r.error });
     const bad = checkGoalRefs(c.id, r.value);
@@ -375,9 +372,9 @@ router.post('/:id/setting/goals', (req, res) => {
   } catch (err) { fail(res, err); }
 });
 
-router.put('/:id/setting/goals/:gid', (req, res) => {
+router.put('/goals/:gid', (req, res) => {
   try {
-    const c = loadChronicle(req, res, { write: true }); if (!c) return;
+    const c = loadSetting(req); if (!c) return;
     const g = getGoal(c.id, req.params.gid);
     if (!g) return res.status(404).json({ error: 'Goal not found' });
     const r = S.sanitizeGoal(req.body, g, c.calendar_now);
@@ -389,9 +386,9 @@ router.put('/:id/setting/goals/:gid', (req, res) => {
   } catch (err) { fail(res, err); }
 });
 
-router.delete('/:id/setting/goals/:gid', (req, res) => {
+router.delete('/goals/:gid', (req, res) => {
   try {
-    const c = loadChronicle(req, res, { write: true }); if (!c) return;
+    const c = loadSetting(req); if (!c) return;
     const g = getGoal(c.id, req.params.gid);
     if (!g) return res.status(404).json({ error: 'Goal not found' });
     db.prepare('DELETE FROM setting_goals WHERE id = ?').run(g.id);
@@ -403,28 +400,28 @@ router.delete('/:id/setting/goals/:gid', (req, res) => {
 // ── Consequence tables ───────────────────────────────────────────────────────
 const entryOut = row => ({ id: row.id, table: row.table_key, line: row.line, text: row.text, weight: row.weight,
   methods: parseJSON(row.methods, []), level: row.level, effects: parseJSON(row.effects, []) });
-const customEntries = cid => db.prepare('SELECT * FROM setting_table_entries WHERE chronicle_id = ? ORDER BY table_key, id').all(cid).map(entryOut);
+const customEntries = cid => db.prepare('SELECT * FROM setting_table_entries WHERE setting_id = ? ORDER BY table_key, id').all(cid).map(entryOut);
 const tableOptions = c => Tables.sanitizeOptions(parseJSON(c.setting_options, {}));
-const getEntry = (cid, eid) => db.prepare('SELECT * FROM setting_table_entries WHERE id = ? AND chronicle_id = ?').get(eid, cid);
+const getEntry = (cid, eid) => db.prepare('SELECT * FROM setting_table_entries WHERE id = ? AND setting_id = ?').get(eid, cid);
 const entryRow = v => ({ table_key: v.table, line: v.line, text: v.text, weight: v.weight, methods: JSON.stringify(v.methods), level: v.level, effects: JSON.stringify(v.effects) });
 const MAX_CUSTOM_ENTRIES = 500;
 
-router.post('/:id/setting/tables/entries', (req, res) => {
+router.post('/tables/entries', (req, res) => {
   try {
-    const c = loadChronicle(req, res, { write: true }); if (!c) return;
+    const c = loadSetting(req); if (!c) return;
     const r = Tables.sanitizeEntry(req.body);
     if (!r.ok) return res.status(400).json({ error: r.error });
-    if (db.prepare('SELECT COUNT(*) AS n FROM setting_table_entries WHERE chronicle_id = ?').get(c.id).n >= MAX_CUSTOM_ENTRIES) {
-      return res.status(400).json({ error: `A chronicle can have at most ${MAX_CUSTOM_ENTRIES} entries of its own.` });
+    if (db.prepare('SELECT COUNT(*) AS n FROM setting_table_entries WHERE setting_id = ?').get(c.id).n >= MAX_CUSTOM_ENTRIES) {
+      return res.status(400).json({ error: `A setting can have at most ${MAX_CUSTOM_ENTRIES} entries of its own.` });
     }
     const id = insert('setting_table_entries', c.id, entryRow(r.value));
     res.status(201).json(entryOut(getEntry(c.id, id)));
   } catch (err) { fail(res, err); }
 });
 
-router.put('/:id/setting/tables/entries/:eid', (req, res) => {
+router.put('/tables/entries/:eid', (req, res) => {
   try {
-    const c = loadChronicle(req, res, { write: true }); if (!c) return;
+    const c = loadSetting(req); if (!c) return;
     const e = getEntry(c.id, req.params.eid);
     if (!e) return res.status(404).json({ error: 'Entry not found' });
     const r = Tables.sanitizeEntry({ ...entryOut(e), ...req.body });
@@ -434,9 +431,9 @@ router.put('/:id/setting/tables/entries/:eid', (req, res) => {
   } catch (err) { fail(res, err); }
 });
 
-router.delete('/:id/setting/tables/entries/:eid', (req, res) => {
+router.delete('/tables/entries/:eid', (req, res) => {
   try {
-    const c = loadChronicle(req, res, { write: true }); if (!c) return;
+    const c = loadSetting(req); if (!c) return;
     const e = getEntry(c.id, req.params.eid);
     if (!e) return res.status(404).json({ error: 'Entry not found' });
     db.prepare('DELETE FROM setting_table_entries WHERE id = ?').run(e.id);
@@ -445,9 +442,9 @@ router.delete('/:id/setting/tables/entries/:eid', (req, res) => {
 });
 
 // PUT { complications?, windfalls?, disabled? } or { default_id, enabled }
-router.put('/:id/setting/tables/options', (req, res) => {
+router.put('/tables/options', (req, res) => {
   try {
-    const c = loadChronicle(req, res, { write: true }); if (!c) return;
+    const c = loadSetting(req); if (!c) return;
     const cur = tableOptions(c);
     const b = { ...(req.body || {}) };
     if (typeof b.default_id === 'string') {
@@ -457,7 +454,7 @@ router.put('/:id/setting/tables/options', (req, res) => {
       b.disabled = [...off];
     }
     const v = Tables.sanitizeOptions(b, cur);
-    db.prepare('UPDATE chronicles SET setting_options = ? WHERE id = ?').run(JSON.stringify(v), c.id);
+    db.prepare('UPDATE settings SET setting_options = ? WHERE id = ?').run(JSON.stringify(v), c.id);
     res.json(v);
   } catch (err) { fail(res, err); }
 });
@@ -466,25 +463,25 @@ router.put('/:id/setting/tables/options', (req, res) => {
 // Stage 0 hides. Goals reveal in stages 1–3 (rumour, known, tracked); anything
 // else is simply revealed (1). The rows for the entity are replaced.
 const REVEAL_TABLE = { faction: 'setting_factions', cast: 'setting_cast', goal: 'setting_goals', event: 'setting_events', place: 'setting_places' };
-router.put('/:id/setting/reveals', (req, res) => {
+router.put('/reveals', (req, res) => {
   try {
-    const c = loadChronicle(req, res, { write: true }); if (!c) return;
+    const c = loadSetting(req); if (!c) return;
     const b = req.body || {};
     if (!REVEAL_TABLE[b.kind]) return res.status(400).json({ error: 'Unknown kind of thing to reveal.' });
     const id = parseInt(b.id, 10);
-    if (!db.prepare(`SELECT 1 FROM ${REVEAL_TABLE[b.kind]} WHERE id = ? AND chronicle_id = ?`).get(id, c.id)) return res.status(404).json({ error: 'Not found in this chronicle.' });
+    if (!db.prepare(`SELECT 1 FROM ${REVEAL_TABLE[b.kind]} WHERE id = ? AND setting_id = ?`).get(id, c.id)) return res.status(404).json({ error: 'Not found in this setting.' });
     const max = b.kind === 'goal' ? 3 : 1;
     const stage = v => Math.max(0, Math.min(max, parseInt(v, 10) || 0));
     const pcIds = new Set(Players.pcs(c.id).map(p => p.id));
     const rows = [];
     if (stage(b.everyone)) rows.push([null, stage(b.everyone)]);
     for (const [cid, v] of Object.entries(b.characters || {})) {
-      if (!pcIds.has(+cid)) return res.status(400).json({ error: 'Reveal only to this chronicle’s characters.' });
+      if (!pcIds.has(+cid)) return res.status(400).json({ error: 'Reveal only to this setting’s player characters.' });
       if (stage(v)) rows.push([+cid, stage(v)]);
     }
     db.transaction(() => {
-      db.prepare('DELETE FROM setting_reveals WHERE chronicle_id = ? AND entity_kind = ? AND entity_id = ?').run(c.id, b.kind, id);
-      const ins = db.prepare('INSERT INTO setting_reveals (chronicle_id, entity_kind, entity_id, character_id, stage) VALUES (?, ?, ?, ?, ?)');
+      db.prepare('DELETE FROM setting_reveals WHERE setting_id = ? AND entity_kind = ? AND entity_id = ?').run(c.id, b.kind, id);
+      const ins = db.prepare('INSERT INTO setting_reveals (setting_id, entity_kind, entity_id, character_id, stage) VALUES (?, ?, ?, ?, ?)');
       for (const [cid, st] of rows) ins.run(c.id, b.kind, id, cid, st);
     })();
     res.json(playersPayload(c.id).reveals.filter(r => r.kind === b.kind && r.entity_id === id));
@@ -494,10 +491,10 @@ router.put('/:id/setting/reveals', (req, res) => {
 // ── A tie in danger is lost: POST { dots, note } ─────────────────────────────
 // The tie shrinks (or goes) now; the Background itself is lowered through a
 // pending edit, so the change lands in the usual review panel and history.
-router.post('/:id/setting/ties/:tid/lose', (req, res) => {
+router.post('/ties/:tid/lose', (req, res) => {
   try {
-    const c = loadChronicle(req, res, { write: true }); if (!c) return;
-    const t = db.prepare('SELECT * FROM character_ties WHERE id = ? AND chronicle_id = ?').get(req.params.tid, c.id);
+    const c = loadSetting(req); if (!c) return;
+    const t = db.prepare('SELECT * FROM character_ties WHERE id = ? AND setting_id = ?').get(req.params.tid, c.id);
     if (!t) return res.status(404).json({ error: 'Tie not found' });
     const ch = db.prepare('SELECT * FROM characters WHERE id = ?').get(t.character_id);
     if (db.prepare("SELECT 1 FROM pending_edits WHERE character_id = ? AND status = 'pending'").get(ch.id)) {
@@ -513,7 +510,7 @@ router.post('/:id/setting/ties/:tid/lose', (req, res) => {
       if (t.dots - n > 0) db.prepare("UPDATE character_ties SET dots = ?, threatened = 0, threat_note = '', updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(t.dots - n, t.id);
       else db.prepare('DELETE FROM character_ties WHERE id = ?').run(t.id);
       editId = Number(db.prepare(`INSERT INTO pending_edits (character_id, chronicle_id, user_id, char_snapshot, diff_summary, reason) VALUES (?, ?, ?, ?, ?, ?)`)
-        .run(ch.id, c.id, req.session.userId, JSON.stringify({ backgrounds: { ...bgs, [t.background]: after } }),
+        .run(ch.id, ch.chronicle_id, req.session.userId, JSON.stringify({ backgrounds: { ...bgs, [t.background]: after } }),
           JSON.stringify([{ field: 'backgrounds.' + t.background, label, type: 'trait', before, after }]),
           `Lost in the setting: ${label}${t.note ? ` (${t.note})` : ''}.${note ? ' ' + note : ''}`.slice(0, 1000)).lastInsertRowid);
     })();
@@ -522,24 +519,24 @@ router.post('/:id/setting/ties/:tid/lose', (req, res) => {
 });
 
 // ── Turns ────────────────────────────────────────────────────────────────────
-const draftTurn = cid => db.prepare("SELECT * FROM setting_turns WHERE chronicle_id = ? AND status = 'draft'").get(cid);
-const getTurn = (cid, tid) => db.prepare('SELECT * FROM setting_turns WHERE id = ? AND chronicle_id = ?').get(tid, cid);
+const draftTurn = cid => db.prepare("SELECT * FROM setting_turns WHERE setting_id = ? AND status = 'draft'").get(cid);
+const getTurn = (cid, tid) => db.prepare('SELECT * FROM setting_turns WHERE id = ? AND setting_id = ?').get(tid, cid);
 const parseJSON = (s, d) => { try { return JSON.parse(s || ''); } catch { return d; } };
 
 // The state a turn simulates from
 function loadBase(cid) {
   const factions = {};
-  for (const f of db.prepare('SELECT * FROM setting_factions WHERE chronicle_id = ?').all(cid).map(S.factionOut)) factions[f.id] = f;
+  for (const f of db.prepare('SELECT * FROM setting_factions WHERE setting_id = ?').all(cid).map(S.factionOut)) factions[f.id] = f;
   const cast = {};
-  for (const k of db.prepare('SELECT id, name, status, faction_id FROM setting_cast WHERE chronicle_id = ?').all(cid)) cast[k.id] = k;
+  for (const k of db.prepare('SELECT id, name, status, faction_id FROM setting_cast WHERE setting_id = ?').all(cid)) cast[k.id] = k;
   const places = {};
-  for (const pl of db.prepare('SELECT id, name, line, kind, rating, asset, controller_id, contested FROM setting_places WHERE chronicle_id = ?').all(cid).map(S.placeOut)) places[pl.id] = pl;
-  const c = db.prepare('SELECT setting_options FROM chronicles WHERE id = ?').get(cid);
+  for (const pl of db.prepare('SELECT id, name, line, kind, rating, asset, controller_id, contested FROM setting_places WHERE setting_id = ?').all(cid).map(S.placeOut)) places[pl.id] = pl;
+  const c = db.prepare('SELECT setting_options FROM settings WHERE id = ?').get(cid);
   const options = tableOptions(c);
   return {
     factions, cast, options, places,
-    goals: db.prepare('SELECT * FROM setting_goals WHERE chronicle_id = ? ORDER BY id').all(cid).map(S.goalOut),
-    relations: db.prepare('SELECT faction_a, faction_b, value FROM setting_relations WHERE chronicle_id = ?').all(cid),
+    goals: db.prepare('SELECT * FROM setting_goals WHERE setting_id = ? ORDER BY id').all(cid).map(S.goalOut),
+    relations: db.prepare('SELECT faction_a, faction_b, value FROM setting_relations WHERE setting_id = ?').all(cid),
     tables: Tables.active(customEntries(cid), options),
     ...Players.turnBase(cid),
   };
@@ -629,23 +626,23 @@ function playerSummary(e) {
   return out;
 }
 
-router.post('/:id/setting/turns', (req, res) => {
+router.post('/turns', (req, res) => {
   try {
-    const c = loadChronicle(req, res, { write: true }); if (!c) return;
+    const c = loadSetting(req); if (!c) return;
     if (!c.calendar_now) return res.status(400).json({ error: 'Set the in-game date before advancing time.' });
     if (draftTurn(c.id)) return res.status(409).json({ error: 'A turn is already waiting for review.' });
     const to = S.sanitizeDate(req.body?.to);
     if (!to) return res.status(400).json({ error: 'Advance to a real date.' });
     if (to <= c.calendar_now) return res.status(400).json({ error: 'A turn must move time forward.' });
     if (Astro.diffDays(c.calendar_now, to) > Turns.MAX_WINDOW_DAYS) return res.status(400).json({ error: `A turn can cover at most ${Turns.MAX_WINDOW_DAYS} days.` });
-    const id = db.prepare('INSERT INTO setting_turns (chronicle_id, from_date, to_date) VALUES (?, ?, ?)').run(c.id, c.calendar_now, to).lastInsertRowid;
+    const id = db.prepare('INSERT INTO setting_turns (setting_id, from_date, to_date) VALUES (?, ?, ?)').run(c.id, c.calendar_now, to).lastInsertRowid;
     res.status(201).json(turnOut(c, getTurn(c.id, id)));
   } catch (err) { fail(res, err); }
 });
 
-router.get('/:id/setting/turns/:tid', (req, res) => {
+router.get('/turns/:tid', (req, res) => {
   try {
-    const c = loadChronicle(req, res); if (!c) return;
+    const c = loadSetting(req); if (!c) return;
     const t = getTurn(c.id, req.params.tid);
     if (!t) return res.status(404).json({ error: 'Turn not found' });
     const out = turnOut(c, t);
@@ -655,9 +652,9 @@ router.get('/:id/setting/turns/:tid', (req, res) => {
 });
 
 // PATCH { key, reroll?, override? ({successes, botch} | null), included?, spend?, note? }
-router.patch('/:id/setting/turns/:tid/entries', (req, res) => {
+router.patch('/turns/:tid/entries', (req, res) => {
   try {
-    const c = loadChronicle(req, res, { write: true }); if (!c) return;
+    const c = loadSetting(req); if (!c) return;
     const t = getTurn(c.id, req.params.tid);
     if (!t) return res.status(404).json({ error: 'Turn not found' });
     if (t.status !== 'draft') return res.status(409).json({ error: 'Only a draft turn can be changed.' });
@@ -709,9 +706,9 @@ router.patch('/:id/setting/turns/:tid/entries', (req, res) => {
   } catch (err) { fail(res, err); }
 });
 
-router.delete('/:id/setting/turns/:tid', (req, res) => {
+router.delete('/turns/:tid', (req, res) => {
   try {
-    const c = loadChronicle(req, res, { write: true }); if (!c) return;
+    const c = loadSetting(req); if (!c) return;
     const t = getTurn(c.id, req.params.tid);
     if (!t) return res.status(404).json({ error: 'Turn not found' });
     if (t.status !== 'draft') return res.status(409).json({ error: 'Only a draft turn can be discarded. Undo a committed one instead.' });
@@ -723,9 +720,9 @@ router.delete('/:id/setting/turns/:tid', (req, res) => {
 const FACTION_FIELDS = ['assets', 'stability', 'exposure', 'pc_standing'];
 const GOAL_FIELDS = ['progress', 'status', 'next_roll', 'completed_on'];
 
-router.post('/:id/setting/turns/:tid/commit', (req, res) => {
+router.post('/turns/:tid/commit', (req, res) => {
   try {
-    const c = loadChronicle(req, res, { write: true }); if (!c) return;
+    const c = loadSetting(req); if (!c) return;
     const t = getTurn(c.id, req.params.tid);
     if (!t) return res.status(404).json({ error: 'Turn not found' });
     if (t.status !== 'draft') return res.status(409).json({ error: 'This turn is not a draft.' });
@@ -762,7 +759,7 @@ router.post('/:id/setting/turns/:tid/commit', (req, res) => {
       for (const r of view.summary.relations) {
         const row = db.prepare('SELECT value, note FROM setting_relations WHERE faction_a = ? AND faction_b = ?').get(r.faction_a, r.faction_b);
         snap.relations[`${r.faction_a}:${r.faction_b}`] = row ? { value: row.value, note: row.note } : null;
-        db.prepare(`INSERT INTO setting_relations (chronicle_id, faction_a, faction_b, value, note) VALUES (?, ?, ?, ?, '')
+        db.prepare(`INSERT INTO setting_relations (setting_id, faction_a, faction_b, value, note) VALUES (?, ?, ?, ?, '')
                     ON CONFLICT(faction_a, faction_b) DO UPDATE SET value = excluded.value`).run(c.id, r.faction_a, r.faction_b, r.to);
       }
       for (const sg of sim.state.spawned) {
@@ -813,11 +810,11 @@ router.post('/:id/setting/turns/:tid/commit', (req, res) => {
         if (row) {
           if (r.stage > row.stage) { snap.reveal_updates[row.id] = row.stage; db.prepare('UPDATE setting_reveals SET stage = ? WHERE id = ?').run(r.stage, row.id); }
         } else {
-          snap.reveal_inserts.push(Number(db.prepare('INSERT INTO setting_reveals (chronicle_id, entity_kind, entity_id, character_id, stage) VALUES (?, ?, ?, ?, ?)')
+          snap.reveal_inserts.push(Number(db.prepare('INSERT INTO setting_reveals (setting_id, entity_kind, entity_id, character_id, stage) VALUES (?, ?, ?, ?, ?)')
             .run(c.id, r.entity_kind, r.entity_id, r.character_id, r.stage).lastInsertRowid));
         }
       }
-      const ins = db.prepare(`INSERT INTO setting_rolls (chronicle_id, turn_id, goal_id, faction_id, date, kind, pool, difficulty, dice, successes, outcome, detail)
+      const ins = db.prepare(`INSERT INTO setting_rolls (setting_id, turn_id, goal_id, faction_id, date, kind, pool, difficulty, dice, successes, outcome, detail)
                               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
       for (const e of sim.entries) {
         if (!e.included || e.skipped) continue;
@@ -826,7 +823,7 @@ router.post('/:id/setting/turns/:tid/commit', (req, res) => {
           JSON.stringify(lead ? lead.dice : []), e.successes || 0, e.outcome || '',
           JSON.stringify({ rolls: e.rolls || [], effects: e.effects, flags: e.flags, override: e.override, spend: e.spend, note: e.note, consequences: e.consequences }));
       }
-      db.prepare('UPDATE chronicles SET calendar_now = ? WHERE id = ?').run(t.to_date, c.id);
+      db.prepare('UPDATE settings SET calendar_now = ? WHERE id = ?').run(t.to_date, c.id);
       db.prepare("UPDATE setting_turns SET status = 'committed', results = ?, snapshot = ?, report = ?, public_note = ?, committed_at = CURRENT_TIMESTAMP WHERE id = ?")
         .run(JSON.stringify({ entries: sim.entries, summary: view.summary }), JSON.stringify(snap), report, publicNote, t.id);
     })();
@@ -835,47 +832,47 @@ router.post('/:id/setting/turns/:tid/commit', (req, res) => {
 });
 
 // Undo the latest committed turn: restore every row it changed and the date
-router.post('/:id/setting/turns/:tid/undo', (req, res) => {
+router.post('/turns/:tid/undo', (req, res) => {
   try {
-    const c = loadChronicle(req, res, { write: true }); if (!c) return;
+    const c = loadSetting(req); if (!c) return;
     const t = getTurn(c.id, req.params.tid);
     if (!t) return res.status(404).json({ error: 'Turn not found' });
     if (t.status !== 'committed') return res.status(409).json({ error: 'Only a committed turn can be undone.' });
-    const latest = db.prepare("SELECT MAX(id) AS id FROM setting_turns WHERE chronicle_id = ? AND status = 'committed'").get(c.id).id;
+    const latest = db.prepare("SELECT MAX(id) AS id FROM setting_turns WHERE setting_id = ? AND status = 'committed'").get(c.id).id;
     if (latest !== t.id) return res.status(409).json({ error: 'Only the most recent turn can be undone.' });
     if (draftTurn(c.id)) return res.status(409).json({ error: 'Discard the turn waiting for review first.' });
     const snap = parseJSON(t.snapshot, {});
     db.transaction(() => {
       for (const [id, f] of Object.entries(snap.factions || {})) {
-        db.prepare('UPDATE setting_factions SET assets = ?, stability = ?, exposure = ?, pc_standing = COALESCE(?, pc_standing), updated_at = CURRENT_TIMESTAMP WHERE id = ? AND chronicle_id = ?')
+        db.prepare('UPDATE setting_factions SET assets = ?, stability = ?, exposure = ?, pc_standing = COALESCE(?, pc_standing), updated_at = CURRENT_TIMESTAMP WHERE id = ? AND setting_id = ?')
           .run(f.assets, f.stability, f.exposure, f.pc_standing ?? null, +id, c.id);
       }
       for (const [id, k] of Object.entries(snap.cast || {})) {
-        db.prepare('UPDATE setting_cast SET status = ?, faction_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND chronicle_id = ?').run(k.status, k.faction_id, +id, c.id);
+        db.prepare('UPDATE setting_cast SET status = ?, faction_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND setting_id = ?').run(k.status, k.faction_id, +id, c.id);
       }
       for (const [key, r] of Object.entries(snap.relations || {})) {
         const [a, b] = key.split(':').map(Number);
-        if (r) db.prepare('UPDATE setting_relations SET value = ?, note = ? WHERE faction_a = ? AND faction_b = ? AND chronicle_id = ?').run(r.value, r.note, a, b, c.id);
-        else db.prepare('DELETE FROM setting_relations WHERE faction_a = ? AND faction_b = ? AND chronicle_id = ?').run(a, b, c.id);
+        if (r) db.prepare('UPDATE setting_relations SET value = ?, note = ? WHERE faction_a = ? AND faction_b = ? AND setting_id = ?').run(r.value, r.note, a, b, c.id);
+        else db.prepare('DELETE FROM setting_relations WHERE faction_a = ? AND faction_b = ? AND setting_id = ?').run(a, b, c.id);
       }
-      for (const id of snap.created_goals || []) db.prepare('DELETE FROM setting_goals WHERE id = ? AND chronicle_id = ?').run(id, c.id);
-      for (const id of snap.created_events || []) db.prepare('DELETE FROM setting_events WHERE id = ? AND chronicle_id = ?').run(id, c.id);
+      for (const id of snap.created_goals || []) db.prepare('DELETE FROM setting_goals WHERE id = ? AND setting_id = ?').run(id, c.id);
+      for (const id of snap.created_events || []) db.prepare('DELETE FROM setting_events WHERE id = ? AND setting_id = ?').run(id, c.id);
       for (const [id, a] of Object.entries(snap.actions || {})) {
-        db.prepare("UPDATE downtime_actions SET status = 'submitted', turn_id = NULL, result = '{}', difficulty = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND chronicle_id = ?").run(a.difficulty, +id, c.id);
+        db.prepare("UPDATE downtime_actions SET status = 'submitted', turn_id = NULL, result = '{}', difficulty = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND setting_id = ?").run(a.difficulty, +id, c.id);
       }
-      for (const [id, pr] of Object.entries(snap.projects || {})) db.prepare('UPDATE pc_projects SET progress = ?, status = ? WHERE id = ? AND chronicle_id = ?').run(pr.progress, pr.status, +id, c.id);
-      for (const [id, tie] of Object.entries(snap.ties || {})) db.prepare('UPDATE character_ties SET threatened = ?, threat_note = ? WHERE id = ? AND chronicle_id = ?').run(tie.threatened, tie.threat_note, +id, c.id);
-      for (const id of snap.reveal_inserts || []) db.prepare('DELETE FROM setting_reveals WHERE id = ? AND chronicle_id = ?').run(id, c.id);
-      for (const [id, stage] of Object.entries(snap.reveal_updates || {})) db.prepare('UPDATE setting_reveals SET stage = ? WHERE id = ? AND chronicle_id = ?').run(stage, +id, c.id);
+      for (const [id, pr] of Object.entries(snap.projects || {})) db.prepare('UPDATE pc_projects SET progress = ?, status = ? WHERE id = ? AND setting_id = ?').run(pr.progress, pr.status, +id, c.id);
+      for (const [id, tie] of Object.entries(snap.ties || {})) db.prepare('UPDATE character_ties SET threatened = ?, threat_note = ? WHERE id = ? AND setting_id = ?').run(tie.threatened, tie.threat_note, +id, c.id);
+      for (const id of snap.reveal_inserts || []) db.prepare('DELETE FROM setting_reveals WHERE id = ? AND setting_id = ?').run(id, c.id);
+      for (const [id, stage] of Object.entries(snap.reveal_updates || {})) db.prepare('UPDATE setting_reveals SET stage = ? WHERE id = ? AND setting_id = ?').run(stage, +id, c.id);
       for (const [id, pl] of Object.entries(snap.places || {})) {
-        db.prepare('UPDATE setting_places SET controller_id = ?, contested = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND chronicle_id = ?').run(pl.controller_id, pl.contested, +id, c.id);
+        db.prepare('UPDATE setting_places SET controller_id = ?, contested = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND setting_id = ?').run(pl.controller_id, pl.contested, +id, c.id);
       }
       for (const [id, g] of Object.entries(snap.goals || {})) {
-        db.prepare('UPDATE setting_goals SET progress = ?, status = ?, next_roll = ?, completed_on = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND chronicle_id = ?')
+        db.prepare('UPDATE setting_goals SET progress = ?, status = ?, next_roll = ?, completed_on = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND setting_id = ?')
           .run(g.progress, g.status, g.next_roll, g.completed_on, +id, c.id);
       }
       db.prepare('DELETE FROM setting_rolls WHERE turn_id = ?').run(t.id);
-      db.prepare('UPDATE chronicles SET calendar_now = ? WHERE id = ?').run(t.from_date, c.id);
+      db.prepare('UPDATE settings SET calendar_now = ? WHERE id = ?').run(t.from_date, c.id);
       db.prepare("UPDATE setting_turns SET status = 'undone' WHERE id = ?").run(t.id);
     })();
     res.json({ ok: true, calendar_now: t.from_date });
