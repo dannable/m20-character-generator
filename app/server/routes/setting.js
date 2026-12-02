@@ -66,9 +66,13 @@ function settingPayload(c) {
   const cast = db.prepare('SELECT * FROM setting_cast WHERE chronicle_id = ? ORDER BY name').all(c.id);
   const relations = db.prepare('SELECT faction_a, faction_b, value, note FROM setting_relations WHERE chronicle_id = ?').all(c.id);
   const npc_sheets = db.prepare('SELECT id, name FROM characters WHERE chronicle_id = ? AND is_npc = 1 ORDER BY name').all(c.id);
+  const events = db.prepare('SELECT * FROM setting_events WHERE chronicle_id = ? ORDER BY date, id').all(c.id);
+  const sessions = db.prepare(`SELECT id, number, title, status, ingame_start, ingame_end, started_at
+                               FROM chronicle_sessions WHERE chronicle_id = ? ORDER BY number`).all(c.id);
   return {
     chronicle: { id: c.id, name: c.name, year: c.year, setting: c.setting, is_active: c.is_active },
-    factions, cast, relations, npc_sheets,
+    calendar: S.calendarOut(c),
+    factions, cast, relations, npc_sheets, events, sessions,
   };
 }
 
@@ -175,6 +179,66 @@ router.put('/:id/setting/relations', (req, res) => {
         .run(c.id, key[0], key[1], value, note);
     }
     res.json({ faction_a: key[0], faction_b: key[1], value, note });
+  } catch (err) { fail(res, err); }
+});
+
+// ── Calendar: PUT { now?, start?, rules? } ───────────────────────────────────
+// Phase 3 will roll faction goals when `now` moves forward; for now it is set
+// directly, backwards included, so a mistake can be corrected.
+router.put('/:id/setting/calendar', (req, res) => {
+  try {
+    const c = loadChronicle(req, res, { write: true }); if (!c) return;
+    const r = S.sanitizeCalendar(req.body, c);
+    if (!r.ok) return res.status(400).json({ error: r.error });
+    const v = r.value;
+    // The first time a date is set, it is also where the chronicle began
+    if (v.calendar_now && !c.calendar_start && !('calendar_start' in v)) v.calendar_start = v.calendar_now;
+    const keys = Object.keys(v);
+    if (keys.length) db.prepare(`UPDATE chronicles SET ${keys.map(k => k + ' = ?').join(', ')} WHERE id = ?`).run(...Object.values(v), c.id);
+    res.json(S.calendarOut(db.prepare('SELECT * FROM chronicles WHERE id = ?').get(c.id)));
+  } catch (err) { fail(res, err); }
+});
+
+// ── Events ───────────────────────────────────────────────────────────────────
+const getEvent = (cid, eid) => db.prepare('SELECT * FROM setting_events WHERE id = ? AND chronicle_id = ?').get(eid, cid);
+function checkEventRefs(cid, v) {
+  if (v.faction_id != null && !getFaction(cid, v.faction_id)) return 'That faction is not in this chronicle.';
+  return null;
+}
+
+router.post('/:id/setting/events', (req, res) => {
+  try {
+    const c = loadChronicle(req, res, { write: true }); if (!c) return;
+    const r = S.sanitizeEvent(req.body);
+    if (!r.ok) return res.status(400).json({ error: r.error });
+    const bad = checkEventRefs(c.id, r.value);
+    if (bad) return res.status(400).json({ error: bad });
+    const id = insert('setting_events', c.id, r.value);
+    res.status(201).json(getEvent(c.id, id));
+  } catch (err) { fail(res, err); }
+});
+
+router.put('/:id/setting/events/:eid', (req, res) => {
+  try {
+    const c = loadChronicle(req, res, { write: true }); if (!c) return;
+    const e = getEvent(c.id, req.params.eid);
+    if (!e) return res.status(404).json({ error: 'Event not found' });
+    const r = S.sanitizeEvent(req.body, e);
+    if (!r.ok) return res.status(400).json({ error: r.error });
+    const bad = checkEventRefs(c.id, r.value);
+    if (bad) return res.status(400).json({ error: bad });
+    update('setting_events', e.id, r.value);
+    res.json(getEvent(c.id, e.id));
+  } catch (err) { fail(res, err); }
+});
+
+router.delete('/:id/setting/events/:eid', (req, res) => {
+  try {
+    const c = loadChronicle(req, res, { write: true }); if (!c) return;
+    const e = getEvent(c.id, req.params.eid);
+    if (!e) return res.status(404).json({ error: 'Event not found' });
+    db.prepare('DELETE FROM setting_events WHERE id = ?').run(e.id);
+    res.json({ ok: true });
   } catch (err) { fail(res, err); }
 });
 

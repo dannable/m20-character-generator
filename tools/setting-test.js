@@ -45,6 +45,7 @@ const pc = mk(3, 'Mira', c1), npcSheet = mk(2, 'Prince Vale', c1, 1), foreignNpc
 
 const app = express(); app.use(express.json());
 let sess = { userId: 2, role: 'awakened' }; app.use((req, res, n) => { req.session = sess; n(); });
+app.use('/api/chronicles', require(path.join(root, 'server/routes/sessions.js')));
 app.use('/api/chronicles', require(path.join(root, 'server/routes/setting.js')));
 const srv = app.listen(0, async () => {
   try {
@@ -112,6 +113,50 @@ const srv = app.listen(0, async () => {
     ok((await j('GET', P)).s === 200, 'admin can read any setting');
     sess = { userId: 2, role: 'awakened' };
 
+    // ── calendar (phase 2) ──
+    r = await j('GET', P);
+    ok(r.b.calendar.now === '' && r.b.calendar.rules.packs.join() === 'seasons,moon' && r.b.calendar.rules.utc_offset === 0, 'calendar starts unset with default packs');
+    ok((await j('PUT', `${P}/calendar`, { now: '1999-02-29' })).s === 400, 'impossible date refused');
+    r = await j('PUT', `${P}/calendar`, { now: '1999-10-12', rules: { packs: ['garou', 'kindred', 'nonsense'], utc_offset: -6 } });
+    ok(r.s === 200 && r.b.now === '1999-10-12' && r.b.start === '1999-10-12', 'first date set also becomes the start');
+    ok(r.b.rules.packs.join() === 'garou,kindred' && r.b.rules.utc_offset === -6, 'rules sanitised (unknown pack dropped)');
+    r = await j('PUT', `${P}/calendar`, { now: '1999-10-19' });
+    ok(r.b.now === '1999-10-19' && r.b.start === '1999-10-12' && r.b.rules.utc_offset === -6, 'advancing keeps the start and the rules');
+    r = await j('PUT', `${P}/calendar`, { rules: { packs: [] } });
+    ok(r.b.rules.packs.length === 0 && r.b.rules.utc_offset === -6, 'packs can be emptied without losing the offset');
+    sess = { userId: 3, role: 'awakened' };
+    ok((await j('PUT', `${P}/calendar`, { now: '2000-01-01' })).s === 403, 'player cannot move the calendar');
+    sess = { userId: 2, role: 'awakened' };
+    ok((await j('PUT', `/api/chronicles/${c2}/setting/calendar`, { now: '2000-01-01' })).s === 400, 'inactive chronicle calendar is read-only');
+
+    // events
+    ok((await j('POST', `${P}/events`, { title: 'Elysium', date: 'soon' })).s === 400, 'event needs a real date');
+    ok((await j('POST', `${P}/events`, { title: '', date: '1999-10-20' })).s === 400, 'event needs a title');
+    ok((await j('POST', `${P}/events`, { title: 'X', date: '1999-10-20', end_date: '1999-10-19' })).s === 400, 'event cannot end before it starts');
+    r = await j('POST', `${P}/events`, { title: 'Elysium at the opera', date: '1999-10-23', repeat: 'monthly', kind: 'faction', faction_id: trem, body: 'Harpies' });
+    ok(r.s === 201 && r.b.repeat === 'monthly' && r.b.faction_id === trem, 'create a repeating faction event'); const ev = r.b.id;
+    ok((await j('POST', `${P}/events`, { title: 'X', date: '1999-10-20', faction_id: theirs })).s === 400, 'event faction must be in this chronicle');
+    r = await j('PUT', `${P}/events/${ev}`, { end_date: '1999-10-24', repeat: 'fortnightly' });
+    ok(r.s === 200 && r.b.end_date === '1999-10-24' && r.b.repeat === 'monthly' && r.b.title === 'Elysium at the opera', 'partial event update; bad repeat ignored');
+    ok((await j('PUT', `${P}/events/${ev}`, { date: '1999-10-30' })).s === 400, 'moving the start past the end is refused');
+    r = await j('GET', P);
+    ok(r.b.events.length === 1, 'payload has events');
+
+    // sessions carry in-game dates
+    let se = await j('POST', `/api/chronicles/${c1}/sessions`, { title: 'Night one' });
+    ok(se.s === 201 && se.b.ingame_start === '1999-10-19', 'a session opens on the in-game today');
+    await j('PUT', `${P}/calendar`, { now: '1999-10-21' });
+    se = await j('POST', `/api/chronicles/${c1}/sessions/${se.b.id}/end`, {});
+    ok(se.b.ingame_end === '1999-10-21', 'it closes on the in-game today');
+    ok((await j('PATCH', `/api/chronicles/${c1}/sessions/${se.b.id}`, { ingame_end: '1999-10-01' })).s === 400, 'session cannot end before it starts in game time');
+    ok((await j('PATCH', `/api/chronicles/${c1}/sessions/${se.b.id}`, { ingame_start: 'nope' })).s === 400, 'session date must be real');
+    r = await j('PATCH', `/api/chronicles/${c1}/sessions/${se.b.id}`, { ingame_start: '1999-10-18', ingame_end: '' });
+    ok(r.s === 200 && r.b.ingame_start === '1999-10-18' && r.b.ingame_end === '', 'session dates editable and clearable');
+    ok((await j('GET', P)).b.sessions.length === 1, 'payload lists sessions with their dates');
+
+    ok((await j('DELETE', `${P}/events/${ev}`)).s === 200 && !db.prepare('SELECT 1 FROM setting_events WHERE id = ?').get(ev), 'delete event');
+    await j('POST', `${P}/events`, { title: 'Moot', date: '1999-10-24', faction_id: trem });
+
     // deletes
     ok((await j('PUT', `${P}/relations`, { a: cam, b: trem, value: 0, note: '' })).s === 200
       && db.prepare('SELECT COUNT(*) n FROM setting_relations').get().n === 0, 'neutral relation with no note is cleared');
@@ -125,7 +170,8 @@ const srv = app.listen(0, async () => {
     ok(db.prepare('SELECT COUNT(*) n FROM setting_relations').get().n === 0, 'relations cascade with the faction');
     db.prepare('DELETE FROM chronicles WHERE id = ?').run(c1);
     ok(db.prepare('SELECT COUNT(*) n FROM setting_factions WHERE chronicle_id = ?').get(c1).n === 0
-      && db.prepare('SELECT COUNT(*) n FROM setting_cast WHERE chronicle_id = ?').get(c1).n === 0, 'deleting the chronicle deletes its setting');
+      && db.prepare('SELECT COUNT(*) n FROM setting_cast WHERE chronicle_id = ?').get(c1).n === 0
+      && db.prepare('SELECT COUNT(*) n FROM setting_events WHERE chronicle_id = ?').get(c1).n === 0, 'deleting the chronicle deletes its setting and events');
   } catch (e) { fails++; console.error(e); }
   srv.close();
   console.log(fails ? `\n${fails} FAILED` : '\nAll passed');

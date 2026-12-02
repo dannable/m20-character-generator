@@ -5,6 +5,7 @@ const db      = require('../db');
 const router  = express.Router();
 const Dice    = require('../dice');
 const Events  = require('../session-events');
+const SettingRules = require('../setting');
 
 const NOTE_KINDS = ['note', 'handout', 'scene'];
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -110,8 +111,9 @@ router.post('/:id/sessions', (req, res) => {
     }
     const title = String(req.body?.title || '').trim().slice(0, 120);
     const num = (db.prepare('SELECT MAX(number) AS n FROM chronicle_sessions WHERE chronicle_id = ?').get(c.id).n || 0) + 1;
-    const id = db.prepare('INSERT INTO chronicle_sessions (chronicle_id, number, title) VALUES (?, ?, ?)')
-      .run(c.id, num, title).lastInsertRowid;
+    // A session opens on the chronicle's in-game "today" (empty if the calendar is unset)
+    const id = db.prepare('INSERT INTO chronicle_sessions (chronicle_id, number, title, ingame_start) VALUES (?, ?, ?, ?)')
+      .run(c.id, num, title, c.calendar_now || '').lastInsertRowid;
     const created = db.prepare('SELECT * FROM chronicle_sessions WHERE id = ?').get(id);
     Events.publish(c.id, 'session', { status: 'active', session: created });
     res.status(201).json(created);
@@ -134,7 +136,19 @@ router.patch('/:id/sessions/:sid', (req, res) => {
     const s = loadSession(req, res, c); if (!s) return;
     const title = req.body?.title !== undefined ? String(req.body.title).trim().slice(0, 120) : s.title;
     const recap = req.body?.recap !== undefined ? String(req.body.recap).slice(0, 10000) : s.recap;
-    db.prepare('UPDATE chronicle_sessions SET title = ?, recap = ? WHERE id = ?').run(title, recap, s.id);
+    // In-game dates: '' clears one; anything else must be a real date
+    const dates = {};
+    for (const k of ['ingame_start', 'ingame_end']) {
+      if (req.body?.[k] === undefined) { dates[k] = s[k]; continue; }
+      const d = SettingRules.sanitizeDate(req.body[k]);
+      if (d === undefined) return res.status(400).json({ error: 'That is not a real date.' });
+      dates[k] = d;
+    }
+    if (dates.ingame_start && dates.ingame_end && dates.ingame_end < dates.ingame_start) {
+      return res.status(400).json({ error: 'A session cannot end before it starts in game time.' });
+    }
+    db.prepare('UPDATE chronicle_sessions SET title = ?, recap = ?, ingame_start = ?, ingame_end = ? WHERE id = ?')
+      .run(title, recap, dates.ingame_start, dates.ingame_end, s.id);
     res.json(db.prepare('SELECT * FROM chronicle_sessions WHERE id = ?').get(s.id));
   } catch (err) { fail(res, err); }
 });
@@ -146,8 +160,10 @@ router.post('/:id/sessions/:sid/end', (req, res) => {
     const s = loadSession(req, res, c); if (!s) return;
     if (s.status === 'ended') return res.status(409).json({ error: 'Session already ended.' });
     const recap = req.body?.recap !== undefined ? String(req.body.recap).slice(0, 10000) : s.recap;
-    db.prepare("UPDATE chronicle_sessions SET status = 'ended', ended_at = CURRENT_TIMESTAMP, recap = ? WHERE id = ?")
-      .run(recap, s.id);
+    // It closes on the in-game "today", unless the Storyteller already set an end date
+    const ingameEnd = s.ingame_end || c.calendar_now || '';
+    db.prepare("UPDATE chronicle_sessions SET status = 'ended', ended_at = CURRENT_TIMESTAMP, recap = ?, ingame_end = ? WHERE id = ?")
+      .run(recap, ingameEnd, s.id);
     const ended = db.prepare('SELECT * FROM chronicle_sessions WHERE id = ?').get(s.id);
     Events.publish(c.id, 'session', { status: 'ended', session: ended });
     res.json(ended);

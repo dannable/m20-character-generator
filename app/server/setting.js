@@ -2,12 +2,16 @@
 // factions, cast and relations. Pure functions: no database, no Express.
 // Later phases add the goal engine here (pool calculation, scheduling, outcomes).
 
+const Astro   = require('../public/js/setting-astro');
+
 const LINES   = ['mage', 'vampire', 'werewolf', 'hunter', 'mortal'];
 const ASSETS  = ['might', 'wealth', 'influence', 'intel', 'mystique'];
 const METHODS = ['force', 'intrigue', 'politics', 'commerce', 'ritual', 'stealth'];
 const CAST_STATUS = ['active', 'missing', 'compromised', 'dead'];
 
-const LIMITS = { name: 120, kind: 60, template_id: 80, role: 120, text: 20000 };
+const LIMITS = { name: 120, kind: 60, template_id: 80, role: 120, text: 20000, event_body: 5000 };
+const EVENT_KINDS = ['event', 'faction', 'festival', 'deadline'];
+const EVENT_REPEAT = ['none', 'monthly', 'yearly'];
 
 const int = (v, lo, hi, dflt) => {
   const n = Math.round(Number(v));
@@ -96,8 +100,80 @@ function factionOut(row) {
   return { ...row, assets: sanitizeAssets(parse(row.assets)), methods: sanitizeMethods(parse(row.methods)) };
 }
 
+// ── Calendar (phase 2) ───────────────────────────────────────────────────────
+// A date is '' (unset) or a real YYYY-MM-DD. Returns undefined when invalid.
+function sanitizeDate(v) {
+  if (v === '' || v == null) return '';
+  const s = String(v).trim();
+  return Astro.isValidISO(s) ? s : undefined;
+}
+
+function sanitizeCalendarRules(raw, base = {}) {
+  let r = raw;
+  if (typeof r === 'string') { try { r = JSON.parse(r); } catch { r = {}; } }
+  if (!r || typeof r !== 'object' || Array.isArray(r)) r = {};
+  const out = {};
+  const packs = has(r, 'packs') ? r.packs : base.packs;
+  out.packs = Array.isArray(packs)
+    ? [...new Set(packs.filter(p => has(Astro.OBSERVANCES, p)))]
+    : [...Astro.DEFAULT_PACKS];
+  // Half-hour offsets exist (India, Newfoundland); quarter-hours are rounded
+  const off = has(r, 'utc_offset') ? r.utc_offset : base.utc_offset;
+  out.utc_offset = Math.max(-12, Math.min(14, Math.round((Number(off) || 0) * 2) / 2));
+  return out;
+}
+
+// PUT /calendar body: { now?, start?, rules? }
+function sanitizeCalendar(body = {}, chronicle = {}) {
+  const out = {};
+  for (const k of ['now', 'start']) {
+    if (!has(body, k)) continue;
+    const d = sanitizeDate(body[k]);
+    if (d === undefined) return { ok: false, error: `That is not a real date (${k}).` };
+    out['calendar_' + k] = d;
+  }
+  if (has(body, 'rules')) {
+    let base = {}; try { base = JSON.parse(chronicle.calendar_rules || '{}'); } catch {}
+    out.calendar_rules = JSON.stringify(sanitizeCalendarRules(body.rules, base));
+  }
+  return { ok: true, value: out };
+}
+
+function sanitizeEvent(body = {}, existing = null) {
+  const cur = existing || {};
+  const out = {};
+  if (has(body, 'title') || !existing) {
+    const title = text(body.title, LIMITS.name).trim();
+    if (!title) return { ok: false, error: 'An event needs a title.' };
+    out.title = title;
+  }
+  if (has(body, 'date') || !existing) {
+    const d = sanitizeDate(body.date);
+    if (!d) return { ok: false, error: 'An event needs a real date.' };
+    out.date = d;
+  }
+  if (has(body, 'end_date')) {
+    const d = sanitizeDate(body.end_date);
+    if (d === undefined) return { ok: false, error: 'That end date is not a real date.' };
+    out.end_date = d;
+  }
+  const start = out.date ?? cur.date, end = out.end_date ?? cur.end_date ?? '';
+  if (end && end < start) return { ok: false, error: 'An event cannot end before it starts.' };
+  if (has(body, 'repeat') || !existing) out.repeat = EVENT_REPEAT.includes(body.repeat) ? body.repeat : (cur.repeat || 'none');
+  if (has(body, 'kind') || !existing) out.kind = EVENT_KINDS.includes(body.kind) ? body.kind : (cur.kind || 'event');
+  for (const k of ['body', 'public_text']) if (has(body, k)) out[k] = text(body[k], LIMITS.event_body);
+  if (has(body, 'faction_id')) out.faction_id = body.faction_id == null || body.faction_id === '' ? null : int(body.faction_id, 1, 2 ** 31, null);
+  return { ok: true, value: out };
+}
+
+function calendarOut(c) {
+  let rules = {}; try { rules = JSON.parse(c.calendar_rules || '{}'); } catch {}
+  return { now: c.calendar_now || '', start: c.calendar_start || '', rules: sanitizeCalendarRules(rules) };
+}
+
 module.exports = {
   LINES, ASSETS, METHODS, CAST_STATUS, LIMITS,
   maxStability, sanitizeAssets, sanitizeMethods, sanitizeFaction, sanitizeCast,
   relationKey, sanitizeRelationValue, factionOut,
+  EVENT_KINDS, EVENT_REPEAT, sanitizeDate, sanitizeCalendarRules, sanitizeCalendar, sanitizeEvent, calendarOut,
 };

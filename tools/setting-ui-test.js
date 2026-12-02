@@ -110,8 +110,58 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       ok((await page.$$('.setting-reference .setting-doc')).length === 11, `${label}: reference documents 5 Assets and 6 Methods`);
       await shot('7-reference');
 
+      // ── Calendar (phase 2) ──
+      await page.click('.setting-tab[data-tab="calendar"]'); await page.waitForSelector('.setting-cal-grid');
+      ok(!!(await page.$('.setting-today-unset')), `${label}: calendar starts unset`);
+      await page.click('#cal-set-today'); await page.waitForSelector('#cal-today-input');
+      ok((await page.inputValue('#cal-today-input')) === '1999-01-01', `${label}: date dialog defaults to the chronicle year`);
+      await page.fill('#cal-today-input', '1999-10-12'); await page.click('#modal-confirm'); await page.waitForSelector('.setting-today-date');
+      let cal = (await api('GET', `/api/chronicles/${cid}/setting`)).b.calendar;
+      ok(cal.now === '1999-10-12' && cal.start === '1999-10-12', `${label}: today set (and the start with it)`);
+      ok((await page.textContent('.setting-cal-title')).includes('1999'), `${label}: grid jumps to October 1999`);
+      await page.click('#cal-settings'); await page.waitForSelector('.cal-pack');
+      for (const pk of ['garou', 'kindred']) await page.check(`.cal-pack[value="${pk}"]`);
+      await page.selectOption('#cal-offset', '-6'); await page.click('#modal-confirm'); await page.waitForTimeout(400);
+      cal = (await api('GET', `/api/chronicles/${cid}/setting`)).b.calendar;
+      ok(cal.rules.packs.includes('garou') && cal.rules.utc_offset === -6, `${label}: calendar settings saved`);
+      ok((await page.getAttribute('.setting-cal-day[data-day="1999-10-05"]', 'aria-label')).includes('item'), `${label}: Ventrue Board shows on the first Tuesday`);
+      await page.click('.setting-cal-day[data-day="1999-10-24"]'); await page.waitForTimeout(150);
+      const panel = await page.textContent('#cal-day-panel');
+      ok(/Full moon/.test(panel) && /Ahroun/.test(panel) && /Sept moot/.test(panel), `${label}: full-moon day shows the moon, auspice and moot`);
+      await shot('8-calendar');
+      // A monthly event from the day panel
+      await page.click('#cal-day-add'); await page.waitForSelector('#se-title');
+      ok((await page.inputValue('#se-date')) === '1999-10-24', `${label}: new event takes the selected day`);
+      await page.fill('#se-title', 'Elysium at the Lyric'); await page.selectOption('#se-repeat', 'monthly');
+      await page.selectOption('#se-faction', String(cam.id)); await page.click('#modal-confirm'); await page.waitForTimeout(500);
+      const evs = (await api('GET', `/api/chronicles/${cid}/setting`)).b.events;
+      ok(evs.length === 1 && evs[0].repeat === 'monthly' && evs[0].faction_id === cam.id, `${label}: repeating event saved`);
+      await page.click('#cal-next'); await page.waitForTimeout(150);
+      ok((await page.getAttribute('.setting-cal-day[data-day="1999-11-24"]', 'aria-label')).includes('item'), `${label}: the event repeats next month`);
+      ok(/Elysium/.test(await page.textContent('.setting-cal-side')), `${label}: agenda lists the event`);
+      await page.click('#cal-goto-today'); await page.waitForTimeout(150);
+      // Advance a week
+      await page.click('[data-adv="d7"]'); await page.waitForTimeout(400);
+      ok((await api('GET', `/api/chronicles/${cid}/setting`)).b.calendar.now === '1999-10-19', `${label}: +1 week advances today`);
+      ok((await page.textContent('.setting-today-date')).includes('19'), `${label}: today bar updates`);
+      // A session opens on the in-game date and shows it
+      const sess = await api('POST', `/api/chronicles/${cid}/sessions`, { title: 'Night one' });
+      ok(sess.b.ingame_start === '1999-10-19', `${label}: session opens on the in-game date`);
+      await page.evaluate(([id, sid]) => SessionUI.open({ id, name: 'x', is_active: 1 }, sid), [cid, sess.b.id]);
+      await page.waitForSelector('#session-ingame-start');
+      ok((await page.inputValue('#session-ingame-start')) === '1999-10-19', `${label}: session screen shows its in-game date`);
+      await page.fill('#session-ingame-end', '1999-10-20'); await page.dispatchEvent('#session-ingame-end', 'change'); await page.waitForTimeout(400);
+      ok((await api('GET', `/api/chronicles/${cid}/sessions/${sess.b.id}`)).b.session.ingame_end === '1999-10-20', `${label}: session end date saved`);
+      await api('POST', `/api/chronicles/${cid}/sessions/${sess.b.id}/end`, {});
+      await page.evaluate(id => Chronicle.showDetail(id), cid); await page.waitForSelector('#btn-open-setting');
+      ok((await page.textContent('.setting-card')).includes('1999'), `${label}: chronicle card shows the in-game date`);
+      await page.click('#btn-open-setting'); await page.waitForSelector('.setting-page');
+      await page.click('.setting-tab[data-tab="calendar"]'); await page.waitForSelector('.setting-cal-grid');
+      ok(!!(await page.$('.setting-cal-day[data-day="1999-10-19"] .chip-session, .setting-cal-day[data-day="1999-10-19"] .setting-cal-dots')), `${label}: the session appears on the calendar`);
+      await shot('9-calendar-with-session');
+
       // No horizontal page scroll (the matrix scrolls inside its own box)
-      for (const tab of ['factions', 'cast', 'relations', 'reference']) {
+      for (const tab of ['factions', 'cast', 'relations', 'calendar', 'reference']) {
         await page.click(`.setting-tab[data-tab="${tab}"]`); await page.waitForTimeout(150);
         const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         ok(over <= 1, `${label}: no horizontal page scroll on ${tab} (${over}px)`);

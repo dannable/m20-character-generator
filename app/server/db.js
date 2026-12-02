@@ -773,4 +773,32 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_setting_relations_chronicle ON setting_relations(chronicle_id);
 `);
 
+// ── Living setting, phase 2: the calendar ───────────────────────────────────
+// calendar_now is the chronicle's in-game "today" (YYYY-MM-DD, proleptic
+// Gregorian); empty until the Storyteller sets it. calendar_rules holds the
+// observance packs shown and the city's UTC offset (for which local day a moon
+// phase falls on). Sessions record the in-game dates they covered.
+try { db.exec(`ALTER TABLE chronicles ADD COLUMN calendar_now TEXT NOT NULL DEFAULT ''`); } catch {}
+try { db.exec(`ALTER TABLE chronicles ADD COLUMN calendar_start TEXT NOT NULL DEFAULT ''`); } catch {}
+try { db.exec(`ALTER TABLE chronicles ADD COLUMN calendar_rules TEXT NOT NULL DEFAULT '{}'`); } catch {}
+try { db.exec(`ALTER TABLE chronicle_sessions ADD COLUMN ingame_start TEXT NOT NULL DEFAULT ''`); } catch {}
+try { db.exec(`ALTER TABLE chronicle_sessions ADD COLUMN ingame_end TEXT NOT NULL DEFAULT ''`); } catch {}
+db.exec(`
+  CREATE TABLE IF NOT EXISTS setting_events (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    chronicle_id INTEGER NOT NULL REFERENCES chronicles(id) ON DELETE CASCADE,
+    date         TEXT NOT NULL,
+    end_date     TEXT NOT NULL DEFAULT '',
+    repeat       TEXT NOT NULL DEFAULT 'none' CHECK (repeat IN ('none','monthly','yearly')),
+    kind         TEXT NOT NULL DEFAULT 'event',
+    title        TEXT NOT NULL,
+    body         TEXT NOT NULL DEFAULT '',
+    public_text  TEXT NOT NULL DEFAULT '',
+    faction_id   INTEGER REFERENCES setting_factions(id) ON DELETE SET NULL,
+    created_at   DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at   DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE INDEX IF NOT EXISTS idx_setting_events_chronicle ON setting_events(chronicle_id, date);
+`);
+
 module.exports = db;
