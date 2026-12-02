@@ -228,8 +228,71 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       ok((await page.inputValue('#sg-title')) === 'Secure the Primogen seat', `${label}: clicking the deadline opens the goal`);
       await page.click('#sg-cancel'); await page.waitForTimeout(150);
 
+      // ── Consequence tables (phase 4) ── today is 1999-10-19 again
+      await page.click('.setting-tab[data-tab="tables"]'); await page.waitForSelector('.setting-tables');
+      ok((await page.$$('.setting-table-entry')).length > 80 && !(await page.$('details.setting-table-group[open]')), `${label}: the default tables are listed, collapsed`);
+      await page.click('details.setting-table-group[data-table="schism"] > summary'); await page.waitForTimeout(100);
+      ok(!!(await page.$('details.setting-table-group[data-table="schism"][open]')), `${label}: a table opens`);
+      await page.selectOption('#tb-f-table', 'exposure'); await page.waitForTimeout(150);
+      await page.selectOption('#tb-f-line', 'vampire'); await page.waitForTimeout(150);
+      const vexp = await page.$$eval('.setting-table-entry', els => els.length);
+      ok(vexp >= 6 && vexp < 20, `${label}: filter by table and line (${vexp})`);
+      const firstDefault = await page.getAttribute('[data-default]', 'data-default');
+      await page.uncheck(`[data-default="${firstDefault}"]`); await page.waitForTimeout(400);
+      ok((await api('GET', `/api/chronicles/${cid}/setting`)).b.tables.options.disabled.includes(firstDefault), `${label}: a default entry can be taken out of play`);
+      ok(!!(await page.$(`.setting-table-entry.disabled[data-eid="${firstDefault}"]`)), `${label}: switched-off entries are dimmed`);
+      await page.selectOption('#tb-f-table', ''); await page.waitForTimeout(150);
+      await page.selectOption('#tb-f-line', ''); await page.waitForTimeout(150);
+      await page.selectOption('#tb-compl', 'always'); await page.waitForTimeout(400);
+      ok((await api('GET', `/api/chronicles/${cid}/setting`)).b.tables.options.complications === 'always', `${label}: complication frequency saved`);
+      await page.click('#tb-new'); await page.waitForSelector('#te-text');
+      await page.selectOption('#te-table', 'botch');
+      await page.fill('#te-text', 'Word of {self}’s blunder reaches the Harpies.');
+      await page.check('.te-method[value="ritual"]');
+      await page.click('#te-add-effect'); await page.click('#te-add-effect');
+      let rows = await page.$$('#te-effects .setting-effect-row');
+      await (await rows[0].$('[data-f="type"]')).selectOption('standing'); await page.waitForTimeout(100);
+      rows = await page.$$('#te-effects .setting-effect-row');
+      await (await rows[0].$('[data-f="n"]')).fill('-1');
+      await (await rows[1].$('[data-f="type"]')).selectOption('event'); await page.waitForTimeout(100);
+      rows = await page.$$('#te-effects .setting-effect-row');
+      ok(!!(await rows[1].$('[data-f="days"]')) && !!(await rows[1].$('[data-f="title"]')), `${label}: changing an effect’s type changes its fields`);
+      await (await rows[1].$('[data-f="days"]')).fill('2');
+      await (await rows[1].$('[data-f="title"]')).fill('Fallout for {self}');
+      await shot('14-table-entry');
+      await page.click('#modal-confirm'); await page.waitForTimeout(600);
+      const custom = (await api('GET', `/api/chronicles/${cid}/setting`)).b.tables.custom;
+      ok(custom.length === 1 && custom[0].effects.map(e => e.type).join() === 'standing,event' && custom[0].methods.join() === 'ritual', `${label}: a custom entry is saved with its effects`);
+      ok(!!(await page.$(`.setting-table-entry[data-eid="c:${custom[0].id}"]`)), `${label}: the new entry is listed`);
+      await shot('15-tables');
+
+      // A botch in review: draw, choose, ignore, write your own
+      await page.click('.setting-tab[data-tab="goals"]'); await page.waitForSelector('#btn-goal-new');
+      await page.click('[data-adv="d7"]'); await page.waitForSelector('.setting-turn');
+      await page.check('[data-act="ov-botch"]'); await page.waitForSelector('.setting-consequence.table-botch');
+      ok(/Botch/.test(await page.textContent('.setting-consequence')), `${label}: a botch draws a consequence`);
+      await page.click('[data-act="draw-choose"]'); await page.waitForSelector('.setting-choose-item');
+      await page.click(`.setting-choose-item[data-eid="c:${custom[0].id}"]`); await page.waitForTimeout(500);
+      let cq = await page.textContent('.setting-consequence');
+      ok(/blunder reaches the Harpies/.test(cq) && /Chosen by the Storyteller/.test(cq), `${label}: choose another entry`);
+      ok(/Standing with the players/.test(await page.textContent('.setting-summary')) && /On the calendar/.test(await page.textContent('.setting-summary')), `${label}: the summary shows what the consequence changes`);
+      await page.check('[data-act="draw-off"]'); await page.waitForTimeout(400);
+      ok(!!(await page.$('.setting-consequence.off')), `${label}: a consequence can be ignored`);
+      await page.uncheck('[data-act="draw-off"]'); await page.waitForTimeout(400);
+      await page.click('[data-act="draw-write"]'); await page.waitForSelector('#cq-text');
+      await page.fill('#cq-text', 'The Regent is furious.'); await page.click('#modal-confirm'); await page.waitForTimeout(500);
+      cq = await page.textContent('.setting-consequence');
+      ok(/The Regent is furious/.test(cq) && /Written by the Storyteller/.test(cq), `${label}: write your own`);
+      await page.click('[data-act="draw-choose"]'); await page.waitForSelector('.setting-choose-item');
+      await page.click(`.setting-choose-item[data-eid="c:${custom[0].id}"]`); await page.waitForTimeout(500);
+      await shot('16-consequence');
+      ok(/Botch: Word of/.test(await page.inputValue('#turn-report')), `${label}: the suggested report includes the consequence`);
+      await page.click('#turn-commit'); await page.waitForTimeout(700);
+      const d4 = (await api('GET', `/api/chronicles/${cid}/setting`)).b;
+      ok(d4.factions.find(f => f.id === trem.id).pc_standing === -1 && d4.events.some(e => /^Fallout for/.test(e.title) && e.date === '1999-10-28'), `${label}: commit applies the consequence`);
+
       // No horizontal page scroll (the matrix scrolls inside its own box)
-      for (const tab of ['factions', 'goals', 'cast', 'relations', 'calendar', 'turns', 'reference']) {
+      for (const tab of ['factions', 'goals', 'cast', 'relations', 'calendar', 'turns', 'tables', 'reference']) {
         await page.click(`.setting-tab[data-tab="${tab}"]`); await page.waitForTimeout(150);
         const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         ok(over <= 1, `${label}: no horizontal page scroll on ${tab} (${over}px)`);

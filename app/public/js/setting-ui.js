@@ -60,12 +60,12 @@ const SettingUI = {
     const draft = d.turns.find(t => t.status === 'draft');
     const tabs = [['factions', 'Factions', d.factions.filter(f => !f.archived).length],
       ['goals', 'Goals', d.goals.filter(g => g.status === 'active').length], ['cast', 'Cast', d.cast.length],
-      ['relations', 'Relations', d.relations.length], ['calendar', 'Calendar', ''], ['turns', draft ? 'Turns ●' : 'Turns', ''], ['reference', 'Reference', '']];
+      ['relations', 'Relations', d.relations.length], ['calendar', 'Calendar', ''], ['turns', draft ? 'Turns ●' : 'Turns', ''], ['tables', 'Tables', ''], ['reference', 'Reference', '']];
     let body;
     if (this._view?.kind === 'faction') body = this._factionEditorHTML();
     else if (this._view?.kind === 'goal') body = this._goalEditorHTML();
     else body = { factions: () => this._factionsHTML(), goals: () => this._goalsHTML(), cast: () => this._castHTML(), relations: () => this._relationsHTML(),
-      calendar: () => this._calendarHTML(), turns: () => this._turnsHTML(), reference: () => this._referenceHTML() }[this._tab]();
+      calendar: () => this._calendarHTML(), turns: () => this._turnsHTML(), tables: () => this._tablesHTML(), reference: () => this._referenceHTML() }[this._tab]();
     $('#chronicle-content').innerHTML = `
       <div class="chronicle-page setting-page">
         <div class="session-top">
@@ -96,7 +96,7 @@ const SettingUI = {
     if (this._view?.kind === 'faction') return this._wireFactionEditor();
     if (this._view?.kind === 'goal') return this._wireGoalEditor();
     ({ factions: () => this._wireFactions(), goals: () => this._wireGoals(), cast: () => this._wireCast(), relations: () => this._wireRelations(),
-      calendar: () => this._wireCalendar(), turns: () => this._wireTurns(), reference: () => {} })[this._tab]();
+      calendar: () => this._wireCalendar(), turns: () => this._wireTurns(), tables: () => this._wireTables(), reference: () => {} })[this._tab]();
   },
 
   // ── Shared bits ────────────────────────────────────────────────────────────

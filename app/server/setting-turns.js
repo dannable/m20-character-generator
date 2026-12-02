@@ -11,11 +11,14 @@ const crypto = require('crypto');
 const Dice   = require('./dice');
 const E      = require('../public/js/setting-engine');
 const Astro  = require('../public/js/setting-astro');
+const Tables = require('../public/js/setting-tables');
 
 const SEED_LEN = 40;                 // dice pre-rolled per participant per roll
 const MAX_WINDOW_DAYS = 366;
 const MAX_ENTRIES = 1000;
 const EXPOSURE_THRESHOLDS = [4, 7, 10];
+const WINDFALL_AT = 5;                // successes on one roll that draw a windfall
+const MAX_DRAWS = 12;                 // consequences per entry (thresholds can chain)
 
 const d10 = () => crypto.randomInt(1, 11);
 const newSeed = (rng = d10) => Array.from({ length: SEED_LEN }, rng);
@@ -42,20 +45,28 @@ function schedule(goals, from, to) {
   return out.sort((a, b) => a.date.localeCompare(b.date) || (a.type === b.type ? 0 : a.type === 'roll' ? -1 : 1) || a.goal_id - b.goal_id);
 }
 
-// base: { factions: {id: faction}, goals: [goal], cast: {id: {name, status}}, relations: [{faction_a, faction_b, value}] }
-// params: { entries: { key: { seeds: {factionId: [d10...]}, override: {successes, botch}, included, spend, note } } }
-// Returns { entries, state, seeds } where `seeds` holds dice generated for
-// entries that had none (the caller persists them so the draft is stable).
+// base: { factions: {id: faction}, goals: [goal], cast: {id: {name, status, faction_id}},
+//         relations: [{faction_a, faction_b, value}], tables?: [entry], options?: {complications, windfalls} }
+// params: { entries: { key: { seeds: {factionId: [d10...]}, override: {successes, botch}, included, spend, note,
+//                             draws: { slot: { r: [x, y, z], pick, custom, off, force, cast } } } } }
+// Returns { entries, state, seeds, draws }. `seeds` and `draws` hold dice and
+// random numbers generated for entries that had none (the caller persists them
+// so the draft is stable). Without base.tables no consequences are drawn.
 function simulate(base, from, to, params = {}, rng = d10) {
-  const st = { factions: clone(base.factions), goals: Object.fromEntries(base.goals.map(g => [g.id, clone(g)])) };
-  const rel = (a, b) => {
-    if (!a || !b) return 0;
-    const [x, y] = a < b ? [a, b] : [b, a];
-    return (base.relations || []).find(r => r.faction_a === x && r.faction_b === y)?.value || 0;
+  const st = {
+    factions: clone(base.factions), goals: Object.fromEntries(base.goals.map(g => [g.id, clone(g)])),
+    cast: clone(base.cast || {}), rel: {}, spawned: [], events: [],
   };
+  for (const r of base.relations || []) st.rel[`${r.faction_a}:${r.faction_b}`] = r.value;
+  const relKey = (a, b) => a < b ? `${a}:${b}` : `${b}:${a}`;
+  const rel = (a, b) => (a && b && a !== b) ? (st.rel[relKey(a, b)] || 0) : 0;
+  const options = { complications: 'third', windfalls: true, ...(base.options || {}) };
+  const tables = base.tables || null;
   const P = params.entries || {};
-  const seeds = {};
+  const seeds = {}, draws = {};
   const entries = [];
+  // A float in [0, 1) from three d10s, so tests can feed it by hand
+  const rf = () => ((rng() - 1) * 100 + (rng() - 1) * 10 + (rng() - 1)) / 1000;
 
   for (const ev of schedule(base.goals, from, to)) {
     const g = st.goals[ev.goal_id];
@@ -65,91 +76,237 @@ function simulate(base, from, to, params = {}, rng = d10) {
       key: ev.key, type: ev.type, date: ev.date, goal_id: g.id, goal_title: g.title,
       faction_id: g.faction_id, faction_name: lead?.name || '?',
       included: p.included !== false, note: p.note || '', spend: !!p.spend, override: p.override || null,
-      effects: [], flags: [],
+      effects: [], flags: [], consequences: [],
     };
+    const triggers = [];
     // Every state change goes through fx(), so it is shown and can be summarised
-    const fx = (kind, id, field, to_, label) => {
-      const obj = kind === 'faction' ? st.factions[id] : st.goals[id];
-      if (!obj) return;
-      const from_ = field.includes('.') ? obj[field.split('.')[0]][field.split('.')[1]] : obj[field];
-      if (from_ === to_) return;
-      if (field.includes('.')) obj[field.split('.')[0]][field.split('.')[1]] = to_; else obj[field] = to_;
-      entry.effects.push({ kind, id, field, from: from_, to: to_, label });
-      if (kind === 'faction' && field === 'exposure') {
-        for (const t of EXPOSURE_THRESHOLDS) if (from_ < t && to_ >= t) entry.flags.push(`${obj.name}: Exposure reached ${t}`);
+    const fx = (kind, id, field, to_, label, sink = entry.effects) => {
+      const obj = kind === 'faction' ? st.factions[id] : kind === 'goal' ? st.goals[id] : kind === 'cast' ? st.cast[id] : null;
+      let from_;
+      if (kind === 'relation') { from_ = st.rel[id] || 0; if (from_ === to_) return null; st.rel[id] = to_; }
+      else {
+        if (!obj) return null;
+        from_ = field.includes('.') ? obj[field.split('.')[0]][field.split('.')[1]] : obj[field];
+        if (from_ === to_) return null;
+        if (field.includes('.')) obj[field.split('.')[0]][field.split('.')[1]] = to_; else obj[field] = to_;
       }
-      if (kind === 'faction' && field === 'stability' && to_ === 0 && from_ > 0) entry.flags.push(`${obj.name} has fractured (Stability 0)`);
+      const ch = { kind, id, field, from: from_, to: to_, label };
+      sink.push(ch);
+      if (kind === 'faction' && field === 'exposure') {
+        for (const t of EXPOSURE_THRESHOLDS) if (from_ < t && to_ >= t) {
+          entry.flags.push(`${obj.name}: Exposure reached ${t}`);
+          triggers.push({ slot: `exposure:${id}:${t}`, table: 'exposure', level: t, faction_id: +id });
+        }
+      }
+      if (kind === 'faction' && field === 'stability' && to_ === 0 && from_ > 0) {
+        entry.flags.push(`${obj.name} has fractured (Stability 0)`);
+        triggers.push({ slot: `schism:${id}`, table: 'schism', faction_id: +id });
+      }
+      return ch;
     };
 
     if (g.status !== 'active') { entry.skipped = `Goal already ${g.status}`; entries.push(entry); continue; }
     if (!entry.included) { entries.push(entry); continue; }
 
+    const primary = [];
     if (ev.type === 'deadline') {
       entry.progress_before = entry.progress_after = g.progress;
       if (g.progress < g.target) {
         entry.outcome = 'missed';
         fx('goal', g.id, 'status', 'failed', 'Deadline passed: goal failed');
         if (lead) fx('faction', lead.id, 'stability', Math.max(0, lead.stability - 1), 'Failed goal costs Stability');
+        primary.push({ slot: 'setback', table: 'setback', faction_id: g.faction_id, hook: g.on_fail || '' });
       } else entry.outcome = 'met';
-      entries.push(entry);
-      continue;
+    } else {
+      // ── A roll ──
+      const target = g.target_faction_id ? st.factions[g.target_faction_id] : null;
+      const rollers = [lead, ...(g.participants || []).map(id => st.factions[id])].filter(f => f && !f.archived);
+      if (!lead || lead.archived) { entry.skipped = lead ? `${lead.name} is archived` : 'The faction is gone'; entries.push(entry); continue; }
+      const leadPool = E.pool(lead, g, { cast: st.cast, target, relation: rel(lead.id, target?.id), lead: true });
+      entry.difficulty = leadPool.difficulty; entry.dparts = leadPool.dparts;
+      const canSpend = entry.spend && lead.stability > 0;
+      if (entry.spend && !canSpend) entry.flags.push('No Stability left to spend');
+      entry.rolls = rollers.map((f, i) => {
+        const pr = i === 0 ? leadPool : E.pool(f, g, { cast: st.cast, target, relation: rel(f.id, target?.id), lead: false });
+        let seed = p.seeds?.[f.id];
+        if (!Array.isArray(seed) || seed.length < SEED_LEN) { seed = newSeed(rng); (seeds[ev.key] ||= {})[f.id] = seed; }
+        let k = 0;
+        const r = Dice.roll({ pool: pr.dice, difficulty: leadPool.difficulty, willpower: i === 0 && canSpend, rng: () => seed[k++] });
+        return { faction_id: f.id, faction_name: f.name, parts: pr.parts, dice: r.dice, successes: r.successes, outcome: r.outcome };
+      });
+      let total = entry.rolls.reduce((s, r) => s + r.successes, 0);
+      let botchers = entry.rolls.filter(r => r.outcome === 'botch').map(r => r.faction_id);
+      // M20 teamwork (p. 391): one participant's botch ruins the shared roll
+      if (botchers.length) total = 0;
+      if (entry.override) {
+        total = Math.max(0, Math.min(99, entry.override.successes | 0));
+        botchers = entry.override.botch ? [lead.id] : [];
+        if (entry.override.botch) total = 0;
+      }
+      entry.successes = total;
+      entry.outcome = botchers.length ? 'botch' : total > 0 ? 'success' : 'failure';
+      entry.progress_before = g.progress;
+      if (canSpend) fx('faction', lead.id, 'stability', lead.stability - 1, 'Spent Stability for an automatic success');
+
+      if (entry.outcome === 'botch') {
+        for (const id of botchers) {
+          const f = st.factions[id];
+          fx('faction', id, `assets.${g.asset}`, Math.max(1, f.assets[g.asset] - 1), `Botch costs a dot of ${E.ASSETS.includes(g.asset) ? g.asset : 'the Asset'}`);
+          const ex = E.botchExposure(g.method);
+          if (ex) fx('faction', id, 'exposure', Math.min(10, f.exposure + ex), 'Botch draws attention');
+        }
+        if (g.all_or_nothing) {
+          fx('goal', g.id, 'progress', 0, 'All or nothing: the work is ruined');
+          fx('goal', g.id, 'status', 'failed', 'All or nothing: the goal fails');
+        }
+        primary.push({ slot: 'botch', table: 'botch', faction_id: lead.id });
+      } else if (total > 0) {
+        fx('goal', g.id, 'progress', Math.min(g.target, g.progress + total), `+${total} progress`);
+        if (total >= WINDFALL_AT && options.windfalls) primary.push({ slot: 'windfall', table: 'windfall', faction_id: lead.id });
+        if (g.progress >= g.target) primary.push(...complete(g, lead, ev.date, fx));
+      } else {
+        primary.push({ slot: 'complication', table: 'complication', faction_id: lead.id, chance: options.complications });
+      }
     }
 
-    // ── A roll ──
-    const target = g.target_faction_id ? st.factions[g.target_faction_id] : null;
-    const rollers = [lead, ...(g.participants || []).map(id => st.factions[id])].filter(f => f && !f.archived);
-    if (!lead || lead.archived) { entry.skipped = lead ? `${lead.name} is archived` : 'The faction is gone'; entries.push(entry); continue; }
-    const leadPool = E.pool(lead, g, { cast: base.cast, target, relation: rel(lead.id, target?.id), lead: true });
-    entry.difficulty = leadPool.difficulty; entry.dparts = leadPool.dparts;
-    const canSpend = entry.spend && lead.stability > 0;
-    if (entry.spend && !canSpend) entry.flags.push('No Stability left to spend');
-    entry.rolls = rollers.map((f, i) => {
-      const pr = i === 0 ? leadPool : E.pool(f, g, { cast: base.cast, target, relation: rel(f.id, target?.id), lead: false });
-      let seed = p.seeds?.[f.id];
-      if (!Array.isArray(seed) || seed.length < SEED_LEN) { seed = newSeed(rng); (seeds[ev.key] ||= {})[f.id] = seed; }
-      let k = 0;
-      const r = Dice.roll({ pool: pr.dice, difficulty: leadPool.difficulty, willpower: i === 0 && canSpend, rng: () => seed[k++] });
-      return { faction_id: f.id, faction_name: f.name, parts: pr.parts, dice: r.dice, successes: r.successes, outcome: r.outcome };
-    });
-    let total = entry.rolls.reduce((s, r) => s + r.successes, 0);
-    let botchers = entry.rolls.filter(r => r.outcome === 'botch').map(r => r.faction_id);
-    // M20 teamwork (p. 391): one participant's botch ruins the shared roll
-    if (botchers.length) total = 0;
-    if (entry.override) {
-      total = Math.max(0, Math.min(99, entry.override.successes | 0));
-      botchers = entry.override.botch ? [lead.id] : [];
-      if (entry.override.botch) total = 0;
-    }
-    entry.successes = total;
-    entry.outcome = botchers.length ? 'botch' : total > 0 ? 'success' : 'failure';
-    entry.progress_before = g.progress;
-    if (canSpend) fx('faction', lead.id, 'stability', lead.stability - 1, 'Spent Stability for an automatic success');
-
-    if (entry.outcome === 'botch') {
-      for (const id of botchers) {
-        const f = st.factions[id];
-        fx('faction', id, `assets.${g.asset}`, Math.max(1, f.assets[g.asset] - 1), `Botch costs a dot of ${E.ASSETS.includes(g.asset) ? g.asset : 'the Asset'}`);
-        const ex = E.botchExposure(g.method);
-        if (ex) fx('faction', id, 'exposure', Math.min(10, f.exposure + ex), 'Botch draws attention');
+    // ── Consequences: the result's own table, then any thresholds crossed on the way ──
+    if (tables) {
+      const queue = [...primary, ...triggers.splice(0)];
+      const seen = new Set();
+      while (queue.length && entry.consequences.length < MAX_DRAWS) {
+        const t = queue.shift();
+        if (seen.has(t.slot)) continue;
+        seen.add(t.slot);
+        const d = p.draws?.[t.slot] || {};
+        let r = d.r;
+        if (!Array.isArray(r) || r.length < 3) { r = [rf(), rf(), rf()]; (draws[ev.key] ||= {})[t.slot] = r; }
+        entry.consequences.push(drawOne(t, d, r, { g, ev, st, fx, rel, tables, entry }));
+        queue.push(...triggers.splice(0));
       }
-      if (g.all_or_nothing) {
-        fx('goal', g.id, 'progress', 0, 'All or nothing: the work is ruined');
-        fx('goal', g.id, 'status', 'failed', 'All or nothing: the goal fails');
-      }
-    } else if (total > 0) {
-      fx('goal', g.id, 'progress', Math.min(g.target, g.progress + total), `+${total} progress`);
-      if (g.progress >= g.target) complete(g, lead, ev.date, fx);
+    } else {
+      triggers.length = 0;
     }
     entry.progress_after = g.progress;
     entries.push(entry);
   }
-  return { entries, state: st, seeds };
+  return { entries, state: st, seeds, draws };
+}
+
+// The faction on worst terms with `fid` (relation below 0), ties broken by r
+function worstRival(st, rel, fid, r) {
+  const others = Object.values(st.factions).filter(f => f.id !== fid && !f.archived).map(f => ({ f, v: rel(fid, f.id) })).filter(x => x.v < 0);
+  if (!others.length) return null;
+  const min = Math.min(...others.map(x => x.v));
+  const worst = others.filter(x => x.v === min).sort((a, b) => a.f.id - b.f.id);
+  return worst[Math.floor(r * worst.length)].f;
+}
+
+// Draw (or take the Storyteller's choice) for one trigger and apply its effects
+function drawOne(t, d, r, { g, ev, st, fx, rel, tables, entry }) {
+  const self = st.factions[t.faction_id];
+  const isLead = t.faction_id === g.faction_id;
+  const c = { slot: t.slot, table: t.table, level: t.level || 0, faction_id: t.faction_id, faction_name: self?.name || '?',
+    hook: t.hook || '', entry_id: null, text: '', effects: [], off: !!d.off, custom: false, none: false, chance: t.chance || null };
+  if (!self) { c.none = true; c.reason = 'The faction is gone'; return c; }
+
+  // A complication only comes up as often as the chronicle says, unless forced
+  if (t.table === 'complication' && !d.force && !d.pick && !d.custom) {
+    const hit = t.chance === 'always' || (t.chance === 'third' && r[0] < 1 / 3);
+    if (!hit) { c.none = true; c.reason = t.chance === 'never' ? 'Complications are off for this chronicle' : 'No complication this time (1 in 3)'; return c; }
+  }
+
+  // Who is involved
+  const target = isLead && g.target_faction_id ? st.factions[g.target_faction_id] : null;
+  const rival = target && !target.archived ? target : worstRival(st, rel, self.id, r[2]);
+  const castPool = (pickKind) => {
+    const ids = pickKind === 'leverage' && isLead ? (g.leverage || []).map(l => l.cast_id) : Object.keys(st.cast).map(Number).filter(id => st.cast[id].faction_id === self.id);
+    return ids.filter(id => st.cast[id] && st.cast[id].status === 'active').sort((a, b) => a - b);
+  };
+
+  let entryDef = null;
+  if (d.custom) { c.custom = true; c.text = String(d.custom).slice(0, 2000); }
+  else {
+    entryDef = d.pick ? tables.find(e => e.id === d.pick && e.table === t.table) : null;
+    if (!entryDef) entryDef = Tables.pick(Tables.candidates(tables, { table: t.table, line: self.line, method: isLead ? g.method : null, level: t.level }), r[1]);
+    if (!entryDef) { c.none = true; c.reason = 'No entries in this table'; return c; }
+    c.entry_id = entryDef.id; c.picked = !!d.pick && d.pick === entryDef.id;
+  }
+
+  // The cast member named in the text and hit by any cast effect
+  const castEff = entryDef?.effects.find(e => e.type === 'cast');
+  const pool = castPool(castEff?.pick || 'member');
+  const member = d.cast && pool.includes(+d.cast) ? +d.cast : pool.length ? pool[Math.floor(r[2] * pool.length)] : null;
+  c.cast_options = castEff ? pool.map(id => ({ id, name: st.cast[id].name })) : [];
+  c.cast_id = castEff ? member : null;
+  const vars = { self: self.name, rival: rival?.name, member: member ? st.cast[member].name : null, goal: g.title };
+  if (entryDef) c.text = Tables.fill(entryDef.text, vars);
+  c.rival_id = rival?.id || null; c.rival_name = rival?.name || null;
+
+  const effects = entryDef ? entryDef.effects : [];
+  // Force is loud: a complication costs Exposure on top of whatever the table says
+  const rules = t.table === 'complication' && isLead && g.method === 'force' ? [{ type: 'exposure', who: 'self', n: 1, rule: true }] : [];
+  for (const e of [...rules, ...effects]) {
+    const out = { desc: e.rule ? 'Force is loud: Exposure +1' : Tables.describeEffect({ ...e, title: e.title ? Tables.fill(e.title, vars) : e.title }), changes: [], skipped: null };
+    c.effects.push(out);
+    if (c.off) { out.skipped = 'Ignored'; continue; }
+    out.skipped = applyEffect(e, { self, rival, member, g, isLead, ev, st, fx, rel, vars, sink: out.changes, c });
+  }
+  return c;
+}
+
+// Apply one structured effect. Returns null, or why it could not apply.
+function applyEffect(e, { self, rival, member, g, isLead, ev, st, fx, rel, vars, sink }) {
+  const who = e.who === 'rival' ? rival : self;
+  if ((e.who === 'rival' || ['relation', 'rival_progress', 'spawn_goal'].includes(e.type)) && !rival) return 'No rival (set a target or a hostile relation)';
+  switch (e.type) {
+    case 'stability': fx('faction', who.id, 'stability', Math.max(0, Math.min(E.maxStability(who.tier), who.stability + e.n)), 'Consequence', sink); return null;
+    case 'exposure':  fx('faction', who.id, 'exposure', Math.max(0, Math.min(10, who.exposure + e.n)), 'Consequence', sink); return null;
+    case 'asset': {
+      const a = e.asset === 'rolled' ? g.asset : e.asset;
+      if (!E.ASSETS.includes(a)) return 'Unknown Asset';
+      fx('faction', who.id, `assets.${a}`, Math.max(1, Math.min(5, (who.assets[a] ?? 1) + e.n)), 'Consequence', sink); return null;
+    }
+    case 'relation': {
+      const k = self.id < rival.id ? `${self.id}:${rival.id}` : `${rival.id}:${self.id}`;
+      fx('relation', k, 'value', Math.max(-3, Math.min(3, rel(self.id, rival.id) + e.n)), `${self.name} and ${rival.name}`, sink); return null;
+    }
+    case 'standing': fx('faction', self.id, 'pc_standing', Math.max(-3, Math.min(3, (self.pc_standing || 0) + e.n)), 'Standing with the players', sink); return null;
+    case 'cast': {
+      if (!member) return e.pick === 'leverage' ? 'No active leverage NPC on this goal' : 'No active cast in this faction';
+      if (e.status === 'defected') {
+        if (!rival) return 'No rival to defect to';
+        fx('cast', member, 'faction_id', rival.id, `Defects to ${rival.name}`, sink); return null;
+      }
+      fx('cast', member, 'status', e.status, st.cast[member].name, sink); return null;
+    }
+    case 'progress': {
+      if (!isLead) return 'Not this faction’s goal';
+      if (g.status !== 'active') return 'The goal is already settled';
+      // A consequence never finishes a goal by itself: the next roll does
+      fx('goal', g.id, 'progress', Math.max(0, Math.min(g.target - 1, g.progress + e.n)), 'Consequence', sink); return null;
+    }
+    case 'rival_progress': {
+      const rg = Object.values(st.goals).filter(x => x.faction_id === rival.id && x.status === 'active')
+        .sort((a, b) => (b.target_faction_id === self.id) - (a.target_faction_id === self.id) || a.id - b.id)[0];
+      if (!rg) return `${rival.name} has no active goal`;
+      fx('goal', rg.id, 'progress', Math.max(0, Math.min(rg.target - 1, rg.progress + e.n)), `${rival.name}: ${rg.title}`, sink); return null;
+    }
+    case 'spawn_goal': {
+      const sg = { faction_id: rival.id, target_faction_id: self.id, title: Tables.fill(e.title, vars), asset: e.asset, method: e.method, scope: 'minor', from_key: ev.key };
+      st.spawned.push(sg); sink.push({ kind: 'spawn', label: `${rival.name}: ${sg.title}` }); return null;
+    }
+    case 'event': {
+      const ev2 = { date: Astro.addDays(ev.date, e.days | 0), title: Tables.fill(e.title, vars), faction_id: self.id };
+      st.events.push(ev2); sink.push({ kind: 'event', label: `${ev2.date}: ${ev2.title}` }); return null;
+    }
+  }
+  return 'Unknown effect';
 }
 
 function complete(g, lead, date, fx) {
   fx('goal', g.id, 'status', 'complete', 'Goal complete');
   fx('goal', g.id, 'completed_on', date, 'Completed on');
-  if (!lead) return;
+  if (!lead) return [];
   if ((g.kind === 'rebuild' || g.kind === 'expand') && E.ASSETS.includes(g.asset)) {
     fx('faction', lead.id, `assets.${g.asset}`, Math.min(5, lead.assets[g.asset] + 1), `${E.KINDS[g.kind].label}: +1 ${g.asset}`);
   } else if (g.kind === 'lie_low') {
@@ -157,22 +314,32 @@ function complete(g, lead, date, fx) {
   } else if (g.kind === 'consolidate') {
     fx('faction', lead.id, 'stability', Math.min(E.maxStability(lead.tier), lead.stability + E.CONSOLIDATE_STABILITY), 'Consolidated: Stability restored');
   }
+  return [{ slot: 'triumph', table: 'triumph', faction_id: lead.id, hook: g.on_complete || '' }];
 }
 
 // Net change per faction and goal across a simulated turn, for the review footer
 function summarise(base, state) {
-  const factions = [], goals = [];
+  const factions = [], goals = [], cast = [], relations = [];
   for (const [id, f] of Object.entries(state.factions)) {
     const b = base.factions[id]; const ch = [];
     for (const a of E.ASSETS) if (b.assets[a] !== f.assets[a]) ch.push({ field: a, from: b.assets[a], to: f.assets[a] });
-    for (const k of ['stability', 'exposure']) if (b[k] !== f[k]) ch.push({ field: k, from: b[k], to: f[k] });
+    for (const k of ['stability', 'exposure', 'pc_standing']) if ((b[k] || 0) !== (f[k] || 0)) ch.push({ field: k, from: b[k] || 0, to: f[k] || 0 });
     if (ch.length) factions.push({ id: +id, name: f.name, changes: ch });
   }
   for (const g of base.goals) {
     const s = state.goals[g.id];
     if (s.progress !== g.progress || s.status !== g.status) goals.push({ id: g.id, title: g.title, faction_id: g.faction_id, from: g.progress, to: s.progress, target: g.target, status_from: g.status, status: s.status });
   }
-  return { factions, goals };
+  for (const [id, k] of Object.entries(state.cast || {})) {
+    const b = base.cast[id];
+    if (b && (b.status !== k.status || b.faction_id !== k.faction_id)) cast.push({ id: +id, name: k.name, status_from: b.status, status: k.status, faction_from: b.faction_id, faction_id: k.faction_id });
+  }
+  const before = {};
+  for (const r of base.relations || []) before[`${r.faction_a}:${r.faction_b}`] = r.value;
+  for (const [k, v] of Object.entries(state.rel || {})) {
+    if ((before[k] || 0) !== v) { const [a, b] = k.split(':').map(Number); relations.push({ faction_a: a, faction_b: b, from: before[k] || 0, to: v }); }
+  }
+  return { factions, goals, cast, relations, spawned: state.spawned || [], events: state.events || [] };
 }
 
 // The next roll date for each goal after a committed window: the roll after the
@@ -187,4 +354,4 @@ function nextRolls(goals, from, to) {
   return out;
 }
 
-module.exports = { SEED_LEN, MAX_WINDOW_DAYS, MAX_ENTRIES, EXPOSURE_THRESHOLDS, schedule, simulate, summarise, nextRolls, newSeed };
+module.exports = { SEED_LEN, MAX_WINDOW_DAYS, MAX_ENTRIES, EXPOSURE_THRESHOLDS, WINDFALL_AT, MAX_DRAWS, schedule, simulate, summarise, nextRolls, newSeed };

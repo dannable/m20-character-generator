@@ -7,6 +7,7 @@ const S       = require('../setting');
 const Turns   = require('../setting-turns');
 const Engine  = require('../../public/js/setting-engine');
 const Astro   = require('../../public/js/setting-astro');
+const Tables  = require('../../public/js/setting-tables');
 const router  = express.Router();
 
 const fail = (res, err) => { console.error(err); res.status(500).json({ error: 'Internal server error' }); };
@@ -79,6 +80,7 @@ function settingPayload(c) {
     chronicle: { id: c.id, name: c.name, year: c.year, setting: c.setting, is_active: c.is_active },
     calendar: S.calendarOut(c),
     factions, cast, relations, npc_sheets, events, sessions, goals, turns,
+    tables: { custom: customEntries(c.id), options: tableOptions(c) },
   };
 }
 
@@ -316,6 +318,68 @@ router.delete('/:id/setting/goals/:gid', (req, res) => {
   } catch (err) { fail(res, err); }
 });
 
+// ── Consequence tables ───────────────────────────────────────────────────────
+const entryOut = row => ({ id: row.id, table: row.table_key, line: row.line, text: row.text, weight: row.weight,
+  methods: parseJSON(row.methods, []), level: row.level, effects: parseJSON(row.effects, []) });
+const customEntries = cid => db.prepare('SELECT * FROM setting_table_entries WHERE chronicle_id = ? ORDER BY table_key, id').all(cid).map(entryOut);
+const tableOptions = c => Tables.sanitizeOptions(parseJSON(c.setting_options, {}));
+const getEntry = (cid, eid) => db.prepare('SELECT * FROM setting_table_entries WHERE id = ? AND chronicle_id = ?').get(eid, cid);
+const entryRow = v => ({ table_key: v.table, line: v.line, text: v.text, weight: v.weight, methods: JSON.stringify(v.methods), level: v.level, effects: JSON.stringify(v.effects) });
+const MAX_CUSTOM_ENTRIES = 500;
+
+router.post('/:id/setting/tables/entries', (req, res) => {
+  try {
+    const c = loadChronicle(req, res, { write: true }); if (!c) return;
+    const r = Tables.sanitizeEntry(req.body);
+    if (!r.ok) return res.status(400).json({ error: r.error });
+    if (db.prepare('SELECT COUNT(*) AS n FROM setting_table_entries WHERE chronicle_id = ?').get(c.id).n >= MAX_CUSTOM_ENTRIES) {
+      return res.status(400).json({ error: `A chronicle can have at most ${MAX_CUSTOM_ENTRIES} entries of its own.` });
+    }
+    const id = insert('setting_table_entries', c.id, entryRow(r.value));
+    res.status(201).json(entryOut(getEntry(c.id, id)));
+  } catch (err) { fail(res, err); }
+});
+
+router.put('/:id/setting/tables/entries/:eid', (req, res) => {
+  try {
+    const c = loadChronicle(req, res, { write: true }); if (!c) return;
+    const e = getEntry(c.id, req.params.eid);
+    if (!e) return res.status(404).json({ error: 'Entry not found' });
+    const r = Tables.sanitizeEntry({ ...entryOut(e), ...req.body });
+    if (!r.ok) return res.status(400).json({ error: r.error });
+    update('setting_table_entries', e.id, entryRow(r.value));
+    res.json(entryOut(getEntry(c.id, e.id)));
+  } catch (err) { fail(res, err); }
+});
+
+router.delete('/:id/setting/tables/entries/:eid', (req, res) => {
+  try {
+    const c = loadChronicle(req, res, { write: true }); if (!c) return;
+    const e = getEntry(c.id, req.params.eid);
+    if (!e) return res.status(404).json({ error: 'Entry not found' });
+    db.prepare('DELETE FROM setting_table_entries WHERE id = ?').run(e.id);
+    res.json({ ok: true });
+  } catch (err) { fail(res, err); }
+});
+
+// PUT { complications?, windfalls?, disabled? } or { default_id, enabled }
+router.put('/:id/setting/tables/options', (req, res) => {
+  try {
+    const c = loadChronicle(req, res, { write: true }); if (!c) return;
+    const cur = tableOptions(c);
+    const b = { ...(req.body || {}) };
+    if (typeof b.default_id === 'string') {
+      if (!Tables.DEFAULTS.some(d => d.id === b.default_id)) return res.status(400).json({ error: 'No such default entry.' });
+      const off = new Set(cur.disabled);
+      if (b.enabled) off.delete(b.default_id); else off.add(b.default_id);
+      b.disabled = [...off];
+    }
+    const v = Tables.sanitizeOptions(b, cur);
+    db.prepare('UPDATE chronicles SET setting_options = ? WHERE id = ?').run(JSON.stringify(v), c.id);
+    res.json(v);
+  } catch (err) { fail(res, err); }
+});
+
 // ── Turns ────────────────────────────────────────────────────────────────────
 const draftTurn = cid => db.prepare("SELECT * FROM setting_turns WHERE chronicle_id = ? AND status = 'draft'").get(cid);
 const getTurn = (cid, tid) => db.prepare('SELECT * FROM setting_turns WHERE id = ? AND chronicle_id = ?').get(tid, cid);
@@ -326,11 +390,14 @@ function loadBase(cid) {
   const factions = {};
   for (const f of db.prepare('SELECT * FROM setting_factions WHERE chronicle_id = ?').all(cid).map(S.factionOut)) factions[f.id] = f;
   const cast = {};
-  for (const k of db.prepare('SELECT id, name, status FROM setting_cast WHERE chronicle_id = ?').all(cid)) cast[k.id] = k;
+  for (const k of db.prepare('SELECT id, name, status, faction_id FROM setting_cast WHERE chronicle_id = ?').all(cid)) cast[k.id] = k;
+  const c = db.prepare('SELECT setting_options FROM chronicles WHERE id = ?').get(cid);
+  const options = tableOptions(c);
   return {
-    factions, cast,
+    factions, cast, options,
     goals: db.prepare('SELECT * FROM setting_goals WHERE chronicle_id = ? ORDER BY id').all(cid).map(S.goalOut),
     relations: db.prepare('SELECT faction_a, faction_b, value FROM setting_relations WHERE chronicle_id = ?').all(cid),
+    tables: Tables.active(customEntries(cid), options),
   };
 }
 
@@ -340,8 +407,13 @@ function draftView(c, t) {
   const params = parseJSON(t.params, {});
   params.entries ||= {};
   const sim = Turns.simulate(base, t.from_date, t.to_date, params);
-  if (Object.keys(sim.seeds).length) {
+  if (Object.keys(sim.seeds).length || Object.keys(sim.draws).length) {
     for (const [k, v] of Object.entries(sim.seeds)) params.entries[k] = { ...(params.entries[k] || {}), seeds: { ...(params.entries[k]?.seeds || {}), ...v } };
+    for (const [k, v] of Object.entries(sim.draws)) {
+      const e = params.entries[k] = { ...(params.entries[k] || {}) };
+      e.draws = { ...(e.draws || {}) };
+      for (const [slot, r] of Object.entries(v)) e.draws[slot] = { ...(e.draws[slot] || {}), r };
+    }
     db.prepare('UPDATE setting_turns SET params = ? WHERE id = ?').run(JSON.stringify(params), t.id);
   }
   return { base, sim, view: { id: t.id, status: 'draft', from_date: t.from_date, to_date: t.to_date, entries: sim.entries, summary: Turns.summarise(base, sim.state) } };
@@ -361,9 +433,16 @@ function defaultReport(view) {
     if (!e.included || e.skipped) continue;
     lines.push(`${e.date}  ${e.faction_name}: ${e.goal_title} (${outcomeText(e)}${e.type === 'roll' ? `, ${e.progress_after}` : ''})`);
     for (const f of e.flags) lines.push(`           ${f}`);
+    for (const k of e.consequences || []) {
+      if (k.none || k.off) continue;
+      lines.push(`           ${Tables.TABLES[k.table].label}: ${k.text}`);
+      if (k.hook) lines.push(`           ${k.hook}`);
+    }
   }
   const done = view.summary.goals.filter(g => g.status !== g.status_from);
   if (done.length) { lines.push(''); for (const g of done) lines.push(`${g.title}: ${g.status}.`); }
+  const sp = view.summary.spawned || [];
+  if (sp.length) { lines.push(''); for (const g of sp) lines.push(`New goal: ${g.title}`); }
   return lines.join('\n');
 }
 
@@ -412,6 +491,29 @@ router.patch('/:id/setting/turns/:tid/entries', (req, res) => {
     if ('included' in b) e.included = !!b.included;
     if ('spend' in b) e.spend = !!b.spend;
     if ('note' in b) e.note = String(b.note ?? '').slice(0, 2000);
+    // draw: { slot, redraw?, pick? (entry id | null), custom? (text | null), off?, force?, cast? (cast id | null) }
+    if (b.draw && typeof b.draw === 'object') {
+      const slot = String(b.draw.slot || '');
+      if (!/^(botch|complication|windfall|triumph|setback|schism:\d+|exposure:\d+:(4|7|10))$/.test(slot)) return res.status(400).json({ error: 'Unknown consequence.' });
+      const dr = { ...((e.draws || {})[slot] || {}) };
+      if (b.draw.redraw) { delete dr.r; delete dr.pick; delete dr.custom; delete dr.cast; }
+      if ('pick' in b.draw) {
+        if (b.draw.pick == null) delete dr.pick;
+        else {
+          const id = String(b.draw.pick);
+          if (!loadBase(c.id).tables.some(x => x.id === id)) return res.status(400).json({ error: 'That entry is not in play.' });
+          dr.pick = id; delete dr.custom;
+        }
+      }
+      if ('custom' in b.draw) {
+        const txt = String(b.draw.custom ?? '').slice(0, 2000).trim();
+        if (txt) { dr.custom = txt; delete dr.pick; } else delete dr.custom;
+      }
+      if ('off' in b.draw) dr.off = !!b.draw.off;
+      if ('force' in b.draw) dr.force = !!b.draw.force;
+      if ('cast' in b.draw) { if (b.draw.cast == null) delete dr.cast; else dr.cast = parseInt(b.draw.cast, 10) || undefined; }
+      e.draws = { ...(e.draws || {}), [slot]: dr };
+    }
     params.entries[b.key] = e;
     db.prepare('UPDATE setting_turns SET params = ? WHERE id = ?').run(JSON.stringify(params), t.id);
     const out = turnOut(c, getTurn(c.id, t.id));
@@ -431,7 +533,7 @@ router.delete('/:id/setting/turns/:tid', (req, res) => {
   } catch (err) { fail(res, err); }
 });
 
-const FACTION_FIELDS = ['assets', 'stability', 'exposure'];
+const FACTION_FIELDS = ['assets', 'stability', 'exposure', 'pc_standing'];
 const GOAL_FIELDS = ['progress', 'status', 'next_roll', 'completed_on'];
 
 router.post('/:id/setting/turns/:tid/commit', (req, res) => {
@@ -446,14 +548,36 @@ router.post('/:id/setting/turns/:tid/commit', (req, res) => {
     const report = String(req.body?.report ?? '').slice(0, 20000) || defaultReport(view);
     db.transaction(() => {
       // Snapshot every row the turn touches, so it can be undone
-      const snap = { calendar_now: c.calendar_now, factions: {}, goals: {} };
+      const snap = { calendar_now: c.calendar_now, factions: {}, goals: {}, cast: {}, relations: {}, created_goals: [], created_events: [] };
       for (const [id, f] of Object.entries(sim.state.factions)) {
         const b = base.factions[id];
         if (FACTION_FIELDS.some(k => JSON.stringify(b[k]) !== JSON.stringify(f[k]))) {
-          snap.factions[id] = { assets: JSON.stringify(b.assets), stability: b.stability, exposure: b.exposure };
-          db.prepare('UPDATE setting_factions SET assets = ?, stability = ?, exposure = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?')
-            .run(JSON.stringify(f.assets), f.stability, f.exposure, +id);
+          snap.factions[id] = { assets: JSON.stringify(b.assets), stability: b.stability, exposure: b.exposure, pc_standing: b.pc_standing || 0 };
+          db.prepare('UPDATE setting_factions SET assets = ?, stability = ?, exposure = ?, pc_standing = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?')
+            .run(JSON.stringify(f.assets), f.stability, f.exposure, f.pc_standing || 0, +id);
         }
+      }
+      for (const [id, k] of Object.entries(sim.state.cast)) {
+        const b = base.cast[id];
+        if (b && (b.status !== k.status || b.faction_id !== k.faction_id)) {
+          snap.cast[id] = { status: b.status, faction_id: b.faction_id };
+          db.prepare('UPDATE setting_cast SET status = ?, faction_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(k.status, k.faction_id, +id);
+        }
+      }
+      for (const r of view.summary.relations) {
+        const row = db.prepare('SELECT value, note FROM setting_relations WHERE faction_a = ? AND faction_b = ?').get(r.faction_a, r.faction_b);
+        snap.relations[`${r.faction_a}:${r.faction_b}`] = row ? { value: row.value, note: row.note } : null;
+        db.prepare(`INSERT INTO setting_relations (chronicle_id, faction_a, faction_b, value, note) VALUES (?, ?, ?, ?, '')
+                    ON CONFLICT(faction_a, faction_b) DO UPDATE SET value = excluded.value`).run(c.id, r.faction_a, r.faction_b, r.to);
+      }
+      for (const sg of sim.state.spawned) {
+        const v = S.sanitizeGoal({ faction_id: sg.faction_id, target_faction_id: sg.target_faction_id, title: sg.title, scope: 'minor',
+          asset: sg.asset, method: sg.method, description: 'Started by a consequence in the turn to ' + t.to_date + '.' }, null, t.to_date);
+        if (v.ok) snap.created_goals.push(Number(insert('setting_goals', c.id, v.value)));
+      }
+      for (const e2 of sim.state.events) {
+        const v = S.sanitizeEvent({ date: e2.date, title: e2.title, kind: 'faction', faction_id: e2.faction_id });
+        if (v.ok) snap.created_events.push(Number(insert('setting_events', c.id, v.value)));
       }
       for (const g of base.goals) {
         const s2 = sim.state.goals[g.id];
@@ -471,7 +595,7 @@ router.post('/:id/setting/turns/:tid/commit', (req, res) => {
         const lead = e.rolls?.[0];
         ins.run(c.id, t.id, e.goal_id, e.faction_id, e.date, e.type, lead ? lead.dice.length : 0, e.difficulty || 0,
           JSON.stringify(lead ? lead.dice : []), e.successes || 0, e.outcome || '',
-          JSON.stringify({ rolls: e.rolls || [], effects: e.effects, flags: e.flags, override: e.override, spend: e.spend, note: e.note }));
+          JSON.stringify({ rolls: e.rolls || [], effects: e.effects, flags: e.flags, override: e.override, spend: e.spend, note: e.note, consequences: e.consequences }));
       }
       db.prepare('UPDATE chronicles SET calendar_now = ? WHERE id = ?').run(t.to_date, c.id);
       db.prepare("UPDATE setting_turns SET status = 'committed', results = ?, snapshot = ?, report = ?, committed_at = CURRENT_TIMESTAMP WHERE id = ?")
@@ -494,9 +618,19 @@ router.post('/:id/setting/turns/:tid/undo', (req, res) => {
     const snap = parseJSON(t.snapshot, {});
     db.transaction(() => {
       for (const [id, f] of Object.entries(snap.factions || {})) {
-        db.prepare('UPDATE setting_factions SET assets = ?, stability = ?, exposure = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND chronicle_id = ?')
-          .run(f.assets, f.stability, f.exposure, +id, c.id);
+        db.prepare('UPDATE setting_factions SET assets = ?, stability = ?, exposure = ?, pc_standing = COALESCE(?, pc_standing), updated_at = CURRENT_TIMESTAMP WHERE id = ? AND chronicle_id = ?')
+          .run(f.assets, f.stability, f.exposure, f.pc_standing ?? null, +id, c.id);
       }
+      for (const [id, k] of Object.entries(snap.cast || {})) {
+        db.prepare('UPDATE setting_cast SET status = ?, faction_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND chronicle_id = ?').run(k.status, k.faction_id, +id, c.id);
+      }
+      for (const [key, r] of Object.entries(snap.relations || {})) {
+        const [a, b] = key.split(':').map(Number);
+        if (r) db.prepare('UPDATE setting_relations SET value = ?, note = ? WHERE faction_a = ? AND faction_b = ? AND chronicle_id = ?').run(r.value, r.note, a, b, c.id);
+        else db.prepare('DELETE FROM setting_relations WHERE faction_a = ? AND faction_b = ? AND chronicle_id = ?').run(a, b, c.id);
+      }
+      for (const id of snap.created_goals || []) db.prepare('DELETE FROM setting_goals WHERE id = ? AND chronicle_id = ?').run(id, c.id);
+      for (const id of snap.created_events || []) db.prepare('DELETE FROM setting_events WHERE id = ? AND chronicle_id = ?').run(id, c.id);
       for (const [id, g] of Object.entries(snap.goals || {})) {
         db.prepare('UPDATE setting_goals SET progress = ?, status = ?, next_roll = ?, completed_on = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND chronicle_id = ?')
           .run(g.progress, g.status, g.next_roll, g.completed_on, +id, c.id);

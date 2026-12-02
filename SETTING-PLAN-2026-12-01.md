@@ -597,6 +597,62 @@ Each phase is shippable as its own PR.
   Force goals rolling twice as often is a suggestion in the editor, not a
   rule.
 
+**Phase 4 status (2026-12-01): built** on `feat/setting-consequences`.
+- **Tables:** `js/setting-tables.js` is shared by the server and the browser. It
+  holds about 100 default entries across the seven tables (Botch, Complication,
+  Windfall, Triumph, Setback, Schism, Exposure). Each table has generic
+  entries, plus entries for Mage, Vampire, Werewolf, Hunter and Mortal. The
+  Exposure table has entries for each line at levels 4, 7 and 10. Entries are
+  weighted and can be limited to certain Methods. The plan put them in
+  `data-setting.js`, but that file is browser-only, so they moved here.
+- **Storage:** the `setting_table_entries` table holds a chronicle's own
+  entries. The `chronicles.setting_options` column holds which defaults are
+  switched off, how often complications come up (always, 1 in 3 or never) and
+  whether windfalls are on.
+- **When a table is drawn:**
+  - every botch draws from Botch;
+  - a failed roll draws a Complication at the chronicle's rate;
+  - 5 or more successes draw a Windfall, if windfalls are on;
+  - completing a goal draws a Triumph, shown with the goal's own "when
+    completed" text;
+  - a missed deadline draws a Setback, shown with its "if it fails" text;
+  - Exposure crossing 4, 7 or 10 draws from that line's Exposure table, and
+    Stability reaching 0 draws a Schism. These triggers can chain (a botch
+    pushes Exposure past 4, which can lead to a Schism), up to 12 draws per
+    roll.
+  - On top of whatever the table says, a Force complication adds +1
+    Exposure.
+- **Effects (§4.3) built:**
+  - Stability, Exposure and Asset changes, aimed at the faction itself or
+    its rival;
+  - relation with the rival, and standing with the PCs;
+  - a cast member (or a leverage NPC) becomes compromised, missing or dead,
+    or defects to the rival;
+  - progress on this goal or on the rival's goal (never enough to finish it
+    by itself);
+  - a counter-goal for the rival, created on commit;
+  - a follow-up calendar event.
+- **The rival** is the goal's target. If there is none, it is the faction on
+  the worst terms with the one drawing (below Neutral); with no rival at all,
+  rival effects are skipped and the review shows why.
+- **Deferred:** `tie_threat` and `rumour` (phase 5) and `place_control`
+  (phase 6).
+- **Determinism:** each draw stores three random numbers in the draft. That
+  covers whether a complication happens, which entry comes up and which
+  member is hit, so replays give the same result. Consequence effects change
+  the state of the simulation, so a compromised leverage NPC stops adding
+  dice to later rolls.
+- **Review:** for each consequence the Storyteller can draw again, choose an
+  entry, write their own (text only), pick which member is hit, or ignore
+  it. A complication that didn't come up can be drawn anyway.
+- **Commit and undo:** commit also writes cast, relations and PC standing,
+  inserts the new goals and events, and logs the consequences with the rolls.
+  Undo restores all of it and deletes the goals and events the turn created.
+- **Tables tab:** collapsible tables with filters by table and game line;
+  switching defaults on and off; editing the chronicle's own entries,
+  including their effects; the complication and windfall settings; and the
+  effect reference.
+
 | # | Phase | Delivers |
 |---|---|---|
 | 1 | **Factions and Cast** | Tables, CRUD routes, game-line registry for Mage, Vampire, Werewolf, Hunter and Mortal, templates, faction and cast UI, relations matrix |

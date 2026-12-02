@@ -237,6 +237,59 @@ const srv = app.listen(0, async () => {
       && db.prepare('SELECT COUNT(*) n FROM setting_rolls WHERE turn_id = ?').get(t2).n === 0, 'undo restores the Asset, the schedule and the roll log');
     ok((await j('POST', `${P}/turns/${t2}/undo`, {})).s === 409, 'cannot undo twice');
     ok((await j('POST', `${P}/turns/${tid}/undo`, {})).s === 200 && db.prepare('SELECT progress FROM setting_goals WHERE id = ?').get(g1).progress === 0, 'then the turn before it can be undone too');
+
+    // ── consequence tables (phase 4) ── today is back to 1999-10-21
+    r = await j('GET', P);
+    ok(Array.isArray(r.b.tables.custom) && r.b.tables.options.complications === 'third' && r.b.tables.options.windfalls === true, 'payload has custom tables and options');
+    ok((await j('POST', `${P}/tables/entries`, { table: 'botch' })).s === 400, 'an entry needs text');
+    r = await j('POST', `${P}/tables/entries`, { table: 'botch', text: '{rival} hears of {self}’s failure.', weight: 3, methods: ['ritual'],
+      effects: [{ type: 'relation', n: -1 }, { type: 'standing', n: -1 }, { type: 'event', days: 2, title: 'Fallout for {self}' }, { type: 'spawn_goal', title: 'Punish {self}', asset: 'might', method: 'force' }, { type: 'bogus' }] });
+    ok(r.s === 201 && r.b.effects.length === 4 && r.b.methods[0] === 'ritual', 'custom entry created, bad effects dropped');
+    const ce = r.b.id;
+    r = await j('PUT', `${P}/tables/entries/${ce}`, { weight: 5 });
+    ok(r.b.weight === 5 && r.b.text.startsWith('{rival}'), 'custom entry updated in part');
+    ok((await j('PUT', `${P}/tables/options`, { complications: 'always', windfalls: false })).b.complications === 'always', 'options saved');
+    const T4 = require(path.join(root, 'public/js/setting-tables.js'));
+    const did = T4.DEFAULTS[0].id;
+    ok((await j('PUT', `${P}/tables/options`, { default_id: did, enabled: false })).b.disabled.includes(did), 'a default entry can be switched off');
+    ok(!(await j('PUT', `${P}/tables/options`, { default_id: did, enabled: true })).b.disabled.includes(did), 'and on again');
+    ok((await j('PUT', `${P}/tables/options`, { default_id: 'nope', enabled: false })).s === 400, 'unknown default refused');
+    sess = { userId: 3, role: 'awakened' };
+    ok((await j('POST', `${P}/tables/entries`, { table: 'botch', text: 'x' })).s === 403, 'player cannot edit tables');
+    sess = { userId: 2, role: 'awakened' };
+
+    const relBefore = db.prepare('SELECT value FROM setting_relations WHERE faction_a = ? AND faction_b = ?').get(Math.min(trem, cam), Math.max(trem, cam))?.value || 0;
+    const standBefore = db.prepare('SELECT pc_standing FROM setting_factions WHERE id = ?').get(trem).pc_standing;
+    const t3 = (await j('POST', `${P}/turns`, { to: '1999-10-28' })).b.id;
+    const k3 = `${g1}@1999-10-28`;
+    r = await j('PATCH', `${P}/turns/${t3}/entries`, { key: k3, override: { successes: 0, botch: true } });
+    ok(r.b.entries[0].consequences.some(c => c.slot === 'botch'), 'a botch in a draft draws a consequence');
+    ok((await j('PATCH', `${P}/turns/${t3}/entries`, { key: k3, draw: { slot: 'nonsense' } })).s === 400, 'unknown consequence slot refused');
+    ok((await j('PATCH', `${P}/turns/${t3}/entries`, { key: k3, draw: { slot: 'botch', pick: 'c:99999' } })).s === 400, 'picking an entry not in play is refused');
+    r = await j('PATCH', `${P}/turns/${t3}/entries`, { key: k3, draw: { slot: 'botch', pick: `c:${ce}` } });
+    let cq = r.b.entries[0].consequences.find(c => c.slot === 'botch');
+    ok(cq.entry_id === `c:${ce}` && cq.text === 'Camarilla hears of Clan Tremere’s failure.' && cq.effects.length === 4, 'the Storyteller picks an entry; the text names both sides');
+    ok(/Botch: Camarilla hears/.test(r.b.report_suggestion), 'the report mentions the consequence');
+    const keep = JSON.parse(db.prepare('SELECT params FROM setting_turns WHERE id = ?').get(t3).params).entries[k3].draws.botch;
+    ok(Array.isArray(keep.r) && keep.pick === `c:${ce}`, 'the draft keeps its draw');
+    r = await j('PATCH', `${P}/turns/${t3}/entries`, { key: k3, draw: { slot: 'botch', off: true } });
+    ok(r.b.entries[0].consequences.find(c => c.slot === 'botch').effects.every(e => e.skipped === 'Ignored'), 'a consequence can be ignored');
+    await j('PATCH', `${P}/turns/${t3}/entries`, { key: k3, draw: { slot: 'botch', off: false } });
+    r = await j('POST', `${P}/turns/${t3}/commit`, {});
+    ok(r.s === 200, 'commit a turn with consequences');
+    const relAfter = db.prepare('SELECT value FROM setting_relations WHERE faction_a = ? AND faction_b = ?').get(Math.min(trem, cam), Math.max(trem, cam))?.value;
+    ok(relAfter === Math.max(-3, relBefore - 1), 'commit shifts the relation');
+    ok(db.prepare('SELECT pc_standing FROM setting_factions WHERE id = ?').get(trem).pc_standing === Math.max(-3, standBefore - 1), 'commit shifts standing with the players');
+    const spawned = db.prepare("SELECT * FROM setting_goals WHERE title = 'Punish Clan Tremere'").get();
+    ok(spawned && spawned.faction_id === cam && spawned.target_faction_id === trem && spawned.scope === 'minor' && spawned.next_roll === '1999-11-04', 'commit starts the rival’s counter-goal');
+    ok(db.prepare("SELECT date FROM setting_events WHERE title = 'Fallout for Clan Tremere'").get()?.date === '1999-10-30', 'commit puts the follow-up on the calendar');
+    ok(JSON.parse(db.prepare('SELECT detail FROM setting_rolls WHERE turn_id = ?').get(t3).detail).consequences.length >= 1, 'the roll log keeps the consequences');
+    r = await j('POST', `${P}/turns/${t3}/undo`, {});
+    ok(r.s === 200 && (db.prepare('SELECT value FROM setting_relations WHERE faction_a = ? AND faction_b = ?').get(Math.min(trem, cam), Math.max(trem, cam))?.value || 0) === relBefore
+      && db.prepare('SELECT pc_standing FROM setting_factions WHERE id = ?').get(trem).pc_standing === standBefore
+      && !db.prepare("SELECT 1 FROM setting_goals WHERE title = 'Punish Clan Tremere'").get()
+      && !db.prepare("SELECT 1 FROM setting_events WHERE title = 'Fallout for Clan Tremere'").get(), 'undo reverses relations, standing, new goals and events');
+    ok((await j('DELETE', `${P}/tables/entries/${ce}`)).s === 200 && !(await j('GET', P)).b.tables.custom.length, 'delete a custom entry');
     ok((await j('POST', `/api/chronicles/${c2}/setting/turns`, { to: '2000-01-01' })).s === 400, 'inactive chronicle cannot advance');
     await j('POST', `${P}/events`, { title: 'Moot', date: '1999-10-24', faction_id: trem });
 

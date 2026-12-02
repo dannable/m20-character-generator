@@ -382,7 +382,8 @@ Object.assign(SettingUI, {
       ${e.type === 'roll' ? `<div class="setting-hint">${this._diffLine(e.difficulty, e.dparts || [])}${e.override ? ' · <b>result set by the Storyteller</b>' : ''}${e.spend ? ' · Stability spent' : ''}</div>` : ''}
       ${e.type === 'roll' ? `<div class="setting-entry-progress">${this._clock(e.progress_after, this._goal(e.goal_id)?.target || e.progress_after || 1, 28)} ${e.progress_before} → <b>${e.progress_after}</b></div>` : ''}
       ${e.effects.map(x => this._effectText(x)).filter(Boolean).filter(t => !/^\+\d+ progress/.test(t)).map(t => `<div class="setting-effect">${escHtml(t)}</div>`).join('')}
-      ${e.flags.map(f => `<div class="setting-flag">⚠ ${escHtml(f)}</div>`).join('')}`;
+      ${e.flags.map(f => `<div class="setting-flag">⚠ ${escHtml(f)}</div>`).join('')}
+      ${(e.consequences || []).map(c => this._consequenceHTML(e, c, ro)).join('')}`;
     const controls = ro ? (e.note ? `<p class="setting-entry-note">${escHtml(e.note)}</p>` : '') : `<div class="setting-entry-controls">
       <label class="setting-check"><input type="checkbox" data-k="${escHtml(e.key)}" data-act="included"${e.included ? ' checked' : ''}> Include</label>
       ${e.type === 'roll' && e.included ? `
@@ -397,9 +398,10 @@ Object.assign(SettingUI, {
     return `<div class="setting-entry${e.included ? '' : ' excluded'} entry-${escHtml(e.outcome || 'none')}">${head}${body}${controls}</div>`;
   },
   _summaryHTML(s) {
-    const fx = s.factions.map(f => `<li><strong>${escHtml(f.name)}</strong>: ${f.changes.map(c => `${escHtml(SettingData.ASSETS[c.field]?.label || c.field)} ${c.from} → ${c.to}`).join(', ')}</li>`);
+    const fx = s.factions.map(f => `<li><strong>${escHtml(f.name)}</strong>: ${f.changes.map(c => `${escHtml(SettingData.ASSETS[c.field]?.label || ({ stability: 'Stability', exposure: 'Exposure', pc_standing: 'Standing with the players' })[c.field] || c.field)} ${c.from} → ${c.to}`).join(', ')}</li>`);
     const gx = s.goals.map(g => `<li><strong>${escHtml(g.title)}</strong>: ${g.from} → ${g.to} of ${g.target}${g.status !== g.status_from ? ` <span class="setting-badge">${escHtml(this._statusLabel(g.status))}</span>` : ''}</li>`);
-    return fx.length || gx.length ? `<ul class="setting-summary">${gx.join('')}${fx.join('')}</ul>` : '<p class="setting-hint">Nothing changes.</p>';
+    const more = this._summaryExtraHTML(s);
+    return fx.length || gx.length || more ? `<ul class="setting-summary">${gx.join('')}${fx.join('')}${more}</ul>` : '<p class="setting-hint">Nothing changes.</p>';
   },
   _turnHTML(t, latest) {
     const draft = t.status === 'draft', ro = this._ro();
@@ -421,7 +423,7 @@ Object.assign(SettingUI, {
           <button class="btn-danger" id="turn-discard">Discard turn</button></div>`}`
       : `${t.report ? `<div class="chronicle-info-label">Report</div><pre class="setting-report-view">${escHtml(t.report)}</pre>` : ''}
         ${!ro && t.status === 'committed' && latest && latest.id === t.id ? `<div class="setting-editor-actions"><button class="btn-danger btn-sm" id="turn-undo">Undo this turn</button>
-          <span class="setting-hint" style="display:inline">Restores the date, progress, Assets, Stability and Exposure it changed. Edits you made to those since will be overwritten.</span></div>` : ''}`}
+          <span class="setting-hint" style="display:inline">Restores the date and everything the turn changed, and removes the goals and events its consequences added. Edits you made to those since will be lost.</span></div>` : ''}`}
     </div>`;
   },
   _wireTurns() {
@@ -448,6 +450,7 @@ Object.assign(SettingUI, {
       });
       if (act === 'note') el.addEventListener('change', () => patch({ key: k, note: el.value }));
     });
+    this._wireDraws(patch);
     $('#turn-report')?.addEventListener('input', e => { this._reportDirty = true; this._reportText = e.target.value; });
     $('#turn-discard')?.addEventListener('click', () => {
       this._modal('Discard this turn?', '<p>The rolls are thrown away and the date stays where it is.</p>', async () => {
