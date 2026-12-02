@@ -653,6 +653,42 @@ Each phase is shippable as its own PR.
   including their effects; the complication and windfall settings; and the
   effect reference.
 
+**Phase 5 status (2026-12-01): built** on `feat/setting-players`.
+- **Reveals:** `setting_reveals` holds what each character (or everyone) has
+  been shown: factions, cast, events, and goals in three stages (rumour: the
+  player-facing text only; known: the title too; tracked: the clock as well).
+  Every editor has a "Players know" control. A character sees the higher of
+  their own stage and everyone's.
+- **The player view** (`server/setting-players.js`) is built from an
+  allow-list: no Storyteller notes, descriptions, stats, Assets or hidden
+  faction membership ever reach a player. Players reach it from a banner on
+  their own sheet (`js/setting-player.js`): The City, News, Calendar and
+  Downtime. The Storyteller can open any character's view as a preview.
+- **Ties:** `character_ties` links dots of a Background (Allies, Contacts,
+  Resources, Mentor, Node and so on; `js/setting-downtime.js`) to a revealed
+  faction or person. Tied dots can't exceed the rating. The `tie_threat`
+  effect puts ties to the faction or the hit NPC in danger; the Storyteller
+  can also mark one by hand. Losing dots shrinks the tie and lowers the
+  Background through a pending edit, so it goes through the usual review.
+- **Downtime actions** (`downtime_actions`): work a lead, assist, interfere,
+  tend a tie, work on a project, lie low. Each rolls up to three of the
+  character's traits (a tied Background counts only its tied dots) at a
+  difficulty the Storyteller sets. Actions per turn is a chronicle option
+  (default 2). They resolve on the first day of the next turn, before the
+  factions roll, and appear in the review, where the Storyteller approves,
+  re-rolls, sets the result, or rejects with a note the player sees.
+  - Assist and interfere move a known goal's progress (an assist can finish
+    it and draw a Triumph). A botched assist costs 1 progress; a botched
+    interference costs standing with the faction.
+  - A lead reveals by successes: 1 a rumour, 3 known, 5 tracked. It never
+    lowers what is already known.
+- **Projects** (`pc_projects`): Wonders (all or nothing: a botch ruins the
+  work and fails the project), research, influence, other. The Storyteller
+  sets target and difficulty.
+- **Word on the street:** a public note on each turn, suggested from any
+  `rumour` effects drawn, shown in the players' News.
+- **Commit and undo** cover actions, projects, ties and reveals.
+
 | # | Phase | Delivers |
 |---|---|---|
 | 1 | **Factions and Cast** | Tables, CRUD routes, game-line registry for Mage, Vampire, Werewolf, Hunter and Mortal, templates, faction and cast UI, relations matrix |

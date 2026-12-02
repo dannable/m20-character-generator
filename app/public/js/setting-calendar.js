@@ -315,7 +315,8 @@ Object.assign(SettingUI, {
           ${this._d.factions.map(f => `<option value="${f.id}"${f.id === v.faction_id ? ' selected' : ''}>${escHtml(f.name)}</option>`).join('')}</select></label>
       </div>
       <label class="setting-block">Notes <small class="setting-hint">Storyteller only.</small><textarea class="form-input" id="se-body" rows="3">${escHtml(v.body)}</textarea></label>
-      <label class="setting-block">Player-facing text <small class="setting-hint">Shown once players can see the calendar (a later update).</small><textarea class="form-input" id="se-public" rows="2">${escHtml(v.public_text)}</textarea></label>
+      <label class="setting-block">Player-facing text <small class="setting-hint">What players see on their calendar once you reveal the event.</small><textarea class="form-input" id="se-public" rows="2">${escHtml(v.public_text)}</textarea></label>
+      ${this._revealHTML('event', e?.id)}
       ${e && !ro ? '<div class="setting-modal-extra"><button class="btn-danger btn-sm" id="se-delete">Delete event</button></div>' : ''}`,
       ro ? null : async () => {
         const body = { title: $('#se-title').value, kind: $('#se-kind').value, date: $('#se-date').value, end_date: $('#se-end').value,
@@ -330,6 +331,7 @@ Object.assign(SettingUI, {
         } catch (err) { toast(err.message, 'error'); $('#modal-confirm').disabled = false; }
       }, e ? 'Save' : 'Add', 'btn-primary');
     if (ro) $('#modal-confirm').style.display = 'none';
+    this._wireReveal();
     $('#se-delete')?.addEventListener('click', async () => {
       if (!confirm(`Delete "${e.title}"${e.repeat !== 'none' ? ' and all its repeats' : ''}?`)) return;
       try { await this._api('DELETE', `${this._base()}/events/${e.id}`); App.closeModal(); await this._reload(); this._render(); toast('Event deleted'); }

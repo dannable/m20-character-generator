@@ -191,7 +191,8 @@ Object.assign(SettingUI, {
             <label>When it succeeds<textarea class="form-input" id="sg-oncomplete" rows="2" placeholder="The Tremere regent takes a Primogen seat.">${escHtml(g.on_complete)}</textarea></label>
             <label>If it fails<textarea class="form-input" id="sg-onfail" rows="2">${escHtml(g.on_fail)}</textarea></label>
           </div>
-          <label class="setting-block">Player-facing text <small class="setting-hint">What a rumour of this goal sounds like (reveals arrive in a later update).</small><textarea class="form-input" id="sg-public" rows="2">${escHtml(g.public_text)}</textarea></label>
+          <label class="setting-block">Player-facing text <small class="setting-hint">What a rumour of this goal sounds like. Players who know more see the title; tracking adds the clock.</small><textarea class="form-input" id="sg-public" rows="2">${escHtml(g.public_text)}</textarea></label>
+          ${this._revealHTML('goal', v.id)}
 
           ${ro ? '' : `<div class="setting-editor-actions">
             <button class="btn-primary" id="sg-save">${v.id ? 'Save' : 'Create goal'}</button>
@@ -258,6 +259,7 @@ Object.assign(SettingUI, {
   _wireGoalEditor() {
     const v = this._view;
     this._renderGoalPool();
+    this._wireReveal();
     if (v.id) this._loadGoalHistory(v.id);
     $$('.setting-editor input, .setting-editor select').forEach(el => el.addEventListener('change', () => this._renderGoalPool()));
     // Scope and kind reshape the form (target, forced Method)
@@ -368,6 +370,7 @@ Object.assign(SettingUI, {
     return `${x.label}: ${name} ${field} ${x.from} → ${x.to}`;
   },
   _entryHTML(e, draft) {
+    if (e.type === 'action') return this._actionEntryHTML(e, draft);
     const ro = this._ro() || !draft;
     const head = `<div class="setting-entry-head">
       <span class="setting-entry-date">${escHtml(this._date(e.date, { weekday: 'short', day: 'numeric', month: 'short' }))}</span>
@@ -418,10 +421,13 @@ Object.assign(SettingUI, {
       ${this._summaryHTML(t.summary)}
       ${draft ? `<label class="setting-block">Turn report <small class="setting-hint">Your record of what happened (Storyteller only). Suggested from the rolls; edit freely.</small>
         <textarea class="form-input setting-report" id="turn-report" rows="${Math.min(14, Math.max(4, live.length + 3))}">${escHtml(this._reportDirty ? this._reportText : (t.report_suggestion || ''))}</textarea></label>
+        <label class="setting-block">Word on the street <small class="setting-hint">What the players hear. It appears in their News once you commit. Suggested from any rumours drawn.</small>
+        <textarea class="form-input setting-report" id="turn-public" rows="3" placeholder="Leave empty for a quiet week.">${escHtml(this._publicDirty ? this._publicText : (t.public_suggestion || ''))}</textarea></label>
         ${ro ? '' : `<div class="setting-editor-actions">
           <button class="btn-primary" id="turn-commit">Commit: move to ${escHtml(this._shortDate(t.to_date))}</button>
           <button class="btn-danger" id="turn-discard">Discard turn</button></div>`}`
       : `${t.report ? `<div class="chronicle-info-label">Report</div><pre class="setting-report-view">${escHtml(t.report)}</pre>` : ''}
+        ${t.public_note ? `<div class="chronicle-info-label">Word on the street</div><pre class="setting-report-view">${escHtml(t.public_note)}</pre>` : ''}
         ${!ro && t.status === 'committed' && latest && latest.id === t.id ? `<div class="setting-editor-actions"><button class="btn-danger btn-sm" id="turn-undo">Undo this turn</button>
           <span class="setting-hint" style="display:inline">Restores the date and everything the turn changed, and removes the goals and events its consequences added. Edits you made to those since will be lost.</span></div>` : ''}`}
     </div>`;
@@ -433,7 +439,7 @@ Object.assign(SettingUI, {
     const t = this._turn; if (!t) return;
     const patch = async body => {
       try {
-        this._reportText = $('#turn-report')?.value;
+        this._reportText = $('#turn-report')?.value; this._publicText = $('#turn-public')?.value;
         this._turn = await this._api('PATCH', `${this._base()}/turns/${t.id}/entries`, body);
         const y = window.scrollY; this._render(); window.scrollTo(0, y);
       } catch (err) { toast(err.message, 'error'); }
@@ -449,9 +455,11 @@ Object.assign(SettingUI, {
         patch({ key: k, override: succ === '' && !botch ? null : { successes: +succ || 0, botch } });
       });
       if (act === 'note') el.addEventListener('change', () => patch({ key: k, note: el.value }));
+      if (act === 'difficulty') el.addEventListener('change', () => patch({ key: k, difficulty: +el.value }));
     });
     this._wireDraws(patch);
     $('#turn-report')?.addEventListener('input', e => { this._reportDirty = true; this._reportText = e.target.value; });
+    $('#turn-public')?.addEventListener('input', e => { this._publicDirty = true; this._publicText = e.target.value; });
     $('#turn-discard')?.addEventListener('click', () => {
       this._modal('Discard this turn?', '<p>The rolls are thrown away and the date stays where it is.</p>', async () => {
         try { await this._api('DELETE', `${this._base()}/turns/${t.id}`); App.closeModal(); this._turn = null; await this._reload(); this._render(); toast('Turn discarded'); }
@@ -461,8 +469,8 @@ Object.assign(SettingUI, {
     $('#turn-commit')?.addEventListener('click', async e => {
       e.target.disabled = true;
       try {
-        this._turn = await this._api('POST', `${this._base()}/turns/${t.id}/commit`, { report: $('#turn-report').value });
-        this._reportDirty = false;
+        this._turn = await this._api('POST', `${this._base()}/turns/${t.id}/commit`, { report: $('#turn-report').value, public_note: $('#turn-public').value });
+        this._reportDirty = false; this._publicDirty = false;
         await this._reload(); this._render(); window.scrollTo(0, 0);
         toast(`Today is now ${this._shortDate(this._d.calendar.now)}`);
       } catch (err) { toast(err.message, 'error'); e.target.disabled = false; }

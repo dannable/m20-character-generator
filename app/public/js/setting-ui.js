@@ -60,12 +60,12 @@ const SettingUI = {
     const draft = d.turns.find(t => t.status === 'draft');
     const tabs = [['factions', 'Factions', d.factions.filter(f => !f.archived).length],
       ['goals', 'Goals', d.goals.filter(g => g.status === 'active').length], ['cast', 'Cast', d.cast.length],
-      ['relations', 'Relations', d.relations.length], ['calendar', 'Calendar', ''], ['turns', draft ? 'Turns ●' : 'Turns', ''], ['tables', 'Tables', ''], ['reference', 'Reference', '']];
+      ['relations', 'Relations', d.relations.length], ['calendar', 'Calendar', ''], ['turns', draft ? 'Turns ●' : 'Turns', ''], ['players', 'Players', (d.players.actions || []).filter(a => a.status === 'submitted').length || ''], ['tables', 'Tables', ''], ['reference', 'Reference', '']];
     let body;
     if (this._view?.kind === 'faction') body = this._factionEditorHTML();
     else if (this._view?.kind === 'goal') body = this._goalEditorHTML();
     else body = { factions: () => this._factionsHTML(), goals: () => this._goalsHTML(), cast: () => this._castHTML(), relations: () => this._relationsHTML(),
-      calendar: () => this._calendarHTML(), turns: () => this._turnsHTML(), tables: () => this._tablesHTML(), reference: () => this._referenceHTML() }[this._tab]();
+      calendar: () => this._calendarHTML(), turns: () => this._turnsHTML(), players: () => this._playersHTML(), tables: () => this._tablesHTML(), reference: () => this._referenceHTML() }[this._tab]();
     $('#chronicle-content').innerHTML = `
       <div class="chronicle-page setting-page">
         <div class="session-top">
@@ -96,7 +96,7 @@ const SettingUI = {
     if (this._view?.kind === 'faction') return this._wireFactionEditor();
     if (this._view?.kind === 'goal') return this._wireGoalEditor();
     ({ factions: () => this._wireFactions(), goals: () => this._wireGoals(), cast: () => this._wireCast(), relations: () => this._wireRelations(),
-      calendar: () => this._wireCalendar(), turns: () => this._wireTurns(), tables: () => this._wireTables(), reference: () => {} })[this._tab]();
+      calendar: () => this._wireCalendar(), turns: () => this._wireTurns(), players: () => this._wirePlayers(), tables: () => this._wireTables(), reference: () => {} })[this._tab]();
   },
 
   // ── Shared bits ────────────────────────────────────────────────────────────
@@ -393,8 +393,9 @@ const SettingUI = {
             </select></label>
           <label class="setting-block">Description <small class="setting-hint">Storyteller only. What this faction looks like in your city.</small>
             <textarea class="form-input" id="sf-desc" rows="4">${escHtml(f.description)}</textarea></label>
-          <label class="setting-block">Player-facing text <small class="setting-hint">What players will see once you reveal this faction (reveals arrive in a later update).</small>
+          <label class="setting-block">Player-facing text <small class="setting-hint">What players see once you reveal this faction. Never your notes, stats or members.</small>
             <textarea class="form-input" id="sf-public" rows="3">${escHtml(f.public_text)}</textarea></label>
+          ${this._revealHTML('faction', v.id)}
           <label class="setting-block">Secret notes <small class="setting-hint">Storyteller only, always.</small>
             <textarea class="form-input" id="sf-notes" rows="3">${escHtml(f.notes)}</textarea></label>
           ${v.id ? `<label class="setting-check"><input type="checkbox" id="sf-archived"${f.archived ? ' checked' : ''}> Archived (destroyed, dissolved or left the city)</label>` : ''}
@@ -453,6 +454,7 @@ const SettingUI = {
   _wireFactionEditor() {
     const v = this._view, f = v.draft;
     this._renderPools();
+    this._wireReveal();
     const onDots = (name, val) => {
       if (name.includes('.')) { const [g, k] = name.split('.'); f[g][k] = val; this._renderPools(); return; }
       f[name] = val;
@@ -572,7 +574,8 @@ const SettingUI = {
       </div>
       <label class="setting-block">Stats <small class="setting-hint">Free text: the traits that matter, from the character's own book.</small>
         <textarea class="form-input" id="sk-stats" rows="3" placeholder="Dominate 4, Presence 3, Generation 8…">${escHtml(v.stats)}</textarea></label>
-      <label class="setting-block">Player-facing text<textarea class="form-input" id="sk-public" rows="2">${escHtml(v.public_text)}</textarea></label>
+      <label class="setting-block">Player-facing text <small class="setting-hint">Players see name, role, this text and the faction (if they know it).</small><textarea class="form-input" id="sk-public" rows="2">${escHtml(v.public_text)}</textarea></label>
+      ${this._revealHTML('cast', k?.id)}
       <label class="setting-block">Secret notes<textarea class="form-input" id="sk-notes" rows="3">${escHtml(v.notes)}</textarea></label>
       ${k && !ro ? '<div class="setting-modal-extra"><button class="btn-danger btn-sm" id="sk-delete">Delete cast member</button></div>' : ''}
       ${k?.character_id ? '<div class="setting-modal-extra"><button class="btn-ghost btn-sm" id="sk-open-sheet">Open NPC sheet</button></div>' : ''}`,
@@ -590,6 +593,7 @@ const SettingUI = {
     if (ro) $('#modal-confirm').style.display = 'none';
     const fillRoles = () => { $('#sk-roles').innerHTML = this._roleSuggestions(+$('#sk-faction').value).map(r => `<option value="${escHtml(r)}">`).join(''); };
     fillRoles();
+    this._wireReveal();
     $('#sk-faction').addEventListener('change', () => {
       fillRoles();
       const f = this._faction(+$('#sk-faction').value);

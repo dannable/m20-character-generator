@@ -893,4 +893,79 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_setting_table_entries_chronicle ON setting_table_entries(chronicle_id);
 `);
 
+// ── Living setting, phase 5: players ────────────────────────────────────────
+// Reveals say what each character (character_id NULL: everyone) has learned;
+// goals reveal in stages (rumour, known, tracked). Ties attach Background dots
+// to a faction or cast member. Downtime actions and PC projects are resolved
+// in the next turn. public_note is the turn's "word on the street".
+try { db.exec(`ALTER TABLE setting_turns ADD COLUMN public_note TEXT NOT NULL DEFAULT ''`); } catch {}
+db.exec(`
+  CREATE TABLE IF NOT EXISTS setting_reveals (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    chronicle_id INTEGER NOT NULL REFERENCES chronicles(id) ON DELETE CASCADE,
+    entity_kind  TEXT NOT NULL CHECK (entity_kind IN ('faction','cast','goal','event')),
+    entity_id    INTEGER NOT NULL,
+    character_id INTEGER REFERENCES characters(id) ON DELETE CASCADE,
+    stage        INTEGER NOT NULL DEFAULT 1,
+    revealed_at  DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_setting_reveal_one ON setting_reveals(entity_kind, entity_id, IFNULL(character_id, 0));
+  CREATE INDEX IF NOT EXISTS idx_setting_reveals_chronicle ON setting_reveals(chronicle_id);
+
+  CREATE TABLE IF NOT EXISTS character_ties (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    chronicle_id INTEGER NOT NULL REFERENCES chronicles(id) ON DELETE CASCADE,
+    character_id INTEGER NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+    background   TEXT NOT NULL,
+    dots         INTEGER NOT NULL DEFAULT 1,
+    faction_id   INTEGER REFERENCES setting_factions(id) ON DELETE SET NULL,
+    cast_id      INTEGER REFERENCES setting_cast(id) ON DELETE SET NULL,
+    note         TEXT NOT NULL DEFAULT '',
+    threatened   INTEGER NOT NULL DEFAULT 0,
+    threat_note  TEXT NOT NULL DEFAULT '',
+    created_at   DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at   DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE INDEX IF NOT EXISTS idx_character_ties_chronicle ON character_ties(chronicle_id);
+
+  CREATE TABLE IF NOT EXISTS pc_projects (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    chronicle_id   INTEGER NOT NULL REFERENCES chronicles(id) ON DELETE CASCADE,
+    character_id   INTEGER NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+    title          TEXT NOT NULL,
+    kind           TEXT NOT NULL DEFAULT 'custom',
+    description    TEXT NOT NULL DEFAULT '',
+    traits         TEXT NOT NULL DEFAULT '[]',
+    difficulty     INTEGER NOT NULL DEFAULT 6,
+    target         INTEGER NOT NULL DEFAULT 10,
+    progress       INTEGER NOT NULL DEFAULT 0,
+    all_or_nothing INTEGER NOT NULL DEFAULT 0,
+    status         TEXT NOT NULL DEFAULT 'active',
+    st_note        TEXT NOT NULL DEFAULT '',
+    created_at     DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at     DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE INDEX IF NOT EXISTS idx_pc_projects_chronicle ON pc_projects(chronicle_id);
+
+  CREATE TABLE IF NOT EXISTS downtime_actions (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    chronicle_id INTEGER NOT NULL REFERENCES chronicles(id) ON DELETE CASCADE,
+    character_id INTEGER NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+    kind         TEXT NOT NULL,
+    faction_id   INTEGER REFERENCES setting_factions(id) ON DELETE SET NULL,
+    goal_id      INTEGER REFERENCES setting_goals(id) ON DELETE SET NULL,
+    tie_id       INTEGER REFERENCES character_ties(id) ON DELETE SET NULL,
+    project_id   INTEGER REFERENCES pc_projects(id) ON DELETE SET NULL,
+    traits       TEXT NOT NULL DEFAULT '[]',
+    difficulty   INTEGER NOT NULL DEFAULT 6,
+    note         TEXT NOT NULL DEFAULT '',
+    status       TEXT NOT NULL DEFAULT 'submitted' CHECK (status IN ('submitted','resolved','rejected')),
+    turn_id      INTEGER REFERENCES setting_turns(id) ON DELETE SET NULL,
+    result       TEXT NOT NULL DEFAULT '{}',
+    created_at   DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at   DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE INDEX IF NOT EXISTS idx_downtime_actions_chronicle ON downtime_actions(chronicle_id, status);
+`);
+
 module.exports = db;

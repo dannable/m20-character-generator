@@ -42,6 +42,8 @@
     rival_progress: { label: 'Rival’s goal', n: true, doc: 'Add or remove progress on the rival’s active goal (one aimed at this faction first).' },
     spawn_goal: { label: 'Counter-goal',    title: true, asset: true, method: true, doc: 'The rival starts a Minor goal against the faction once the turn is committed.' },
     event:     { label: 'Follow-up event',  days: true, title: true, doc: 'Puts an event on the calendar this many days after the roll.' },
+    tie_threat: { label: 'Ties in danger',  doc: 'Every PC Background tied to the faction (or to the member hit) is marked in danger. The players see the warning; you decide whether a dot is lost.' },
+    rumour:    { label: 'Rumour',           title: true, doc: 'A line for the players’ news. It is added to the turn’s suggested “word on the street”.' },
   };
   const EFFECT_ORDER = Object.keys(EFFECTS);
   const MAX_EFFECTS = 6;
@@ -57,6 +59,8 @@
   const rprog = n => ({ type: 'rival_progress', n });
   const spawn = (title, asset = 'intel', method = 'intrigue') => ({ type: 'spawn_goal', title, asset, method });
   const ev = (days, title) => ({ type: 'event', days, title });
+  const threat = () => ({ type: 'tie_threat' });
+  const rumour = title => ({ type: 'rumour', title });
 
   const D = [];
   let seq = 0;
@@ -76,7 +80,8 @@
     ['A public falling-out: allies back away from {self} in front of everyone.', [st(-1), rel(-1)], { m: ['politics'] }],
     ['The working rebounds on the ones who cast it.', [cast('compromised'), st(-1)], { m: ['ritual'] }],
     ['Infighting over who is to blame for {goal}.', [st(-1)], { w: 3 }],
-    ['{member} takes the fall and is not seen again.', [cast('missing')], { w: 1 }],
+    ['{member} takes the fall and is not seen again.', [cast('missing'), threat()], { w: 1 }],
+    ['The fallout reaches everyone who deals with {self}, friends of the players included.', [threat(), rumour('Something went badly wrong for {self}.')], { w: 1 }],
     ['{rival} is ready and waiting. They strike back while {self} is off balance.', [spawn('Punish {self} for its blunder', 'might', 'force')], { w: 1 }],
   );
   add('botch', 'mage',
@@ -95,7 +100,7 @@
     ['The Wyrm notices. A Pentex subsidiary starts asking about land deeds.', [spawn('Acquire the land around {self}’s caern', 'wealth', 'commerce')], { w: 1 }],
   );
   add('botch', 'hunter',
-    ['A cell member’s real name ends up in the wrong hands.', [cast('compromised')]],
+    ['A cell member’s real name ends up in the wrong hands.', [cast('compromised'), threat()]],
     ['Police find the weapons cache. Someone is answering questions downtown.', [as(-1, 'might'), ex(1)], { m: ['force'] }],
   );
   add('botch', 'mortal',
@@ -107,7 +112,7 @@
   add('complication', 'any',
     ['{rival} pushes back and the effort stalls for now.', [rel(-1)], { w: 3 }],
     ['It costs more than expected.', [as(-1, 'wealth')], { w: 1, m: ['commerce'] }],
-    ['A witness saw something they should not have.', [ex(1)], { m: ['force', 'ritual'] }],
+    ['A witness saw something they should not have.', [ex(1), rumour('People are talking about something strange they saw.')], { m: ['force', 'ritual'] }],
     ['A favour has to be called in to keep it on track; someone now expects repayment.', [], { w: 3 }],
     ['{member} is distracted by a crisis of their own.', [cast('compromised')], { w: 1 }],
     ['The players’ group crosses paths with the effort. How they react is up to them.', [], { w: 2 }],
@@ -148,7 +153,7 @@
     ['Success is noticed. Factions that were wary now want to talk.', [rel(1)], { w: 2 }],
     ['The victory steadies {self}: members who doubted the leadership fall in line.', [st(1)], { w: 3 }],
     ['{rival} is humiliated and will not forget it.', [rel(-1), spawn('Avenge the loss to {self}', 'might', 'intrigue')], { w: 1 }],
-    ['A celebration, a feast, a gathering. Something the players might hear about.', [ev(7, '{self} marks its success')], { w: 2 }],
+    ['A celebration, a feast, a gathering. Something the players might hear about.', [ev(7, '{self} marks its success'), rumour('{self} is celebrating something.')], { w: 2 }],
     ['Success has a cost: it drew eyes.', [ex(1)], { w: 1, m: ['force', 'ritual'] }],
     ['The win opens a new opportunity. Time for a new goal.', [], { w: 2 }],
   );
@@ -287,10 +292,12 @@
       complications: ['always', 'third', 'never'].includes(raw.complications) ? raw.complications : (base.complications || 'third'),
       windfalls: 'windfalls' in raw ? !!raw.windfalls : (base.windfalls ?? true),
       disabled: Array.isArray(raw.disabled) ? [...new Set(raw.disabled.filter(id => DEFAULTS.some(d => d.id === id)))] : (base.disabled || []),
+      // Downtime actions each player may submit per turn (phase 5)
+      actions_per_turn: 'actions_per_turn' in raw ? Math.max(0, Math.min(5, parseInt(raw.actions_per_turn, 10) || 0)) : (base.actions_per_turn ?? 2),
     };
     return out;
   }
-  const DEFAULT_OPTIONS = { complications: 'third', windfalls: true, disabled: [] };
+  const DEFAULT_OPTIONS = { complications: 'third', windfalls: true, disabled: [], actions_per_turn: 2 };
 
   // Every entry in play for a chronicle: enabled defaults plus its own
   function active(custom = [], options = DEFAULT_OPTIONS) {
@@ -313,6 +320,8 @@
       case 'rival_progress': return `Rival’s goal ${sign(e.n)} progress`;
       case 'spawn_goal': return `Rival starts a goal: “${e.title}”`;
       case 'event':     return `Event in ${e.days} day${e.days === 1 ? '' : 's'}: “${e.title}”`;
+      case 'tie_threat': return 'PC ties to them are in danger';
+      case 'rumour':    return `Rumour: “${e.title}”`;
       default: return e.type;
     }
   }
