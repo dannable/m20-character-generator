@@ -31,7 +31,9 @@ Object.assign(SettingUI, {
         <strong>${escHtml(this._date(cal.now))}</strong>
         ${moon ? `<span class="setting-today-moon" title="${escHtml(moon.auspice.moon)} moon: the ${escHtml(moon.auspice.auspice)}'s moon (W20 p. 145)">${moon.glyph} ${escHtml(moon.name)}</span>` : ''}
       </div>
-      ${ro ? '' : `<div class="setting-today-actions">
+      ${ro ? '' : this._draftTurn() ? `<div class="setting-today-actions">
+        <span class="setting-hint">A turn to ${escHtml(this._shortDate(this._draftTurn().to_date))} is waiting.</span>
+        <button class="btn-primary btn-sm" data-review-turn="${this._draftTurn().id}">Review turn</button></div>` : `<div class="setting-today-actions">
         <span class="setting-hint">Advance</span>
         <button class="btn-ghost btn-sm" data-adv="d1">+1 day</button>
         <button class="btn-ghost btn-sm" data-adv="d7">+1 week</button>
@@ -44,9 +46,10 @@ Object.assign(SettingUI, {
     $$('[data-adv]').forEach(b => b.addEventListener('click', () => {
       const now = this._d.calendar.now, k = b.dataset.adv;
       const to = k[0] === 'm' ? SettingAstro.addMonths(now, +k.slice(1)) : SettingAstro.addDays(now, +k.slice(1));
-      this._setToday(to);
+      this._advanceTo(to);
     }));
     $('#cal-set-today')?.addEventListener('click', () => this._setTodayDialog());
+    this._wireReviewButtons();
   },
   async _setToday(iso) {
     try {
@@ -62,13 +65,20 @@ Object.assign(SettingUI, {
     const guess = cal.now || (yr >= 1 && yr <= 9999 ? `${String(yr).padStart(4, '0')}-01-01` : new Date().toISOString().slice(0, 10));
     this._modal('Set the in-game date', `
       <label class="setting-block">Today in game<input type="date" class="form-input" id="cal-today-input" value="${guess}"></label>
-      <p class="setting-hint">${cal.now ? 'Moving the date does not roll anything yet; faction goals arrive in the next update. You can move it backwards to fix a mistake.'
-        : `This also records when the chronicle began. ${this._d.chronicle.year ? `Your chronicle's year is ${escHtml(this._d.chronicle.year)}.` : ''}`}</p>`,
+      <p class="setting-hint">${cal.now ? '<strong>Advance</strong> rolls every faction goal due before that date, for you to review. <strong>Just move the date</strong> skips any rolls in between: use it to correct a mistake or to jump past a quiet stretch.'
+        : `This also records when the chronicle began. ${this._d.chronicle.year ? `Your chronicle's year is ${escHtml(this._d.chronicle.year)}.` : ''}`}</p>
+      ${cal.now ? '<div class="setting-modal-extra"><button class="btn-ghost btn-sm" id="cal-just-move">Just move the date</button></div>' : ''}`,
       async () => {
         const v = $('#cal-today-input').value;
         if (!SettingAstro.isValidISO(v)) { toast('Pick a full date.', 'error'); return; }
-        App.closeModal(); await this._setToday(v);
-      }, 'Set date', 'btn-primary');
+        App.closeModal();
+        if (cal.now && v > cal.now) await this._advanceTo(v); else await this._setToday(v);
+      }, cal.now ? 'Advance' : 'Set date', 'btn-primary');
+    $('#cal-just-move')?.addEventListener('click', async () => {
+      const v = $('#cal-today-input').value;
+      if (!SettingAstro.isValidISO(v)) { toast('Pick a full date.', 'error'); return; }
+      App.closeModal(); await this._setToday(v);
+    });
   },
 
   // ── Events, observances and sessions for a range ───────────────────────────
@@ -98,6 +108,12 @@ Object.assign(SettingUI, {
         const end = len ? SettingAstro.addDays(s, len) : s;
         if (end >= from && s <= to) out.push({ ...e, occ_start: s, occ_end: end });
       }
+    }
+    // Goal deadlines (open goals only) appear as deadline items
+    for (const g of this._d.goals || []) {
+      if (!g.deadline || !(g.status === 'active' || g.status === 'paused') || g.deadline < from || g.deadline > to) continue;
+      out.push({ id: null, goal_id: g.id, kind: 'deadline', title: `Deadline: ${g.title}`, body: '', repeat: 'none',
+        faction_id: g.faction_id, occ_start: g.deadline, occ_end: g.deadline });
     }
     return out;
   },
@@ -195,7 +211,7 @@ Object.assign(SettingUI, {
         · auspice moon: <strong>${escHtml(mo.auspice.moon)}</strong> (${escHtml(mo.auspice.auspice)})</p>` : ''}
       ${it.sessions.map(s => `<div class="setting-cal-item item-session"><span><strong>Session ${s.number}</strong>${s.title ? ': ' + escHtml(s.title) : ''}</span>
         <span class="setting-kind">${escHtml(this._shortDate(s.occ_start))}${s.occ_end !== s.occ_start ? ' – ' + escHtml(this._shortDate(s.occ_end)) : ''}${s.status === 'active' ? ' · running' : ''}</span></div>`).join('')}
-      ${it.events.map(e => `<button class="setting-cal-item item-${escHtml(e.kind)}" data-eid="${e.id}">
+      ${it.events.map(e => `<button class="setting-cal-item item-${escHtml(e.kind)}" ${e.goal_id ? `data-gid="${e.goal_id}"` : `data-eid="${e.id}"`}>
         <strong>${escHtml(e.title)}</strong>
         <span class="setting-kind">${escHtml(this._eventKindLabel(e.kind))}${e.repeat !== 'none' ? ' · repeats ' + escHtml(e.repeat) : ''}${e.faction_id && this._faction(e.faction_id) ? ' · ' + escHtml(this._faction(e.faction_id).name) : ''}${e.occ_end !== e.occ_start ? ' · until ' + escHtml(this._shortDate(e.occ_end)) : ''}</span>
         ${e.body ? `<span class="setting-cal-body">${escHtml(e.body)}</span>` : ''}</button>`).join('')}
@@ -256,6 +272,7 @@ Object.assign(SettingUI, {
     $('#cal-day-add')?.addEventListener('click', () => this._editEvent(null, this._cal.day));
     $('#cal-day-today')?.addEventListener('click', () => this._setToday(this._cal.day));
     $$('.setting-cal-item[data-eid]').forEach(b => b.addEventListener('click', () => this._editEvent(+b.dataset.eid)));
+    $$('.setting-cal-item[data-gid]').forEach(b => b.addEventListener('click', () => this._editGoal(+b.dataset.gid)));
   },
 
   // ── Calendar settings ──────────────────────────────────────────────────────

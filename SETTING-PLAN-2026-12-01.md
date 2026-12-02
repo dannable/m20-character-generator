@@ -559,6 +559,44 @@ Each phase is shippable as its own PR.
 - **Not yet:** moving the date doesn't roll anything. Phase 3 hooks faction
   goals into Advance Time.
 
+**Phase 3 status (2026-12-01): built** on `feat/setting-goals`.
+- **Server:** the `setting_goals`, `setting_turns` and `setting_rolls`
+  tables. Each chronicle can have only one draft turn at a time.
+  `server/setting-turns.js` handles scheduling, simulation, the summary and
+  next roll dates. `js/setting-engine.js` holds the pool and difficulty
+  rules, shared with the browser.
+- **Draft turns:** a draft is re-simulated from the current state on every
+  view and edit. It stores only the dice rolled in advance for each roll,
+  plus the ST's overrides, exclusions, Stability spends and notes. A botch
+  therefore shrinks the rolls after it, and editing a goal while a draft is
+  open is picked up straight away. Commit writes progress, Assets,
+  Stability, Exposure, the next roll dates, the roll log and the date.
+  Undo (latest turn only) restores a snapshot of every row the turn
+  changed.
+- **Rules as built (§4.1):**
+  - A botch costs a dot of the Asset rolled (never below 1) and adds
+    Exposure: +1 normally, +2 for Force, none for Commerce.
+  - On an all-or-nothing goal, a botch also wipes progress and fails the
+    goal.
+  - Missing a deadline fails the goal and costs 1 Stability.
+  - Spending Stability adds an automatic success that a 1 can't cancel.
+  - Teamwork pools successes, but one botch ruins the shared roll.
+  - Completing a goal can have an extra effect, set by its kind: Rebuild
+    and Expand add +1 to the Asset rolled, Lie low lowers Exposure by 3,
+    and Consolidate restores 2 Stability.
+  - Exposure reaching 4, 7 or 10, and Stability reaching 0, are flagged in
+    the turn. Phase 4 attaches consequence tables to these flags.
+- **Client:** `js/setting-goals.js` adds the Goals tab (progress clocks,
+  live pools), the goal editor (starting from a sourcebook idea, NPC
+  leverage, allies, all or nothing) and the Turns tab (draft review with
+  dice, effects and per-roll controls; the report; commit or discard;
+  history; undo). Advance Time now creates a draft turn, and "Just move
+  the date" skips the rolls in between. Goal deadlines appear on the
+  calendar.
+- **Not yet:** consequence tables and their structured effects (phase 4).
+  Force goals rolling twice as often is a suggestion in the editor, not a
+  rule.
+
 | # | Phase | Delivers |
 |---|---|---|
 | 1 | **Factions and Cast** | Tables, CRUD routes, game-line registry for Mage, Vampire, Werewolf, Hunter and Mortal, templates, faction and cast UI, relations matrix |

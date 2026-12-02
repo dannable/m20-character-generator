@@ -3,6 +3,7 @@
 // Later phases add the goal engine here (pool calculation, scheduling, outcomes).
 
 const Astro   = require('../public/js/setting-astro');
+const Engine  = require('../public/js/setting-engine');
 
 const LINES   = ['mage', 'vampire', 'werewolf', 'hunter', 'mortal'];
 const ASSETS  = ['might', 'wealth', 'influence', 'intel', 'mystique'];
@@ -171,9 +172,87 @@ function calendarOut(c) {
   return { now: c.calendar_now || '', start: c.calendar_start || '', rules: sanitizeCalendarRules(rules) };
 }
 
+// ── Goals (phase 3) ──────────────────────────────────────────────────────────
+// Ids in leverage, participants and target_faction_id are checked against the
+// chronicle by the route. `now` is the chronicle's in-game date, used to place
+// the first roll one cadence after the goal is set.
+function sanitizeGoal(body = {}, existing = null, now = '') {
+  const cur = existing || {};
+  const out = {};
+  const isNew = !existing;
+  if (has(body, 'title') || isNew) {
+    const t = text(body.title, LIMITS.name).trim();
+    if (!t) return { ok: false, error: 'A goal needs a title.' };
+    out.title = t;
+  }
+  if (has(body, 'faction_id') || isNew) {
+    const f = int(body.faction_id, 1, 2 ** 31, null);
+    if (!f) return { ok: false, error: 'A goal needs a faction.' };
+    out.faction_id = f;
+  }
+  for (const k of ['description', 'public_text', 'on_complete', 'on_fail']) if (has(body, k)) out[k] = text(body[k], LIMITS.event_body);
+  if (has(body, 'kind') || isNew) out.kind = has(Engine.KINDS, body.kind) ? body.kind : (cur.kind || 'standard');
+  const kind = out.kind ?? cur.kind;
+  if (has(body, 'scope') || isNew) out.scope = has(Engine.SCOPES, body.scope) ? body.scope : (cur.scope || 'minor');
+  const scope = out.scope ?? cur.scope;
+  // Target follows the scope unless the Storyteller sets one
+  if (has(body, 'target')) out.target = int(body.target, 1, 100, Engine.SCOPES[scope].target);
+  else if (isNew || has(body, 'scope')) out.target = Engine.SCOPES[scope].target;
+  const target = out.target ?? cur.target;
+  if (has(body, 'progress') || isNew) out.progress = int(body.progress, 0, target, 0);
+  else if (cur.progress > target) out.progress = target;
+  if (has(body, 'asset') || isNew) out.asset = ASSETS.includes(body.asset) ? body.asset : (cur.asset || 'influence');
+  if (has(body, 'method') || isNew) out.method = METHODS.includes(body.method) ? body.method : (cur.method || 'politics');
+  if (Engine.KINDS[kind].method) out.method = Engine.KINDS[kind].method;   // Lie low is always Stealth
+  const minScope = Engine.KINDS[kind].minScope;
+  if (minScope && Engine.SCOPE_ORDER.indexOf(scope) < Engine.SCOPE_ORDER.indexOf(minScope)) {
+    return { ok: false, error: `${Engine.KINDS[kind].label} goals must be ${Engine.SCOPES[minScope].label} scope or larger.` };
+  }
+  if (has(body, 'difficulty_mod')) out.difficulty_mod = int(body.difficulty_mod, -3, 3, 0);
+  if (has(body, 'cadence_days') || isNew) out.cadence_days = int(body.cadence_days, 1, 365, cur.cadence_days || 7);
+  const cadence = out.cadence_days ?? cur.cadence_days;
+  // The next roll: one cadence from today, reset whenever the cadence changes
+  if (isNew || (has(body, 'cadence_days') && out.cadence_days !== cur.cadence_days)) out.next_roll = now ? Astro.addDays(now, cadence) : '';
+  if (has(body, 'deadline')) {
+    const d = sanitizeDate(body.deadline);
+    if (d === undefined) return { ok: false, error: 'That deadline is not a real date.' };
+    out.deadline = d;
+  }
+  if (has(body, 'status')) {
+    if (!Engine.STATUSES.includes(body.status)) return { ok: false, error: 'Unknown goal status.' };
+    out.status = body.status;
+    if (body.status === 'active' && cur.status && cur.status !== 'active') {
+      out.completed_on = '';
+      if (now) out.next_roll = Astro.addDays(now, cadence);   // a resumed goal rolls a cadence from today
+    }
+  }
+  if (has(body, 'all_or_nothing')) out.all_or_nothing = body.all_or_nothing ? 1 : 0;
+  if (has(body, 'target_faction_id')) out.target_faction_id = body.target_faction_id == null || body.target_faction_id === '' ? null : int(body.target_faction_id, 1, 2 ** 31, null);
+  if (has(body, 'leverage')) {
+    const seen = new Set();
+    const lev = (Array.isArray(body.leverage) ? body.leverage : [])
+      .map(l => ({ cast_id: int(l?.cast_id, 1, 2 ** 31, 0), bonus: l?.bonus === 2 ? 2 : 1 }))
+      .filter(l => l.cast_id && !seen.has(l.cast_id) && seen.add(l.cast_id));
+    if (lev.length > Engine.MAX_LEVERAGE) return { ok: false, error: `At most ${Engine.MAX_LEVERAGE} NPCs can lend a hand.` };
+    out.leverage = JSON.stringify(lev);
+  }
+  if (has(body, 'participants')) {
+    const ids = [...new Set((Array.isArray(body.participants) ? body.participants : []).map(x => int(x, 1, 2 ** 31, 0)).filter(Boolean))];
+    if (ids.length > Engine.MAX_PARTICIPANTS) return { ok: false, error: `At most ${Engine.MAX_PARTICIPANTS} allies can join a goal.` };
+    out.participants = JSON.stringify(ids);
+  }
+  return { ok: true, value: out };
+}
+
+function goalOut(row) {
+  const parse = s => { try { const v = JSON.parse(s || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
+  return { ...row, leverage: parse(row.leverage), participants: parse(row.participants), all_or_nothing: !!row.all_or_nothing };
+}
+
 module.exports = {
   LINES, ASSETS, METHODS, CAST_STATUS, LIMITS,
   maxStability, sanitizeAssets, sanitizeMethods, sanitizeFaction, sanitizeCast,
   relationKey, sanitizeRelationValue, factionOut,
   EVENT_KINDS, EVENT_REPEAT, sanitizeDate, sanitizeCalendarRules, sanitizeCalendar, sanitizeEvent, calendarOut,
+  sanitizeGoal, goalOut,
 };
