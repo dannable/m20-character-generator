@@ -12,6 +12,7 @@ const Dice   = require('./dice');
 const E      = require('../public/js/setting-engine');
 const Astro  = require('../public/js/setting-astro');
 const Tables = require('../public/js/setting-tables');
+const Downtime = require('../public/js/setting-downtime');
 
 const SEED_LEN = 40;                 // dice pre-rolled per participant per roll
 const MAX_WINDOW_DAYS = 366;
@@ -28,8 +29,13 @@ const clone = o => JSON.parse(JSON.stringify(o));
 // by date, rolls before deadlines on the same day, then by goal id.
 // Roll dates at or before `from` were skipped (the date was moved without
 // rolling), so the schedule catches up along the cadence without rolling them.
-function schedule(goals, from, to) {
+// Players' downtime actions (phase 5) resolve on the first day of the turn,
+// before any faction rolls that day: the PCs acted between sessions.
+const TYPE_ORDER = { action: 0, roll: 1, deadline: 2 };
+function schedule(goals, from, to, actions = []) {
   const out = [];
+  const first = Astro.addDays(from, 1);
+  if (first <= to) for (const a of actions) out.push({ key: `a${a.id}@${first}`, type: 'action', action_id: a.id, goal_id: 0, date: first });
   for (const g of goals) {
     if (g.status !== 'active') continue;
     const cad = Math.max(1, g.cadence_days | 0 || 7);
@@ -42,7 +48,7 @@ function schedule(goals, from, to) {
       out.push({ key: `${g.id}!${g.deadline}`, type: 'deadline', goal_id: g.id, date: g.deadline });
     }
   }
-  return out.sort((a, b) => a.date.localeCompare(b.date) || (a.type === b.type ? 0 : a.type === 'roll' ? -1 : 1) || a.goal_id - b.goal_id);
+  return out.sort((a, b) => a.date.localeCompare(b.date) || TYPE_ORDER[a.type] - TYPE_ORDER[b.type] || a.goal_id - b.goal_id || (a.action_id || 0) - (b.action_id || 0));
 }
 
 // base: { factions: {id: faction}, goals: [goal], cast: {id: {name, status, faction_id}},
@@ -56,7 +62,16 @@ function simulate(base, from, to, params = {}, rng = d10) {
   const st = {
     factions: clone(base.factions), goals: Object.fromEntries(base.goals.map(g => [g.id, clone(g)])),
     cast: clone(base.cast || {}), rel: {}, spawned: [], events: [],
+    projects: clone(base.projects || {}), ties: clone(base.ties || {}), reveals: [], rumours: [],
   };
+  const actionsById = Object.fromEntries((base.actions || []).map(a => [a.id, a]));
+  // The goal stage a character already knows: their own reveal or everyone's
+  const known = {};
+  for (const r of base.reveals || []) {
+    const k = `${r.entity_kind}:${r.entity_id}`;
+    (known[k] ||= {})[r.character_id || 0] = Math.max(r.stage, known[k]?.[r.character_id || 0] || 0);
+  }
+  const knownStage = (kind, id, cid) => Math.max(known[`${kind}:${id}`]?.[0] || 0, known[`${kind}:${id}`]?.[cid] || 0);
   for (const r of base.relations || []) st.rel[`${r.faction_a}:${r.faction_b}`] = r.value;
   const relKey = (a, b) => a < b ? `${a}:${b}` : `${b}:${a}`;
   const rel = (a, b) => (a && b && a !== b) ? (st.rel[relKey(a, b)] || 0) : 0;
@@ -68,11 +83,19 @@ function simulate(base, from, to, params = {}, rng = d10) {
   // A float in [0, 1) from three d10s, so tests can feed it by hand
   const rf = () => ((rng() - 1) * 100 + (rng() - 1) * 10 + (rng() - 1)) / 1000;
 
-  for (const ev of schedule(base.goals, from, to)) {
-    const g = st.goals[ev.goal_id];
+  for (const ev of schedule(base.goals, from, to, base.actions || [])) {
     const p = P[ev.key] || {};
-    const lead = st.factions[g.faction_id];
-    const entry = {
+    const act = ev.type === 'action' ? actionsById[ev.action_id] : null;
+    const g = act ? (act.goal_id ? st.goals[act.goal_id] || null : null) : st.goals[ev.goal_id];
+    const lead = g ? st.factions[g.faction_id] : null;
+    const entry = act ? {
+      key: ev.key, type: 'action', date: ev.date, action_id: act.id, kind: act.kind,
+      character_id: act.character_id, character_name: act.character_name, label: act.label || '',
+      goal_id: g?.id || null, goal_title: g?.title || '',
+      faction_id: g?.faction_id || act.faction_id || null, faction_name: (lead || st.factions[act.faction_id])?.name || '',
+      included: p.included !== false, note: p.note || '', override: p.override || null,
+      difficulty: p.difficulty || act.difficulty || 6, effects: [], flags: [], consequences: [],
+    } : {
       key: ev.key, type: ev.type, date: ev.date, goal_id: g.id, goal_title: g.title,
       faction_id: g.faction_id, faction_name: lead?.name || '?',
       included: p.included !== false, note: p.note || '', spend: !!p.spend, override: p.override || null,
@@ -81,7 +104,8 @@ function simulate(base, from, to, params = {}, rng = d10) {
     const triggers = [];
     // Every state change goes through fx(), so it is shown and can be summarised
     const fx = (kind, id, field, to_, label, sink = entry.effects) => {
-      const obj = kind === 'faction' ? st.factions[id] : kind === 'goal' ? st.goals[id] : kind === 'cast' ? st.cast[id] : null;
+      const obj = kind === 'faction' ? st.factions[id] : kind === 'goal' ? st.goals[id] : kind === 'cast' ? st.cast[id]
+        : kind === 'project' ? st.projects[id] : kind === 'tie' ? st.ties[id] : null;
       let from_;
       if (kind === 'relation') { from_ = st.rel[id] || 0; if (from_ === to_) return null; st.rel[id] = to_; }
       else {
@@ -105,6 +129,22 @@ function simulate(base, from, to, params = {}, rng = d10) {
       return ch;
     };
 
+    // Raise what a character knows about something (never lowers it)
+    const reveal = (kind, id, cid, stage, label) => {
+      if (stage <= knownStage(kind, id, cid)) return;
+      (known[`${kind}:${id}`] ||= {})[cid] = stage;
+      const prev = st.reveals.find(r => r.entity_kind === kind && r.entity_id === id && r.character_id === cid);
+      if (prev) prev.stage = stage; else st.reveals.push({ entity_kind: kind, entity_id: id, character_id: cid, stage });
+      entry.effects.push({ kind: 'reveal', entity_kind: kind, id, stage, label });
+    };
+
+    if (act) {
+      if (!entry.included) { entries.push(entry); continue; }
+      const primary = resolveAction(act, entry, g, lead, p, { st, fx, reveal, rng, seeds, ev });
+      if (tables && g) drawAll(primary);
+      entries.push(entry);
+      continue;
+    }
     if (g.status !== 'active') { entry.skipped = `Goal already ${g.status}`; entries.push(entry); continue; }
     if (!entry.included) { entries.push(entry); continue; }
 
@@ -170,7 +210,7 @@ function simulate(base, from, to, params = {}, rng = d10) {
     }
 
     // ── Consequences: the result's own table, then any thresholds crossed on the way ──
-    if (tables) {
+    function drawAll(primary) {
       const queue = [...primary, ...triggers.splice(0)];
       const seen = new Set();
       while (queue.length && entry.consequences.length < MAX_DRAWS) {
@@ -183,13 +223,84 @@ function simulate(base, from, to, params = {}, rng = d10) {
         entry.consequences.push(drawOne(t, d, r, { g, ev, st, fx, rel, tables, entry }));
         queue.push(...triggers.splice(0));
       }
-    } else {
-      triggers.length = 0;
     }
+    if (tables) drawAll(primary);
     entry.progress_after = g.progress;
     entries.push(entry);
   }
   return { entries, state: st, seeds, draws };
+}
+
+// One player's downtime action (§5.3). Returns consequence triggers (a goal
+// the players helped finish draws its Triumph).
+function resolveAction(a, entry, g, lead, p, { st, fx, reveal, rng, seeds, ev }) {
+  const D = Downtime.ACTIONS[a.kind];
+  const primary = [];
+  if (a.kind === 'lie_low') { entry.outcome = 'noted'; return primary; }
+  if (D.target === 'goal' && (!g || g.status !== 'active')) { entry.skipped = g ? `The goal is already ${g.status}` : 'The goal is gone'; return primary; }
+
+  let seed = p.seeds?.pc;
+  if (!Array.isArray(seed) || seed.length < SEED_LEN) { seed = newSeed(rng); (seeds[ev.key] ||= {}).pc = seed; }
+  let k = 0;
+  const r = Dice.roll({ pool: a.pool.dice, difficulty: entry.difficulty, rng: () => seed[k++] });
+  entry.rolls = [{ character_id: a.character_id, name: a.character_name, parts: a.pool.parts, dice: r.dice, successes: r.successes, outcome: r.outcome }];
+  let s = r.successes, botch = r.outcome === 'botch';
+  if (entry.override) { s = entry.override.botch ? 0 : Math.max(0, Math.min(99, entry.override.successes | 0)); botch = !!entry.override.botch; }
+  entry.successes = s;
+  entry.outcome = botch ? 'botch' : s > 0 ? 'success' : 'failure';
+  const noticed = f => f && fx('faction', f.id, 'pc_standing', Math.max(-3, (f.pc_standing || 0) - 1), `${f.name} noticed ${a.character_name}`);
+
+  switch (a.kind) {
+    case 'assist':
+    case 'interfere': {
+      entry.progress_before = g.progress;
+      const sign = a.kind === 'assist' ? 1 : -1;
+      if (botch) {
+        if (a.kind === 'assist') fx('goal', g.id, 'progress', Math.max(0, g.progress - 1), 'The help backfires');
+        else noticed(lead);
+      } else if (s > 0) {
+        fx('goal', g.id, 'progress', Math.max(0, Math.min(g.target, g.progress + sign * s)), `${a.character_name}: ${sign > 0 ? '+' : '−'}${s} progress`);
+        if (g.progress >= g.target && g.status === 'active') primary.push(...complete(g, lead, ev.date, fx));
+      }
+      entry.progress_after = g.progress;
+      break;
+    }
+    case 'lead': {
+      const f = st.factions[g ? g.faction_id : a.faction_id];
+      if (botch) { noticed(f); break; }
+      const stage = Downtime.stageFromSuccesses(s);
+      if (!stage) break;
+      if (f) reveal('faction', f.id, a.character_id, 1, `${a.character_name} learns of ${f.name}`);
+      const goals = g ? [g] : Object.values(st.goals).filter(x => x.faction_id === a.faction_id && x.status === 'active');
+      if (!goals.length) entry.flags.push(`${f?.name || 'They'} have no active goals to uncover`);
+      for (const x of goals) reveal('goal', x.id, a.character_id, stage, `${a.character_name}: ${x.title} (${Downtime.STAGE_LABELS[stage]})`);
+      break;
+    }
+    case 'tend': {
+      const t = st.ties[a.tie_id];
+      if (!t) { entry.flags.push('That tie is gone'); break; }
+      if (s > 0 && !botch) fx('tie', t.id, 'threatened', 0, `${a.character_name}’s ${Downtime.TIE_BACKGROUNDS[t.background] || t.background} is safe again`);
+      break;
+    }
+    case 'project': {
+      const pr = st.projects[a.project_id];
+      if (!pr || pr.status !== 'active') { entry.flags.push(pr ? `The project is already ${pr.status}` : 'The project is gone'); break; }
+      entry.progress_before = pr.progress;
+      if (botch) {
+        if (pr.all_or_nothing) {
+          fx('project', pr.id, 'progress', 0, 'All or nothing: the work is ruined');
+          fx('project', pr.id, 'status', 'failed', 'All or nothing: the project fails');
+        } else entry.flags.push('A setback: no progress this time');
+      } else if (s > 0) {
+        fx('project', pr.id, 'progress', Math.min(pr.target, pr.progress + s), `+${s} progress on ${pr.title}`);
+        if (pr.progress >= pr.target) fx('project', pr.id, 'status', 'complete', `${pr.title} is complete`);
+      }
+      entry.progress_after = pr.progress;
+      entry.project_target = pr.target;
+      break;
+    }
+  }
+  return primary;
 }
 
 // The faction on worst terms with `fid` (relation below 0), ties broken by r
@@ -299,6 +410,16 @@ function applyEffect(e, { self, rival, member, g, isLead, ev, st, fx, rel, vars,
       const ev2 = { date: Astro.addDays(ev.date, e.days | 0), title: Tables.fill(e.title, vars), faction_id: self.id };
       st.events.push(ev2); sink.push({ kind: 'event', label: `${ev2.date}: ${ev2.title}` }); return null;
     }
+    case 'tie_threat': {
+      const hit = Object.values(st.ties).filter(t => !t.threatened && (t.faction_id === self.id || (member && t.cast_id === member)));
+      if (!hit.length) return 'No PC ties to them';
+      for (const t of hit) fx('tie', t.id, 'threatened', 1, `${t.character_name}’s ${Downtime.TIE_BACKGROUNDS[t.background] || t.background}`, sink);
+      return null;
+    }
+    case 'rumour': {
+      const text = Tables.fill(e.title, vars);
+      st.rumours.push(text); sink.push({ kind: 'rumour', label: text }); return null;
+    }
   }
   return 'Unknown effect';
 }
@@ -339,7 +460,17 @@ function summarise(base, state) {
   for (const [k, v] of Object.entries(state.rel || {})) {
     if ((before[k] || 0) !== v) { const [a, b] = k.split(':').map(Number); relations.push({ faction_a: a, faction_b: b, from: before[k] || 0, to: v }); }
   }
-  return { factions, goals, cast, relations, spawned: state.spawned || [], events: state.events || [] };
+  const projects = [], ties = [];
+  for (const [id, pr] of Object.entries(state.projects || {})) {
+    const b = base.projects[id];
+    if (b && (b.progress !== pr.progress || b.status !== pr.status)) projects.push({ id: +id, title: pr.title, character_name: pr.character_name, from: b.progress, to: pr.progress, target: pr.target, status_from: b.status, status: pr.status });
+  }
+  for (const [id, t] of Object.entries(state.ties || {})) {
+    const b = base.ties[id];
+    if (b && !!b.threatened !== !!t.threatened) ties.push({ id: +id, character_name: t.character_name, background: t.background, threatened: !!t.threatened });
+  }
+  return { factions, goals, cast, relations, spawned: state.spawned || [], events: state.events || [],
+    projects, ties, reveals: state.reveals || [], rumours: state.rumours || [] };
 }
 
 // The next roll date for each goal after a committed window: the roll after the

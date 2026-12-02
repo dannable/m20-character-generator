@@ -292,7 +292,7 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       ok(d4.factions.find(f => f.id === trem.id).pc_standing === -1 && d4.events.some(e => /^Fallout for/.test(e.title) && e.date === '1999-10-28'), `${label}: commit applies the consequence`);
 
       // No horizontal page scroll (the matrix scrolls inside its own box)
-      for (const tab of ['factions', 'goals', 'cast', 'relations', 'calendar', 'turns', 'tables', 'reference']) {
+      for (const tab of ['factions', 'goals', 'cast', 'relations', 'calendar', 'turns', 'players', 'tables', 'reference']) {
         await page.click(`.setting-tab[data-tab="${tab}"]`); await page.waitForTimeout(150);
         const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         ok(over <= 1, `${label}: no horizontal page scroll on ${tab} (${over}px)`);

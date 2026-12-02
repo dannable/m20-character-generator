@@ -6216,6 +6216,7 @@ const Sheet = {
     <div class="char-sheet${isFallenSheet ? ' nephandi-skin' : ''}">
       ${pendingEditNotice}
       ${ro ? '' : '<div id="session-join-banner"></div>'}
+      ${ro || char.is_npc || !char.chronicle_id ? '' : '<div id="setting-player-banner"></div>'}
       ${xpTrackerHTML}
       ${freeBuildHTML}
       ${stPendingEditsHTML}
@@ -6463,6 +6464,7 @@ const Sheet = {
     </div>`;
     this.attachSheetListeners();
     if (!ro) SessionUI.sheetBanner(char);
+    if (!ro && typeof SettingPlayer !== 'undefined') SettingPlayer.sheetBanner(char);
   },
 
   // ── Description band (bio fields + freeform text) ────────────────────────────

@@ -275,5 +275,68 @@ const FROM = '1999-10-12', TO = '1999-11-09';   // four weekly rolls: 19, 26, 2,
   }
 }
 
+
+// ── Players' downtime (phase 5) ──
+{
+  const Dt = require(path.join(root, 'public/js/setting-downtime.js'));
+  const ch = { strength: 2, wits: 3, manipulation: 4, talents: '{"subterfuge":3}', skills: '{}', knowledges: '{"investigation":2}', backgrounds: '{"contacts":4,"avatar":2}', spheres: '{"mind":2}', arete: 3, character_type: 'awakened' };
+  const av = Dt.traits(ch);
+  ok(av.some(t => t.key === 'bg.contacts' && t.value === 4) && av.some(t => t.key === 'abil.subterfuge') && av.some(t => t.key === 'sphere.mind'), 'downtime traits include Backgrounds, Abilities and Spheres');
+  let pl = Dt.pool(av, ['attr.manipulation', 'bg.contacts', 'bogus', 'attr.manipulation']);
+  ok(pl.dice === 8 && pl.parts.length === 2, 'a pool sums chosen traits, ignoring unknown and repeated keys');
+  pl = Dt.pool(av, ['attr.manipulation', 'bg.contacts'], { background: 'contacts', dots: 1 });
+  ok(pl.dice === 5 && /tie: 1/.test(pl.parts[1].label), 'working through a tie rolls only its dots');
+  ok(!Dt.sanitizeAction({ kind: 'assist', traits: ['attr.wits'] }).ok && !Dt.sanitizeAction({ kind: 'lead', goal_id: 3 }).ok && Dt.sanitizeAction({ kind: 'lead', faction_id: 2, traits: ['attr.wits'] }).ok && Dt.sanitizeAction({ kind: 'lie_low' }).ok, 'actions need their target and traits (lie low needs neither)');
+  ok(!Dt.sanitizeTie({ background: 'avatar' }).ok && !Dt.sanitizeTie({ background: 'contacts', faction_id: 1, cast_id: 2 }).ok && Dt.sanitizeTie({ background: 'contacts', dots: 2, faction_id: 1 }).ok, 'ties: a tie-able Background, one target');
+  const pr = Dt.sanitizeProject({ title: 'Ring of Warding', kind: 'wonder', target: 50, progress: 9 });
+  ok(pr.ok && pr.value.all_or_nothing === 1 && !('target' in pr.value) && Dt.sanitizeProject({ target: 50 }, { kind: 'wonder' }, true).value.target === 50, 'Wonders default to all or nothing; only the Storyteller sets the numbers');
+  ok([0, 1, 2, 3, 4, 5, 9].map(Dt.stageFromSuccesses).join() === '0,1,1,2,2,3,3', 'lead successes → reveal stage');
+
+  const D1 = '1999-10-13';   // the day after FROM: actions resolve first
+  const act = (id, o = {}) => ({ id, character_id: 50, character_name: 'Ada', kind: 'assist', goal_id: 1, faction_id: null, tie_id: null, project_id: null, pool: { parts: [{ label: 'Wits', n: 3 }], dice: 3 }, difficulty: 6, ...o });
+  const b0 = (actions, extra = {}) => base([goal(1, { next_roll: '1999-10-19', progress: 4 }), goal(2, { faction_id: 2, next_roll: '1999-12-01', progress: 2 })], [fac(1), fac(2)], { actions, ...extra });
+  const s1 = T.schedule(b0([act(9)]).goals, FROM, '1999-10-19', [act(9)]);
+  ok(s1[0].type === 'action' && s1[0].date === D1 && s1[0].key === `a9@${D1}`, 'actions resolve on the first day of the turn, before rolls');
+  const P = (k, p) => ({ entries: { [`a${k}@${D1}`]: p } });
+  let r = T.simulate(b0([act(9)]), FROM, '1999-10-19', P(9, { seeds: { pc: WIN } }));
+  ok(r.entries[0].type === 'action' && r.entries[0].successes === 3 && r.entries[0].progress_after === 7, 'assist adds successes to the goal');
+  ok(r.entries[1].progress_before === 7, 'the goal rolls on from the assisted progress');
+  r = T.simulate(b0([act(9, { kind: 'interfere' })]), FROM, D1, P(9, { seeds: { pc: WIN } }));
+  ok(r.state.goals[1].progress === 1, 'interfere takes successes away');
+  r = T.simulate(b0([act(9, { kind: 'interfere' })]), FROM, D1, P(9, { seeds: { pc: BOTCH } }));
+  ok(r.entries[0].outcome === 'botch' && r.state.factions[1].pc_standing === -1, 'a botched interference is noticed');
+  r = T.simulate(b0([act(9, { kind: 'assist', goal_id: 1 })], { tables: [{ id: 'tri', table: 'triumph', line: 'any', text: 'Done', weight: 1, methods: [], level: 0, effects: [] }] }), FROM, D1, P(9, { override: { successes: 9 } }));
+  ok(r.state.goals[1].status === 'complete' && r.entries[0].consequences.some(c => c.table === 'triumph'), 'assisting a goal to its target completes it and draws a Triumph');
+  r = T.simulate(b0([act(9, { included: false })]), FROM, D1, P(9, { included: false }));
+  ok(!r.entries[0].included && r.state.goals[1].progress === 4, 'a rejected action does nothing');
+
+  // Work a lead: reveal stages for that character only
+  r = T.simulate(b0([act(9, { kind: 'lead', goal_id: null, faction_id: 2 })]), FROM, D1, P(9, { override: { successes: 3 } }));
+  ok(r.state.reveals.some(x => x.entity_kind === 'faction' && x.entity_id === 2 && x.character_id === 50)
+    && r.state.reveals.some(x => x.entity_kind === 'goal' && x.entity_id === 2 && x.stage === 2), 'a lead with 3 successes reveals the faction and its goals as Known');
+  r = T.simulate(b0([act(9, { kind: 'lead', goal_id: 2 })], { reveals: [{ entity_kind: 'goal', entity_id: 2, character_id: null, stage: 3 }] }), FROM, D1, P(9, { override: { successes: 1 } }));
+  ok(!r.state.reveals.some(x => x.entity_kind === 'goal'), 'a lead never lowers what is already known');
+
+  // Projects
+  const proj = { 7: { id: 7, character_id: 50, character_name: 'Ada', title: 'Ring', progress: 8, target: 10, status: 'active', all_or_nothing: 1 } };
+  r = T.simulate(b0([act(9, { kind: 'project', goal_id: null, project_id: 7 })], { projects: proj }), FROM, D1, P(9, { seeds: { pc: WIN } }));
+  ok(r.state.projects[7].progress === 10 && r.state.projects[7].status === 'complete', 'a project completes');
+  r = T.simulate(b0([act(9, { kind: 'project', goal_id: null, project_id: 7 })], { projects: proj }), FROM, D1, P(9, { seeds: { pc: BOTCH } }));
+  ok(r.state.projects[7].progress === 0 && r.state.projects[7].status === 'failed', 'a botched Wonder is ruined (all or nothing)');
+  r = T.simulate(b0([act(9, { kind: 'project', goal_id: null, project_id: 7 })], { projects: { 7: { ...proj[7], all_or_nothing: 0 } } }), FROM, D1, P(9, { seeds: { pc: BOTCH } }));
+  ok(r.state.projects[7].progress === 8 && r.state.projects[7].status === 'active', 'an ordinary project keeps its progress on a botch');
+  ok(T.summarise(b0([], { projects: proj }), { ...r.state, projects: { 7: { ...proj[7], progress: 9 } } }).projects.length === 1, 'summary lists project changes');
+
+  // Ties: threatened by a consequence, then tended
+  const ties = { 3: { id: 3, character_id: 50, character_name: 'Ada', background: 'contacts', dots: 2, faction_id: 1, cast_id: null, threatened: 0 } };
+  const tb = [{ id: 'th', table: 'botch', line: 'any', text: 'x', weight: 1, methods: [], level: 0, effects: [{ type: 'tie_threat' }, { type: 'rumour', title: 'Trouble at {self}' }] }];
+  r = T.simulate(base([goal(1, { next_roll: '1999-10-19' })], [fac(1)], { ties, tables: tb }), FROM, '1999-10-19', { entries: { '1@1999-10-19': { seeds: { 1: BOTCH } } } });
+  ok(r.state.ties[3].threatened === 1 && r.state.rumours[0] === 'Trouble at F1', 'a consequence puts ties in danger and starts a rumour');
+  r = T.simulate(b0([act(9, { kind: 'tend', goal_id: null, tie_id: 3 })], { ties: { 3: { ...ties[3], threatened: 1 } } }), FROM, D1, P(9, { seeds: { pc: WIN } }));
+  ok(r.state.ties[3].threatened === 0, 'tending a tie takes it out of danger');
+  r = T.simulate(b0([act(9, { kind: 'lie_low', goal_id: null, pool: { parts: [], dice: 1 } })]), FROM, D1, {});
+  ok(r.entries[0].outcome === 'noted' && !r.entries[0].rolls, 'lying low needs no roll');
+}
+
 console.log(fails ? `\n${fails} FAILED` : '\nAll passed');
 process.exit(fails ? 1 : 0);
