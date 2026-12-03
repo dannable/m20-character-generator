@@ -21,6 +21,8 @@ Object.assign(SettingUI, {
     if (x.kind === 'spawn') return `New goal for ${x.label}`;
     if (x.kind === 'place' || x.kind === 'tie') return x.label;
     if (x.kind === 'event') return `On the calendar: ${x.label}`;
+    if (x.kind === 'rumour') return `Rumour: ${x.label}`;
+    if (x.kind === 'reveal') return x.label || null;
     if (x.field === 'pc_standing') return `${this._faction(x.id)?.name || 'Faction'} standing with the players: ${SettingData.STANDING[x.from] || x.from} → ${SettingData.STANDING[x.to] || x.to}`;
     return this._effectText(x);
   },

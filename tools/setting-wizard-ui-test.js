@@ -34,6 +34,8 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
         return { s: r.status, b: await r.json().catch(() => ({})) };
       }, [m, u, b]);
       const shot = async n => { if (shots) { fs.mkdirSync(shots, { recursive: true }); await st.screenshot({ path: path.join(shots, `${label}-${n}.png`), fullPage: true }); } };
+      // Faction tabs on a wide screen, a dropdown on a phone
+      const tab = async k => { if (await st.isVisible('#wz-ftab-pick')) await st.selectOption('#wz-ftab-pick', k); else await st.click(`[data-ftab="${k}"]`); };
       const next = async () => { await st.click('#wz-next'); await st.waitForTimeout(250); };
 
       await st.goto(base + '/');
@@ -66,11 +68,22 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       ok(await st.$eval('.wizard-page', el => el.dataset.step) === 'factions', `${label}: on to the factions`);
       const picked = await st.$$eval('.wizard-chosen [data-fname]', els => els.map(e => e.value));
       ok(picked.includes('The Camarilla') || picked.some(n => /Camarilla/.test(n)), `${label}: the usual core of each line is picked (${picked.length})`);
+      ok(await st.$eval('.wizard-sidebar .step-item.active', el => /Who holds power/.test(el.textContent)), `${label}: the steps sit in a sidebar like the character builder`);
+      ok(await st.isVisible('.wizard-nav #wz-exit') && await st.isVisible('.wizard-nav #wz-next'), `${label}: Save and leave sits with Next at the bottom`);
+      ok(await st.$eval('.wizard-card-sum', el => getComputedStyle(el).textTransform) === 'none', `${label}: faction summaries are not in capitals`);
+      ok(parseFloat(await st.$eval('.wizard-card .wizard-tag', el => getComputedStyle(el).borderTopLeftRadius)) > 5, `${label}: a faction's kind reads as a tag`);
+      ok(!(await st.$('.wizard-tier-hint')), `${label}: no tier descriptions in the list`);
       await st.fill('#wz-fq', 'Brujah'); await st.waitForTimeout(150);
-      const brujah = await st.$('[data-tid]:visible');
+      const brujah = await st.$('.wizard-card:visible');
       ok(!!brujah, `${label}: the sourcebook search finds templates`);
-      if (brujah) { await brujah.click(); await st.waitForTimeout(150); }
+      if (brujah) {
+        const tid = await brujah.getAttribute('data-tid');
+        await brujah.click(); await st.waitForTimeout(150);
+        ok(await st.inputValue('#wz-fq') === 'Brujah' && await st.isVisible(`.wizard-card.picked[data-tid="${tid}"]`), `${label}: picking a faction keeps the search and the list where they were`);
+      }
       await st.fill('#wz-fq', '');
+      await st.click('[data-fline="mortal"]'); await st.waitForTimeout(100);
+      ok(await st.isVisible('.wizard-pane[data-line="mortal"]') && !(await st.isVisible('.wizard-pane[data-line="vampire"]')), `${label}: tabs switch between the game lines`);
       await st.fill('#wz-cname', 'The Harbour Syndicate'); await st.click('#wz-cadd'); await st.waitForTimeout(150);
       const rows = await st.$$('.wizard-chosen');
       ok(rows.length >= 6, `${label}: a custom faction joins the list (${rows.length})`);
@@ -96,6 +109,17 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       await st.fill('.wizard-thread [data-thn]', 'a warehouse fire nobody investigated');
       await st.click('[data-thadd="weak"]'); await st.waitForTimeout(150);
       await st.locator('.wizard-thread [data-tha]').last().selectOption(anarch);
+      await st.click('[data-thadd="custom"]'); await st.waitForTimeout(150);
+      await st.locator('.wizard-thread [data-tha]').last().selectOption(syn);
+      await st.locator('.wizard-thread [data-thn]').last().fill('owns half the waterfront');
+      // The web: a 3D map, and a list seen from one faction that you can hop around
+      await st.waitForTimeout(300);
+      ok(await st.$eval('#wz-web', c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 16) if (d[i]) return true; return false; }), `${label}: the faction web is drawn`);
+      ok(await st.$eval('#wz-focus', el => el.value) === cam, `${label}: the web starts seen from the central conflict`);
+      await st.click(`#wz-relpanel [data-goto="${anarch}"]`); await st.waitForTimeout(150);
+      ok(await st.$eval('#wz-focus', el => el.value) === anarch && !!(await st.$(`#wz-relpanel [data-other="${cam}"]`)), `${label}: clicking a faction in the list moves to its view`);
+      await st.selectOption(`#wz-relpanel [data-other="${syn}"] [data-relv]`, '2');
+      ok(await st.evaluate(([a, b]) => SettingWizard._rel(a, b).value, [anarch, syn]) === 2, `${label}: a relation set from the list`);
       await shot('3-conflict');
       ok(suggested >= 0, `${label}: relations listed`);
       await next();
@@ -103,7 +127,14 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       // ── 4. Places ──
       const types = await st.$$eval('[data-ptype]', bs => bs.map(b => b.textContent));
       ok(types.some(t => /Elysium/i.test(t)), `${label}: place kinds come from the lines in play`);
-      await st.click('[data-ptype]:not([data-ptype=""])'); await st.waitForTimeout(150);
+      ok(!types.some(t => /Barstow|Detroit|Papillon|Club Maelstrom|Virginia|New Mexico/.test(t)), `${label}: no place kinds tied to one real city`);
+      await st.fill('#wz-pq', 'elysium'); await st.waitForTimeout(100);
+      ok((await st.$$('#wz-ptypes [data-ptype]:visible')).length >= 1 && (await st.$$('#wz-ptypes [data-ptype]:visible')).length < types.length && await st.isVisible('#wz-pcustom'), `${label}: the filter narrows the kinds and Custom place stays`);
+      await st.click('#wz-ptypes [data-ptype]:visible'); await st.waitForTimeout(150);
+      await st.click('#wz-pcustom'); await st.waitForTimeout(150);
+      ok((await st.$$('.wizard-place')).length === 2, `${label}: a custom place is added`);
+      await st.locator('.wizard-place [data-pdel]').last().click(); await st.waitForTimeout(150);
+      ok((await st.$$('.wizard-place')).length === 1, `${label}: a place can be deleted`);
       await st.fill('.wizard-place [data-pf="name"]', 'The Lyric Opera');
       await st.selectOption('.wizard-place [data-pf="asset"]', 'influence');
       await st.selectOption('.wizard-place [data-pf="holder"]', cam);
@@ -112,8 +143,9 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       await next();
 
       // ── 5. Faces: each faction has a leader slot; Suggest fills it ──
-      const leaders = await st.$$('.wizard-face');
-      ok(leaders.length === await st.evaluate(() => SettingWizard._w.factions.length), `${label}: a leader slot per faction`);
+      ok((await st.$$('.wizard-ftabs [data-ftab]')).length === await st.$$eval('#wz-ftab-pick option', o => o.length) && (await st.$$('.wizard-ftabs [data-ftab]')).length === await st.evaluate(() => SettingWizard._w.factions.length), `${label}: a tab per faction`);
+      ok(await st.evaluate(() => SettingWizard._w.factions.every(f => SettingWizard._w.cast.some(k => k.faction === f.key && k.leader))), `${label}: a leader slot per faction`);
+      ok((await st.$$('.wizard-face')).length === 1, `${label}: one faction's faces at a time`);
       await st.click('.wizard-face [data-ksuggest]'); await st.waitForTimeout(150);
       const first = await st.$eval('.wizard-face', el => ({ name: el.querySelector('[data-kf="name"]').value, wants: el.querySelector('[data-kf="wants"]').value }));
       ok(first.name && first.wants, `${label}: Suggest fills a name and hooks`);
@@ -124,8 +156,10 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       await next();
 
       // ── 6. Goals: the central conflict's sides aim at each other ──
+      await tab(cam); await st.waitForTimeout(150);
       const camGoal = await st.$eval(`.wizard-goal[data-goal="${cam}"]`, el => ({ title: el.querySelector('[data-gf="title"]')?.value, against: el.querySelector('[data-gf="target_faction"]')?.value }));
       ok(camGoal.against === anarch && /Break/.test(camGoal.title), `${label}: the central conflict gives each side a goal against the other`);
+      await tab(syn); await st.waitForTimeout(150);
       await st.selectOption(`.wizard-goal[data-goal="${syn}"] [data-gpick]`, 'none'); await st.waitForTimeout(150);
       await shot('6-goals');
       await next();
@@ -143,6 +177,7 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       ok(d.goals.some(g => g.faction_id === camF.id && g.target_faction_id === anF.id), `${label}: with goals aimed at each other`);
       ok(d.calendar.now === '1999-10-01' && /Old money/.test(d.setting.description), `${label}: start date and pitch saved`);
       ok(d.places[0].controller_id === camF.id && d.places[0].contested.includes(anF.id), `${label}: the place's holder and challenger`);
+      ok(/owns half the waterfront/.test(d.factions.find(f => /Harbour/.test(f.name))?.notes || ''), `${label}: a thread of your own about one faction lands in its notes`);
       ok(anF.stability < SettingDataMax(anF.tier), `${label}: the faction losing its grip starts with less Stability`);
       ok(!(await st.$('#setting-wizard')), `${label}: the wizard button goes once there are factions`);
       await shot('8-built');

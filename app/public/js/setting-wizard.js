@@ -7,6 +7,7 @@
 // SettingData, SettingEngine and SettingUI.
 const SettingWizard = {
   _sid: null, _from: null, _s: null, _w: null, _saveTimer: null, _empty: true,
+  _tab: '', _fline: '', _fq: '', _pq: '', _focus: '', _graph: null,
 
   STEPS: [
     ['city', 'The city'], ['factions', 'Who holds power'], ['conflict', 'Conflict and allegiance'],
@@ -106,26 +107,44 @@ const SettingWizard = {
   },
 
   // ── Render ─────────────────────────────────────────────────────────────────
+  // Laid out like the character builder: the steps down a sidebar (a sticky
+  // bar on phones) and Back / Save and leave / Next in a bar under the step.
+  ROMAN: ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'],
   _render() {
-    const w = this._w, [key, title] = this.STEPS[w.step];
+    const w = this._w, [key, title] = this.STEPS[w.step], max = this._maxStep();
+    this._graph?.stop();
     const body = this['_' + key + 'HTML']();
     $('#chronicle-content').innerHTML = `
       <div class="chronicle-page setting-page wizard-page" data-step="${key}">
         <div class="session-top">
-          <button class="btn-ghost" id="wz-exit">← Save and leave</button>
           <h2 class="section-title" style="margin:0">City wizard: ${escHtml(w.city.name || this._s.name)}</h2>
         </div>
         ${this._empty ? '' : '<div class="setting-era-note">This setting already has factions. The wizard only adds: everything here is created alongside what is already there.</div>'}
-        <ol class="wizard-steps" aria-label="Steps">
-          ${this.STEPS.map(([k, t], i) => `<li class="${i === w.step ? 'current' : i < w.step ? 'done' : ''}"><button class="wizard-step-btn" data-step="${i}"${i > this._maxStep() ? ' disabled' : ''}${i === w.step ? ' aria-current="step"' : ''}><span class="wizard-step-n">${i + 1}</span><span class="wizard-step-t">${escHtml(t)}</span></button></li>`).join('')}
-        </ol>
-        <div class="wizard-body" id="wz-body"><h3 class="wizard-title">${w.step + 1}. ${escHtml(title)}</h3>${body}</div>
-        <div class="wizard-nav">
-          ${w.step > 0 ? '<button class="btn-ghost" id="wz-back">← Back</button>' : '<span></span>'}
-          ${key === 'review' ? '<button class="btn-primary" id="wz-build">Build the city</button>' : '<button class="btn-primary" id="wz-next">Next →</button>'}
+        <div class="creator-layout wizard-layout">
+          <aside class="creator-sidebar wizard-sidebar">
+            <div class="sidebar-title">City wizard</div>
+            <div class="sidebar-ref">${escHtml(w.city.name || this._s.name)}${w.city.year ? ', ' + escHtml(w.city.year) : ''}</div>
+            <ol class="step-list wizard-step-list" aria-label="Steps">
+              ${this.STEPS.map(([k, t], i) => `<li class="step-item${i === w.step ? ' active' : ''}${i < w.step ? ' completed' : ''}${i > max ? ' step-locked' : ''}" data-step="${i}"
+                role="button" tabindex="${i > max ? -1 : 0}"${i > max ? ' aria-disabled="true"' : ''}${i === w.step ? ' aria-current="step"' : ''}>
+                <span class="step-num">${this.ROMAN[i]}</span><span class="step-label">${escHtml(t)}</span></li>`).join('')}
+            </ol>
+          </aside>
+          <div class="creator-content wizard-content">
+            <div class="wizard-body" id="wz-body"><h3 class="wizard-title">${escHtml(title)}</h3>${body}</div>
+            <div class="creator-nav wizard-nav">
+              <button class="btn-secondary" id="wz-back"${w.step > 0 ? '' : ' style="visibility:hidden"'}>← Back</button>
+              <div class="creator-nav-right">
+                <button class="btn-ghost" id="wz-exit">Save and leave</button>
+                ${key === 'review' ? '<button class="btn-primary" id="wz-build">Build the city</button>' : '<button class="btn-primary" id="wz-next">Next →</button>'}
+              </div>
+            </div>
+          </div>
         </div>
       </div>`;
     this._wire();
+    const cur = $('.wizard-step-list .step-item.active'), ol = $('.wizard-step-list');
+    if (ol && cur && ol.scrollWidth > ol.clientWidth + 1) ol.scrollLeft = Math.max(0, cur.offsetLeft - (ol.clientWidth - cur.offsetWidth) / 2);
   },
 
   // The furthest step you may jump to: the next one after the last complete step
@@ -142,7 +161,11 @@ const SettingWizard = {
     $('#wz-back')?.addEventListener('click', () => this._go(w.step - 1));
     $('#wz-next')?.addEventListener('click', () => this._go(w.step + 1));
     $('#wz-build')?.addEventListener('click', () => this._build());
-    $$('.wizard-step-btn').forEach(b => b.addEventListener('click', () => this._go(+b.dataset.step)));
+    $$('.wizard-step-list .step-item').forEach(li => {
+      const go = () => { if (!li.classList.contains('step-locked') && +li.dataset.step !== w.step) this._go(+li.dataset.step); };
+      li.addEventListener('click', go);
+      li.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+    });
     // Plain inputs bound to the draft: data-bind="city.name" etc.
     $$('[data-bind]', $('#wz-body')).forEach(el => {
       const ev = el.tagName === 'SELECT' || el.type === 'checkbox' || el.type === 'date' ? 'change' : 'input';
@@ -154,6 +177,9 @@ const SettingWizard = {
         this._save();
       });
     });
+    // Faction tabs (steps 5 and 6)
+    $$('[data-ftab]').forEach(b => b.addEventListener('click', () => { this._tab = b.dataset.ftab; this._render(); $(`[data-ftab="${this._tab}"]`)?.focus(); }));
+    $('#wz-ftab-pick')?.addEventListener('change', e => { this._tab = e.target.value; this._render(); $('#wz-ftab-pick')?.focus(); });
     this['_wire' + this.STEPS[w.step][0][0].toUpperCase() + this.STEPS[w.step][0].slice(1)]?.();
   },
 
@@ -193,7 +219,17 @@ const SettingWizard = {
     }
   },
   _leave() {
+    this._graph?.stop();
     if (this._from) Chronicle.showDetail(this._from.id); else App.showDashboard();
+  },
+
+  // A row of tabs, one per faction, for the steps that work faction by faction
+  _facTabs(badge) {
+    const w = this._w;
+    if (!w.factions.some(f => f.key === this._tab)) this._tab = w.factions[0]?.key || '';
+    return `<div class="setting-tabs wizard-ftabs" role="tablist" aria-label="Factions">${w.factions.map(f => `<button class="setting-tab${f.key === this._tab ? ' active' : ''}" role="tab"
+      aria-selected="${f.key === this._tab}" data-ftab="${f.key}">${SettingUI._glyph(f.line)} ${escHtml(f.name)} <span class="wizard-ftab-badge">${badge(f)}</span></button>`).join('')}</div>
+      <div class="wizard-ftab-pick"><select class="form-input" id="wz-ftab-pick" aria-label="Faction">${w.factions.map(f => `<option value="${f.key}"${f.key === this._tab ? ' selected' : ''}>${escHtml(f.name)} (${badge(f)})</option>`).join('')}</select></div>`;
   },
 
   // ── 1. The city ────────────────────────────────────────────────────────────
@@ -206,7 +242,7 @@ const SettingWizard = {
         <div class="form-group"><label class="form-label" for="wz-start">The story starts on</label><input type="date" class="form-input" id="wz-start" data-bind="city.start_date" value="${escHtml(c.start_date)}"${this._s.calendar_now ? ' disabled title="This setting already has a date"' : ''}></div>
       </div>
       <fieldset class="form-group wizard-lines"><legend class="form-label">Which game lines are in play?</legend>
-        <div class="setting-chips">${SettingData.LINE_ORDER.map(l => `<label class="setting-chip wizard-line${c.lines.includes(l) ? ' active' : ''}"><input type="checkbox" value="${l}"${c.lines.includes(l) ? ' checked' : ''}> ${SettingData.LINES[l].glyph || ''} ${escHtml(SettingData.LINES[l].label)}</label>`).join('')}</div>
+        <div class="setting-chips">${SettingData.LINE_ORDER.map(l => `<label class="setting-chip wizard-line${c.lines.includes(l) ? ' active' : ''}"><input type="checkbox" value="${l}"${c.lines.includes(l) ? ' checked' : ''}> ${SettingUI._glyph(l)} ${escHtml(SettingData.LINES[l].label)}</label>`).join('')}</div>
         <p class="setting-hint">The wizard suggests factions and places from these lines' sourcebooks.</p>
       </fieldset>
       <div class="form-group"><label class="form-label" for="wz-pitch">In one line, what is this city like?</label>
@@ -234,74 +270,133 @@ const SettingWizard = {
     const t = this._tpl(f.template_id); if (!t?.parent) return '';
     return this._w.factions.find(x => x.template_id === t.parent)?.key || '';
   },
-  _factionsHTML() {
-    const w = this._w, q = (this._fq || '').trim().toLowerCase();
-    const n = w.factions.length;
-    const chosen = new Set(w.factions.map(f => f.template_id).filter(Boolean));
-    const T = SettingData._templates.factions;
-    const lines = w.city.lines.map(l => {
-      const all = T.filter(t => t.line === l);
-      const kids = id => all.filter(t => t.parent === id);
-      const ids = new Set(all.map(t => t.id));
-      const roots = all.filter(t => !t.parent || !ids.has(t.parent));
-      const match = t => !q || t.name.toLowerCase().includes(q) || (t.kind || '').toLowerCase().includes(q);
-      const row = (t, depth) => {
-        const sub = kids(t.id).map(k => row(k, depth + 1)).join('');
-        if (!match(t) && !sub) return '';
-        return `${match(t) ? `<label class="wizard-tpl" style="--depth:${depth}" title="${escHtml(t.summary || '')}">
-          <input type="checkbox" data-tid="${t.id}"${chosen.has(t.id) ? ' checked' : ''}>
-          <span><strong>${escHtml(t.name)}</strong> <span class="setting-kind">${escHtml(t.kind || '')}</span>${(this.CORE[l] || []).includes(t.id) ? ' <span class="wizard-core">usual core</span>' : ''}
-          <span class="wizard-tpl-sum">${escHtml((t.summary || '').slice(0, 140))}${(t.summary || '').length > 140 ? '…' : ''}</span></span></label>` : ''}${sub}`;
-      };
-      return `<details class="wizard-line-block"${q || w.city.lines.length === 1 ? ' open' : ''}><summary>${SettingData.LINES[l].glyph || ''} ${escHtml(SettingData.LINES[l].label)} <span class="setting-count">${all.filter(t => chosen.has(t.id)).length} picked</span></summary>
-        ${roots.map(t => row(t, 0)).join('') || '<p class="setting-hint">Nothing matches.</p>'}</details>`;
-    }).join('');
-    return `<p class="setting-hint">Pick the factions that matter in this city. A few from each line in play is plenty: four to ten in all keeps a city readable. The usual core of each line is picked to start you off.</p>
-      ${n && n < 4 ? '<p class="setting-era-note">Fewer than four factions: there may not be enough sides for a good conflict.</p>' : ''}
-      ${n > 10 ? '<p class="setting-era-note">More than ten factions: that is a lot to keep moving. Consider leaving some for later.</p>' : ''}
-      <div class="wizard-cols">
-        <div class="wizard-col">
-          <input type="search" class="form-input setting-search" id="wz-fq" placeholder="Search the sourcebooks" value="${escHtml(this._fq || '')}">
-          ${lines}
-        </div>
-        <div class="wizard-col">
-          <h4 class="wizard-sub">In the city (${n})</h4>
-          ${w.factions.map(f => {
-            const t = this._tpl(f.template_id), [lo, hi] = t?.tier_range || [1, 5];
-            return `<div class="wizard-chosen" data-fkey="${f.key}">
-              <span class="wizard-chosen-name">${SettingUI._glyph(f.line)} <input class="form-input" data-fname="${f.key}" value="${escHtml(f.name)}" maxlength="120" aria-label="Faction name"></span>
-              <label class="wizard-inline">Tier <select class="form-input setting-num" data-ftier="${f.key}">${[1, 2, 3, 4, 5].map(i => `<option value="${i}"${i === f.tier ? ' selected' : ''}${t && (i < lo || i > hi) ? ' class="wizard-off"' : ''}>${i}</option>`).join('')}</select></label>
-              <button class="btn-ghost btn-sm" data-fremove="${f.key}" aria-label="Remove ${escHtml(f.name)}">✕</button>
-              ${t ? `<span class="setting-hint wizard-tier-hint">Sourcebook size: Tier ${lo}${hi !== lo ? '–' + hi : ''}. ${escHtml(SettingData.TIER.levels[f.tier - 1] || '')}</span>` : ''}
-            </div>`;
-          }).join('') || '<p class="setting-hint">None yet.</p>'}
-          <div class="wizard-custom">
-            <h4 class="wizard-sub">Your own faction</h4>
-            <div class="wizard-row"><input class="form-input" id="wz-cname" placeholder="e.g. the dockworkers’ union" maxlength="120" aria-label="Name">
-              <select class="form-input" id="wz-cline" aria-label="Game line">${this._lineOpts(w.city.lines[0] || 'mortal')}</select>
-              <button class="btn-secondary btn-sm" id="wz-cadd">Add</button></div>
-          </div>
-        </div>
+  _kindLabel(k) { return String(k || '').replace(/[-_]+/g, ' '); },
+  // A line's templates in groups: each top-level faction with everything under
+  // it, then the ones that stand alone
+  _groups(line) {
+    const all = SettingData._templates.factions.filter(t => t.line === line);
+    const ids = new Set(all.map(t => t.id));
+    const kids = id => all.filter(t => t.parent === id && t.id !== id);
+    const roots = all.filter(t => !t.parent || !ids.has(t.parent));
+    const groups = [], alone = [];
+    for (const r of roots) {
+      const members = [], walk = (t, d) => { members.push([t, d]); if (d < 6) kids(t.id).forEach(k => walk(k, d + 1)); };
+      walk(r, 0);
+      if (members.length > 1) groups.push({ head: r, members }); else alone.push([r, 0]);
+    }
+    if (alone.length) groups.push({ head: null, members: alone });
+    return groups;
+  },
+  _pickedHTML() {
+    const w = this._w, n = w.factions.length;
+    return `<div class="wizard-picked-head">
+        <h4 class="wizard-sub">In the city <span class="setting-count">${n}</span></h4>
+        ${n && n < 4 ? '<span class="setting-hint">Fewer than four: maybe not enough sides for a good conflict.</span>' : ''}
+        ${n > 10 ? '<span class="setting-hint">More than ten is a lot to keep moving. Consider leaving some for later.</span>' : ''}
+      </div>
+      <div class="wizard-picked">
+        ${w.factions.map(f => {
+          const t = this._tpl(f.template_id), [lo, hi] = t?.tier_range || [1, 5];
+          return `<div class="wizard-pick wizard-chosen" data-fkey="${f.key}">
+            ${SettingUI._glyph(f.line)}
+            <input class="form-input" data-fname="${f.key}" value="${escHtml(f.name)}" maxlength="120" aria-label="Faction name">
+            <select class="form-input" data-ftier="${f.key}" aria-label="Tier" title="${t ? `Sourcebook size: Tier ${lo}${hi !== lo ? '–' + hi : ''}` : 'Tier'}">${[1, 2, 3, 4, 5].map(i => `<option value="${i}"${i === f.tier ? ' selected' : ''}${t && (i < lo || i > hi) ? ' class="wizard-off"' : ''}>T${i}</option>`).join('')}</select>
+            <button class="btn-ghost btn-sm wizard-x" data-fremove="${f.key}" aria-label="Remove ${escHtml(f.name)}">✕</button>
+          </div>`;
+        }).join('') || '<p class="setting-hint">None yet. Pick from the sourcebooks below, or add your own.</p>'}
+      </div>
+      <div class="wizard-row wizard-custom">
+        <input class="form-input" id="wz-cname" placeholder="Your own faction, e.g. the dockworkers’ union" maxlength="120" aria-label="Your own faction">
+        <select class="form-input" id="wz-cline" aria-label="Game line">${this._lineOpts(w.city.lines[0] || 'mortal')}</select>
+        <button class="btn-secondary btn-sm" id="wz-cadd">Add</button>
       </div>`;
+  },
+  _factionsHTML() {
+    const w = this._w;
+    const chosen = new Set(w.factions.map(f => f.template_id).filter(Boolean));
+    if (!w.city.lines.includes(this._fline)) this._fline = w.city.lines[0];
+    const card = (t, depth, head, line) => {
+      const parent = depth > 1 ? this._tpl(t.parent) : null;
+      const sum = t.summary || '';
+      return `<button type="button" class="wizard-card${chosen.has(t.id) ? ' picked' : ''}" data-tid="${t.id}" aria-pressed="${chosen.has(t.id)}"
+          data-search="${escHtml((t.name + ' ' + (t.kind || '') + ' ' + sum).toLowerCase())}">
+        <span class="wizard-card-top"><span class="wizard-card-check" aria-hidden="true"></span><strong class="wizard-card-name">${escHtml(t.name)}</strong></span>
+        <span class="wizard-card-tags">${t.kind ? `<span class="wizard-tag">${escHtml(this._kindLabel(t.kind))}</span>` : ''}${(this.CORE[line] || []).includes(t.id) ? '<span class="wizard-tag wizard-tag-core">usual core</span>' : ''}${parent ? `<span class="wizard-card-under">under ${escHtml(parent.name)}</span>` : ''}</span>
+        <span class="wizard-card-sum">${escHtml(sum)}</span>
+      </button>`;
+    };
+    const panes = w.city.lines.map(l => {
+      const groups = this._groups(l);
+      const total = groups.reduce((s, g) => s + g.members.length, 0);
+      return `<div class="wizard-pane" data-line="${l}"${l === this._fline ? '' : ' hidden'}>
+        <h4 class="wizard-pane-h">${SettingUI._glyph(l)} ${escHtml(SettingData.LINES[l].label)}</h4>
+        ${groups.map(g => `<section class="wizard-group">
+          <h5 class="wizard-group-h">${g.head ? escHtml(g.head.name) + ' and its parts' : (groups.length > 1 ? 'Standing alone' : '')}</h5>
+          <div class="wizard-cards">${g.members.map(([t, d]) => card(t, d, g.head, l)).join('')}</div>
+        </section>`).join('') || `<p class="setting-hint">No sourcebook factions for this line (${total}).</p>`}
+      </div>`;
+    }).join('');
+    const count = l => SettingData._templates.factions.filter(t => t.line === l && chosen.has(t.id)).length;
+    return `<p class="setting-hint">Pick the factions that matter in this city. A few from each line in play is plenty: four to ten in all keeps a city readable. The usual core of each line is picked to start you off.</p>
+      <section class="wizard-picked-wrap" id="wz-picked">${this._pickedHTML()}</section>
+      <section class="wizard-browse">
+        <div class="wizard-browse-bar">
+          <div class="setting-tabs wizard-linetabs" role="tablist" aria-label="Game lines">${w.city.lines.map(l => `<button class="setting-tab${l === this._fline ? ' active' : ''}" role="tab" aria-selected="${l === this._fline}" data-fline="${l}">${SettingUI._glyph(l)} ${escHtml(SettingData.LINES[l].label)} <span class="setting-count" data-fcount="${l}">${count(l) || ''}</span></button>`).join('')}</div>
+          <input type="search" class="form-input setting-search" id="wz-fq" placeholder="Search every line" value="${escHtml(this._fq || '')}" aria-label="Search the sourcebooks">
+        </div>
+        <div class="wizard-panes" id="wz-panes">${panes}</div>
+        <p class="setting-hint" id="wz-fnone" hidden>Nothing matches.</p>
+      </section>`;
   },
   _wireFactions() {
     const w = this._w;
-    const fq = $('#wz-fq');
-    fq?.addEventListener('input', () => { this._fq = fq.value; const pos = fq.selectionStart; this._render(); const n = $('#wz-fq'); n.focus(); n.setSelectionRange(pos, pos); });
-    $$('[data-tid]').forEach(cb => cb.addEventListener('change', () => {
-      if (cb.checked) this._addTemplate(cb.dataset.tid);
-      else this._removeFaction(w.factions.find(f => f.template_id === cb.dataset.tid)?.key);
-      this._save(); this._render();
+    const panes = $('#wz-panes'), fq = $('#wz-fq');
+    const filter = () => {
+      const q = (this._fq || '').trim().toLowerCase();
+      panes.classList.toggle('searching', !!q);
+      let any = false;
+      $$('.wizard-pane', panes).forEach(p => {
+        let n = 0;
+        $$('.wizard-card', p).forEach(c => { const hit = !q || c.dataset.search.includes(q); c.hidden = !hit; if (hit) n++; });
+        $$('.wizard-group', p).forEach(g => { g.hidden = !$$('.wizard-card', g).some(c => !c.hidden); });
+        p.hidden = q ? !n : p.dataset.line !== this._fline;
+        if (!p.hidden && n) any = true;
+      });
+      $('#wz-fnone').hidden = any;
+      $$('[data-fline]').forEach(b => { const on = !q && b.dataset.fline === this._fline; b.classList.toggle('active', on); b.setAttribute('aria-selected', on); });
+    };
+    fq.addEventListener('input', () => { this._fq = fq.value; filter(); });
+    $$('[data-fline]').forEach(b => b.addEventListener('click', () => { this._fline = b.dataset.fline; this._fq = ''; fq.value = ''; filter(); }));
+    filter();
+    const counts = () => {
+      const chosen = new Set(w.factions.map(f => f.template_id));
+      $$('[data-fcount]').forEach(s => { s.textContent = SettingData._templates.factions.filter(t => t.line === s.dataset.fcount && chosen.has(t.id)).length || ''; });
+    };
+    // The picked strip redraws on its own so the browser keeps its place
+    const redrawPicked = () => { $('#wz-picked').innerHTML = this._pickedHTML(); wirePicked(); counts(); };
+    const syncCard = id => { const c = $(`.wizard-card[data-tid="${id}"]`); if (c) { const on = w.factions.some(f => f.template_id === id); c.classList.toggle('picked', on); c.setAttribute('aria-pressed', on); } };
+    $$('.wizard-card', panes).forEach(c => c.addEventListener('click', () => {
+      const id = c.dataset.tid, have = w.factions.find(f => f.template_id === id);
+      if (have) this._removeFaction(have.key); else this._addTemplate(id);
+      syncCard(id); this._save(); redrawPicked();
     }));
-    $$('[data-fname]').forEach(el => el.addEventListener('input', () => { const f = this._fac(el.dataset.fname); f.name = el.value; this._save(); }));
-    $$('[data-ftier]').forEach(el => el.addEventListener('change', () => { this._fac(el.dataset.ftier).tier = +el.value; this._save(); this._render(); }));
-    $$('[data-fremove]').forEach(b => b.addEventListener('click', () => { this._removeFaction(b.dataset.fremove); this._save(); this._render(); }));
-    $('#wz-cadd')?.addEventListener('click', () => {
-      const name = $('#wz-cname').value.trim();
-      if (!name) { toast('Name your faction.', 'error'); return; }
-      w.factions.push({ key: this._key('f'), template_id: '', name, line: $('#wz-cline').value, kind: '', tier: 2, stability_drop: 0 });
-      this._save(); this._render();
-    });
+    const wirePicked = () => {
+      $$('[data-fname]').forEach(el => el.addEventListener('input', () => { this._fac(el.dataset.fname).name = el.value; this._save(); }));
+      $$('[data-ftier]').forEach(el => el.addEventListener('change', () => { this._fac(el.dataset.ftier).tier = +el.value; this._save(); }));
+      $$('[data-fremove]').forEach(b => b.addEventListener('click', () => {
+        const tid = this._fac(b.dataset.fremove)?.template_id;
+        this._removeFaction(b.dataset.fremove); this._save(); redrawPicked(); if (tid) syncCard(tid);
+      }));
+      const add = () => {
+        const name = $('#wz-cname').value.trim();
+        if (!name) { toast('Name your faction.', 'error'); return; }
+        w.factions.push({ key: this._key('f'), template_id: '', name, line: $('#wz-cline').value, kind: '', tier: 2, stability_drop: 0 });
+        this._save(); redrawPicked(); $('#wz-cname')?.focus();
+      };
+      $('#wz-cadd').addEventListener('click', add);
+      $('#wz-cname').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
+    };
+    wirePicked();
   },
   // Removing a faction takes everything in the draft that pointed at it
   _removeFaction(key) {
@@ -339,29 +434,28 @@ const SettingWizard = {
     for (let i = 0; i < f.length; i++) for (let j = i + 1; j < f.length; j++) out.push([f[i], f[j]]);
     return out;
   },
+  THREADS: {
+    debt:   { add: 'Someone owes someone', verb: 'owes', note: 'What is owed?' },
+    pact:   { add: 'A secret pact', verb: 'is secretly working with', note: 'What are they up to?' },
+    weak:   { add: 'A faction losing its grip', verb: 'is losing its grip', note: 'Why is it slipping?', solo: true },
+    custom: { add: 'Your own thread', verb: '', note: 'What ties them? e.g. share a lover, fear the same ghost' },
+  },
   _conflictHTML() {
-    const w = this._w, pairs = this._pairs();
-    const set = pairs.filter(([a, b]) => this._rel(a.key, b.key).value || this._rel(a.key, b.key).note);
-    const rest = pairs.filter(p => !set.includes(p));
-    const rel = ([a, b]) => {
-      const r = this._rel(a.key, b.key);
-      return `<div class="wizard-rel" data-pair="${this._pairKey(a.key, b.key)}">
-        <span class="wizard-rel-names">${escHtml(a.name)} <span class="setting-hint">and</span> ${escHtml(b.name)}</span>
-        <select class="form-input" data-relv aria-label="Relation">${[3, 2, 1, 0, -1, -2, -3].map(n => `<option value="${n}"${n === r.value ? ' selected' : ''}>${SettingUI._signed(n)} ${SettingData.RELATION[n]}</option>`).join('')}</select>
-        <input class="form-input" data-reln value="${escHtml(r.note)}" placeholder="Why?" maxlength="300" aria-label="Why">
-      </div>`;
-    };
+    const w = this._w;
+    if (!w.factions.some(f => f.key === this._focus)) this._focus = w.central.a || w.factions[0]?.key || '';
     const thread = (t, i) => {
-      const lab = { debt: ['owes', 'What is owed?'], pact: ['is secretly working with', 'What are they up to?'], weak: ['', 'Why is it slipping?'] }[t.type];
+      const T = this.THREADS[t.type] || this.THREADS.custom;
       return `<div class="wizard-thread" data-thread="${i}">
         <select class="form-input" data-tha aria-label="Faction">${this._facOpts(t.a, 'Pick a faction')}</select>
-        ${t.type === 'weak' ? '<span>is losing its grip</span>' : `<span>${lab[0]}</span><select class="form-input" data-thb aria-label="Other faction">${this._facOpts(t.b, 'Pick a faction')}</select>`}
-        <input class="form-input" data-thn value="${escHtml(t.note)}" placeholder="${lab[1]}" maxlength="300" aria-label="${lab[1]}">
-        <button class="btn-ghost btn-sm" data-thdel aria-label="Remove this thread">✕</button>
+        ${T.solo ? `<span>${T.verb}</span>` : t.type === 'custom'
+          ? `<span>and</span><select class="form-input" data-thb aria-label="Other faction (optional)">${this._facOpts(t.b, 'No one else')}</select>`
+          : `<span>${T.verb}</span><select class="form-input" data-thb aria-label="Other faction">${this._facOpts(t.b, 'Pick a faction')}</select>`}
+        <input class="form-input wizard-thread-note" data-thn value="${escHtml(t.note)}" placeholder="${escHtml(T.note)}" maxlength="300" aria-label="${escHtml(T.note)}">
+        <button class="btn-ghost btn-sm wizard-x" data-thdel aria-label="Remove this thread">✕</button>
       </div>`;
     };
     return `<p class="setting-hint">Who stands with whom, and who is at whose throat. Scores run from −3 (at war) to +3 (allied).</p>
-      <section class="wizard-section">
+      <section class="wizard-section wizard-central">
         <h4 class="wizard-sub">The central conflict</h4>
         <p class="setting-hint">The struggle that drives the city. The two sides start at war and each gets a goal aimed at the other.</p>
         <div class="wizard-row">
@@ -374,23 +468,49 @@ const SettingWizard = {
       <section class="wizard-section">
         <div class="wizard-row wizard-row-between"><h4 class="wizard-sub">Between the factions</h4>
           <button class="btn-secondary btn-sm" id="wz-suggest">Suggest from the books</button></div>
-        ${set.map(rel).join('') || '<p class="setting-hint">Nothing set yet. <strong>Suggest from the books</strong> fills in the alliances and feuds the sourcebooks describe.</p>'}
-        ${rest.length ? `<details class="wizard-more"><summary>Other pairs (${rest.length})</summary>${rest.map(rel).join('')}</details>` : ''}
+        <div class="wizard-web">
+          <div class="wizard-web-view">
+            <canvas id="wz-web" class="wizard-web-canvas" role="img" aria-label="A turnable 3D map of the factions. Green lines are alliances, red lines are feuds. Pick a faction from the list to see its ties."></canvas>
+            <div class="wizard-web-legend"><span><i class="wizard-key wizard-key-ally"></i>Allied</span><span><i class="wizard-key wizard-key-foe"></i>At odds</span><span class="setting-hint">Drag to turn it. Click a faction to see its ties.</span></div>
+          </div>
+          <div class="wizard-web-panel" id="wz-relpanel">${this._relPanelHTML()}</div>
+        </div>
       </section>
       <section class="wizard-section">
         <h4 class="wizard-sub">Threads</h4>
         <p class="setting-hint">The less obvious ties that make a city feel lived in.</p>
         ${w.threads.map(thread).join('')}
         <div class="wizard-row">
-          <button class="btn-ghost btn-sm" data-thadd="debt">+ Someone owes someone</button>
-          <button class="btn-ghost btn-sm" data-thadd="pact">+ A secret pact</button>
-          <button class="btn-ghost btn-sm" data-thadd="weak">+ A faction losing its grip</button>
+          ${Object.entries(this.THREADS).map(([k, T]) => `<button class="btn-ghost btn-sm" data-thadd="${k}">+ ${escHtml(T.add)}</button>`).join('')}
         </div>
       </section>`;
   },
+  // The focused faction's view of everyone else, strongest ties first
+  _relPanelHTML() {
+    const w = this._w, me = this._fac(this._focus);
+    if (!me) return '<p class="setting-hint">No factions yet.</p>';
+    const others = w.factions.filter(f => f.key !== me.key).map(f => ({ f, r: this._rel(me.key, f.key) }))
+      .sort((x, y) => (Math.abs(y.r.value) - Math.abs(x.r.value)) || (y.r.value - x.r.value) || (!!y.r.note - !!x.r.note));
+    const central = k => w.central.a && w.central.b && [w.central.a, w.central.b].includes(me.key) && [w.central.a, w.central.b].includes(k);
+    return `<div class="wizard-focus">
+        <label class="form-label" for="wz-focus">Seen from</label>
+        <select class="form-input" id="wz-focus">${this._facOpts(me.key, '').replace('<option value="">' + '</option>', '')}</select>
+      </div>
+      <div class="wizard-rels">${others.map(({ f, r }) => `<div class="wizard-rel" data-other="${f.key}">
+        <button type="button" class="wizard-rel-name" data-goto="${f.key}" title="See it from ${escHtml(f.name)}">${SettingUI._glyph(f.line)} ${escHtml(f.name)}${central(f.key) ? ' <span class="wizard-tag wizard-tag-war">central conflict</span>' : ''}</button>
+        <select class="form-input wizard-rel-v ${SettingUI._relClass(r.value)}" data-relv aria-label="${escHtml(me.name)} and ${escHtml(f.name)}">${[3, 2, 1, 0, -1, -2, -3].map(n => `<option value="${n}"${n === r.value ? ' selected' : ''}>${SettingUI._signed(n)} ${SettingData.RELATION[n]}</option>`).join('')}</select>
+        <input class="form-input wizard-rel-note" data-reln value="${escHtml(r.note)}" placeholder="Why?" maxlength="300" aria-label="Why, ${escHtml(f.name)}">
+      </div>`).join('') || '<p class="setting-hint">Add another faction to set how they get along.</p>'}</div>`;
+  },
   _wireConflict() {
     const w = this._w;
-    const central = () => { w.central.a = $('#wz-ca').value; w.central.b = $('#wz-cb').value; if (w.central.a && w.central.a === w.central.b) { toast('Pick two different sides.', 'error'); w.central.b = ''; } this._save(); this._render(); };
+    const central = () => {
+      w.central.a = $('#wz-ca').value; w.central.b = $('#wz-cb').value;
+      if (w.central.a && w.central.a === w.central.b) { toast('Pick two different sides.', 'error'); w.central.b = ''; }
+      if (w.central.a && w.central.b) this._setRel(w.central.a, w.central.b, { value: -3 });
+      if (w.central.a) this._focus = w.central.a;
+      this._save(); this._render();
+    };
     $('#wz-ca').addEventListener('change', central);
     $('#wz-cb').addEventListener('change', central);
     $('#wz-suggest').addEventListener('click', () => {
@@ -404,10 +524,12 @@ const SettingWizard = {
       toast(n ? `Suggested ${n} relation${n === 1 ? '' : 's'}.` : 'The sourcebooks have nothing more to say about these factions.');
       this._save(); this._render();
     });
-    $$('.wizard-rel').forEach(row => {
-      const [a, b] = row.dataset.pair.split('|');
-      $('[data-relv]', row).addEventListener('change', e => { this._setRel(a, b, { value: +e.target.value }); this._save(); });
-      $('[data-reln]', row).addEventListener('input', e => { this._setRel(a, b, { note: e.target.value }); this._save(); });
+    this._wireRelPanel();
+    this._graph = SettingWizardWeb.mount($('#wz-web'), {
+      nodes: () => w.factions.map(f => ({ key: f.key, name: f.name, line: f.line, tier: f.tier })),
+      rel: (a, b) => this._rel(a, b).value,
+      focus: () => this._focus,
+      onPick: key => this._setFocus(key),
     });
     $$('[data-thadd]').forEach(b => b.addEventListener('click', () => { w.threads.push({ type: b.dataset.thadd, a: '', b: '', note: '' }); this._save(); this._render(); }));
     $$('.wizard-thread').forEach(row => {
@@ -418,37 +540,89 @@ const SettingWizard = {
       $('[data-thdel]', row).addEventListener('click', () => { w.threads.splice(+row.dataset.thread, 1); this._save(); this._render(); });
     });
   },
+  _setFocus(key) {
+    if (!key || key === this._focus) return;
+    this._focus = key;
+    $('#wz-relpanel').innerHTML = this._relPanelHTML();
+    this._wireRelPanel();
+    this._graph?.focus(key);
+  },
+  _wireRelPanel() {
+    const me = this._focus;
+    $('#wz-focus')?.addEventListener('change', e => this._setFocus(e.target.value));
+    $$('#wz-relpanel .wizard-rel').forEach(row => {
+      const other = row.dataset.other;
+      $('[data-goto]', row).addEventListener('click', () => this._setFocus(other));
+      $('[data-relv]', row).addEventListener('change', e => {
+        this._setRel(me, other, { value: +e.target.value });
+        e.target.className = `form-input wizard-rel-v ${SettingUI._relClass(+e.target.value)}`;
+        this._graph?.relayout(); this._save();
+      });
+      $('[data-reln]', row).addEventListener('input', e => { this._setRel(me, other, { note: e.target.value }); this._save(); });
+    });
+  },
 
   // ── 4. Places ──────────────────────────────────────────────────────────────
-  _placeTypes() { return SettingData._templates.place_types.filter(p => this._w.city.lines.includes(p.line)); },
+  // Place types named after one real city or one book's set piece read oddly
+  // as suggestions for a new city, so the wizard leaves them out
+  PLACE_SKIP: new Set(['combat-college', 'foundation-house', 'sad-virginia-retreat', 'sad-evidence-vault', 'nsa-training-facility', 'the-bunker',
+    'arca-lab', 'danger-zone-city', 'convent-saint-joan', 'parliament-of-dreams', 'caern-type', 'chaoscope-checkpoint', 'symposium-site',
+    'horizon-construct', 'room-101']),
+  // …and the rest lose the one city or club named in brackets
+  _placeName(p) { return p.name.replace(/\s*\((?:e\.g\.[^)]*|Papillon|Barstow|Detroit model)\)/i, '').trim(); },
+  _placeTypes() {
+    return SettingData._templates.place_types.filter(p => this._w.city.lines.includes(p.line) && !this.PLACE_SKIP.has(p.id));
+  },
   _placesHTML() {
     const w = this._w, types = this._placeTypes();
+    const byLine = w.city.lines.map(l => [l, types.filter(p => p.line === l)]).filter(([, ps]) => ps.length);
     return `<p class="setting-hint">The ground they fight over: a Node, an Elysium, a caern, a freehold, a Haunt, a precinct house. Holding a place gives its holder extra dice on goals that use the Asset it feeds. A few is plenty; you can add more later.</p>
-      <div class="setting-chips wizard-place-types">${types.map(p => `<button class="setting-chip" data-ptype="${escHtml(p.id)}" title="${escHtml(p.summary || '')}">+ ${escHtml(p.name)}</button>`).join('')}
-        <button class="setting-chip" data-ptype="">+ Another place</button></div>
+      <div class="wizard-place-bar">
+        <input type="search" class="form-input setting-search" id="wz-pq" placeholder="Filter kinds of place" aria-label="Filter kinds of place" value="${escHtml(this._pq || '')}">
+        <button class="btn-secondary btn-sm" id="wz-pcustom">+ Custom place</button>
+      </div>
+      <div class="wizard-place-types" id="wz-ptypes">
+        ${byLine.map(([l, ps]) => `<div class="wizard-ptype-line" data-line="${l}">
+          <span class="wizard-ptype-h">${SettingUI._glyph(l)} ${escHtml(SettingData.LINES[l].label)}</span>
+          <div class="setting-chips">${ps.map(p => `<button class="setting-chip" data-ptype="${escHtml(p.id)}" title="${escHtml(p.summary || '')}" data-search="${escHtml((this._placeName(p) + ' ' + (p.summary || '')).toLowerCase())}">+ ${escHtml(this._placeName(p))}</button>`).join('')}</div>
+        </div>`).join('')}
+        <p class="setting-hint" id="wz-pnone" hidden>No kind of place matches. Use <strong>+ Custom place</strong> to add your own.</p>
+      </div>
+      <h4 class="wizard-sub wizard-places-h">In the city <span class="setting-count">${w.places.length}</span></h4>
+      <div class="wizard-places">
       ${w.places.map((p, i) => `<div class="wizard-place" data-place="${i}">
-        <div class="wizard-row">
-          <input class="form-input" data-pf="name" value="${escHtml(p.name)}" placeholder="Name" maxlength="120" aria-label="Place name">
-          <input class="form-input" data-pf="kind" value="${escHtml(p.kind)}" placeholder="Kind" maxlength="60" aria-label="Kind" list="wz-kinds">
-          <label class="wizard-inline">Rating <select class="form-input setting-num" data-pf="rating">${[1, 2, 3, 4, 5].map(n => `<option${n === p.rating ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
-          <label class="wizard-inline">Feeds <select class="form-input" data-pf="asset">${this._assetOpts(p.asset, 'Nothing')}</select></label>
-          <button class="btn-ghost btn-sm" data-pdel aria-label="Remove this place">✕</button>
+        <div class="wizard-place-head">
+          <input class="form-input wizard-place-name" data-pf="name" value="${escHtml(p.name)}" placeholder="Name this place" maxlength="120" aria-label="Place name">
+          <button class="btn-ghost btn-sm wizard-x" data-pdel aria-label="Delete ${escHtml(p.name || 'this place')}" title="Delete this place">✕</button>
         </div>
-        <div class="wizard-row">
-          <label class="wizard-inline">Held by <select class="form-input" data-pf="holder">${this._facOpts(p.holder, 'Nobody')}</select></label>
-          <label class="wizard-inline">Contested by <select class="form-input" data-pf="contested">${this._facOpts(p.contested, 'Nobody')}</select></label>
+        <div class="wizard-place-grid">
+          <label class="wizard-field">Kind <input class="form-input" data-pf="kind" value="${escHtml(p.kind)}" placeholder="Kind" maxlength="60" list="wz-kinds"></label>
+          <label class="wizard-field">Rating <select class="form-input" data-pf="rating">${[1, 2, 3, 4, 5].map(n => `<option${n === p.rating ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+          <label class="wizard-field">Feeds <select class="form-input" data-pf="asset">${this._assetOpts(p.asset, 'Nothing')}</select></label>
+          <label class="wizard-field">Held by <select class="form-input" data-pf="holder">${this._facOpts(p.holder, 'Nobody')}</select></label>
+          <label class="wizard-field">Contested by <select class="form-input" data-pf="contested">${this._facOpts(p.contested, 'Nobody')}</select></label>
         </div>
-      </div>`).join('') || '<p class="setting-hint">No places yet. Pick a kind above to add one.</p>'}
-      <datalist id="wz-kinds">${types.map(p => `<option value="${escHtml(p.name)}">`).join('')}</datalist>`;
+      </div>`).join('') || '<p class="setting-hint">No places yet. Pick a kind above, or add a custom place.</p>'}
+      </div>
+      <datalist id="wz-kinds">${types.map(p => `<option value="${escHtml(this._placeName(p))}">`).join('')}</datalist>`;
   },
   _wirePlaces() {
-    const w = this._w;
-    $$('[data-ptype]').forEach(b => b.addEventListener('click', () => {
-      const t = SettingData._templates.place_types.find(p => p.id === b.dataset.ptype);
-      w.places.push({ key: this._key('p'), name: '', kind: t?.name || '', line: t?.line || w.city.lines[0] || 'mortal', rating: 2, asset: '', holder: '', contested: '' });
+    const w = this._w, pq = $('#wz-pq');
+    const filter = () => {
+      const q = (this._pq || '').trim().toLowerCase(); let any = false;
+      $$('#wz-ptypes [data-ptype]').forEach(c => { c.hidden = !!q && !c.dataset.search.includes(q); if (!c.hidden) any = true; });
+      $$('.wizard-ptype-line').forEach(l => { l.hidden = !$$('[data-ptype]', l).some(c => !c.hidden); });
+      $('#wz-pnone').hidden = any;
+    };
+    pq.addEventListener('input', () => { this._pq = pq.value; filter(); });
+    filter();
+    const add = t => {
+      w.places.push({ key: this._key('p'), name: '', kind: t ? this._placeName(t) : '', line: t?.line || w.city.lines[0] || 'mortal', rating: 2, asset: '', holder: '', contested: '' });
       this._save(); this._render();
       $$('.wizard-place').at(-1)?.querySelector('[data-pf="name"]')?.focus();
-    }));
+    };
+    $('#wz-pcustom').addEventListener('click', () => add(null));
+    $$('[data-ptype]').forEach(b => b.addEventListener('click', () => add(SettingData._templates.place_types.find(p => p.id === b.dataset.ptype))));
     $$('.wizard-place').forEach(row => {
       const p = w.places[+row.dataset.place];
       $$('[data-pf]', row).forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
@@ -480,7 +654,7 @@ const SettingWizard = {
         <input class="form-input" data-kf="name" value="${escHtml(k.name)}" placeholder="Name" maxlength="120" aria-label="Name">
         <input class="form-input" data-kf="role" value="${escHtml(k.role)}" placeholder="Role" maxlength="120" aria-label="Role">
         <button class="btn-ghost btn-sm" data-ksuggest title="Fill the blanks with suggestions">Suggest</button>
-        ${k.leader ? '' : '<button class="btn-ghost btn-sm" data-kdel aria-label="Remove">✕</button>'}
+        ${k.leader ? '' : '<button class="btn-ghost btn-sm wizard-x" data-kdel aria-label="Remove">✕</button>'}
       </div>
       <div class="wizard-face-hooks">
         <label>Wants <input class="form-input" data-kf="wants" value="${escHtml(k.wants)}" maxlength="300"></label>
@@ -488,28 +662,30 @@ const SettingWizard = {
         <label>Secret <input class="form-input" data-kf="secret" value="${escHtml(k.secret)}" maxlength="300"></label>
       </div>
     </div>`;
+    const tabs = this._facTabs(f => { const n = w.cast.filter(k => k.faction === f.key && k.name.trim()).length; return n ? n : '–'; });
+    const f = this._fac(this._tab);
+    const ks = f ? w.cast.filter(k => k.faction === f.key) : [];
     return `<p class="setting-hint">A face for each faction: its leader, and up to two others worth knowing. A name, a role and a line each of what they want, fear and hide is enough; flesh them out later in the Cast tab. <strong>Suggest</strong> fills any blanks, and a leader with no name is left out.</p>
-      ${w.factions.map(f => {
-        const ks = w.cast.filter(k => k.faction === f.key);
-        return `<section class="wizard-section"><h4 class="wizard-sub">${SettingUI._glyph(f.line)} ${escHtml(f.name)}</h4>
-          ${ks.map(row).join('')}
+      ${tabs}
+      ${f ? `<section class="wizard-tabpanel" role="tabpanel">
+        ${ks.map(row).join('')}
+        <div class="wizard-row">
           ${ks.filter(k => !k.leader).length < 2 ? `<button class="btn-ghost btn-sm" data-kadd="${f.key}">+ Someone else worth knowing</button>` : ''}
-        </section>`;
-      }).join('')}`;
+          <button class="btn-ghost btn-sm" id="wz-ksuggest-all" title="Fill every blank for every faction">Suggest for every faction</button>
+        </div>
+      </section>` : ''}`;
   },
   _wireFaces() {
     const w = this._w;
+    const fill = k => { const s = this._sketch(this._fac(k.faction), k.leader); for (const f of ['name', 'role', 'wants', 'fears', 'secret']) if (!k[f]?.trim()) k[f] = s[f]; };
     $$('.wizard-face').forEach(row => {
       const k = w.cast.find(x => x.key === row.dataset.face);
       $$('[data-kf]', row).forEach(el => el.addEventListener('input', () => { k[el.dataset.kf] = el.value; this._save(); }));
-      $('[data-ksuggest]', row).addEventListener('click', () => {
-        const s = this._sketch(this._fac(k.faction), k.leader);
-        for (const f of ['name', 'role', 'wants', 'fears', 'secret']) if (!k[f]?.trim()) k[f] = s[f];
-        this._save(); this._render();
-      });
+      $('[data-ksuggest]', row).addEventListener('click', () => { fill(k); this._save(); this._render(); });
       $('[data-kdel]', row)?.addEventListener('click', () => { w.cast = w.cast.filter(x => x !== k); this._save(); this._render(); });
     });
     $$('[data-kadd]').forEach(b => b.addEventListener('click', () => { w.cast.push(this._sketch(this._fac(b.dataset.kadd), false)); this._save(); this._render(); }));
+    $('#wz-ksuggest-all')?.addEventListener('click', () => { w.cast.filter(k => this._fac(k.faction)).forEach(fill); this._save(); this._render(); });
   },
 
   // ── 6. What they want ──────────────────────────────────────────────────────
@@ -539,26 +715,29 @@ const SettingWizard = {
   },
   _goalsHTML() {
     const w = this._w;
+    const tabs = this._facTabs(f => { const g = w.goals[f.key]; return g && g.pick !== 'none' && g.title?.trim() ? '✓' : '–'; });
+    const f = this._fac(this._tab);
+    if (!f) return tabs;
+    const g = w.goals[f.key] || (w.goals[f.key] = this._defaultGoal(f));
+    const ideas = this._ideas(f);
     return `<p class="setting-hint">One goal to start each faction moving. Pick a sourcebook idea or write your own; it rolls weekly from the start date. The two sides of the central conflict are already aimed at each other.</p>
-      ${w.factions.map(f => {
-        const g = w.goals[f.key] || (w.goals[f.key] = this._defaultGoal(f));
-        const ideas = this._ideas(f);
-        return `<section class="wizard-section wizard-goal" data-goal="${f.key}">
-          <h4 class="wizard-sub">${SettingUI._glyph(f.line)} ${escHtml(f.name)}</h4>
-          <div class="wizard-row">
-            <select class="form-input" data-gpick aria-label="Goal">${ideas.map((idea, i) => `<option value="${i}"${g.pick === String(i) ? ' selected' : ''}>${escHtml(idea.title)}</option>`).join('')}
-              <option value="custom"${g.pick === 'custom' ? ' selected' : ''}>Write my own…</option><option value="none"${g.pick === 'none' ? ' selected' : ''}>No goal yet</option></select>
-          </div>
-          ${g.pick === 'none' ? '' : `<div class="wizard-row">
-            <input class="form-input wizard-goal-title" data-gf="title" value="${escHtml(g.title)}" maxlength="120" aria-label="Goal title"${g.pick !== 'custom' ? '' : ' placeholder="What do they want?"'}>
-            <label class="wizard-inline">Scope <select class="form-input" data-gf="scope">${SettingEngine.SCOPE_ORDER.filter(s => SettingEngine.scopeAllowed(s, [f.tier])).map(s => `<option value="${s}"${s === g.scope ? ' selected' : ''}>${escHtml(SettingEngine.SCOPES[s].label)}</option>`).join('')}</select></label>
-            <label class="wizard-inline">Rolls <select class="form-input" data-gf="asset">${this._assetOpts(g.asset)}</select></label>
-            <label class="wizard-inline">+ <select class="form-input" data-gf="method">${this._methodOpts(g.method)}</select></label>
-            <label class="wizard-inline">Against <select class="form-input" data-gf="target_faction">${this._facOpts(g.target_faction, 'No one in particular').replace(`<option value="${f.key}"`, `<option disabled value="${f.key}"`)}</select></label>
-          </div>
-          ${g.description ? `<p class="setting-hint">${escHtml(g.description)}</p>` : ''}`}
-        </section>`;
-      }).join('')}`;
+      ${tabs}
+      <section class="wizard-tabpanel wizard-goal" role="tabpanel" data-goal="${f.key}">
+        <div class="wizard-row">
+          <select class="form-input" data-gpick aria-label="Goal">${ideas.map((idea, i) => `<option value="${i}"${g.pick === String(i) ? ' selected' : ''}>${escHtml(idea.title)}</option>`).join('')}
+            <option value="custom"${g.pick === 'custom' ? ' selected' : ''}>Write my own…</option><option value="none"${g.pick === 'none' ? ' selected' : ''}>No goal yet</option></select>
+        </div>
+        ${g.pick === 'none' ? '' : `<div class="wizard-row">
+          <input class="form-input wizard-goal-title" data-gf="title" value="${escHtml(g.title)}" maxlength="120" aria-label="Goal title"${g.pick !== 'custom' ? '' : ' placeholder="What do they want?"'}>
+        </div>
+        <div class="wizard-goal-grid">
+          <label class="wizard-field">Scope <select class="form-input" data-gf="scope">${SettingEngine.SCOPE_ORDER.filter(s => SettingEngine.scopeAllowed(s, [f.tier])).map(s => `<option value="${s}"${s === g.scope ? ' selected' : ''}>${escHtml(SettingEngine.SCOPES[s].label)}</option>`).join('')}</select></label>
+          <label class="wizard-field">Rolls <select class="form-input" data-gf="asset">${this._assetOpts(g.asset)}</select></label>
+          <label class="wizard-field">Plus <select class="form-input" data-gf="method">${this._methodOpts(g.method)}</select></label>
+          <label class="wizard-field">Against <select class="form-input" data-gf="target_faction">${this._facOpts(g.target_faction, 'No one in particular').replace(`<option value="${f.key}"`, `<option disabled value="${f.key}"`)}</select></label>
+        </div>
+        ${g.description ? `<p class="setting-hint">${escHtml(g.description)}</p>` : ''}`}
+      </section>`;
   },
   _wireGoals() {
     const w = this._w;
@@ -570,7 +749,10 @@ const SettingWizard = {
         else w.goals[f.key] = { ...this._fromIdea(f, +v), target_faction: g().target_faction };
         this._save(); this._render();
       });
-      $$('[data-gf]', sec).forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => { g()[el.dataset.gf] = el.value; this._save(); }));
+      $$('[data-gf]', sec).forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
+        g()[el.dataset.gf] = el.value; this._save();
+        if (el.dataset.gf === 'title') { const b = $(`[data-ftab="${f.key}"] .wizard-ftab-badge`); if (b) b.textContent = el.value.trim() ? '✓' : '–'; }
+      }));
     });
   },
 
@@ -581,13 +763,17 @@ const SettingWizard = {
     const description = [c.pitch.trim(), c.themes.trim() && `Themes: ${c.themes.trim()}`,
       central && `The central conflict: ${central.a.name} against ${central.b.name}${w.central.note.trim() ? `, over ${w.central.note.trim()}` : ''}.`].filter(Boolean).join('\n\n');
     const weak = new Map(w.threads.filter(t => t.type === 'weak' && t.a).map(t => [t.a, t.note.trim()]));
+    // A faction's notes: losing its grip, and any thread of your own that names only it
+    const notes = key => [weak.has(key) && `Losing its grip${weak.get(key) ? ': ' + weak.get(key) : '.'}`,
+      ...w.threads.filter(t => t.type === 'custom' && t.a === key && (!t.b || t.b === key) && t.note.trim()).map(t => t.note.trim())].filter(Boolean).join('\n').slice(0, 4000);
     const factions = w.factions.map(f => {
       const t = this._tpl(f.template_id);
       const st = SettingData.maxStability(f.tier);
       return { key: f.key, name: f.name.trim() || t?.name || 'Unnamed faction', line: f.line, kind: f.kind || t?.kind || '', template_id: f.template_id || '',
         parent_key: this._parentKey(f) || null, tier: f.tier,
         ...(t ? { assets: t.assets, methods: t.methods, description: [t.summary, t.local_presence && `In the city: ${t.local_presence}`].filter(Boolean).join('\n\n') } : {}),
-        ...(weak.has(f.key) ? { stability: Math.max(1, st - 3), notes: `Losing its grip${weak.get(f.key) ? ': ' + weak.get(f.key) : '.'}` } : {}) };
+        ...(weak.has(f.key) ? { stability: Math.max(1, st - 3) } : {}),
+        ...(notes(f.key) ? { notes: notes(f.key) } : {}) };
     });
     // Relations: the grid, then the central conflict, then the threads' notes
     const rel = {};
@@ -596,8 +782,9 @@ const SettingWizard = {
     if (central) { const r = touch(central.a.key, central.b.key); r.value = -3; r.notes.unshift(`The central conflict${w.central.note.trim() ? ': ' + w.central.note.trim() : '.'}`); }
     for (const t of w.threads) {
       if (t.type === 'weak' || !t.a || !t.b || t.a === t.b) continue;
-      const A = this._fac(t.a).name, B = this._fac(t.b).name;
-      touch(t.a, t.b).notes.push(t.type === 'debt' ? `${A} owes ${B}${t.note.trim() ? ': ' + t.note.trim() : '.'}` : `Secret pact between ${A} and ${B}${t.note.trim() ? ': ' + t.note.trim() : '.'}`);
+      const A = this._fac(t.a).name, B = this._fac(t.b).name, note = t.note.trim();
+      if (t.type === 'custom') { if (note) touch(t.a, t.b).notes.push(`${A} and ${B}: ${note}`); continue; }
+      touch(t.a, t.b).notes.push(t.type === 'debt' ? `${A} owes ${B}${note ? ': ' + note : '.'}` : `Secret pact between ${A} and ${B}${note ? ': ' + note : '.'}`);
     }
     const relations = Object.entries(rel).map(([k, r]) => { const [a, b] = k.split('|'); return { a, b, value: r.value, note: r.notes.join(' ').slice(0, 2000) }; });
     const places = w.places.filter(p => p.name.trim()).map(p => ({ key: p.key, name: p.name.trim(), kind: p.kind, line: p.line, rating: p.rating, asset: p.asset,
