@@ -380,6 +380,8 @@ Object.assign(SettingUI, {
     if (x.kind === 'relation') return this._changeText(x);
     const name = x.kind === 'faction' ? (this._faction(x.id)?.name || 'Faction') : (this._goal(x.id)?.title || 'Goal');
     if (x.field === 'completed_on') return null;
+    // An effect this screen has no words for still shows, rather than breaking the review
+    if (typeof x.field !== 'string') return x.label || null;
     const field = x.field.startsWith('assets.') ? SettingData.ASSETS[x.field.slice(7)]?.label || x.field : x.field === 'progress' ? 'progress' : x.field;
     return `${x.label}: ${name} ${field} ${x.from} → ${x.to}`;
   },
