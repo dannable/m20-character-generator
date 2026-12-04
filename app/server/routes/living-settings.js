@@ -109,6 +109,7 @@ settingsRouter.delete('/:sid', (req, res) => {
     const used = chroniclesOf(req.setting.id);
     if (used.length) return res.status(409).json({ error: `Detach it from ${used.map(c => c.name).join(', ')} first.` });
     db.prepare('DELETE FROM settings WHERE id = ?').run(req.setting.id);
+    require('../setting-portraits').removeAll(req.setting.id);
     res.json({ ok: true });
   } catch (err) { fail(res, err); }
 });
