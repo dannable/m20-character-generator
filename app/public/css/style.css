@@ -12219,4 +12219,18 @@ html[data-theme="light"] .btn-primary:disabled { background: var(--bg-surface); 
 
 
 /* ── 5B Chronicle page ────────────────────────────────────────── */
+/* Phones: the Session card comes first; the rest of the sidebar follows the main column */
+@media (max-width: 600px) {
+  .chronicle-detail-body { display: flex; flex-direction: column; gap: 0; }
+  .chronicle-detail-sidebar { display: contents; }
+  .chronicle-detail-main { order: 2; }
+  .chronicle-detail-sidebar > * { order: 3; }
+  .chronicle-detail-sidebar > #session-card { order: 1; margin-bottom: 1rem; }
+  .chronicle-detail-sidebar > * { margin-bottom: 1rem; }
+  /* Member rows: name and actions on the first line, the XP track below */
+  .chronicle-member-row { flex-wrap: wrap; row-gap: 0.35rem; }
+  .chronicle-member-row .chronicle-member-info { flex: 1 1 0; min-width: 0; }
+  .chronicle-member-row .chronicle-member-actions { order: 2; }
+  .chronicle-member-row .chron-xp-track { order: 3; flex: 1 1 100%; justify-content: flex-start; }
+}
 /* (end 5B) */

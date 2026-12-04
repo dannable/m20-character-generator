@@ -32,7 +32,7 @@ const SessionUI = {
     const label = s => `Session ${s.number}${s.title ? ': ' + escHtml(s.title) : ''}`;
     body.innerHTML = `
       ${active
-        ? `<div class="session-live-row"><span class="session-live-dot"></span><strong>${label(active)}</strong> is running</div>
+        ? `<div class="session-live-row"><span class="session-live-dot" aria-hidden="true"></span><span><strong>${label(active)}</strong> is running</span></div>
            <button class="btn-primary btn-sm" id="btn-open-session" data-sid="${active.id}">Open session</button>`
         : `<input type="text" class="form-input" id="session-title-input" maxlength="120" placeholder="Title (optional)">
            <button class="btn-primary btn-sm" id="btn-start-session" style="margin-top:.5rem">Start session</button>`}

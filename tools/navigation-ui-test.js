@@ -92,6 +92,20 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
     await st.goto(base + '/no/such/page'); await st.waitForTimeout(1300);
     ok(await st.active() === 'page-dashboard', 'an unknown URL falls back to the dashboard');
 
+    // ── Chronicle page on a phone (phase 5) ──
+    await st.setViewportSize({ width: 390, height: 844 });
+    await st.goto(base + `/chronicles/${chron.id}`); await st.waitForSelector('#session-card');
+    ok(await st.evaluate(() => { const s = document.getElementById('session-card').getBoundingClientRect().top;
+      const m = document.querySelector('.chronicle-detail-main').getBoundingClientRect().top; return s < m; }), 'phone: the Session card comes first');
+    ok(await st.evaluate(() => [...document.querySelectorAll('.chronicle-member-row')].every(r => {
+      const t = r.querySelector('.chron-xp-track')?.getBoundingClientRect(), a = r.querySelector('.chronicle-member-actions').getBoundingClientRect();
+      return !t || t.top >= a.bottom - 1 || t.right <= a.left; })), 'phone: the XP track does not run under the member menu');
+    ok(await st.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'phone: no sideways scroll on the chronicle page');
+    await st.click('#btn-grant-xp'); await st.waitForSelector('#grant-xp-amount');
+    ok(await st.$eval('#modal-confirm', b => b.classList.contains('btn-primary') && !b.classList.contains('btn-danger')), 'Grant XP confirms with a gold button, not a red one');
+    await st.keyboard.press('Escape');
+    await st.setViewportSize({ width: 1280, height: 900 });
+
     // Signed out on a deep link: sign in, land where the link pointed
     const anon = await page({ width: 1280, height: 900 }, 'anon');
     await anon.goto(base + `/chronicles/${chron.id}`); await anon.waitForTimeout(1000);

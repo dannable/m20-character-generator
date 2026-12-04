@@ -6197,6 +6197,7 @@ const Chronicle = {
 
     const confirmBtn = $('#modal-confirm');
     confirmBtn.textContent = 'Grant XP';
+    confirmBtn.className = 'btn-primary';
     confirmBtn.disabled = false;
     confirmBtn.onclick = async () => {
       const amount = parseInt($('#grant-xp-amount')?.value || 0);
@@ -17269,6 +17270,7 @@ const Advancement = {
       </div>`;
     const confirmBtn = $('#modal-confirm');
     confirmBtn.textContent = 'Award XP';
+    confirmBtn.className = 'btn-primary';
     confirmBtn.disabled = false;
     confirmBtn.onclick = () => this._confirmAward();
     $('#modal-overlay').style.display = 'flex';
@@ -17352,6 +17354,7 @@ const Advancement = {
       </p>`;
     const confirmBtn = $('#modal-confirm');
     confirmBtn.textContent = 'Submit';
+    confirmBtn.className = 'btn-primary';
     confirmBtn.disabled = false;
     confirmBtn.onclick = async () => {
       App.closeModal();
@@ -17377,6 +17380,7 @@ const Advancement = {
       </p>`;
     const confirmBtn = $('#modal-confirm');
     confirmBtn.textContent = 'Finalize';
+    confirmBtn.className = 'btn-primary';
     confirmBtn.disabled = false;
     confirmBtn.onclick = async () => {
       App.closeModal();
