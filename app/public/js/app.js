@@ -2050,9 +2050,14 @@ const App = {
     }
   },
 
-  showGrimoire(charSpheres = null) {
+  // App.showGrimoire()                 — the plain rote browser
+  // App.showGrimoire({ forChar: char })  — opened from a sheet: the rotes this
+  //   character can cast, Nephandi rotes last unless the character is Fallen
+  // A bare spheres object ({ forces: 3, … }) still works as before.
+  showGrimoire(opts = null) {
     this.showPage('grimoire');
-    Grimoire.init(charSpheres);
+    const forChar = opts && opts.forChar ? opts.forChar : null;
+    Grimoire.init(forChar ? null : opts, forChar);
   },
 
   async showRoster() {
@@ -2845,11 +2850,12 @@ function canCast(rote, charSpheres) {
    GRIMOIRE — Rote browser + custom content hub
    ═══════════════════════════════════════════════════════════════ */
 const Grimoire = {
+  PAGE_SIZES: [30, 50],
   state: {
     activeTab: 'rotes',  // 'rotes' | 'merits-flaws' | 'backgrounds'
     search: '', chapter: '', faction: '', book: '',
     sphereFilters: {},   // { SphereName: { rating: 1-5, mode: 'upto'|'exact' } }
-    page: 1, limit: 10, total: 0, pages: 0,
+    page: 1, limit: 30, total: 0, pages: 0,   // 30 or 50 rows a page (Grimoire.PAGE_SIZES)
     chapters: [], factions: [], books: [],
     rotes: [],
     loading: false,
@@ -2859,7 +2865,17 @@ const Grimoire = {
     bgSearch: '',                 // backgrounds tab filter
   },
 
-  init(charSpheres = null) {
+  init(charSpheres = null, forChar = null) {
+    // Opened from a character: castable-only over that character's Spheres
+    if (forChar) {
+      charSpheres = Object.fromEntries(Object.entries(forChar.spheres || {})
+        .filter(([, v]) => (parseInt(v, 10) || 0) > 0).map(([k, v]) => [k.toLowerCase(), parseInt(v, 10)]));
+    }
+    this.state.forChar = forChar ? {
+      id: forChar.id, name: forChar.name || 'This character',
+      fallen: forChar.affiliation === 'Nephandi',
+      spheres: charSpheres, char: forChar,
+    } : null;
     this.state.charSpheres   = charSpheres;
     this.state.search        = '';
     this.state.chapter       = '';
@@ -2867,7 +2883,10 @@ const Grimoire = {
     this.state.book          = '';
     this.state.sphereFilters = {};
     this.state.page          = 1;
-    this.state.castableOnly  = false;
+    const savedSize = parseInt(UiPrefs.get('grimoirePageSize', 30), 10);
+    this.state.limit         = this.PAGE_SIZES.includes(savedSize) ? savedSize : 30;
+    this.state.castableOnly  = !!forChar;
+    this._castCache          = null;
     this.state.mfSearch      = '';
     this.state.mfSource      = 'all';
     this.state.mfKind        = 'all';
@@ -3971,7 +3990,21 @@ const Grimoire = {
     const activeCount = [this.state.search, chapter, faction, book].filter(Boolean).length
       + (castableOnly ? 1 : 0) + Object.keys(this.state.sphereFilters || {}).length;
     const drawerOpen = !!this.state.filtersOpen;
+    const fc = this.state.forChar;
+    const sphereSummary = fc ? Object.entries(fc.spheres || {})
+      .sort((a, b) => b[1] - a[1])
+      .map(([id, v]) => `<span class="grimoire-char-sphere">${escHtml(sphereDisplayNameById(id, fc.char))} ${'●'.repeat(Math.min(v, 5))}</span>`).join('') : '';
     el.innerHTML = `
+      ${fc ? `<div class="grimoire-char-banner" id="grimoire-char-banner">
+        <div class="grimoire-char-banner-text">
+          <span class="grimoire-char-banner-lead">${castableOnly ? 'Rotes' : 'All rotes, marked for'} <strong>${escHtml(fc.name)}</strong>${castableOnly ? ' can cast' : ''}</span>
+          <span class="grimoire-char-spheres">${sphereSummary || '<em>No Spheres yet</em>'}</span>
+        </div>
+        <div class="grimoire-char-banner-actions">
+          <button type="button" class="btn-ghost btn-sm" id="grimoire-char-toggle">${castableOnly ? 'Show all rotes' : 'Only castable'}</button>
+          <button type="button" class="btn-ghost btn-sm" id="grimoire-char-back">← Back to sheet</button>
+        </div>
+      </div>` : ''}
       <button type="button" class="grimoire-filter-toggle${activeCount ? ' has-active' : ''}" id="grimoire-filter-toggle"
         aria-expanded="${drawerOpen}" aria-controls="grimoire-filter-drawer">
         <span>Filters</span>
@@ -4009,6 +4042,15 @@ const Grimoire = {
       </div>
       </div>`;
 
+    $('#grimoire-char-toggle')?.addEventListener('click', () => {
+      this.state.castableOnly = !this.state.castableOnly; this.state.page = 1;
+      this.renderFilters(); this.fetchRotes();
+    });
+    $('#grimoire-char-back')?.addEventListener('click', () => {
+      const id = this.state.forChar?.id;
+      if (history.length > 1) history.back(); else if (id) App.viewCharacter(id);
+    });
+
     $('#grimoire-filter-toggle')?.addEventListener('click', () => {
       this.state.filtersOpen = !this.state.filtersOpen;
       $('#grimoire-filter-drawer')?.classList.toggle('open', this.state.filtersOpen);
@@ -4031,7 +4073,9 @@ const Grimoire = {
       this.state.book = e.target.value; this.state.page = 1; this.fetchRotes();
     });
     $('#grimoire-castable')?.addEventListener('change', e => {
-      this.state.castableOnly = e.target.checked; this.state.page = 1; this.fetchRotes();
+      this.state.castableOnly = e.target.checked; this.state.page = 1;
+      if (this.state.forChar) this.renderFilters();
+      this.fetchRotes();
     });
     $('#grimoire-clear-all')?.addEventListener('click', () => {
       this.state.search = '';
@@ -4050,7 +4094,7 @@ const Grimoire = {
       });
       const castEl = $('#grimoire-castable');
       if (castEl) castEl.checked = false;
-      this._refreshSphereGrid();
+      if (this.state.forChar) this.renderFilters(); else this._refreshSphereGrid();
       this.fetchRotes();
     });
     this._attachSphereGridListeners(el); // el = #grimoire-filters
@@ -4115,6 +4159,10 @@ const Grimoire = {
     // innerHTML). Using a stable host eliminates duplicate-listener accumulation.
     host = host || $('#grimoire-filters');
     if (!host) return;
+    // fetchRotes() and renderFilters() both call this on the same host; a second
+    // listener would undo every dot click (set, then clear), so bind once.
+    if (host._gSphereBound) return;
+    host._gSphereBound = true;
 
     host.addEventListener('click', e => {
       // Dot click — always SET rating to the clicked dot's value.
@@ -4193,19 +4241,23 @@ const Grimoire = {
       resultsEl.classList.add('grimoire-results-loading');
     }
 
-    const { search, chapter, faction, book, sphereFilters, page, limit, castableOnly, charSpheres } = this.state;
+    const { search, chapter, faction, book, sphereFilters, page, limit, castableOnly, charSpheres, forChar } = this.state;
+    // Nephandi rotes are a curiosity to everyone but the Fallen: list them last
+    const nephandiLast = !(forChar && forChar.fallen);
 
     // Build spheres param: "Entropy:2:upto,Forces:3:exact"
     const sfParts = Object.entries(sphereFilters)
       .filter(([, f]) => f.rating > 0)
       .map(([sphere, f]) => `${sphere}:${f.rating}:${f.mode}`);
 
-    // When castable-only is on, fetch all and filter client-side
+    // When castable-only is on, fetch all and filter client-side (once per
+    // filter set: paging through the result only slices the cached list)
     const fetchAll   = castableOnly && charSpheres;
-    const fetchLimit = fetchAll ? 954 : limit;
+    const fetchLimit = fetchAll ? 2000 : limit;
     const fetchPage  = fetchAll ? 1   : page;
 
     const params = { page: fetchPage, limit: fetchLimit };
+    if (nephandiLast)   params.order   = 'nephandi-last';
     if (search)         params.search  = search;
     if (chapter)        params.chapter = chapter;
     if (faction)        params.faction = faction;
@@ -4213,9 +4265,16 @@ const Grimoire = {
     if (sfParts.length) params.spheres = sfParts.join(',');
 
     try {
-      const r = await fetch('/api/rotes?' + new URLSearchParams(params));
-      if (!r.ok) throw new Error();
-      const data  = await r.json();
+      const cacheKey = fetchAll ? JSON.stringify(params) : null;
+      let data;
+      if (cacheKey && this._castCache?.key === cacheKey) {
+        data = this._castCache.data;
+      } else {
+        const r = await fetch('/api/rotes?' + new URLSearchParams(params));
+        if (!r.ok) throw new Error();
+        data = await r.json();
+        if (cacheKey) this._castCache = { key: cacheKey, data };
+      }
       let   rotes = data.rotes || [];
 
       if (fetchAll) {
@@ -4255,7 +4314,25 @@ const Grimoire = {
     const { rotes, total, charSpheres, faction: activeFaction, sphereFilters } = this.state;
 
     if (statsEl) {
-      statsEl.textContent = total === 0 ? 'No rotes found.' : `${total} rote${total !== 1 ? 's' : ''} found`;
+      const from = (this.state.page - 1) * this.state.limit + 1;
+      const to   = Math.min(total, from + rotes.length - 1);
+      statsEl.innerHTML = total === 0 ? 'No rotes found.' : `
+        <span class="grimoire-stats-count">${total > rotes.length ? `${from}–${to} of ` : ''}${total} rote${total !== 1 ? 's' : ''}</span>
+        <label class="grimoire-page-size">Per page
+          <select class="grimoire-select" id="grimoire-page-size">
+            ${Grimoire.PAGE_SIZES.map(n => `<option value="${n}"${n === this.state.limit ? ' selected' : ''}>${n}</option>`).join('')}
+          </select>
+        </label>`;
+      $('#grimoire-page-size')?.addEventListener('change', e => {
+        const n = parseInt(e.target.value, 10);
+        if (!Grimoire.PAGE_SIZES.includes(n)) return;
+        // Keep the first visible row on screen across the change
+        const first = (this.state.page - 1) * this.state.limit;
+        this.state.limit = n;
+        this.state.page  = Math.floor(first / n) + 1;
+        UiPrefs.set('grimoirePageSize', n);
+        this.fetchRotes();
+      });
     }
 
     if (!rotes.length) {
@@ -4356,15 +4433,15 @@ const Grimoire = {
     if (end - start < maxShow - 1) start = Math.max(1, end - maxShow + 1);
 
     if (start > 1) html += `<button class="grimoire-page-btn" onclick="Grimoire.setPage(1)">1</button>`;
-    if (start > 2) html += `<span style="color:var(--text-faint);padding:0 0.25rem">…</span>`;
+    if (start > 2) html += `<span class="grimoire-page-gap" aria-hidden="true">…</span>`;
     for (let i = start; i <= end; i++) {
-      html += `<button class="grimoire-page-btn${i === page ? ' active' : ''}" onclick="Grimoire.setPage(${i})">${i}</button>`;
+      html += `<button class="grimoire-page-btn${i === page ? ' active' : ''}" onclick="Grimoire.setPage(${i})"${i === page ? ' aria-current="page"' : ''} aria-label="Page ${i}">${i}</button>`;
     }
-    if (end < pages - 1) html += `<span style="color:var(--text-faint);padding:0 0.25rem">…</span>`;
+    if (end < pages - 1) html += `<span class="grimoire-page-gap" aria-hidden="true">…</span>`;
     if (end < pages) html += `<button class="grimoire-page-btn" onclick="Grimoire.setPage(${pages})">${pages}</button>`;
 
     html += `<button class="grimoire-page-btn" onclick="Grimoire.setPage(${page + 1})" ${page >= pages ? 'disabled' : ''}>Next →</button>`;
-    el.innerHTML = `<div class="grimoire-pagination">${html}</div>`;
+    el.innerHTML = `<nav class="grimoire-pagination" aria-label="Rote pages">${html}</nav>`;
   },
 
   setPage(n) {
@@ -4373,7 +4450,10 @@ const Grimoire = {
     if (clamped === this.state.page) return;
     this.state.page = clamped;
     this.fetchRotes();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    // Back to the top of the results, not the top of the page (the filters can be tall)
+    const top = $('#grimoire-stats');
+    if (top) top.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    else window.scrollTo({ top: 0, behavior: 'smooth' });
   },
 };
 
@@ -6704,7 +6784,8 @@ const Sheet = {
       ` : `
       <!-- Band 3 (Awakened): SPHERES -->
       <div class="sheet-band">
-        <div class="sheet-band-title">Spheres</div>
+        <div class="sheet-band-title sheet-band-title--link">Spheres${App.currentUser && App.currentUser.role !== 'guest'
+          ? `<button type="button" class="sheet-grimoire-link" onclick="App.showGrimoire({ forChar: Sheet.char })" title="Browse the rotes this character can cast">Open in Grimoire →</button>` : ''}</div>
         <div class="sheet-cols-3">
           <div class="sheet-group">
             ${M20.SPHERES.filter(s => ['correspondence','entropy','forces'].includes(s.id)).map(s => {
@@ -15057,6 +15138,41 @@ const FreeEdit = {
     </select>`;
   },
 
+  // A dropdown of the book's options plus "Custom…", which reveals a text box.
+  // A stored value that isn't one of the options (old free text, a homebrew
+  // Craft) opens on Custom… with the text intact, and is saved untouched
+  // unless the player changes it. Matching ignores case and stray spaces, so
+  // 'life' and 'Life ' both land on Life without being rewritten.
+  _choice(field, value, options, { blank = '— none —', placeholder = '' } = {}) {
+    const cur  = String(value ?? '');
+    const norm = v => String(v).trim().toLowerCase();
+    const hit  = cur.trim() ? options.find(([v]) => norm(v) === norm(cur)) : null;
+    const custom = !!cur.trim() && !hit;
+    const id = `fe-choice-${field}`;
+    return `<div class="fe-choice${custom ? ' is-custom' : ''}" data-fe-choice="${field}">
+      <select class="fe-choice-select" id="${id}" data-fe-choice-for="${field}">
+        <option value="">${escHtml(blank)}</option>
+        ${options.map(([v, l]) => `<option value="${escHtml(String(v))}" ${hit && hit[0] === v ? 'selected' : ''}>${escHtml(l)}</option>`).join('')}
+        <option value="__custom__" ${custom ? 'selected' : ''}>Custom…</option>
+      </select>
+      <input class="fe-input fe-choice-custom" type="text" data-fe-field="${field}" value="${escHtml(cur)}"
+        data-custom-val="${custom ? escHtml(cur) : ''}" placeholder="${escHtml(placeholder)}"
+        aria-label="Custom value" ${custom ? '' : 'hidden'}>
+    </div>`;
+  },
+
+  // Option lists for the identity dropdowns — the same M20 data the creator uses.
+  _affiliationOptions() {
+    return ['Traditions', 'Technocracy', 'Disparates', 'Nephandi'].map(a => [a, FACTION_LABEL[a] || a]);
+  },
+  _traditionOptions(aff) {
+    const names = aff === 'Nephandi' ? ((typeof FALLEN !== 'undefined' && FALLEN) ? FALLEN.sectNames() : [])
+      : FACTION_SUBFACTIONS[aff] ? FACTION_SUBFACTIONS[aff]() : [];
+    return names.map(n => [n, n]);
+  },
+  _essenceOptions() { return (M20.ESSENCES || []).map(e => [e.name, e.name]); },
+  _sphereOptions(c) { return M20.SPHERES.map(sp => [sp.id, sphereDisplayName(sp, c)]); },
+
   _number(field, value, min = 0, max = 20) {
     return `<input class="fe-number" type="number" data-fe-field="${field}" value="${value || 0}" min="${min}" max="${max}">`;
   },
@@ -15153,8 +15269,13 @@ const FreeEdit = {
   // ── Main render ───────────────────────────────────────────────────────────
   _render() {
     const c = this.char;
-    const el = $('#free-edit-content');
-    if (!el) return;
+    const old = $('#free-edit-content');
+    if (!old) return;
+    // _attachListeners() delegates from this element; re-rendering into the same
+    // node stacked a second set (a dot click then toggled twice). A fresh node
+    // drops the old listeners with the old markup.
+    const el = old.cloneNode(false);
+    old.replaceWith(el);
     const isChronicle = !!this._chronicleId;
 
     // Specialty suggestion lookup maps (id -> string[]).
@@ -15281,16 +15402,16 @@ const FreeEdit = {
         <div class="fe-field"><label>Nature</label>${this._input('nature', c.nature, 'Nature archetype')}</div>
         <div class="fe-field"><label>Demeanor</label>${this._input('demeanor', c.demeanor, 'Demeanor archetype')}</div>
         ${c.character_type === 'sorcerer' ? SorcererUI.freeEditIdentityHTML(c) : c.character_type === 'mortal' ? '' : `
-        <div class="fe-field"><label>Affiliation</label>${this._input('affiliation', c.affiliation, 'Traditions / Technocracy / Disparates')}</div>
-        <div class="fe-field"><label>${c.affiliation === 'Nephandi' ? 'Nephandic Sect' : 'Tradition / Convention'}</label>${this._input('tradition', c.tradition, c.affiliation === 'Nephandi' ? 'Nephandic sect' : 'Tradition or Convention')}</div>
+        <div class="fe-field"><label for="fe-choice-affiliation">Affiliation</label>${this._choice('affiliation', c.affiliation, this._affiliationOptions(), { placeholder: 'Your own affiliation' })}</div>
+        <div class="fe-field"><label for="fe-choice-tradition">${c.affiliation === 'Nephandi' ? 'Nephandic Sect' : c.affiliation === 'Technocracy' ? 'Convention' : c.affiliation === 'Disparates' ? 'Craft' : 'Tradition / Convention'}</label>${this._choice('tradition', c.tradition, this._traditionOptions(c.affiliation), { placeholder: c.affiliation === 'Nephandi' ? 'Nephandic sect' : 'Tradition, Convention or Craft' })}</div>
         <div class="fe-field"><label>Faction / Order</label>${this._input('faction', c.faction, 'Faction or order')}</div>
-        <div class="fe-field"><label>Essence</label>${this._input('essence', c.essence, 'Dynamic / Pattern / Primordial / Questing')}</div>
+        <div class="fe-field"><label for="fe-choice-essence">Essence</label>${this._choice('essence', c.essence, this._essenceOptions(), { placeholder: 'Your own Essence' })}</div>
         ${c.affiliation === 'Nephandi' && typeof FALLEN !== 'undefined' ? `
         <div class="fe-field"><label>The Fall</label>${this._select('nephandi_origin', c.nephandi_origin, FALLEN.ORIGINS.map(o => [o.id, o.name]))}</div>
         <div class="fe-field"><label>Fell from <span class="fe-secondary-badge">Barabbi only</span></label>${this._select('nephandi_prior_faction', c.nephandi_prior_faction, Object.values(NEPHANDI_PRIOR_GROUPS).flat().map(n => [n, n]))}</div>
         <div class="fe-field"><label>Infernal Pact</label>${this._select('pact_rating', c.pact_rating || 0, FALLEN.PACT_LEVELS.map(l => [l.level, `${l.level} — ${l.name}`]), 'No pact')}</div>` : ''}
-        <div class="fe-field"><label>Affinity Sphere</label>${this._input('affinity_sphere', c.affinity_sphere, 'e.g. life, mind, forces')}</div>
-        ${hasDualAffiliation(c) ? `<div class="fe-field"><label>Second Affinity Sphere <span class="fe-secondary-badge">Dual Affiliation</span></label>${this._input('affinity_sphere_2', c.affinity_sphere_2, 'e.g. prime, spirit')}</div>` : ''}`}
+        <div class="fe-field"><label for="fe-choice-affinity_sphere">Affinity Sphere</label>${this._choice('affinity_sphere', c.affinity_sphere, this._sphereOptions(c), { placeholder: 'e.g. Dimensional Science' })}</div>
+        ${hasDualAffiliation(c) ? `<div class="fe-field"><label for="fe-choice-affinity_sphere_2">Second Affinity Sphere <span class="fe-secondary-badge">Dual Affiliation</span></label>${this._choice('affinity_sphere_2', c.affinity_sphere_2, this._sphereOptions(c), { placeholder: 'e.g. Dimensional Science' })}</div>` : ''}`}
       </div>
     </div>
 
@@ -15476,6 +15597,108 @@ const FreeEdit = {
     </div>`;
 
     this._attachListeners();
+    this._buildJumpNav();
+  },
+
+  // ── Section jump list ───────────────────────────────────────────────────────
+  // Built from the rendered .fe-section blocks, so sorcerer, mortal and Fallen
+  // layouts all get the right list. Wide screens show it as a sticky column
+  // beside the form; narrower ones as a sticky strip of chips under the header.
+  _JUMP_SHORT: { 'Chronicle Membership': 'Chronicle', 'Magical Focus': 'Focus', 'Description & Notes': 'Notes', 'Reason for Changes': 'Reason', 'Merits & Flaws': 'Merits & Flaws' },
+  _buildJumpNav() {
+    const el = $('#free-edit-content');
+    if (!el) return;
+    const secs = [...el.querySelectorAll(':scope > .fe-section')];
+    const items = secs.map((sec, i) => {
+      const t = sec.querySelector('.fe-section-title');
+      const full = t ? [...t.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim() : `Section ${i + 1}`;
+      if (!sec.id) sec.id = 'fe-sec-' + (full.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || i);
+      sec.classList.add('fe-jump-target');
+      return { id: sec.id, label: this._JUMP_SHORT[full] || full };
+    });
+    const nav = document.createElement('nav');
+    nav.className = 'fe-jump';
+    nav.id = 'fe-jump';
+    nav.setAttribute('aria-label', 'Free Edit sections');
+    nav.innerHTML = `<div class="fe-jump-title">Sections</div>
+      <ul class="fe-jump-list">${items.map(it =>
+        `<li><button type="button" class="fe-jump-link" data-target="${it.id}">${escHtml(it.label)}</button></li>`).join('')}</ul>`;
+    el.prepend(nav);
+    el.classList.add('fe-has-jump');
+    nav.addEventListener('click', e => {
+      const b = e.target.closest('.fe-jump-link');
+      if (!b) return;
+      const sec = document.getElementById(b.dataset.target);
+      if (!sec) return;
+      this._jumpLock = Date.now() + 900;   // let the smooth scroll land before tracking again
+      this._setJumpActive(b.dataset.target);
+      sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      // Move focus with the view so keyboard users continue from the section
+      sec.setAttribute('tabindex', '-1');
+      sec.focus({ preventScroll: true });
+    });
+    this._layoutSticky();
+    if (!this._jumpBound) {
+      this._jumpBound = true;
+      let raf = 0;
+      const onScroll = () => {
+        if (raf) return;
+        raf = requestAnimationFrame(() => { raf = 0; this._trackJump(); });
+      };
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', () => { this._layoutSticky(); onScroll(); });
+    }
+    this._trackJump();
+  },
+
+  // The app header is sticky; the toolbar (above 600px) and the jump strip
+  // stack under it. Their offsets are measured rather than hard-coded because
+  // the header changes height across breakpoints.
+  _layoutSticky() {
+    const page = $('#page-free-edit');
+    if (!page) return;
+    const header = $('#app-header');
+    const headH = header ? Math.round(header.getBoundingClientRect().height) : 0;
+    const tb = $('#free-edit-toolbar');
+    const tbSticky = tb && getComputedStyle(tb).position === 'sticky';
+    const tbH = tbSticky ? Math.round(tb.getBoundingClientRect().height) : 0;
+    page.style.setProperty('--fe-head-h', headH + 'px');
+    page.style.setProperty('--fe-stick-top', (headH + tbH) + 'px');
+  },
+
+  _setJumpActive(id) {
+    const nav = $('#fe-jump');
+    if (!nav) return;
+    nav.querySelectorAll('.fe-jump-link').forEach(b => {
+      const on = b.dataset.target === id;
+      b.classList.toggle('active', on);
+      if (on) b.setAttribute('aria-current', 'location'); else b.removeAttribute('aria-current');
+      // Horizontal strip: keep the current chip in view without moving the page
+      if (on) {
+        const list = b.closest('.fe-jump-list');
+        if (list && list.scrollWidth > list.clientWidth) {
+          const l = b.offsetLeft - list.offsetLeft, r = l + b.offsetWidth;
+          if (l < list.scrollLeft || r > list.scrollLeft + list.clientWidth)
+            list.scrollTo({ left: Math.max(0, l - 16), behavior: 'smooth' });
+        }
+      }
+    });
+  },
+
+  _trackJump() {
+    if (!$('#page-free-edit')?.classList.contains('active')) return;
+    if (this._jumpLock && Date.now() < this._jumpLock) return;
+    const secs = [...document.querySelectorAll('#free-edit-content > .fe-section')];
+    if (!secs.length) return;
+    const nav = $('#fe-jump');
+    const stripH = nav && getComputedStyle(nav).position === 'sticky' && nav.getBoundingClientRect().width > nav.getBoundingClientRect().height * 3
+      ? nav.getBoundingClientRect().height : 0;
+    const line = (parseInt(getComputedStyle($('#page-free-edit')).getPropertyValue('--fe-stick-top'), 10) || 0) + stripH + 24;
+    let cur = secs[0].id;
+    for (const s of secs) { if (s.getBoundingClientRect().top <= line) cur = s.id; else break; }
+    // At the very bottom the last short sections can never reach the line
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) cur = secs[secs.length - 1].id;
+    this._setJumpActive(cur);
   },
 
   // ── Resonance helpers ───────────────────────────────────────────────────────
@@ -15711,6 +15934,7 @@ const FreeEdit = {
       }
       if (inp.classList.contains('fe-input') && inp.dataset.feField) {
         c[inp.dataset.feField] = inp.value;
+        if (inp.classList.contains('fe-choice-custom')) inp.dataset.customVal = inp.value;
       }
       if (inp.classList.contains('fe-textarea') && inp.dataset.feField) {
         c[inp.dataset.feField] = inp.value;
@@ -15724,6 +15948,40 @@ const FreeEdit = {
     // dropdowns added by _select() are bound here rather than relying on 'input'.
     el.addEventListener('change', e => {
       const sel = e.target;
+      // Dropdown + Custom… pairs (_choice): the select picks, the text box holds
+      // the value that is saved.
+      if (sel.classList?.contains('fe-choice-select')) {
+        const field = sel.dataset.feChoiceFor;
+        const wrap  = sel.closest('.fe-choice');
+        const box   = wrap?.querySelector('.fe-choice-custom');
+        if (!box) return;
+        const prev = c[field];
+        if (sel.value === '__custom__') {
+          wrap.classList.add('is-custom');
+          box.hidden = false;
+          box.value = box.dataset.customVal || '';
+          c[field] = box.value;
+          box.focus();
+        } else {
+          wrap.classList.remove('is-custom');
+          box.hidden = true;
+          box.value = sel.value;
+          c[field] = sel.value;
+        }
+        // Affiliation decides the Tradition list, labels, the Fallen fields
+        // and Technocratic Sphere names: redraw, keeping the place.
+        if (field === 'affiliation') {
+          // A Tradition picked from the old list means nothing under the new
+          // affiliation; a custom one is the player's own words, so it stays.
+          const norm = v => String(v || '').trim().toLowerCase();
+          if (c.tradition && this._traditionOptions(prev).some(([v]) => norm(v) === norm(c.tradition))) c.tradition = '';
+          const y = window.scrollY;
+          this._render();
+          window.scrollTo(0, y);
+          $('#fe-choice-affiliation')?.focus({ preventScroll: true });
+        }
+        return;
+      }
       if (sel.tagName !== 'SELECT' || !sel.dataset.feField) return;
       const field = sel.dataset.feField;
       c[field] = field === 'pact_rating' ? (parseInt(sel.value, 10) || 0) : sel.value;
@@ -16811,7 +17069,7 @@ const Advancement = {
       ? `<button class="adv-undo-inline-btn" data-log-idx="${pendingEntry.logIdx}" title="Undo this raise">↩</button>`
       : '';
 
-    return `<div class="adv-trait-row">
+    return `<div class="adv-trait-row adv-dot-row">
       <span class="adv-trait-name">${traitLabel}</span>
       <span class="dots readonly">${dotSpans}</span>
       ${costLabel}
