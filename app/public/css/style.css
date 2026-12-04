@@ -293,7 +293,7 @@ a:hover { color: var(--gold-bright); }
 }
 
 .header-inner {
-  max-width: 1280px;
+  max-width: var(--app-max, 1280px);
   margin: 0 auto;
   padding: 0.9rem 1.5rem;
   display: flex;
@@ -403,7 +403,7 @@ a:hover { color: var(--gold-bright); }
 .nav-icon { font-size: 0.75rem; line-height: 1; display: inline-block; vertical-align: middle; }
 
 /* ─── Pages ──────────────────────────────────────────────────── */
-#app-main { max-width: 1280px; margin: 0 auto; padding: 2rem 1.5rem; }
+#app-main { max-width: var(--app-max, 1280px); margin: 0 auto; padding: 2rem 1.5rem; }
 
 .page { display: none; }
 .page.active { display: block; }
@@ -1087,7 +1087,9 @@ select option { background: var(--bg-deep); color: var(--text-bright); }
 .attr-block-grid .attr-info { min-width: 0; }
 .attr-block-grid .attr-name {
   white-space: normal;
-  word-break: break-word;
+  word-break: normal;
+  overflow-wrap: normal;
+  hyphens: none;
   /* No overflow:hidden — it clips the info-tip (?) tooltip ::after */
 }
 .attr-block-grid .secondary-ability-adder { width: 100%; box-sizing: border-box; }
@@ -5305,7 +5307,7 @@ details[open] > .mf-cat-summary::before { transform: rotate(90deg); }
    GRIMOIRE PAGE
    ═══════════════════════════════════════════════════════════════ */
 
-.grimoire-container { max-width: 1100px; margin: 0 auto; padding: 1.5rem 2rem; }
+.grimoire-container { max-width: 1400px; margin: 0 auto; padding: 1.5rem 2rem; }
 .grimoire-title { font-family: var(--font-display); font-size: 1.6rem; color: var(--gold-bright); text-align: center; margin-bottom: 0.3rem; }
 .grimoire-subtitle { font-family: var(--font-body); font-size: 0.85rem; color: var(--text-dim); text-align: center; margin-bottom: 1.5rem; }
 
@@ -6229,7 +6231,7 @@ html[data-theme="light"] .g-mode-btn:hover { border-color: var(--gold-dim); }
 .chronicle-next-session { color: var(--purple-bright); font-size: 0.7rem; }
 
 /* ── Chronicle page ──────────────────────────────────────────────────────── */
-.chronicle-content-wrap { max-width: 900px; margin: 0 auto; padding: 2rem; }
+.chronicle-content-wrap { max-width: none; margin: 0 auto; padding: 2rem 0; }
 .chronicle-loading { padding: 3rem; text-align: center; color: var(--text-faint); font-style: italic; }
 
 .chronicle-page-header {
@@ -6643,6 +6645,7 @@ html[data-theme="light"] .g-mode-btn:hover { border-color: var(--gold-dim); }
 
 /* ── Settings page ───────────────────────────────────────────────────────── */
 .settings-content-wrap { max-width: 600px; margin: 0 auto; padding: 0 1rem 2rem; }
+@media (min-width: 1024px) { .settings-content-wrap { max-width: 1100px; } }
 
 .settings-page {}
 
@@ -10644,7 +10647,7 @@ html[data-theme="light"] .creator-content.has-emblem .creator-emblem::before { o
 .discord-code { margin-top: .6rem; display: flex; flex-direction: column; gap: .25rem; }
 .discord-code code { font-size: 1rem; align-self: flex-start; user-select: all; }
 .discord-linked { font-size: .9rem; color: var(--text-bright); margin: .4rem 0; }
-.discord-warn { background: var(--crimson-dim); border: 1px solid var(--crimson); color: #ffb3b3; border-radius: var(--radius-sm); padding: .4rem .6rem; font-size: .8rem; }
+.discord-warn { background: var(--danger-bg); border: 1px solid var(--danger); color: var(--danger); border-radius: var(--radius-sm); padding: .4rem .6rem; font-size: .8rem; }
 .discord-actions { display: flex; gap: .5rem; margin: .5rem 0; flex-wrap: wrap; }
 .session-note-announce { white-space: nowrap; }
 
@@ -11668,3 +11671,92 @@ html[data-theme="light"] .health-box.dmg-bashing { color: #2e5a8a; border-color:
 .page-breadcrumb { margin: 0 0 0.75rem; font-size: 0.95rem; }
 .page-breadcrumb .btn-link { text-decoration: none; padding: 0.4rem 0; }
 .page-breadcrumb .btn-link:hover { text-decoration: underline; }
+
+/* ═══════════════════════════════════════════════════════════════
+   Desktop width (UX pass 2026-12, phase 3)
+   ═══════════════════════════════════════════════════════════════ */
+@media (min-width: 1600px) { :root { --app-max: 1520px; } }
+
+/* Prose stays readable however wide the page gets */
+.chron-detail-description, .step-intro, .section-flavor, .setting-hint, .session-end textarea { max-width: 75ch; }
+
+/* ── Chronicle page: members and NPCs side by side on wide screens ── */
+.chronicle-page:has(> .chronicle-detail-body) { max-width: 1280px; margin: 0 auto; }
+@media (min-width: 1200px) {
+  .chronicle-detail-body { grid-template-columns: minmax(0, 1fr) 360px; }
+  .chronicle-page:has(> .chronicle-detail-body) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 1.5rem; }
+  .chronicle-page:has(> .chronicle-detail-body) > * { grid-column: 1 / -1; }
+  .chronicle-page:has(> .chronicle-detail-body) > .chronicle-members-fullwidth { grid-column: auto; align-self: start; }
+}
+.chronicle-page:has(> .chronicle-form-body) { max-width: 900px; margin: 0 auto; }
+
+/* ── Session: characters | roll | log; log keeps its own scroll ── */
+.session-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "chars" "roll" "log" "notes"; }
+.session-col-chars { grid-area: chars; } .session-col-roll { grid-area: roll; }
+.session-col-log { grid-area: log; } .session-col-notes { grid-area: notes; }
+.session-col { min-width: 0; }
+@media (min-width: 900px) {
+  .session-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "chars log" "roll log" "notes log"; }
+  .session-grid-ended { grid-template-areas: "chars log" "notes log"; }
+  .session-col-log { position: sticky; top: calc(var(--nav-h) + 0.75rem); max-height: calc(100vh - var(--nav-h) - 1.5rem); overflow-y: auto; padding-right: 0.25rem; }
+}
+@media (min-width: 1200px) {
+  .session-grid { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr) minmax(0, 1fr); grid-template-areas: "chars roll log" "notes roll log"; }
+  .session-grid-ended { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "chars log" "notes log"; }
+  .session-col-roll { position: sticky; top: calc(var(--nav-h) + 0.75rem); align-self: start; }
+}
+/* Roll log entries: dice and result share a line */
+.roll-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 0.75rem; align-items: center; padding: 0.45rem 0.7rem; margin-bottom: 0.4rem; }
+.roll-entry > .roll-head, .roll-entry > .roll-pool { grid-column: 1 / -1; }
+.roll-entry > .roll-dice { margin-bottom: 0; }
+.roll-entry > .roll-result { justify-content: flex-end; }
+
+/* ── Setting workspace: grouped tabs; a sidebar from 1200px ── */
+.setting-tab-group { display: contents; }
+.setting-tab-group-h { display: none; }
+.setting-tab[aria-selected="true"] { color: var(--gold-bright); }
+@media (max-width: 600px) {
+  .setting-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
+  .setting-tabs::-webkit-scrollbar { display: none; }
+  .setting-tab { white-space: nowrap; flex: none; }
+}
+@media (min-width: 1200px) {
+  .setting-shell { display: grid; grid-template-columns: 12.5rem minmax(0, 1fr); gap: 1.75rem; align-items: start; margin-top: 1rem; }
+  .setting-shell > .setting-tabs {
+    flex-direction: column; flex-wrap: nowrap; gap: 1rem; margin: 0; border-bottom: 0;
+    position: sticky; top: calc(var(--nav-h) + 1rem);
+    background: var(--bg-card); border: 1px solid var(--border-bright); border-radius: var(--radius-lg); padding: 1rem 0.6rem;
+  }
+  .setting-shell .setting-tab-group { display: flex; flex-direction: column; gap: 0.1rem; }
+  .setting-shell .setting-tab-group-h { display: block; padding: 0 0.6rem 0.25rem; font-family: var(--font-heading); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold-text-muted); }
+  .setting-shell .setting-tab { text-align: left; border-bottom: 0; border-left: 2px solid transparent; border-radius: var(--radius-sm); padding: 0.45rem 0.6rem; display: flex; justify-content: space-between; align-items: baseline; }
+  .setting-shell .setting-tab:hover { background: var(--bg-hover); }
+  .setting-shell .setting-tab.active { border-left-color: var(--gold-mid); background: var(--gold-faint); }
+}
+
+/* ── Advancement: wider, trait groups side by side ── */
+.adv-groups { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 1.75rem; }
+@media (min-width: 1200px) {
+  .adv-page { max-width: 1440px; grid-template-columns: 280px minmax(0, 1fr); }
+  .adv-groups { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .adv-group .adv-trait-row { flex-wrap: wrap; row-gap: 0.2rem; }
+  .adv-group .adv-trait-name { flex: 1 1 100%; }
+}
+@media (min-width: 1600px) { .adv-group .adv-trait-row { flex-wrap: nowrap; } .adv-group .adv-trait-name { flex: 1 1 auto; } }
+.adv-bg-learn { width: 100%; }
+
+/* ── Creator: two-column Backgrounds when there is room ── */
+@media (min-width: 1024px) { #bg-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2rem; align-items: start; } }
+
+/* ── Account: two columns on desktop ── */
+@media (min-width: 1024px) {
+  .settings-page { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.25rem; align-items: start; }
+  .settings-page > h2, .settings-page > .settings-danger-zone { grid-column: 1 / -1; }
+}
+
+/* ── Admin on phones: stat cards two across ── */
+@media (max-width: 600px) { .admin-stat-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* The player's session (roll + log) and setting views stay a comfortable width */
+.session-page:not(:has(.session-col)), .setting-workspace.setting-player { max-width: 1180px; margin: 0 auto; }
+.session-grid:not(:has(> .session-col)) { grid-template-areas: none; }
+@media (min-width: 900px) { .session-grid:not(:has(> .session-col)) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
