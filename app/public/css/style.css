@@ -12205,4 +12205,6 @@ html[data-theme="light"] .btn-primary:disabled { background: var(--bg-surface); 
 .dots[role="slider"], .sheet-resonance-dots[role="slider"], .resonance-dots-wrap[role="slider"],
 .wp-track-grid[role="slider"] { border-radius: 4px; }
 /* (the global :focus-visible ring covers them: they all carry tabindex) */
+/* Keep hidden step text inside the phone step strip's scroll box */
+#step-list .step-item { position: relative; }
 /* (end 4D) */

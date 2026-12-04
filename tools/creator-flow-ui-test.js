@@ -180,6 +180,7 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
     ok((await m.textContent('#step-progress')).replace(/\s/g, '') === '2/7', 'phone stepper counts on (2 / 7)');
     const counterRight = await m.evaluate(() => { const r = document.getElementById('step-progress').getBoundingClientRect(); return r.right <= innerWidth && r.width > 0; });
     ok(counterRight, 'the counter fits on the bar');
+    ok(await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'phone: no sideways scroll in the creator');
     const desk = await d.evaluate(() => getComputedStyle(document.getElementById('step-progress')).display);
     ok(desk === 'none', 'the counter is phone-only');
   } catch (e) {
