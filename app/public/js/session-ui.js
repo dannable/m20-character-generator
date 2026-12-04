@@ -55,6 +55,7 @@ const SessionUI = {
   async open(c, sid) {
     this._c = c; this._sid = sid;
     App.showPage('chronicle');
+    Router.set(`/chronicles/${c.id}/sessions/${sid}`, { view: 'session', id: c.id, sid: +sid });
     $('#chronicle-content').innerHTML = '<div class="chronicle-loading">Loading…</div>';
     try {
       this._data = await this._api('GET', `${this._base()}/${sid}`);
@@ -120,15 +121,17 @@ const SessionUI = {
           <input type="date" class="form-input" id="session-ingame-end" value="${escHtml(s.ingame_end || '')}" aria-label="In-game end date">
           <span class="session-save-state" id="session-ingame-state"></span>
         </div>
-        <div class="session-grid">
-          <div>
+        <div class="session-grid${ended ? ' session-grid-ended' : ''}">
+          <section class="session-col session-col-chars">
             <div class="ornate-divider">— Characters —</div>
             <div id="session-roster">${this._rosterHTML()}</div>
-            ${ended ? '' : '<div class="ornate-divider">— Roll —</div><div id="session-roll-panel"></div>'}
+          </section>
+          ${ended ? '' : '<section class="session-col session-col-roll"><div class="ornate-divider">— Roll —</div><div id="session-roll-panel"></div></section>'}
+          <section class="session-col session-col-log">
             <div class="ornate-divider">— Roll Log —</div>
             <div id="session-roll-log"></div>
-          </div>
-          <div>
+          </section>
+          <section class="session-col session-col-notes">
             <div class="ornate-divider">— GM Notes —</div>
             <div class="session-add-row">
               <button class="btn-secondary btn-sm" data-add="note">+ Note</button>
@@ -136,7 +139,7 @@ const SessionUI = {
               <button class="btn-secondary btn-sm" data-add="handout">+ Handout</button>
             </div>
             <div id="session-notes">${this._data.notes.map(n => this._noteHTML(n)).join('') || '<p class="chronicle-empty-state">No notes yet.</p>'}</div>
-          </div>
+          </section>
         </div>
         <div class="session-end">
           <div class="chronicle-info-label">Recap</div>
@@ -161,6 +164,7 @@ const SessionUI = {
       logEl: '#session-roll-log', userId: App.currentUser?.id,
       onRoll: () => this._refreshRoster(), onSession: () => {},
     });
+    this._live.ended = ended;
     if (!ended) {
       this._panel = new RollPanel({ el: '#session-roll-panel', live: this._live, role: 'st', onRolled: () => this._refreshRoster() });
       this._live.panel = this._panel;
@@ -277,7 +281,7 @@ class SessionLive {
   }
   add(r) { if (!this.rolls.some(x => x.id === r.id)) this.rolls.push(r); this.renderLog(); }
   _canVoid(r) {
-    if (r.voided) return false;
+    if (r.voided || this.ended) return false;
     if (this.role === 'st') return true;
     const last = [...this.rolls].reverse().find(x => !x.hidden);
     return r.user_id === this.userId && last && last.id === r.id && !this.readOnly;
@@ -403,6 +407,7 @@ class RollPanel {
 Object.assign(SessionUI, {
   async openPlayer(chronicleId, back) {
     App.showPage('chronicle');
+    Router.set(`/chronicles/${chronicleId}/play`, { view: 'play', id: chronicleId });
     $('#chronicle-content').innerHTML = '<div class="chronicle-loading">Loading…</div>';
     let d;
     try { d = await this._api('GET', `/api/chronicles/${chronicleId}/session`); }

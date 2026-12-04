@@ -59,7 +59,9 @@ router.get('/join/:code', (req, res) => {
 router.get('/', (req, res) => {
   try {
     const rows = db.prepare(`
-      SELECT c.*, COUNT(ch.id) AS member_count
+      SELECT c.*, COUNT(ch.id) AS member_count,
+             (SELECT s.id FROM chronicle_sessions s WHERE s.chronicle_id = c.id AND s.status = 'active' ORDER BY s.id DESC LIMIT 1) AS live_session_id,
+             (SELECT s.number FROM chronicle_sessions s WHERE s.chronicle_id = c.id AND s.status = 'active' ORDER BY s.id DESC LIMIT 1) AS live_session_number
       FROM chronicles c
       LEFT JOIN characters ch ON ch.chronicle_id = c.id
       WHERE c.user_id = ?
@@ -67,6 +69,27 @@ router.get('/', (req, res) => {
       ORDER BY c.is_active DESC, c.updated_at DESC
     `).all(req.session.userId);
     res.json(rows);
+  } catch (err) { console.error(err); res.status(500).json({ error: 'Internal server error' }); }
+});
+
+// ── GET /api/chronicles/playing — chronicles the user plays in (not runs) ────
+// One row per chronicle that holds one of the user's characters, with the
+// running session (if any) and which of the user's characters are in it.
+router.get('/playing', (req, res) => {
+  try {
+    const rows = db.prepare(`
+      SELECT c.id, c.name, c.setting, c.year, c.is_active, c.setting_id, u.username AS storyteller,
+             (SELECT s.id FROM chronicle_sessions s WHERE s.chronicle_id = c.id AND s.status = 'active' ORDER BY s.id DESC LIMIT 1) AS live_session_id,
+             (SELECT s.number FROM chronicle_sessions s WHERE s.chronicle_id = c.id AND s.status = 'active' ORDER BY s.id DESC LIMIT 1) AS live_session_number,
+             json_group_array(json_object('id', ch.id, 'name', ch.name)) AS my_characters
+      FROM characters ch
+      JOIN chronicles c ON c.id = ch.chronicle_id
+      LEFT JOIN users u ON u.id = c.user_id
+      WHERE ch.user_id = ? AND c.user_id != ?
+      GROUP BY c.id
+      ORDER BY c.is_active DESC, (live_session_id IS NULL), c.updated_at DESC
+    `).all(req.session.userId, req.session.userId);
+    res.json(rows.map(r => ({ ...r, my_characters: JSON.parse(r.my_characters) })));
   } catch (err) { console.error(err); res.status(500).json({ error: 'Internal server error' }); }
 });
 

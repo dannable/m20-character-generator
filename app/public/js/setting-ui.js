@@ -125,7 +125,8 @@ const SettingUI = {
       const list = await this._mySettings();
       host.innerHTML = list.length ? `<div class="chronicle-card-grid">${list.map(s => `
         <div class="chronicle-card setting-dash-card" data-sid="${s.id}" tabindex="0" role="button">
-          <div class="chronicle-card-name">${escHtml(s.name)}</div>
+          <div class="chronicle-card-name">${escHtml(s.name)}${!s.counts.factions && s.wizard_draft ? ' <span class="card-draft-badge">draft</span>' : ''}</div>
+          ${!s.counts.factions && s.wizard_draft ? '<div class="setting-dash-resume">Continue the city wizard →</div>' : ''}
           <div class="chronicle-card-meta">${s.year ? `<span>${escHtml(s.year)}</span>` : ''}${s.calendar_now && typeof SettingAstro !== 'undefined' ? `<span>${escHtml(this._date(s.calendar_now))}</span>` : ''}</div>
           <div class="chronicle-card-footer">
             <span class="chronicle-member-count">${s.counts.factions} faction${s.counts.factions === 1 ? '' : 's'} · ${s.counts.cast} cast</span>
@@ -156,6 +157,7 @@ const SettingUI = {
     this._c = { id: sid }; this._from = from; this._view = null;
     if (opts.tab) this._tab = opts.tab;
     App.showPage('chronicle');
+    Router.set(`/settings/${sid}${this._tab ? `?tab=${this._tab}` : ''}`, { view: 'setting', id: sid });
     $('#chronicle-content').innerHTML = '<div class="chronicle-loading">Loading…</div>';
     try { await this._reload(); }
     catch (err) { $('#chronicle-content').innerHTML = `<p class="error-msg">${escHtml(err.message)}</p>`; return; }
@@ -193,10 +195,15 @@ const SettingUI = {
           <span class="setting-era">${d.chronicles.length ? 'Played in ' + d.chronicles.map(c => escHtml(c.name)).join(', ') : 'Not attached to a chronicle yet'}</span>
         </div>
         ${this._todayBarHTML()}
-        <div class="setting-tabs" role="tablist">
-          ${tabs.map(([k, label, n]) => `<button class="setting-tab${this._tab === k && !this._view ? ' active' : ''}" data-tab="${k}" role="tab">${label}${n !== '' ? ` <span class="setting-count">${n}</span>` : ''}</button>`).join('')}
+        <div class="setting-shell">
+          <nav class="setting-tabs" role="tablist" aria-label="Setting">
+            ${[['The city', ['factions', 'goals', 'cast', 'places', 'relations']], ['Time', ['calendar', 'turns']], ['The table', ['players', 'tables', 'reference']]].map(([h, keys]) => `
+            <div class="setting-tab-group" role="presentation"><span class="setting-tab-group-h" aria-hidden="true">${h}</span>
+              ${tabs.filter(t => keys.includes(t[0])).map(([k, label, n]) => `<button class="setting-tab${this._tab === k && !this._view ? ' active' : ''}" data-tab="${k}" role="tab" aria-selected="${this._tab === k && !this._view}">${label}${n !== '' ? ` <span class="setting-count">${n}</span>` : ''}</button>`).join('')}
+            </div>`).join('')}
+          </nav>
+          <div id="setting-body">${body}</div>
         </div>
-        <div id="setting-body">${body}</div>
       </div>`;
     this._wire();
   },
@@ -220,7 +227,7 @@ const SettingUI = {
     saveField('#setting-year', 'year');
     $$('.setting-tab').forEach(b => b.addEventListener('click', () => {
       if (b.dataset.tab !== 'turns' && this._turn?.status !== 'draft') this._turn = null;
-      this._view = null; this._tab = b.dataset.tab; this._render();
+      this._view = null; this._tab = b.dataset.tab; Router.set(`/settings/${this._c.id}?tab=${this._tab}`, { view: 'setting', id: this._c.id }); this._render();
     }));
     this._wireTodayBar();
     if (this._view?.kind === 'faction') return this._wireFactionEditor();

@@ -32,6 +32,7 @@ const SettingPlayer = {
   async open(cid, charId, back) {
     this._cid = cid; this._charId = charId; this._back = back || null;
     App.showPage('chronicle');
+    Router.set(`/chronicles/${cid}/setting${charId ? `?char=${charId}` : ''}`, { view: 'player-setting', id: cid, charId });
     $('#chronicle-content').innerHTML = '<div class="chronicle-loading">Loading…</div>';
     try { await this._reload(); }
     catch (err) { $('#chronicle-content').innerHTML = `<p class="error-msg">${escHtml(err.message)}</p>`; return; }
