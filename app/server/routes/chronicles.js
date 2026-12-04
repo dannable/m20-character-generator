@@ -4,10 +4,15 @@ const { sanitizeChronicleRules: sanitizePrismRules } = require('../prism');
 const Sorc = require('../sorcerer');
 const PrismXp = require('../prism');
 const { sanitizeSorcererRules } = Sorc;
-// Chronicle rules pass through every rule-set sanitiser (Prism of Focus, Sorcerer)
+const { sanitizeNephandiRules } = require('../nephandi');
+// Chronicle rules pass through every rule-set sanitiser (Prism of Focus, Sorcerer, Nephandi)
 function sanitizeChronicleRules(rules) {
   const r = sanitizePrismRules(rules);
+  // Whether the Storyteller accepts characters built with no budgets or caps.
+  // Absent means yes, so every chronicle that predates the setting is unchanged.
+  if (r && typeof r === 'object' && r.allowFreeBuild !== undefined) r.allowFreeBuild = !!r.allowFreeBuild;
   if (r && typeof r === 'object' && r.sorcerer !== undefined) r.sorcerer = sanitizeSorcererRules(r.sorcerer);
+  if (r && typeof r === 'object' && r.nephandi !== undefined) r.nephandi = sanitizeNephandiRules(r.nephandi);
   return r;
 }
 const Rules = require('../validate');
@@ -103,6 +108,7 @@ router.get('/:id', (req, res) => {
     const rawMembers = db.prepare(`
       SELECT ch.id, ch.name, ch.player, ch.affiliation, ch.tradition, ch.arete, ch.user_id,
              ch.focus_mode, ch.character_type, ch.numina_style, ch.xp_earned, ch.xp_log,
+             ch.is_npc, ch.build_mode, ch.build_freebies,
              u.username AS owner_username
       FROM characters ch
       LEFT JOIN users u ON u.id = ch.user_id
@@ -129,15 +135,30 @@ router.get('/:id', (req, res) => {
       wonders:      db.prepare(`SELECT * FROM chronicle_custom_wonders      WHERE chronicle_id = ? ORDER BY name`).all(id),
     };
 
-    res.json({ ...chronicle, rules: parsedRules, members, customContent });
+    const st = chronicle.setting_id ? db.prepare('SELECT * FROM settings WHERE id = ?').get(chronicle.setting_id) : null;
+    const setting_info = st ? { id: st.id, name: st.name, year: st.year, calendar_now: st.calendar_now,
+      shared_with: db.prepare('SELECT id, name FROM chronicles WHERE setting_id = ? AND id != ? ORDER BY name').all(st.id, id) } : null;
+    res.json({ ...chronicle, rules: parsedRules, members, customContent, setting_info });
   } catch (err) { console.error(err); res.status(500).json({ error: 'Internal server error' }); }
 });
 
 // ── POST /api/chronicles — create ────────────────────────────────────────────
 router.post('/', noGuests, (req, res) => {
   try {
-    const { name, setting, year, themes, notes, next_session, rules } = req.body;
+    let { name, setting, year, themes, notes, next_session, rules, setting_id, new_setting } = req.body;
     if (!name?.trim()) return res.status(400).json({ error: 'Chronicle name is required' });
+    // The setting it is played in: one of the Storyteller's, or a new one
+    const LS = require('./living-settings');
+    let sid = null;
+    if (setting_id != null && setting_id !== '') {
+      const s = LS.getSetting(parseInt(setting_id, 10));
+      if (!s || s.user_id !== req.session.userId) return res.status(400).json({ error: 'That setting is not one of yours.' });
+      sid = s.id;
+    } else if (new_setting && typeof new_setting === 'object') {
+      const r = LS.createSetting(req.session.userId, new_setting);
+      if (!r.ok) return res.status(400).json({ error: r.error });
+      sid = r.id;
+    }
     const join_code = uniqueJoinCode();
     const result = db.prepare(`
       INSERT INTO chronicles (user_id, name, setting, year, themes, notes, next_session, join_code, rules)
@@ -153,6 +174,10 @@ router.post('/', noGuests, (req, res) => {
       join_code,
       JSON.stringify(sanitizeChronicleRules(rules || {}))
     );
+    if (sid) {
+      db.prepare('UPDATE chronicles SET setting_id = ? WHERE id = ?').run(sid, result.lastInsertRowid);
+      LS.syncChronicles(sid);
+    }
     const created = db.prepare(`SELECT * FROM chronicles WHERE id = ?`).get(result.lastInsertRowid);
     res.status(201).json(created);
   } catch (err) { console.error(err); res.status(500).json({ error: 'Internal server error' }); }
@@ -193,6 +218,15 @@ router.put('/:id', (req, res) => {
       rules != null ? JSON.stringify(sanitizeChronicleRules(rules)) : null,
       id
     );
+    // With a setting attached, the Setting and Year fields belong to the setting
+    if (chronicle.setting_id && (setting !== undefined || year !== undefined)) {
+      const s = db.prepare('SELECT * FROM settings WHERE id = ?').get(chronicle.setting_id);
+      if (s) {
+        db.prepare('UPDATE settings SET name = ?, year = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?')
+          .run(String(setting ?? '').trim().slice(0, 120) || s.name, year !== undefined ? String(year).trim().slice(0, 40) : s.year, s.id);
+        require('./living-settings').syncChronicles(s.id);
+      }
+    }
     // Rules changed: re-check every member and hand the Storyteller the findings (never auto-edit characters)
     const violations = rules != null ? Rules.checkChronicleMembers(id) : undefined;
     res.json({ ok: true, violations });

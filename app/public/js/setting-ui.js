@@ -1,0 +1,815 @@
+// Living setting, phase 1: the Storyteller's setting workspace (factions, cast,
+// relations, reference). See SETTING-PLAN-2026-12-01.md.
+// Depends on globals from app.js ($, $$, escHtml, toast, App, Chronicle) and
+// on SettingData (data-setting.js).
+const SettingUI = {
+  _c: null,          // the setting { id, name, year, description }
+  _from: null,       // the chronicle it was opened from ({ id, name }), or null
+  _d: null,          // the workspace payload (GET /api/living-settings/:id/setting)
+  _tab: 'factions',
+  _view: null,       // null = tab list; { kind: 'faction', id|null, draft }
+  _filter: { line: '', q: '', archived: false, castQ: '', castFaction: '', castStatus: '', relLine: '' },
+
+  _api(method, url, body) {
+    return fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined })
+      .then(async r => { const b = await r.json().catch(() => ({})); if (!r.ok) throw new Error(b.error || 'Request failed'); return b; });
+  },
+  _base() { return `/api/living-settings/${this._c.id}/setting`; },
+  // App.showModal, plus a class that keeps tall forms inside the viewport
+  // (App.closeModal removes it again)
+  _modal(title, html, onConfirm, label, cls, width) {
+    App.showModal(title, html, onConfirm, label, cls);
+    const box = document.querySelector('.modal-box');
+    if (box) { box.classList.add('setting-modal'); if (width) box.style.maxWidth = width; }
+  },
+  // A setting is never read-only: it outlives any one chronicle
+  _ro() { return false; },
+
+  // ── The Setting section of a chronicle's page (Storyteller only) ───────────
+  // With a setting attached: its city, year and date, and Open setting. Without
+  // one: attach one of the Storyteller's settings, or create a new one.
+  sectionHTML(c) {
+    const s = c.setting_info;
+    if (s) {
+      const shared = (s.shared_with || []).map(x => escHtml(x.name)).join(', ');
+      return `<div class="chronicle-setting-section" id="chronicle-setting-section">
+        <div class="chronicle-setting-head">
+          <div class="chronicle-info-label">Setting</div>
+          <button class="btn-ghost btn-sm" id="btn-setting-change" title="Attach a different setting, or detach this one">Change</button>
+        </div>
+        <div class="chronicle-setting-name">${escHtml(s.name)}${s.year ? ` <span class="chronicle-setting-year">${escHtml(s.year)}</span>` : ''}</div>
+        ${s.calendar_now && typeof SettingAstro !== 'undefined' ? `<p class="setting-card-date">${escHtml(this._date(s.calendar_now))}</p>` : ''}
+        ${shared ? `<p class="chronicle-join-hint">Also the setting of ${shared}.</p>` : ''}
+        <button class="btn-secondary btn-sm" id="btn-open-setting">Open setting</button>
+      </div>`;
+    }
+    return `<div class="chronicle-setting-section" id="chronicle-setting-section">
+      <div class="chronicle-setting-head"><div class="chronicle-info-label">Setting</div></div>
+      ${c.setting || c.year ? `<div class="chronicle-setting-name">${escHtml(c.setting || '')}${c.year ? ` <span class="chronicle-setting-year">${escHtml(c.year)}</span>` : ''}</div>` : ''}
+      <p class="chronicle-join-hint">No living setting yet: the city's factions, cast, places and calendar.</p>
+      <button class="btn-secondary btn-sm" id="btn-setting-change">Attach or create a setting</button>
+    </div>`;
+  },
+  attachSection(c) {
+    $('#btn-open-setting')?.addEventListener('click', () => this.open(c.setting_info.id, { from: { id: c.id, name: c.name } }));
+    $('#btn-setting-change')?.addEventListener('click', () => this._linkDialog(c));
+  },
+  // Kept for older callers: the sidebar card is now the Setting section
+  cardHTML(c) { return this.sectionHTML(c); },
+  attachCard(c) { this.attachSection(c); },
+
+  async _mySettings() { return this._api('GET', '/api/living-settings'); },
+
+  // Attach one of my settings, create a new one, or detach
+  async _linkDialog(c) {
+    let mine = [];
+    try { mine = await this._mySettings(); } catch (err) { toast(err.message, 'error'); return; }
+    const cur = c.setting_info?.id || null;
+    const others = mine.filter(s => s.id !== cur);
+    const html = `<div class="setting-link-form">
+      ${others.length ? `<label class="setting-radio"><input type="radio" name="sl-mode" value="existing" checked> Use one of my settings</label>
+        <select class="form-input" id="sl-existing">${others.map(s => `<option value="${s.id}">${escHtml(s.name)}${s.year ? ` (${escHtml(s.year)})` : ''}${s.chronicles.length ? ` · ${escHtml(s.chronicles.map(x => x.name).join(', '))}` : ''}</option>`).join('')}</select>` : ''}
+      <label class="setting-radio"><input type="radio" name="sl-mode" value="new"${others.length ? '' : ' checked'}> Create a new setting</label>
+      <div class="chronicle-form-row" id="sl-new">
+        <div class="form-group"><label class="form-label" for="sl-name">City</label><input class="form-input" id="sl-name" placeholder="Chicago" value="${escHtml(cur ? '' : (c.setting || ''))}"></div>
+        <div class="form-group"><label class="form-label" for="sl-year">Year</label><input class="form-input" id="sl-year" placeholder="1999" value="${escHtml(cur ? '' : (c.year || ''))}"></div>
+      </div>
+      <label class="setting-check"><input type="checkbox" id="sl-wizard" checked> Build the new city with the wizard</label>
+      ${cur ? `<label class="setting-radio"><input type="radio" name="sl-mode" value="none"> Detach the current setting (it is kept, and can be attached again)</label>` : ''}
+    </div>`;
+    this._modal(cur ? 'Change the setting' : 'Attach a setting', html, async () => {
+      const mode = document.querySelector('input[name="sl-mode"]:checked')?.value;
+      let body;
+      if (mode === 'existing') body = { setting_id: +$('#sl-existing').value };
+      else if (mode === 'none') body = { setting_id: null };
+      else body = { new_setting: { name: $('#sl-name').value.trim(), year: $('#sl-year').value.trim() } };
+      if (mode === 'new' && !body.new_setting.name) { toast('Give the new setting a name.', 'error'); return false; }
+      try {
+        const r = await this._api('PUT', `/api/chronicles/${c.id}/setting-link`, body);
+        App.closeModal();
+        if (mode === 'new' && $('#sl-wizard')?.checked !== false && r.setting && typeof SettingWizard !== 'undefined') {
+          SettingWizard.open(r.setting.id, { from: { id: c.id, name: c.name } });
+        } else Chronicle.showDetail(c.id);
+      } catch (err) { toast(err.message, 'error'); }
+      return false;
+    }, cur ? 'Save' : 'Attach');
+  },
+
+  // ── Create a setting from the main page ──────────────────────────────────
+  showCreate() {
+    this._modal('New setting', `<div class="setting-link-form">
+      <p class="setting-hint">A setting is the city your chronicles are played in: its factions, people, places and calendar. It can be attached to a chronicle now or later.</p>
+      <div class="chronicle-form-row">
+        <div class="form-group"><label class="form-label" for="ns-name">City</label><input class="form-input" id="ns-name" placeholder="Chicago"></div>
+        <div class="form-group"><label class="form-label" for="ns-year">Year</label><input class="form-input" id="ns-year" placeholder="1999"></div>
+      </div>
+      <label class="setting-check"><input type="checkbox" id="ns-wizard" checked> Build it with the city wizard</label>
+    </div>`, async () => {
+      const name = $('#ns-name').value.trim(), year = $('#ns-year').value.trim(), wiz = $('#ns-wizard').checked;
+      if (!name) { toast('Give the setting a name.', 'error'); return false; }
+      try {
+        const s = await this._api('POST', '/api/living-settings', { name, year });
+        App.closeModal();
+        if (wiz && typeof SettingWizard !== 'undefined') SettingWizard.open(s.id);
+        else this.open(s.id);
+      } catch (err) { toast(err.message, 'error'); }
+      return false;
+    }, 'Create');
+    setTimeout(() => $('#ns-name')?.focus(), 30);
+  },
+
+  // ── The main page's list of settings ───────────────────────────────────────
+  async loadDashboard() {
+    const host = $('#dashboard-setting-list'); if (!host) return;
+    try {
+      const list = await this._mySettings();
+      host.innerHTML = list.length ? `<div class="chronicle-card-grid">${list.map(s => `
+        <div class="chronicle-card setting-dash-card" data-sid="${s.id}" tabindex="0" role="button">
+          <div class="chronicle-card-name">${escHtml(s.name)}</div>
+          <div class="chronicle-card-meta">${s.year ? `<span>${escHtml(s.year)}</span>` : ''}${s.calendar_now && typeof SettingAstro !== 'undefined' ? `<span>${escHtml(this._date(s.calendar_now))}</span>` : ''}</div>
+          <div class="chronicle-card-footer">
+            <span class="chronicle-member-count">${s.counts.factions} faction${s.counts.factions === 1 ? '' : 's'} · ${s.counts.cast} cast</span>
+            ${s.chronicles.length ? `<span class="chronicle-next-session">${escHtml(s.chronicles.map(c => c.name).join(', '))}</span>` : '<span class="chronicle-inactive-label">No chronicle</span>'}
+          </div>
+        </div>`).join('')}</div>`
+        : '<p class="chronicle-empty-state">No settings yet. A setting is a city your chronicles can share: factions, people, places and a calendar that moves on between sessions.</p>';
+      $$('.setting-dash-card', host).forEach(el => {
+        const go = () => { const s = list.find(x => x.id === +el.dataset.sid); (!s.counts.factions && s.wizard_draft && typeof SettingWizard !== 'undefined') ? SettingWizard.open(s.id) : this.open(s.id); };
+        el.addEventListener('click', go);
+        el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+      });
+    } catch { host.innerHTML = ''; }
+  },
+
+  // ── Workspace ──────────────────────────────────────────────────────────────
+  // open(settingId, { from, tab }). Also takes a setting object, or a chronicle
+  // (anything with setting_info: the old signature) to open its setting.
+  async open(target, opts = {}) {
+    if (typeof opts === 'string') opts = { tab: opts };
+    let sid = target, from = opts.from ?? null;
+    if (target && typeof target === 'object') {
+      if ('setting_info' in target || 'join_code' in target) { sid = target.setting_info?.id; from = { id: target.id, name: target.name }; }
+      else { sid = target.id; if (!('from' in opts)) from = this._c?.id === target.id ? this._from : null; }
+    }
+    if (!sid) { toast('This chronicle has no setting yet.', 'error'); return; }
+    if (this._c?.id !== sid) this._cal = { month: null, day: null };
+    this._c = { id: sid }; this._from = from; this._view = null;
+    if (opts.tab) this._tab = opts.tab;
+    App.showPage('chronicle');
+    $('#chronicle-content').innerHTML = '<div class="chronicle-loading">Loading…</div>';
+    try { await this._reload(); }
+    catch (err) { $('#chronicle-content').innerHTML = `<p class="error-msg">${escHtml(err.message)}</p>`; return; }
+    this._render();
+    SettingData.loadTemplates().then(() => { if (this._view?.kind === 'faction') this._render(); }).catch(() => {});
+  },
+  async _reload() { this._d = await this._api('GET', this._base()); this._c = this._d.setting; },
+
+  _faction(id) { return this._d.factions.find(f => f.id === +id) || null; },
+  _castMember(id) { return this._d.cast.find(k => k.id === +id) || null; },
+  _lineLabel(l) { return SettingData.LINES[l]?.label || l; },
+  _glyph(l) { return `<span class="setting-glyph setting-line-${escHtml(l)}" title="${escHtml(this._lineLabel(l))}">${SettingData.LINES[l]?.glyph || '•'}</span>`; },
+
+  _render() {
+    const d = this._d;
+    const draft = d.turns.find(t => t.status === 'draft');
+    const tabs = [['factions', 'Factions', d.factions.filter(f => !f.archived).length],
+      ['goals', 'Goals', d.goals.filter(g => g.status === 'active').length], ['cast', 'Cast', d.cast.length], ['places', 'Places', (d.places || []).length],
+      ['relations', 'Relations', d.relations.length], ['calendar', 'Calendar', ''], ['turns', draft ? 'Turns ●' : 'Turns', ''], ['players', 'Players', (d.players.actions || []).filter(a => a.status === 'submitted').length || ''], ['tables', 'Tables', ''], ['reference', 'Reference', '']];
+    let body;
+    if (this._view?.kind === 'faction') body = this._factionEditorHTML();
+    else if (this._view?.kind === 'goal') body = this._goalEditorHTML();
+    else body = { factions: () => this._factionsHTML(), goals: () => this._goalsHTML(), cast: () => this._castHTML(), places: () => this._placesHTML(), relations: () => this._relationsHTML(),
+      calendar: () => this._calendarHTML(), turns: () => this._turnsHTML(), players: () => this._playersHTML(), tables: () => this._tablesHTML(), reference: () => this._referenceHTML() }[this._tab]();
+    const st = d.setting, from = this._from;
+    $('#chronicle-content').innerHTML = `
+      <div class="chronicle-page setting-page">
+        <div class="session-top setting-top">
+          <button class="btn-ghost" id="setting-back">← ${escHtml(this._view ? 'Back' : from ? from.name : 'Home')}</button>
+          <div class="setting-title-fields">
+            <label class="setting-title-field">City <input class="form-input setting-city-input" id="setting-name" value="${escHtml(st.name)}" maxlength="120" aria-label="City"></label>
+            <label class="setting-title-field">Year <input class="form-input setting-year-input" id="setting-year" value="${escHtml(st.year)}" maxlength="40" placeholder="1999" aria-label="Year"></label>
+          </div>
+          ${!d.factions.length ? '<button class="btn-primary btn-sm" id="setting-wizard">City wizard</button>' : ''}
+          <span class="setting-era">${d.chronicles.length ? 'Played in ' + d.chronicles.map(c => escHtml(c.name)).join(', ') : 'Not attached to a chronicle yet'}</span>
+        </div>
+        ${this._todayBarHTML()}
+        <div class="setting-tabs" role="tablist">
+          ${tabs.map(([k, label, n]) => `<button class="setting-tab${this._tab === k && !this._view ? ' active' : ''}" data-tab="${k}" role="tab">${label}${n !== '' ? ` <span class="setting-count">${n}</span>` : ''}</button>`).join('')}
+        </div>
+        <div id="setting-body">${body}</div>
+      </div>`;
+    this._wire();
+  },
+
+  _wire() {
+    $('#setting-back').addEventListener('click', () => {
+      if (this._view) { this._view = null; this._render(); return; }
+      if (this._from) Chronicle.showDetail(this._from.id); else App.showDashboard();
+    });
+    $('#setting-wizard')?.addEventListener('click', () => SettingWizard.open(this._c.id, { from: this._from }));
+    const saveField = (id, key) => $(id)?.addEventListener('change', async e => {
+      const v = e.target.value.trim();
+      if (key === 'name' && !v) { e.target.value = this._d.setting.name; toast('The setting needs a name.', 'error'); return; }
+      try {
+        const s = await this._api('PUT', `/api/living-settings/${this._c.id}`, { [key]: v });
+        this._d.setting = { ...this._d.setting, name: s.name, year: s.year }; this._c = this._d.setting;
+        toast('Saved', 'success');
+      } catch (err) { toast(err.message, 'error'); }
+    });
+    saveField('#setting-name', 'name');
+    saveField('#setting-year', 'year');
+    $$('.setting-tab').forEach(b => b.addEventListener('click', () => {
+      if (b.dataset.tab !== 'turns' && this._turn?.status !== 'draft') this._turn = null;
+      this._view = null; this._tab = b.dataset.tab; this._render();
+    }));
+    this._wireTodayBar();
+    if (this._view?.kind === 'faction') return this._wireFactionEditor();
+    if (this._view?.kind === 'goal') return this._wireGoalEditor();
+    ({ factions: () => this._wireFactions(), goals: () => this._wireGoals(), cast: () => this._wireCast(), places: () => this._wirePlaces(), relations: () => this._wireRelations(),
+      calendar: () => this._wireCalendar(), turns: () => this._wireTurns(), players: () => this._wirePlayers(), tables: () => this._wireTables(), reference: () => {} })[this._tab]();
+  },
+
+  // ── Shared bits ────────────────────────────────────────────────────────────
+  // A clickable dot track. Clicking the filled top dot steps down (to `min`).
+  _dotsInput(name, val, min, max, title = '') {
+    let h = `<span class="dots setting-dots" data-name="${name}" data-min="${min}" data-max="${max}" data-val="${val}"${title ? ` title="${escHtml(title)}"` : ''} role="slider" aria-valuemin="${min}" aria-valuemax="${max}" aria-valuenow="${val}" tabindex="0">`;
+    for (let i = 1; i <= max; i++) h += `<span class="dot ${i <= val ? 'filled' : ''}" data-v="${i}"></span>`;
+    return h + '</span>';
+  },
+  _wireDots(root, onChange) {
+    $$('.setting-dots', root).forEach(el => {
+      const set = v => {
+        v = Math.max(+el.dataset.min, Math.min(+el.dataset.max, v));
+        el.dataset.val = v; el.setAttribute('aria-valuenow', v);
+        $$('.dot', el).forEach(d => d.classList.toggle('filled', +d.dataset.v <= v));
+        onChange?.(el.dataset.name, v);
+      };
+      el.addEventListener('click', e => {
+        const d = e.target.closest('.dot'); if (!d) return;
+        const v = +d.dataset.v; set(+el.dataset.val === v ? v - 1 : v);
+      });
+      el.addEventListener('keydown', e => {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); set(+el.dataset.val + 1); }
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); set(+el.dataset.val - 1); }
+      });
+    });
+  },
+  _pips(n, max, cls = '') {
+    return `<span class="setting-pips ${cls}">${Array.from({ length: max }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
+  },
+  _signed(n) { return n > 0 ? '+' + n : String(n); },
+  _relClass(v) { return v > 0 ? 'setting-rel-pos' : v < 0 ? 'setting-rel-neg' : 'setting-rel-zero'; },
+  _lineSelect(id, value) {
+    return `<select class="form-input" id="${id}">${SettingData.LINE_ORDER.map(l => `<option value="${l}"${l === value ? ' selected' : ''}>${this._lineLabel(l)}</option>`).join('')}</select>`;
+  },
+  // The best three Asset + Method pools, for the faction list and editor
+  _topPools(f, n = 3) {
+    const out = [];
+    for (const a of SettingData.ASSET_ORDER) for (const m of SettingData.METHOD_ORDER) {
+      if (!f.methods[m]) continue;
+      out.push({ a, m, dice: f.assets[a] + f.methods[m] });
+    }
+    return out.sort((x, y) => y.dice - x.dice).slice(0, n);
+  },
+  _poolText(p) { return `${SettingData.ASSETS[p.a].label} + ${SettingData.METHODS[p.m].label} ${p.dice}`; },
+
+  // ── Factions tab ───────────────────────────────────────────────────────────
+  _factionsHTML() {
+    const F = this._filter, q = F.q.trim().toLowerCase();
+    const all = this._d.factions;
+    const visible = f => (F.archived || !f.archived) && (!F.line || f.line === F.line) && (!q || (f.name + ' ' + f.kind).toLowerCase().includes(q));
+    const shown = all.filter(visible);
+    const ids = new Set(shown.map(f => f.id));
+    // Nest children under a visible parent; orphans of the filter sit at the top level
+    const kids = id => shown.filter(f => f.parent_id === id);
+    const roots = shown.filter(f => !f.parent_id || !ids.has(f.parent_id));
+    const row = (f, depth) => `${this._factionRowHTML(f, depth)}${kids(f.id).map(k => row(k, depth + 1)).join('')}`;
+    const groups = SettingData.LINE_ORDER.map(l => {
+      const rs = roots.filter(f => f.line === l);
+      return rs.length ? `<div class="setting-group"><div class="ornate-divider">— ${this._lineLabel(l)} —</div>${rs.map(f => row(f, 0)).join('')}</div>` : '';
+    }).join('');
+    const ro = this._ro();
+    return `
+      <div class="setting-toolbar">
+        <div class="setting-chips">
+          <button class="setting-chip${!F.line ? ' active' : ''}" data-line="">All</button>
+          ${SettingData.LINE_ORDER.map(l => `<button class="setting-chip${F.line === l ? ' active' : ''}" data-line="${l}">${this._lineLabel(l)}</button>`).join('')}
+        </div>
+        <input type="search" class="form-input setting-search" id="setting-fq" placeholder="Search factions" value="${escHtml(F.q)}">
+        <label class="setting-check"><input type="checkbox" id="setting-farch"${F.archived ? ' checked' : ''}> Show archived</label>
+        ${ro ? '' : `<span class="setting-toolbar-actions">
+          <button class="btn-primary btn-sm" id="btn-faction-template">+ From a sourcebook</button>
+          <button class="btn-secondary btn-sm" id="btn-faction-blank">+ Blank faction</button></span>`}
+      </div>
+      ${groups || `<div class="chronicle-empty-state setting-empty">
+        ${all.length ? 'No factions match.' : `<p><strong>No factions yet.</strong></p>
+        <p>Start from one of 409 sourcebook templates (Mage, Vampire, Werewolf, Changeling, Wraith, hunters and mortal institutions), or build one from scratch.</p>
+        ${ro ? '' : '<p><button class="btn-primary btn-sm" id="btn-empty-wizard">Build the city with the wizard</button></p>'}`}
+      </div>`}`;
+  },
+
+  _factionRowHTML(f, depth) {
+    const leader = f.leader_cast_id && this._castMember(f.leader_cast_id);
+    const members = this._d.cast.filter(k => k.faction_id === f.id).length;
+    const top = this._topPools(f, 1)[0];
+    const maxSt = SettingData.maxStability(f.tier);
+    return `<button class="setting-faction-row${f.archived ? ' archived' : ''}" data-fid="${f.id}" style="--depth:${depth}">
+      <span class="setting-faction-name">${this._glyph(f.line)} <strong>${escHtml(f.name)}</strong>
+        ${f.kind ? `<span class="setting-kind">${escHtml(f.kind)}</span>` : ''}${f.archived ? '<span class="setting-kind">archived</span>' : ''}</span>
+      <span class="setting-faction-stats">
+        <span title="Tier ${f.tier}: ${escHtml(SettingData.TIER.levels[f.tier - 1])}">Tier ${this._pips(f.tier, 5)}</span>
+        <span title="Stability ${f.stability} of ${maxSt}">Stab <b>${f.stability}</b>/${maxSt}</span>
+        <span title="Exposure (${escHtml(SettingData.LINES[f.line]?.exposure || '')})">Exp <b>${f.exposure}</b></span>
+        ${top ? `<span class="setting-best" title="Best pool">${escHtml(this._poolText(top))}</span>` : ''}
+        <span class="${this._relClass(f.pc_standing)}" title="Standing with the players' group">PCs ${this._signed(f.pc_standing)}</span>
+        ${leader ? `<span title="Leader">♛ ${escHtml(leader.name)}</span>` : ''}
+        ${members ? `<span title="Cast members">${members} cast</span>` : ''}
+        ${(() => { const n = this._d.goals.filter(g => g.faction_id === f.id && g.status === 'active').length; return n ? `<span title="Active goals">${n} goal${n > 1 ? 's' : ''}</span>` : ''; })()}
+      </span>
+    </button>`;
+  },
+
+  _wireFactions() {
+    $('#btn-empty-wizard')?.addEventListener('click', () => SettingWizard.open(this._c.id, { from: this._from }));
+    $$('.setting-chip[data-line]').forEach(b => b.addEventListener('click', () => { this._filter.line = b.dataset.line; this._render(); }));
+    const q = $('#setting-fq');
+    q?.addEventListener('input', () => {
+      this._filter.q = q.value; const pos = q.selectionStart;
+      $('#setting-body').innerHTML = this._factionsHTML(); this._wireFactions();
+      const n = $('#setting-fq'); n.focus(); n.setSelectionRange(pos, pos);
+    });
+    $('#setting-farch')?.addEventListener('change', e => { this._filter.archived = e.target.checked; this._render(); });
+    $('#btn-faction-blank')?.addEventListener('click', () => this._editFaction(null));
+    $('#btn-faction-template')?.addEventListener('click', () => this._templatePicker());
+    $$('.setting-faction-row').forEach(b => b.addEventListener('click', () => this._editFaction(+b.dataset.fid)));
+  },
+
+  // ── Template picker ────────────────────────────────────────────────────────
+  async _templatePicker() {
+    this._modal('Add a faction from the sourcebooks', '<div class="chronicle-loading">Loading templates…</div>', null, 'Add faction', 'btn-primary', 'min(960px, 100% - 24px)');
+    $('#modal-confirm').disabled = true;
+    let data;
+    try { data = await SettingData.loadTemplates(); }
+    catch (err) { $('#modal-body').innerHTML = `<p class="error-msg">${escHtml(err.message)}</p>`; return; }
+    const st = { line: this._filter.line || '', q: '', pick: null };
+    const byId = Object.fromEntries(data.factions.map(t => [t.id, t]));
+    const have = new Set(this._d.factions.map(f => f.template_id).filter(Boolean));
+    const list = () => {
+      const q = st.q.trim().toLowerCase();
+      const rows = data.factions.filter(t => (!st.line || t.line === st.line) &&
+        (!q || (t.name + ' ' + t.kind + ' ' + (byId[t.parent]?.name || '')).toLowerCase().includes(q)));
+      return rows.length ? rows.slice(0, 400).map(t => `<button class="setting-tpl-row${st.pick === t.id ? ' active' : ''}" data-tid="${escHtml(t.id)}">
+          ${this._glyph(t.line)} <span class="setting-tpl-name">${escHtml(t.name)}</span>
+          <span class="setting-kind">${escHtml(t.kind)}${t.parent && byId[t.parent] ? ' · ' + escHtml(byId[t.parent].name) : ''}</span>
+          ${have.has(t.id) ? '<span class="setting-have" title="Already in this chronicle">✓</span>' : ''}
+        </button>`).join('') : '<p class="chronicle-empty-state">No templates match.</p>';
+    };
+    const preview = () => {
+      const t = byId[st.pick];
+      if (!t) return '<p class="chronicle-empty-state">Pick a template to see what it brings.</p>';
+      return this._templateRefHTML(t, true);
+    };
+    $('#modal-body').innerHTML = `
+      <div class="setting-tpl">
+        <div class="setting-tpl-left">
+          <select class="form-input" id="tpl-line"><option value="">All game lines</option>
+            ${SettingData.LINE_ORDER.map(l => `<option value="${l}"${st.line === l ? ' selected' : ''}>${this._lineLabel(l)}</option>`).join('')}</select>
+          <input type="search" class="form-input" id="tpl-q" placeholder="Search: Tremere, Pentex, sept, police…">
+          <div class="setting-tpl-list" id="tpl-list">${list()}</div>
+        </div>
+        <div class="setting-tpl-preview" id="tpl-preview">${preview()}</div>
+      </div>`;
+    const wireRows = () => $$('.setting-tpl-row').forEach(b => b.addEventListener('click', () => {
+      st.pick = b.dataset.tid;
+      $$('.setting-tpl-row').forEach(x => x.classList.toggle('active', x === b));
+      $('#tpl-preview').innerHTML = preview(); $('#tpl-preview').scrollTop = 0;
+      $('#modal-confirm').disabled = false;
+    }));
+    const relist = () => { $('#tpl-list').innerHTML = list(); wireRows(); };
+    $('#tpl-line').addEventListener('change', e => { st.line = e.target.value; relist(); });
+    $('#tpl-q').addEventListener('input', e => { st.q = e.target.value; relist(); });
+    wireRows();
+    $('#modal-confirm').onclick = async () => {
+      const t = byId[st.pick]; if (!t) return;
+      $('#modal-confirm').disabled = true;
+      try {
+        const f = await this._api('POST', `${this._base()}/factions`, this._fromTemplate(t));
+        App.closeModal();
+        toast(`${f.name} added`);
+        await this._reload();
+        this._editFaction(f.id);
+      } catch (err) { toast(err.message, 'error'); $('#modal-confirm').disabled = false; }
+    };
+  },
+
+  // Body for a new faction built from a template. If the chronicle already has
+  // the template's parent (by template id), link it.
+  _fromTemplate(t) {
+    const parent = t.parent && this._d.factions.find(f => f.template_id === t.parent);
+    const [lo, hi] = t.tier_range;
+    return {
+      name: t.name, line: t.line, kind: t.kind, template_id: t.id,
+      tier: Math.round((lo + hi) / 2), assets: t.assets, methods: t.methods,
+      parent_id: parent ? parent.id : null,
+      description: t.local_presence || t.summary,
+    };
+  },
+
+  // Sourcebook reference for a template: used by the picker and the editor
+  _templateRefHTML(t, withStats) {
+    const T = this._d && SettingData._templates;
+    const pname = id => T?.factions.find(x => x.id === id)?.name || id;
+    const pools = withStats ? this._topPools(t) : [];
+    return `<div class="setting-ref">
+      <h4>${this._glyph(t.line)} ${escHtml(t.name)} <span class="setting-kind">${escHtml(t.kind)}</span></h4>
+      ${t.page ? `<div class="setting-ref-page">${escHtml(t.page)}</div>` : ''}
+      ${t.era_note ? `<div class="setting-era-note"><strong>Era:</strong> ${escHtml(t.era_note)}</div>` : ''}
+      <p>${escHtml(t.summary)}</p>
+      ${t.local_presence ? `<h5>In one city</h5><p>${escHtml(t.local_presence)}</p>` : ''}
+      ${withStats ? `<h5>Suggested stats</h5>
+        <div class="setting-ref-stats">
+          <span>Tier ${t.tier_range[0] === t.tier_range[1] ? t.tier_range[0] : t.tier_range.join('–')}</span>
+          ${SettingData.ASSET_ORDER.map(a => `<span>${SettingData.ASSETS[a].label} ${t.assets[a]}</span>`).join('')}
+        </div>
+        <div class="setting-ref-stats">${SettingData.METHOD_ORDER.map(m => `<span>${SettingData.METHODS[m].label} ${t.methods[m]}</span>`).join('')}</div>
+        ${pools.length ? `<div class="setting-ref-stats">Best pools: ${pools.map(p => escHtml(this._poolText(p))).join(' · ')}</div>` : ''}
+        ${t.stat_rationale ? `<p class="setting-ref-why">${escHtml(t.stat_rationale)}</p>` : ''}` : ''}
+      ${t.leader_titles.length ? `<h5>Leader titles</h5><p>${t.leader_titles.map(escHtml).join(' · ')}</p>` : ''}
+      ${t.roles.length ? `<h5>Roles</h5><ul>${t.roles.map(r => `<li><strong>${escHtml(r.title)}</strong>${r.what ? ' — ' + escHtml(r.what) : ''}</li>`).join('')}</ul>` : ''}
+      ${t.goal_ideas.length ? `<h5>Goal ideas${t.goal_ideas_inherited ? ' <span class="setting-kind">from the parent faction</span>' : ''}</h5>
+        <ul>${t.goal_ideas.map(g => `<li><strong>${escHtml(g.title)}</strong> <span class="setting-kind">${escHtml(g.scope)}${g.asset ? ' · ' + escHtml(SettingData.ASSETS[g.asset]?.label || g.asset) + ' + ' + escHtml(SettingData.METHODS[g.method]?.label || g.method) : ''}</span>${g.description ? '<br>' + escHtml(g.description) : ''}</li>`).join('')}</ul>` : ''}
+      ${t.allies.length ? `<h5>Allies</h5><p>${t.allies.map(a => escHtml(pname(a))).join(' · ')}</p>` : ''}
+      ${t.enemies.length ? `<h5>Enemies</h5><p>${t.enemies.map(a => escHtml(pname(a))).join(' · ')}</p>` : ''}
+    </div>`;
+  },
+
+  // ── Faction editor ─────────────────────────────────────────────────────────
+  _editFaction(id) {
+    const f = id ? this._faction(id) : null;
+    const blank = { id: null, name: '', line: this._filter.line || 'mage', kind: '', template_id: '', parent_id: null, tier: 1,
+      assets: Object.fromEntries(SettingData.ASSET_ORDER.map(a => [a, 1])),
+      methods: Object.fromEntries(SettingData.METHOD_ORDER.map(m => [m, 0])),
+      stability: 5, exposure: 0, pc_standing: 0, leader_cast_id: null, description: '', public_text: '', notes: '', archived: 0 };
+    const src = f || blank;
+    this._view = { kind: 'faction', id: f ? f.id : null,
+      draft: { ...src, assets: { ...src.assets }, methods: { ...src.methods } } };
+    this._render();
+    window.scrollTo(0, 0);
+  },
+
+  // Factions that may become this one's parent: not itself and not its descendants
+  _parentOptions(id) {
+    const banned = new Set(id ? [id] : []);
+    let grew = true;
+    while (grew) {
+      grew = false;
+      for (const f of this._d.factions) if (f.parent_id && banned.has(f.parent_id) && !banned.has(f.id)) { banned.add(f.id); grew = true; }
+    }
+    return this._d.factions.filter(f => !banned.has(f.id));
+  },
+
+  _factionEditorHTML() {
+    const v = this._view, f = v.draft, ro = this._ro();
+    const tpl = f.template_id ? SettingData.template(f.template_id) : null;
+    const members = v.id ? this._d.cast.filter(k => k.faction_id === v.id) : [];
+    const others = this._d.cast.filter(k => k.faction_id !== v.id);
+    const rels = v.id ? this._d.relations.filter(r => r.faction_a === v.id || r.faction_b === v.id) : [];
+    const maxSt = SettingData.maxStability(f.tier);
+    const A = SettingData.ASSETS, M = SettingData.METHODS;
+    const traitRow = (group, key, doc, min) => `
+      <div class="setting-trait">
+        <button type="button" class="setting-trait-label" data-doc="${group}:${key}" title="${escHtml(doc.short)}">${doc.label}</button>
+        ${this._dotsInput(`${group}.${key}`, f[group][key], min, 5)}
+      </div>`;
+    return `
+      <div class="setting-editor">
+        <div class="setting-editor-main">
+          <div class="setting-editor-head">
+            <h3>${v.id ? escHtml(f.name || 'Faction') : 'New faction'}</h3>
+            ${tpl ? `<span class="setting-kind">from ${escHtml(tpl.name)}${tpl.page ? ' · ' + escHtml(tpl.page) : ''}</span>` : ''}
+          </div>
+          <div class="setting-form-grid">
+            <label>Name<input class="form-input" id="sf-name" maxlength="120" value="${escHtml(f.name)}"></label>
+            <label>Game line${this._lineSelect('sf-line', f.line)}</label>
+            <label>Kind<input class="form-input" id="sf-kind" maxlength="60" value="${escHtml(f.kind)}" placeholder="sect, clan, tribe, Convention, cell…"></label>
+            <label>Part of
+              <select class="form-input" id="sf-parent"><option value="">— Independent —</option>
+                ${this._parentOptions(v.id).map(p => `<option value="${p.id}"${p.id === f.parent_id ? ' selected' : ''}>${escHtml(p.name)}</option>`).join('')}
+              </select>
+              ${tpl?.alt_parents ? `<small class="setting-hint">Era-dependent: ${tpl.alt_parents.map(p => escHtml(SettingData.template(p)?.name || p)).join(' or ')}</small>` : ''}
+            </label>
+          </div>
+
+          <div class="setting-trackrow">
+            <div><div class="chronicle-info-label">Tier</div>${this._dotsInput('tier', f.tier, 1, 5)}
+              <small class="setting-hint" id="sf-tier-hint">${escHtml(SettingData.TIER.levels[f.tier - 1])}</small></div>
+            <div><div class="chronicle-info-label">Stability</div><span id="sf-stab-wrap">${this._dotsInput('stability', Math.min(f.stability, maxSt), 0, maxSt)}</span>
+              <small class="setting-hint">Cohesion. Max 4 + Tier.</small></div>
+            <div><div class="chronicle-info-label">Exposure</div>${this._dotsInput('exposure', f.exposure, 0, 10)}
+              <small class="setting-hint">${escHtml(SettingData.LINES[f.line]?.exposure || '')}</small></div>
+            <div><div class="chronicle-info-label">Standing with the PCs</div>
+              <select class="form-input" id="sf-standing">${[3, 2, 1, 0, -1, -2, -3].map(n => `<option value="${n}"${n === f.pc_standing ? ' selected' : ''}>${this._signed(n)} ${SettingData.STANDING[n]}</option>`).join('')}</select></div>
+          </div>
+
+          <div class="setting-traits">
+            <div><div class="ornate-divider">— Assets —</div>${SettingData.ASSET_ORDER.map(a => traitRow('assets', a, A[a], 1)).join('')}</div>
+            <div><div class="ornate-divider">— Methods —</div>${SettingData.METHOD_ORDER.map(m => traitRow('methods', m, M[m], 0)).join('')}</div>
+          </div>
+          <div class="setting-pools" id="sf-pools"></div>
+          <div class="setting-doc" id="sf-doc" hidden></div>
+
+          <label class="setting-block">Leader
+            <select class="form-input" id="sf-leader"><option value="">— None —</option>
+              ${members.length ? `<optgroup label="Members">${members.map(k => `<option value="${k.id}"${k.id === f.leader_cast_id ? ' selected' : ''}>${escHtml(k.name)}${k.role ? ' — ' + escHtml(k.role) : ''}</option>`).join('')}</optgroup>` : ''}
+              ${others.length ? `<optgroup label="Other cast">${others.map(k => `<option value="${k.id}"${k.id === f.leader_cast_id ? ' selected' : ''}>${escHtml(k.name)}</option>`).join('')}</optgroup>` : ''}
+            </select></label>
+          <label class="setting-block">Description <small class="setting-hint">Storyteller only. What this faction looks like in your city.</small>
+            <textarea class="form-input" id="sf-desc" rows="4">${escHtml(f.description)}</textarea></label>
+          <label class="setting-block">Player-facing text <small class="setting-hint">What players see once you reveal this faction. Never your notes, stats or members.</small>
+            <textarea class="form-input" id="sf-public" rows="3">${escHtml(f.public_text)}</textarea></label>
+          ${this._revealHTML('faction', v.id)}
+          <label class="setting-block">Secret notes <small class="setting-hint">Storyteller only, always.</small>
+            <textarea class="form-input" id="sf-notes" rows="3">${escHtml(f.notes)}</textarea></label>
+          ${v.id ? `<label class="setting-check"><input type="checkbox" id="sf-archived"${f.archived ? ' checked' : ''}> Archived (destroyed, dissolved or left the city)</label>` : ''}
+
+          ${ro ? '' : `<div class="setting-editor-actions">
+            <button class="btn-primary" id="sf-save">${v.id ? 'Save' : 'Create faction'}</button>
+            <button class="btn-ghost" id="sf-cancel">Cancel</button>
+            ${v.id ? '<button class="btn-danger" id="sf-delete">Delete</button>' : ''}
+          </div>`}
+        </div>
+
+        <aside class="setting-editor-side">
+          ${v.id ? `<div class="setting-side-block"><div class="chronicle-info-label">Goals</div>
+            ${this._d.goals.filter(g => g.faction_id === v.id).map(g => `<button class="setting-side-goal" data-gid="${g.id}">${this._clock(g.progress, g.target, 22)}
+              <span>${escHtml(g.title)}</span><span class="setting-kind">${g.status === 'active' ? g.progress + '/' + g.target : escHtml(this._statusLabel(g.status))}</span></button>`).join('') || '<p class="setting-hint">No goals yet.</p>'}
+            ${ro ? '' : '<button class="btn-ghost btn-sm" id="sf-add-goal">+ Goal</button>'}</div>` : ''}
+          ${v.id ? this._factionPlacesHTML(v.id) : ''}
+          ${v.id ? `<div class="setting-side-block"><div class="chronicle-info-label">Cast (${members.length})</div>
+            ${members.map(k => `<div class="setting-side-row"><span>${escHtml(k.name)}</span><span class="setting-kind">${escHtml(k.role)}${k.status !== 'active' ? ' · ' + escHtml(k.status) : ''}</span></div>`).join('') || '<p class="setting-hint">No one yet.</p>'}
+            ${ro ? '' : '<button class="btn-ghost btn-sm" id="sf-add-cast">+ Add cast member</button>'}</div>
+          <div class="setting-side-block"><div class="chronicle-info-label">Relations</div>
+            ${rels.map(r => { const o = this._faction(r.faction_a === v.id ? r.faction_b : r.faction_a);
+              return `<div class="setting-side-row"><span>${escHtml(o?.name || '?')}</span><span class="${this._relClass(r.value)}">${this._signed(r.value)} ${SettingData.RELATION[r.value]}</span></div>`; }).join('') || '<p class="setting-hint">None set. Use the Relations tab.</p>'}</div>` : ''}
+          ${tpl ? `<div class="setting-side-block">${this._templateRefHTML(tpl, true)}</div>`
+            : f.template_id ? '<p class="setting-hint">Loading the sourcebook reference…</p>' : ''}
+        </aside>
+      </div>`;
+  },
+
+  _renderPools() {
+    const f = this._view.draft, el = $('#sf-pools'); if (!el) return;
+    const pools = this._topPools(f);
+    el.innerHTML = pools.length ? `<span class="chronicle-info-label">Best pools</span> ${pools.map(p => `<span class="setting-pool">${escHtml(this._poolText(p))}</span>`).join('')}`
+      : '<span class="setting-hint">Give the faction at least one Method to see its dice pools.</span>';
+  },
+
+  _showDoc(key) {
+    const [group, k] = key.split(':'), el = $('#sf-doc');
+    if (!el) return;
+    if (el.dataset.key === key && !el.hidden) { el.hidden = true; return; }
+    el.dataset.key = key; el.hidden = false;
+    el.innerHTML = group === 'assets' ? this._assetDocHTML(k) : this._methodDocHTML(k);
+  },
+  _assetDocHTML(k) {
+    const a = SettingData.ASSETS[k];
+    return `<h4>${a.label}</h4><p>${escHtml(a.short)}</p>
+      <ol class="setting-levels">${a.levels.map(l => `<li>${escHtml(l)}</li>`).join('')}</ol>
+      <dl class="setting-lines">${Object.entries(a.lines).map(([l, t]) => `<dt>${this._lineLabel(l)}</dt><dd>${escHtml(t)}</dd>`).join('')}</dl>
+      <p class="setting-hint">${escHtml(a.tables)}</p>`;
+  },
+  _methodDocHTML(k) {
+    const m = SettingData.METHODS[k];
+    return `<h4>${m.label}</h4><p>${escHtml(m.short)}</p><p>${escHtml(m.notes)}</p>
+      <p class="setting-hint">Signature for: ${escHtml(m.signature)}</p>`;
+  },
+
+  _wireFactionEditor() {
+    const v = this._view, f = v.draft;
+    this._renderPools();
+    this._wireReveal();
+    const onDots = (name, val) => {
+      if (name.includes('.')) { const [g, k] = name.split('.'); f[g][k] = val; this._renderPools(); return; }
+      f[name] = val;
+      if (name === 'tier') {
+        $('#sf-tier-hint').textContent = SettingData.TIER.levels[val - 1];
+        const max = SettingData.maxStability(val);
+        f.stability = Math.min(f.stability, max);
+        $('#sf-stab-wrap').innerHTML = this._dotsInput('stability', f.stability, 0, max);
+        this._wireDots($('#sf-stab-wrap'), onDots);
+      }
+    };
+    this._wireDots($('.setting-editor'), onDots);
+    $$('.setting-trait-label').forEach(b => b.addEventListener('click', () => this._showDoc(b.dataset.doc)));
+    $('#sf-cancel')?.addEventListener('click', () => { this._view = null; this._render(); });
+    $('#sf-add-cast')?.addEventListener('click', () => this._editCast(null, v.id));
+    $('#sf-add-goal')?.addEventListener('click', () => this._editGoal(null, v.id));
+    $('#sf-add-place')?.addEventListener('click', () => this._editPlace(null, v.id));
+    $$('.setting-side-place').forEach(b => b.addEventListener('click', () => this._editPlace(+b.dataset.pid)));
+    $$('.setting-side-goal').forEach(b => b.addEventListener('click', () => this._editGoal(+b.dataset.gid)));
+    $('#sf-save')?.addEventListener('click', async e => {
+      const body = {
+        name: $('#sf-name').value, line: $('#sf-line').value, kind: $('#sf-kind').value, template_id: f.template_id || '',
+        parent_id: $('#sf-parent').value || null, tier: f.tier, stability: f.stability, exposure: f.exposure,
+        pc_standing: +$('#sf-standing').value, assets: f.assets, methods: f.methods,
+        leader_cast_id: $('#sf-leader').value || null,
+        description: $('#sf-desc').value, public_text: $('#sf-public').value, notes: $('#sf-notes').value,
+      };
+      if ($('#sf-archived')) body.archived = $('#sf-archived').checked;
+      e.target.disabled = true;
+      try {
+        const saved = v.id ? await this._api('PUT', `${this._base()}/factions/${v.id}`, body)
+          : await this._api('POST', `${this._base()}/factions`, body);
+        await this._reload();
+        toast('Faction saved');
+        this._editFaction(saved.id);
+      } catch (err) { toast(err.message, 'error'); e.target.disabled = false; }
+    });
+    $('#sf-delete')?.addEventListener('click', () => {
+      this._modal('Delete faction', `<p>Delete <strong>${escHtml(f.name)}</strong>? Its relations go with it. Cast members and sub-factions are kept but left unattached.</p>
+        <p class="setting-hint">To keep its history, archive it instead.</p>`, async () => {
+        try {
+          await this._api('DELETE', `${this._base()}/factions/${v.id}`);
+          App.closeModal(); await this._reload(); this._view = null; this._render(); toast('Faction deleted');
+        } catch (err) { toast(err.message, 'error'); }
+      }, 'Delete', 'btn-danger');
+    });
+  },
+
+  // ── Cast tab ───────────────────────────────────────────────────────────────
+  _castHTML() {
+    const F = this._filter, q = F.castQ.trim().toLowerCase(), ro = this._ro();
+    const rows = this._d.cast.filter(k =>
+      (!F.castFaction || String(k.faction_id || 'none') === F.castFaction) &&
+      (!F.castStatus || k.status === F.castStatus) &&
+      (!q || (k.name + ' ' + k.role).toLowerCase().includes(q)));
+    const fname = id => this._faction(id)?.name || '';
+    return `
+      <div class="setting-toolbar">
+        <select class="form-input setting-select" id="sc-faction"><option value="">All factions</option><option value="none"${F.castFaction === 'none' ? ' selected' : ''}>No faction</option>
+          ${this._d.factions.map(f => `<option value="${f.id}"${F.castFaction === String(f.id) ? ' selected' : ''}>${escHtml(f.name)}</option>`).join('')}</select>
+        <select class="form-input setting-select" id="sc-status"><option value="">Any status</option>
+          ${Object.entries(SettingData.CAST_STATUS).map(([k, s]) => `<option value="${k}"${F.castStatus === k ? ' selected' : ''}>${s.label}</option>`).join('')}</select>
+        <input type="search" class="form-input setting-search" id="sc-q" placeholder="Search cast" value="${escHtml(F.castQ)}">
+        ${ro ? '' : '<span class="setting-toolbar-actions"><button class="btn-primary btn-sm" id="btn-cast-new">+ Cast member</button></span>'}
+      </div>
+      ${rows.length ? `<div class="setting-cast-list">${rows.map(k => `
+        <button class="setting-cast-row status-${escHtml(k.status)}" data-kid="${k.id}">
+          <span class="setting-cast-name">${this._glyph(k.line)} <strong>${escHtml(k.name)}</strong>${k.role ? ` <span class="setting-kind">${escHtml(k.role)}</span>` : ''}</span>
+          <span class="setting-cast-meta">
+            ${k.faction_id ? `<span>${escHtml(fname(k.faction_id))}</span>` : '<span class="setting-hint">no faction</span>'}
+            ${k.status !== 'active' ? `<span class="setting-status">${escHtml(SettingData.CAST_STATUS[k.status]?.label || k.status)}</span>` : ''}
+            <span class="${this._relClass(k.disposition)}" title="Disposition toward the PCs">PCs ${this._signed(k.disposition)}</span>
+            ${k.character_id ? '<span title="Has a full character sheet">📜 sheet</span>' : ''}
+          </span>
+        </button>`).join('')}</div>`
+      : `<div class="chronicle-empty-state setting-empty">${this._d.cast.length ? 'No one matches.' : `<p><strong>No cast yet.</strong></p>
+        <p>Cast entries are lightweight NPCs from any game line (a Ventrue primogen, a Garou Warder, a beat cop). Link one to a full NPC sheet when you have one.</p>`}</div>`}`;
+  },
+
+  _wireCast() {
+    $('#sc-faction').addEventListener('change', e => { this._filter.castFaction = e.target.value; this._render(); });
+    $('#sc-status').addEventListener('change', e => { this._filter.castStatus = e.target.value; this._render(); });
+    const q = $('#sc-q');
+    q.addEventListener('input', () => {
+      this._filter.castQ = q.value; const pos = q.selectionStart;
+      $('#setting-body').innerHTML = this._castHTML(); this._wireCast();
+      const n = $('#sc-q'); n.focus(); n.setSelectionRange(pos, pos);
+    });
+    $('#btn-cast-new')?.addEventListener('click', () => this._editCast(null));
+    $$('.setting-cast-row').forEach(b => b.addEventListener('click', () => this._editCast(+b.dataset.kid)));
+  },
+
+  // Role suggestions from the faction's sourcebook template
+  _roleSuggestions(factionId) {
+    const f = this._faction(factionId), t = f?.template_id && SettingData.template(f.template_id);
+    if (!t) return [];
+    return [...new Set([...t.leader_titles, ...t.roles.map(r => r.title)])];
+  },
+
+  _editCast(id, presetFaction = null) {
+    const k = id ? this._castMember(id) : null, ro = this._ro();
+    const pf = presetFaction ? this._faction(presetFaction) : null;
+    const v = k || { name: '', line: pf?.line || this._filter.line || 'mortal', faction_id: presetFaction, character_id: null, role: '',
+      status: 'active', disposition: 0, stats: '', public_text: '', notes: '' };
+    const sheets = this._d.npc_sheets;
+    this._modal(k ? 'Edit cast member' : 'New cast member', `
+      <div class="setting-form-grid">
+        <label>Name<input class="form-input" id="sk-name" maxlength="120" value="${escHtml(v.name)}"></label>
+        <label>Game line${this._lineSelect('sk-line', v.line)}</label>
+        <label>Faction<select class="form-input" id="sk-faction"><option value="">— None —</option>
+          ${this._d.factions.map(f => `<option value="${f.id}"${f.id === v.faction_id ? ' selected' : ''}>${escHtml(f.name)}</option>`).join('')}</select></label>
+        <label>Role or title<input class="form-input" id="sk-role" maxlength="120" list="sk-roles" value="${escHtml(v.role)}" placeholder="Prince, Warder, Deacon…">
+          <datalist id="sk-roles"></datalist></label>
+        <label>Status<select class="form-input" id="sk-status">${Object.entries(SettingData.CAST_STATUS).map(([s, o]) => `<option value="${s}"${s === v.status ? ' selected' : ''}>${o.label}</option>`).join('')}</select></label>
+        <label>Toward the PCs<select class="form-input" id="sk-disp">${[3, 2, 1, 0, -1, -2, -3].map(n => `<option value="${n}"${n === v.disposition ? ' selected' : ''}>${this._signed(n)} ${SettingData.STANDING[n]}</option>`).join('')}</select></label>
+        <label>Full NPC sheet<select class="form-input" id="sk-sheet"><option value="">— None —</option>
+          ${sheets.map(s => `<option value="${s.id}"${s.id === v.character_id ? ' selected' : ''}>${escHtml(s.name)}</option>`).join('')}</select>
+          ${sheets.length ? '' : '<small class="setting-hint">This chronicle has no NPC sheets yet. Create one from the chronicle page.</small>'}</label>
+      </div>
+      <label class="setting-block">Stats <small class="setting-hint">Free text: the traits that matter, from the character's own book.</small>
+        <textarea class="form-input" id="sk-stats" rows="3" placeholder="Dominate 4, Presence 3, Generation 8…">${escHtml(v.stats)}</textarea></label>
+      <label class="setting-block">Player-facing text <small class="setting-hint">Players see name, role, this text and the faction (if they know it).</small><textarea class="form-input" id="sk-public" rows="2">${escHtml(v.public_text)}</textarea></label>
+      ${this._revealHTML('cast', k?.id)}
+      <label class="setting-block">Secret notes<textarea class="form-input" id="sk-notes" rows="3">${escHtml(v.notes)}</textarea></label>
+      ${k && !ro ? '<div class="setting-modal-extra"><button class="btn-danger btn-sm" id="sk-delete">Delete cast member</button></div>' : ''}
+      ${k?.character_id ? '<div class="setting-modal-extra"><button class="btn-ghost btn-sm" id="sk-open-sheet">Open NPC sheet</button></div>' : ''}`,
+      ro ? null : async () => {
+        const body = { name: $('#sk-name').value, line: $('#sk-line').value, faction_id: $('#sk-faction').value || null,
+          role: $('#sk-role').value, status: $('#sk-status').value, disposition: +$('#sk-disp').value,
+          character_id: $('#sk-sheet').value || null, stats: $('#sk-stats').value, public_text: $('#sk-public').value, notes: $('#sk-notes').value };
+        $('#modal-confirm').disabled = true;
+        try {
+          if (k) await this._api('PUT', `${this._base()}/cast/${k.id}`, body);
+          else await this._api('POST', `${this._base()}/cast`, body);
+          App.closeModal(); await this._reload(); this._render(); toast('Cast saved');
+        } catch (err) { toast(err.message, 'error'); $('#modal-confirm').disabled = false; }
+      }, k ? 'Save' : 'Add', 'btn-primary');
+    if (ro) $('#modal-confirm').style.display = 'none';
+    const fillRoles = () => { $('#sk-roles').innerHTML = this._roleSuggestions(+$('#sk-faction').value).map(r => `<option value="${escHtml(r)}">`).join(''); };
+    fillRoles();
+    this._wireReveal();
+    $('#sk-faction').addEventListener('change', () => {
+      fillRoles();
+      const f = this._faction(+$('#sk-faction').value);
+      if (f && !k && !$('#sk-name').value) $('#sk-line').value = f.line;
+    });
+    $('#sk-open-sheet')?.addEventListener('click', () => { App.closeModal(); App.viewMemberCharacter((this._d.npc_sheets.find(x => x.id === k.character_id) || {}).chronicle_id, k.character_id); });
+    $('#sk-delete')?.addEventListener('click', async () => {
+      if (!confirm(`Delete ${k.name}? If they lead a faction, it will be left without a leader.`)) return;
+      try { await this._api('DELETE', `${this._base()}/cast/${k.id}`); App.closeModal(); await this._reload(); this._render(); toast('Cast member deleted'); }
+      catch (err) { toast(err.message, 'error'); }
+    });
+  },
+
+  // ── Relations tab ──────────────────────────────────────────────────────────
+  _relValue(a, b) {
+    const [x, y] = a < b ? [a, b] : [b, a];
+    return this._d.relations.find(r => r.faction_a === x && r.faction_b === y) || null;
+  },
+  _relationsHTML() {
+    const F = this._filter;
+    const fs = this._d.factions.filter(f => !f.archived && (!F.relLine || f.line === F.relLine));
+    const chips = `<div class="setting-chips">
+      <button class="setting-chip${!F.relLine ? ' active' : ''}" data-rline="">All</button>
+      ${SettingData.LINE_ORDER.map(l => `<button class="setting-chip${F.relLine === l ? ' active' : ''}" data-rline="${l}">${this._lineLabel(l)}</button>`).join('')}</div>`;
+    if (fs.length < 2) return `<div class="setting-toolbar">${chips}</div><div class="chronicle-empty-state setting-empty">Relations need at least two factions${F.relLine ? ' in this game line' : ''}.</div>`;
+    const cell = (a, b) => {
+      if (a.id === b.id) return '<td class="setting-mx-self"></td>';
+      const r = this._relValue(a.id, b.id), v = r?.value || 0;
+      return `<td><button class="setting-mx-cell ${this._relClass(v)}${r?.note ? ' has-note' : ''}" data-a="${a.id}" data-b="${b.id}"
+        title="${escHtml(a.name)} ↔ ${escHtml(b.name)}: ${SettingData.RELATION[v]}${r?.note ? ' — ' + escHtml(r.note) : ''}">${v ? this._signed(v) : '·'}</button></td>`;
+    };
+    const notable = this._d.relations.filter(r => fs.some(f => f.id === r.faction_a) && fs.some(f => f.id === r.faction_b))
+      .sort((x, y) => Math.abs(y.value) - Math.abs(x.value));
+    return `<div class="setting-toolbar">${chips}<span class="setting-hint">Click a cell to set how two factions stand. Relations are mutual.</span></div>
+      <div class="setting-mx-wrap"><table class="setting-mx">
+        <thead><tr><th></th>${fs.map((f, i) => `<th title="${escHtml(f.name)}"><span>${i + 1}</span></th>`).join('')}</tr></thead>
+        <tbody>${fs.map((a, i) => `<tr><th class="setting-mx-name" title="${escHtml(a.name)}">${i + 1}. ${this._glyph(a.line)} ${escHtml(a.name)}</th>${fs.map(b => cell(a, b)).join('')}</tr>`).join('')}</tbody>
+      </table></div>
+      <div class="ornate-divider">— Notable relations —</div>
+      ${notable.length ? `<div class="setting-rel-list">${notable.map(r => `<button class="setting-rel-row" data-a="${r.faction_a}" data-b="${r.faction_b}">
+        <span>${escHtml(this._faction(r.faction_a)?.name)} ↔ ${escHtml(this._faction(r.faction_b)?.name)}</span>
+        <span class="${this._relClass(r.value)}">${this._signed(r.value)} ${SettingData.RELATION[r.value]}</span>
+        ${r.note ? `<span class="setting-hint">${escHtml(r.note)}</span>` : ''}</button>`).join('')}</div>`
+        : '<p class="setting-hint">Every pair is neutral so far.</p>'}`;
+  },
+  _wireRelations() {
+    $$('.setting-chip[data-rline]').forEach(b => b.addEventListener('click', () => { this._filter.relLine = b.dataset.rline; this._render(); }));
+    $$('.setting-mx-cell, .setting-rel-row').forEach(b => b.addEventListener('click', () => this._editRelation(+b.dataset.a, +b.dataset.b)));
+  },
+  _editRelation(a, b) {
+    const fa = this._faction(a), fb = this._faction(b), r = this._relValue(a, b), ro = this._ro();
+    this._modal(`${fa.name} ↔ ${fb.name}`, `
+      <label class="setting-block">How they stand
+        <select class="form-input" id="sr-value">${[3, 2, 1, 0, -1, -2, -3].map(n => `<option value="${n}"${n === (r?.value || 0) ? ' selected' : ''}>${this._signed(n)} ${SettingData.RELATION[n]}</option>`).join('')}</select></label>
+      <label class="setting-block">Why <small class="setting-hint">Storyteller only.</small>
+        <textarea class="form-input" id="sr-note" rows="3" maxlength="2000">${escHtml(r?.note || '')}</textarea></label>`,
+      ro ? null : async () => {
+        $('#modal-confirm').disabled = true;
+        try {
+          await this._api('PUT', `${this._base()}/relations`, { a, b, value: +$('#sr-value').value, note: $('#sr-note').value });
+          App.closeModal(); await this._reload(); this._render();
+        } catch (err) { toast(err.message, 'error'); $('#modal-confirm').disabled = false; }
+      }, 'Save', 'btn-primary');
+    if (ro) $('#modal-confirm').style.display = 'none';
+  },
+
+  // ── Reference tab ──────────────────────────────────────────────────────────
+  _referenceHTML() {
+    const T = SettingData.TIER;
+    return `<div class="setting-reference">
+      <p>A faction rolls <strong>Asset + Method</strong> (plus up to two dice from NPCs assigned to the goal) against difficulty 6.
+        The Asset is what it brings to bear; the Method is how it goes about it. <em>The Camarilla leans on City Hall</em> is Influence + Politics.
+        <em>The Camarilla has a journalist disappeared</em> is Might + Stealth.</p>
+      <h3>Tier</h3><p>${escHtml(T.summary)}</p>
+      <ol class="setting-levels">${T.levels.map(l => `<li>${escHtml(l)}</li>`).join('')}</ol>
+      <ul>${T.effects.map(e => `<li>${escHtml(e)}</li>`).join('')}</ul>
+      <h3>Assets (1–5): what the faction has</h3><p class="setting-hint">${escHtml(SettingData.ASSET_NOTE)}</p>
+      ${SettingData.ASSET_ORDER.map(a => `<div class="setting-doc">${this._assetDocHTML(a)}</div>`).join('')}
+      <h3>Methods (0–5): how the faction acts</h3>
+      <ol class="setting-levels setting-levels-zero">${SettingData.METHOD_LEVELS.map(l => `<li>${escHtml(l)}</li>`).join('')}</ol>
+      ${SettingData.METHOD_ORDER.map(m => `<div class="setting-doc">${this._methodDocHTML(m)}</div>`).join('')}
+    </div>`;
+  },
+};

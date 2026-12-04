@@ -1,0 +1,4609 @@
+{
+ "slice": "wraith",
+ "line": "wraith",
+ "sources": [
+  {
+   "book": "Wraith: The Oblivion 20th Anniversary Edition (Wr20 corebook)",
+   "notes": "Ch.1 lexicon (pp. 21-23); Ch.2 Setting: history and Dictum Mortuum (pp. 27-41), economics, soulforging, relics, Reaping, Thralls (pp. 42-49), Necropoli, factions, Renegades, Heretics, Hierarchy, Ferrymen, Midnight Express, the eight Legions, the Guilds (pp. 61-93); Ch.3 Rules (pp. 97-101); Ch.5 Backgrounds (pp. 140-146), Arcanoi learning and Guild instruction (pp. 146-149), each Guild's write-up (pp. 150-219); Ch.6 Shadow, Angst, Catharsis, Harrowings (pp. 235-245); Ch.7 Storytelling conflicts and chronicle concepts (pp. 264-268); Ch.8 Systems: Reaping (pp. 280-281), Shroud, Hysteria, Fog (pp. 282-285), Maelstroms (pp. 286-288), Haunts (pp. 288-291), Backgrounds, Passions, Fetters, Slumber (pp. 303-311); Ch.10 Spectres (pp. 345-365); Ch.11 Order of Acherontia Styx (p. 389); Ch.12 mortals and secret orders (pp. 406-409); Ch.13 Dark Kingdom of Jade (pp. 434-440); Appendix Orpheus (pp. 468, 485-487)."
+  }
+ ],
+ "exposure": {
+  "name": "The Shroud and the Dictum Mortuum",
+  "summary": "Wraith has two linked secrecy pressures. The Shroud is the filter between Shadowlands and Skinlands, rated 4 (thinnest possible: a cemetery at midnight under a new moon) to 10 (a busy mall on a sunny afternoon). The lower it is, the easier it is for the dead to act on the living, and for Oblivion to seep through. The Fog makes mortals rationalise what they saw, and the Shroud blurs recordings, though Materialized wraiths and some technologies leave clear evidence. The Dictum Mortuum is Charon's law: no crossing the Shroud, no contact with the living, no prophecy or harassment, and no urging the Quick to kill. It is broken constantly. The Legions spend huge effort policing it, with the Council of Inquisitors and its militant Order of the Unlidded Eye as the sharpest blade, and the empire keeps specialists to bury evidence. For this app, a faction's Exposure (0-10) measures how far its activity has breached the Dictum Mortuum and rubbed the local Shroud raw. That draws three hunters at once: Hierarchy enforcement (Marshals, Constables, Inquisitors, soulforging sentences), Spectres drawn to the thinning and the Hysteria, and mortals (TV ghost hunters, mediums, Sons of Tertullian, Orpheus, the Orphic Circle). Suggested mapping (invention): a neighbourhood's effective Shroud drops 1 point (minimum 4) for each 3 points of the dominant local faction's Exposure.",
+  "rises_when": [
+   "Skinlands Arcanoi are used openly: Outrage, Pandemonium, Embody, Puppetry, Phantasm on the living (Wr20 pp. 88, 90, 200-219)",
+   "Hysteria is deliberately cultivated to scare mortals off a Haunt or to harvest intense Pathos (p. 283)",
+   "A wraith Materializes and is recorded clearly, or video spreads online faster than the empire's evidence suppressors can work (p. 283)",
+   "A Haunt attracts Celebrity: reality-show crews and amateur paranormal societies (p. 288)",
+   "Contracts with mediums, Ouija sessions and charlatans, which lower the Shroud by 2 (p. 407)",
+   "Skinriding and possession, the empire's most loathed breach (Puppetry, p. 212)",
+   "Grim Legion vengeance on living murderers and Silent Legion use of Fetters to rehabilitate suicides (pp. 81, 84)",
+   "Guild work for hire in the Skinlands: hauntings, Fetter rescues, Proctor services (pp. 199, 203, 158)",
+   "Spectres Skinriding mortals and nurturing Dark Passions; Maelstroms tearing Nihils open (pp. 39, 346)"
+  ],
+  "escalation": [
+   {
+    "level": "low",
+    "what_happens": "Around 4: cold spots, 'did you guys hear that?' moments, a medium starts getting results. Hysteria fades at scene's end. A Centurion or Marshal hears rumours and warns the faction. Living Fetters and loved ones start noticing things. Fog mostly covers it (pp. 282-285)."
+   },
+   {
+    "level": "mid",
+    "what_happens": "Around 7: a Haunt gets Celebrity and TV crews arrive. Footage circulates and the Hierarchy sends evidence suppressors. Legion Constables or Skeletal Internal Affairs open a case, and Inquisitors of the Unlidded Eye start asking questions. Doppelgangers and other Spectres probe the thinned area for Fetters to burn and mortals to Skinride. Orpheus may take a 'fumigation' contract (pp. 73, 283, 288, 346, 468)."
+   },
+   {
+    "level": "high",
+    "what_happens": "Around 9: an Unlidded Eye sting operation, or the Order of Acherontia Styx if Risen are involved. Offenders are dragged to trial. Guild membership is used as the 'blunt club' charge, and soulforging is a real sentence. Mortal hunters with True Faith or lethal tech (Sons of Tertullian) start exorcising and target Fetters (pp. 35, 91-92, 389, 408)."
+   },
+   {
+    "level": "max",
+    "what_happens": "At 10: the local Shroud bottoms out at 4. AEG's lab, where it hovers near 3, shows the risk: 'all sorts of supernatural hell' can break loose and raw Oblivion seeps into the Skinlands. Spectres pour through Nihils. The Deathlords may order a purge of the area's Guildwraiths and Renegades, the Necropolis council closes ranks, and a Maelstrom may follow any mass tragedy (pp. 282, 286, 408)."
+   }
+  ],
+  "page": "Wr20 pp. 26, 34, 282-285, 288, 407-408"
+ },
+ "factions": [
+  {
+   "id": "hierarchy",
+   "name": "The Hierarchy (Stygia, Dark Kingdom of Iron)",
+   "kind": "org",
+   "parent": null,
+   "summary": "The vast bureaucratic and military apparatus that keeps Stygia running: clerks, soldiers, pilots, accountants and Reapers. Charon founded it to keep Oblivion at bay. Since his disappearance after the Fifth Great Maelstrom, the eight Deathlords rule as a squabbling council. The upper ranks are corrupt, ossified and run on soulforging and Thralldom. Many local Hierarchs are honest community-minded idealists, and the Hierarchy remains the last and best bulwark against Oblivion.",
+   "local_presence": "A Necropolis Citadel ruled by a council of Anacreons, one per Legion except Fate. Under them: Overlords, Marshals and Regents for outlying domains, Centurions with 4-20 Legionnaires on patrol, and a civil service of Chancellors, Ministers, Inspectors, Adjusters and Clerks. Typically dozens to hundreds of wraiths, with fortified outposts at high-emotion sites and Maelstrom bells on the walls.",
+   "leader_titles": [
+    "Deathlord",
+    "Anacreon",
+    "Overlord",
+    "Chancellor"
+   ],
+   "roles": [
+    {
+     "title": "Deathlord",
+     "what": "Masked ruler of a Legion in Stygia, now one of the council ruling the empire. The title endures even when the wearer changes (p. 70)."
+    },
+    {
+     "title": "Anacreon",
+     "what": "Most powerful Legion member in a Citadel. The council of Anacreons rules each Necropolis; they answer only to the Deathlords (p. 71)."
+    },
+    {
+     "title": "Overlord",
+     "what": "The Anacreon's second, setting policy and organising patrols. Several may form a command staff (p. 71)."
+    },
+    {
+     "title": "Regent / Marshal",
+     "what": "Marshals run small domains outside Citadels, part captain, part sheriff. Regents are often 'the Law' far from any Necropolis (pp. 70-71)."
+    },
+    {
+     "title": "Centurion",
+     "what": "Junior officer commanding 4-20 wraiths, with some leeway in interpreting law (p. 70)."
+    },
+    {
+     "title": "Chancellor / Minister / Inspector / Adjuster / Clerk",
+     "what": "The civil ranks of a Necropolis: civilian overseer, department head, district operations, clerk supervisor, grunt (p. 65)."
+    },
+    {
+     "title": "Reaper",
+     "what": "Finds Enfants and cuts their Cauls, as a recruiter or as a Harvester feeding the Thrall markets (pp. 47, 280)."
+    }
+   ],
+   "tier_range": [
+    3,
+    5
+   ],
+   "assets": {
+    "might": 5,
+    "wealth": 5,
+    "influence": 2,
+    "intel": 4,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 4,
+    "intrigue": 3,
+    "politics": 5,
+    "commerce": 4,
+    "ritual": 1,
+    "stealth": 1
+   },
+   "stat_rationale": "Has the most wraiths, power and wealth in the Dark Kingdom of Iron (p. 65). Runs on forges, oboli and Thralls (pp. 42-47). Influence over the living is limited by its own Dictum Mortuum. Mystique comes mostly from co-opted Guild arts and Artifacts.",
+   "goal_ideas": [
+    {
+     "title": "Secure the Necropolis against a forecast Maelstrom",
+     "scope": "major",
+     "asset": "might",
+     "method": "force",
+     "description": "Man the walls, drill evacuations and guard the Nihils before the bells ring."
+    },
+    {
+     "title": "Crack down on Dictum Mortuum violators",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "politics",
+     "description": "Constables and Inspectors trace a run of local hauntings to their source."
+    },
+    {
+     "title": "Reclaim a Guild-dominated Necropolis",
+     "scope": "grand",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Hardliners back a rising Legion star to break Guild control of the city, as Otis plans against Los Angeles' Masquers."
+    },
+    {
+     "title": "Meet the soul quota",
+     "scope": "minor",
+     "asset": "might",
+     "method": "commerce",
+     "description": "Reaper parties sweep the Shadowlands for Enfants for the Legions and the forges."
+    }
+   ],
+   "allies": [
+    "council-of-guilds",
+    "doomslayers"
+   ],
+   "enemies": [
+    "renegades",
+    "heretics",
+    "spectres",
+    "mnemoi",
+    "solicitors"
+   ],
+   "signature_consequences": [
+    {
+     "table": "schism",
+     "text": "Two Anacreons fall out over a disputed soul claim and the council deadlocks. The Paupers are called in as tiebreaker.",
+     "effects": [
+      "stability(-2)",
+      "relation(the-legion-of-paupers,+1)",
+      "goal_progress(-1)"
+     ]
+    },
+    {
+     "table": "windfall",
+     "text": "A mass-casualty event in the Skinlands floods the Reapers with Enfants and the forges with fuel.",
+     "effects": [
+      "asset(wealth,+1)",
+      "asset(might,+1)",
+      "calendar_event(+3,Maelstrom warning bells)"
+     ]
+    }
+   ],
+   "page": "Wr20 pp. 34, 40-41, 61-71"
+  },
+  {
+   "id": "order-of-the-unlidded-eye",
+   "name": "Council of Inquisitors / Order of the Unlidded Eye",
+   "kind": "division",
+   "parent": "hierarchy",
+   "summary": "Charon formed the Magisterium Veritatus (Council of Inquisitors) after the Proclamation of Reason to root out Heretics. Its militant arm, the Order of the Unlidded Eye, was known to the populace as the Grim Riders. Today it also investigates grave Dictum Mortuum breaches and runs stings on would-be clients of Forbidden Guilds. Its Order of Acherontia Styx hunts Risen and the brokers of Rising knowledge on both sides of the Shroud.",
+   "local_presence": "One Inquisitor or a small team operating out of the Citadel with broad warrants. Agents of Acherontia Styx have all Risen at least once and are distrusted by their own colleagues.",
+   "leader_titles": [
+    "Inquisitor"
+   ],
+   "roles": [
+    {
+     "title": "Inquisitor",
+     "what": "Investigates Heresy and Dictum Mortuum violations. Philadelphia's Legionnaires shrug off their questions (pp. 35, 64)."
+    },
+    {
+     "title": "Agent of Acherontia Styx",
+     "what": "Handles catastrophic Risings and hunts Shadow-possessed Risen. Given wide discretion and willing to bargain with the devil (p. 389)."
+    }
+   ],
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 2,
+    "influence": 2,
+    "intel": 5,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 4,
+    "politics": 3,
+    "commerce": 0,
+    "ritual": 1,
+    "stealth": 4
+   },
+   "stat_rationale": "Modelled on the Catholic Inquisition. Patrols roads and rivers for Heretics, runs sting operations on Solicitor-seekers, and its Risen-hunting arm crosses the Shroud (pp. 35, 92, 389).",
+   "goal_ideas": [
+    {
+     "title": "Sting a Solicitor's clientele",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "stealth",
+     "description": "Pose as a Forbidden Guild contact and arrest the Hierarchs who come asking."
+    },
+    {
+     "title": "Capture Michel of the Host",
+     "scope": "major",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "Trace the guardian-angel cult's leader, a Hierarchy priority."
+    },
+    {
+     "title": "Contain a Rising",
+     "scope": "major",
+     "asset": "might",
+     "method": "force",
+     "description": "Acherontia Styx hunts a Risen running amok before it makes the news."
+    }
+   ],
+   "allies": [
+    "hierarchy",
+    "the-grim-legion"
+   ],
+   "enemies": [
+    "heretics",
+    "the-host",
+    "solicitors",
+    "mnemoi",
+    "orphic-circle"
+   ],
+   "signature_consequences": [
+    {
+     "table": "botch",
+     "text": "The sting nets a well-connected Anacreon, who now wants the Inquisitor reassigned to the Tempest.",
+     "effects": [
+      "relation(hierarchy,-1)",
+      "cast(inquisitor,compromised)"
+     ]
+    },
+    {
+     "table": "triumph",
+     "text": "A Heretic cell is rounded up and sentenced to the forges. Fear ripples through the badlands.",
+     "effects": [
+      "relation(heretics,-2)",
+      "rumour(The Grim Riders are back on the roads)",
+      "exposure(-1)"
+     ]
+    }
+   ],
+   "page": "Wr20 pp. 35, 92, 389"
+  },
+  {
+   "id": "doomslayers",
+   "name": "The Doomslayers",
+   "kind": "org",
+   "parent": null,
+   "summary": "Independent Spectre-hunters Charon gathered after the Fourth Great Maelstrom, when Spectres overran the Necropoli. They are recognised by the Hierarchy but not part of it, originally paid as bounty hunters for proof of kills. They map the Labyrinth, watch for Hierarchs fallen to their Shadows or replaced by Doppelgangers, and some seek a way to redeem Spectres. They live so close to Oblivion that they fight their own powerful Shadows daily. There are five divisions.",
+   "local_presence": "A handful of veteran hunters and Helldivers based near a Nihil or the Necropolis walls, hired by the council or working bounties.",
+   "leader_titles": [
+    "Division commander (unnamed in core)"
+   ],
+   "roles": [
+    {
+     "title": "Doomslayer",
+     "what": "Spectre hunter and bounty collector (pp. 22, 39)."
+    },
+    {
+     "title": "Helldiver",
+     "what": "Ventures into the Labyrinth to hunt Spectres or retrieve materials; most think them suicidal (p. 22)."
+    }
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 4,
+    "wealth": 2,
+    "intel": 3,
+    "influence": 1,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 5,
+    "intrigue": 2,
+    "politics": 1,
+    "commerce": 1,
+    "ritual": 1,
+    "stealth": 3
+   },
+   "stat_rationale": "An elite but small force of specialists in violence and Labyrinth lore; outside formal politics (pp. 38-39).",
+   "goal_ideas": [
+    {
+     "title": "Purge a Doppelganger from the council",
+     "scope": "major",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "Prove that a respected Hierarch has been replaced, without starting a witch-hunt."
+    },
+    {
+     "title": "Seal or guard a Nihil",
+     "scope": "significant",
+     "asset": "might",
+     "method": "force",
+     "description": "Clear Spectres pouring from a new tear and hold it until it closes."
+    },
+    {
+     "title": "Map a Labyrinth route",
+     "scope": "significant",
+     "asset": "mystique",
+     "method": "stealth",
+     "description": "Helldivers chart a path toward a Malfean's lair."
+    }
+   ],
+   "allies": [
+    "hierarchy",
+    "ferrymen"
+   ],
+   "enemies": [
+    "spectres",
+    "doppelgangers"
+   ],
+   "signature_consequences": [
+    {
+     "table": "setback",
+     "text": "A hunter comes back from the Labyrinth wrong: her Shadow is in charge now.",
+     "effects": [
+      "cast(hunter,defects)",
+      "stability(-1)"
+     ]
+    },
+    {
+     "table": "windfall",
+     "text": "A Shade's lair is cleared and its hoard of soulsteel is claimed as bounty.",
+     "effects": [
+      "asset(wealth,+1)",
+      "relation(hierarchy,+1)"
+     ]
+    }
+   ],
+   "page": "Wr20 pp. 22, 38-39"
+  },
+  {
+   "id": "the-emerald-legion",
+   "name": "The Emerald Legion (Emerald Lord)",
+   "kind": "legion",
+   "parent": "hierarchy",
+   "summary": "Victims of happenstance: accidents, disasters, extreme-sports deaths. Ruled by the Emerald Lord from the Seat of Thorns. Its four Emerald Values preach calculated risk, the worth of the common wraith, learning by failure and constructive criticism, which makes it among Stygia's most positive and productive Legions. Few of its own are smelted. Marcus Lowry's 'Ranks' of about ten, under field-promoted Occasional Centurions, are loaned to other Legions for special operations. Where an Anacreon goes bad, Assessor States arise.",
+   "local_presence": "An Anacreon and a productive civilian workforce running services. Lowry-style Ranks for special operations. Consults Oracles and uses Fatalism to stack the odds.",
+   "leader_titles": [
+    "Emerald Lord",
+    "Anacreon",
+    "Occasional Centurion"
+   ],
+   "roles": [
+    {
+     "title": "Occasional Centurion (OC)",
+     "what": "Field-promoted leader of a Rank of about ten; regular Centurions command 10-12 Ranks (p. 73)."
+    }
+   ],
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 3,
+    "influence": 2,
+    "intel": 2,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 1,
+    "politics": 3,
+    "commerce": 4,
+    "ritual": 2,
+    "stealth": 2
+   },
+   "stat_rationale": "Productive 'cogs' and happiest workers (p. 73); risk-taking small units; Fatalism and Oracle consultation (p. 72).",
+   "goal_ideas": [
+    {
+     "title": "Productivity drive",
+     "scope": "minor",
+     "asset": "wealth",
+     "method": "commerce",
+     "description": "Raise output of a ward's workshops through kindness and incentives."
+    },
+    {
+     "title": "Loan a Rank for a special operation",
+     "scope": "significant",
+     "asset": "might",
+     "method": "politics",
+     "description": "Trade an elite squad to another Legion for favours."
+    }
+   ],
+   "allies": [
+    "the-legion-of-paupers",
+    "the-skeletal-legion",
+    "the-legion-of-fate"
+   ],
+   "enemies": [
+    "assessor-states"
+   ],
+   "signature_consequences": [
+    {
+     "table": "schism",
+     "text": "The local Anacreon convenes an Assessor Board, and the Legion splits between the Values and the cult of productivity.",
+     "effects": [
+      "spawn_goal(Assessor State takeover)",
+      "stability(-2)"
+     ]
+    }
+   ],
+   "page": "Wr20 pp. 71-73"
+  },
+  {
+   "id": "assessor-states",
+   "name": "Assessor States",
+   "kind": "cult",
+   "parent": "the-emerald-legion",
+   "summary": "What happens when an Emerald Anacreon goes bad. These pockets are commonly found in the Shadowlands of dictatorships or bureaucracy-crushed regions. There the Emerald Values become a cult of productivity, and Assessor Boards judge who has earned the right not to be forged. The Emerald Lord does nothing beyond bland talk of 'internal disagreements', and they keep spreading.",
+   "local_presence": "A corrupted Emerald domain or ward with Assessor Boards, quotas and a fearful workforce facing the forge.",
+   "leader_titles": [
+    "Anacreon (corrupted)",
+    "Assessor Board"
+   ],
+   "roles": [
+    {
+     "title": "Assessor",
+     "what": "Board member deciding whether underperformers go to the forges (p. 72)."
+    }
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 3,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 1
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 2,
+    "politics": 3,
+    "commerce": 4,
+    "ritual": 0,
+    "stealth": 1
+   },
+   "stat_rationale": "Bureaucratic terror backed by the forges (p. 72).",
+   "goal_ideas": [
+    {
+     "title": "Expand the Assessor regime to a neighbouring ward",
+     "scope": "significant",
+     "asset": "wealth",
+     "method": "politics",
+     "description": "Absorb a struggling district by promising efficiency."
+    }
+   ],
+   "allies": [],
+   "enemies": [
+    "the-emerald-legion",
+    "renegades"
+   ],
+   "signature_consequences": [
+    {
+     "table": "triumph",
+     "text": "Output soars, the forges glow, and the dissenters vanish.",
+     "effects": [
+      "asset(wealth,+1)",
+      "stability(-1)",
+      "relation(renegades,-1)"
+     ]
+    }
+   ],
+   "page": "Wr20 p. 72"
+  },
+  {
+   "id": "the-legion-of-fate",
+   "name": "The Legion of Fate (Ladies of Fate)",
+   "kind": "legion",
+   "parent": "hierarchy",
+   "summary": "Those whose deaths mattered or were foreknown: martyrs, sacrificing pilots, Joan of Arc. Ruled by the Lady of Fate and her council of Ladies from the Isle of Eurydice. Smallest and least homogeneous Legion but the most stable. It stays out of Necropolis politics and has no seat on Anacreon councils. Its flexible civil service forms ad hoc task forces, and its military is elite. Three battalions of Equitaes patrol the Tempest.",
+   "local_presence": "A small contingent under an Anacreon covering a Necropolis or a whole province: a Chancellor of Reaping, a Chancellor of Politics and Administration, and an Overlord of Military Affairs. Patrols of four Legionnaires and a Centurion answer far-flung calls for help.",
+   "leader_titles": [
+    "Lady of Fate",
+    "Anacreon",
+    "Overlord of Military Affairs"
+   ],
+   "roles": [
+    {
+     "title": "Chancellor of Reaping",
+     "what": "Oversees finding Fate-marked Enfants (p. 77)."
+    },
+    {
+     "title": "Equitaes",
+     "what": "Armoured cavalry on bonded Stygian steeds (Argos 5) (pp. 76-77)."
+    }
+   ],
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 4,
+    "wealth": 2,
+    "influence": 2,
+    "intel": 4,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 2,
+    "politics": 1,
+    "commerce": 1,
+    "ritual": 4,
+    "stealth": 2
+   },
+   "stat_rationale": "Elite but small. The Lady chose Charon and the Paupers broker her influence. Fate-marked members and close ties to Oracles (pp. 76-78, 162-163).",
+   "goal_ideas": [
+    {
+     "title": "Shepherd a fated Enfant",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "ritual",
+     "description": "Reap a soul whose death was foretold before another Legion can claim it."
+    },
+    {
+     "title": "Tip a deadlocked council",
+     "scope": "major",
+     "asset": "intel",
+     "method": "politics",
+     "description": "Quietly steer the Paupers' tiebreaking vote."
+    }
+   ],
+   "allies": [
+    "the-legion-of-paupers",
+    "the-emerald-legion",
+    "oracles"
+   ],
+   "enemies": [],
+   "signature_consequences": [
+    {
+     "table": "windfall",
+     "text": "A prophecy from Eurydice arrives just in time, and the patrol is where it needs to be.",
+     "effects": [
+      "goal_progress(+2)",
+      "relation(pcs,+1)"
+     ]
+    }
+   ],
+   "page": "Wr20 pp. 76-78"
+  },
+  {
+   "id": "the-grim-legion",
+   "name": "The Grim Legion (Smiling Lord)",
+   "kind": "legion",
+   "parent": "hierarchy",
+   "summary": "Those who died by violence: mostly victims, and many soldiers. Ruled by the Smiling Lord from the Seat of Burning Waters and one of the two largest Legions. The Smiling Lord promises every murder victim a chance to face their killer. Infiltrators and Retrievers hunt murderers across the dead, Grim Reapers try to reap the killers of those they reap, and the Great Ledger records every death story. The Legion looks the other way at Dictum Mortuum breaches made to find a killer. Its military is skull-helmed and uniform, and his Executioners are his personal guard.",
+   "local_presence": "Often the dominant Legion in old military cities (Paris under Vauban, Rome under Agrippa). Grim patrols, an Infiltrator working a murder casefile, Scribes taking testimony.",
+   "leader_titles": [
+    "Smiling Lord",
+    "Anacreon",
+    "Master Scribe"
+   ],
+   "roles": [
+    {
+     "title": "Infiltrator",
+     "what": "Undercover investigator who gains a suspected murderer's trust and may act as judge, jury and executioner (p. 82)."
+    },
+    {
+     "title": "Retriever",
+     "what": "Solo or strike-team operator who brings back or eliminates a target and publicises the case (p. 82)."
+    },
+    {
+     "title": "Sardonicai",
+     "what": "Elite ambassadors to other Necropoli and Dark Kingdoms (p. 82)."
+    },
+    {
+     "title": "Executioner",
+     "what": "Oath-sworn bodyguard in a smiling-skull helm; uses Keening to rout foes (p. 83)."
+    }
+   ],
+   "tier_range": [
+    3,
+    5
+   ],
+   "assets": {
+    "might": 5,
+    "wealth": 3,
+    "influence": 2,
+    "intel": 4,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 5,
+    "intrigue": 3,
+    "politics": 3,
+    "commerce": 1,
+    "ritual": 1,
+    "stealth": 3
+   },
+   "stat_rationale": "Largest-army rival of the Skeletal Legion, with a synthesis of every era's tactics. Murder investigations need intel, and Nihil-borne strike units give it stealth (pp. 81-83).",
+   "goal_ideas": [
+    {
+     "title": "Bring a murderer to the Smiling Lord",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "Find a killer reborn in another Legion's ranks and drag him to trial."
+    },
+    {
+     "title": "Seize control of the council",
+     "scope": "major",
+     "asset": "might",
+     "method": "force",
+     "description": "Use military dominance to sideline rival Anacreons."
+    },
+    {
+     "title": "Torment a living killer",
+     "scope": "minor",
+     "asset": "mystique",
+     "method": "force",
+     "description": "Harass a murderer across the Shroud while the Legion looks away."
+    }
+   ],
+   "allies": [
+    "the-emerald-legion",
+    "the-skeletal-legion",
+    "the-iron-legion",
+    "the-legion-of-paupers"
+   ],
+   "enemies": [
+    "the-silent-legion",
+    "the-penitent-legion"
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "Grim Reapers clash with another Legion's Reapers over a murderer's soul. The other Anacreon delivers him discorporated to keep the peace.",
+     "effects": [
+      "relation(the-skeletal-legion,-1)",
+      "goal_progress(+1)"
+     ]
+    },
+    {
+     "table": "botch",
+     "text": "A vengeance haunting is filmed and the wrong mortal is driven mad.",
+     "effects": [
+      "exposure(+2)",
+      "relation(order-of-the-unlidded-eye,-1)"
+     ]
+    }
+   ],
+   "page": "Wr20 pp. 61-64, 70, 81-84"
+  },
+  {
+   "id": "the-iron-legion",
+   "name": "The Iron Legion (Ashen Lady)",
+   "kind": "legion",
+   "parent": "hierarchy",
+   "summary": "Those who died of old age, plus junkies whose bodies aged early and everyone the other Legions don't claim. Ruled by the shrewd Ashen Lady from the opulent Renaissance Seat of Shadows. Meticulous planners whose motto is 'expect anything'. They draw on the vast expertise of the elderly: the Salon think tank, the Maelstrom Prediction and Preparation Unit, Mediators who secretly carry messages across the Shroud, and Advocates who represent accused wraiths. The Lady lets members bend the Dictum Mortuum to visit living kin, yet the Legion is ruthless toward other Legions' Skinriders.",
+   "local_presence": "A well-organised contingent with veteran Regulars (the Elder Legions), a few Specials beta-testing new weapons, an Advocate's office, MPPU Maelstrom drills and quiet Mediators.",
+   "leader_titles": [
+    "Ashen Lady",
+    "Anacreon"
+   ],
+   "roles": [
+    {
+     "title": "Mediator",
+     "what": "Passes messages across the Shroud on the Lady's orders without knowing why (p. 81)."
+    },
+    {
+     "title": "Advocate",
+     "what": "Lawyer defending Legionnaires, often lent to other Legions (p. 81)."
+    },
+    {
+     "title": "MPPU analyst",
+     "what": "Forecasts Maelstroms, designs fortifications and training (pp. 80-81)."
+    },
+    {
+     "title": "Special",
+     "what": "Elite operative testing the Salon's latest weapons (p. 81)."
+    }
+   ],
+   "tier_range": [
+    3,
+    5
+   ],
+   "assets": {
+    "might": 4,
+    "wealth": 4,
+    "influence": 3,
+    "intel": 4,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 3,
+    "politics": 4,
+    "commerce": 3,
+    "ritual": 1,
+    "stealth": 2
+   },
+   "stat_rationale": "A huge catch-all membership with generals, financiers and lawyers. Mediators give rare Skinlands influence (pp. 80-81).",
+   "goal_ideas": [
+    {
+     "title": "Maelstrom-proof the district",
+     "scope": "major",
+     "asset": "wealth",
+     "method": "commerce",
+     "description": "The MPPU rebuilds walls and drills residents ahead of a predicted storm."
+    },
+    {
+     "title": "Send a message through a medium",
+     "scope": "minor",
+     "asset": "influence",
+     "method": "stealth",
+     "description": "Mediators deliver the Lady's instructions to a living contact."
+    },
+    {
+     "title": "Win a landmark trial",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "politics",
+     "description": "Advocates set precedent in a cross-Legion case."
+    }
+   ],
+   "allies": [
+    "the-legion-of-paupers"
+   ],
+   "enemies": [
+    "the-skeletal-legion",
+    "puppeteers"
+   ],
+   "signature_consequences": [
+    {
+     "table": "windfall",
+     "text": "The MPPU's forecast is right: the Iron ward is sealed when the bells ring.",
+     "effects": [
+      "stability(+1)",
+      "relation(hierarchy,+1)"
+     ]
+    }
+   ],
+   "page": "Wr20 pp. 79-81"
+  },
+  {
+   "id": "the-legion-of-paupers",
+   "name": "The Legion of Paupers (Beggar Lord)",
+   "kind": "legion",
+   "parent": "hierarchy",
+   "summary": "Victims of mystery: no clear Deathmarks, too many, or no memory of how they died. They also take the castaways of other Legions. Ruled by the erratic, sardonic Beggar Lord from the Seat of Golden Tears. One of the smallest Legions, underestimated and therefore the empire's best information gatherers. Buskers, sweepers and beggars spy for it. It is the usual tiebreaker in deadlocked councils, thanks to the Lord's ties to the Ladies of Fate. The Onyx Tear is his bodyguard and the Legion of Revelations, which officially does not exist, is his covert arm.",
+   "local_presence": "A modest Anacreon's office plus a network of street-level informants. Pauper soldiers known for never giving ground.",
+   "leader_titles": [
+    "Beggar Lord",
+    "Anacreon"
+   ],
+   "roles": [
+    {
+     "title": "Legion of the Onyx Tear",
+     "what": "25 officer bodyguards in laughing-weeping onyx masks; speak with the Lord's authority in Stygia (p. 75)."
+    },
+    {
+     "title": "Legion of Revelations",
+     "what": "Clandestine cell-structured spies who interpret intelligence and run covert operations anywhere (p. 75)."
+    }
+   ],
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 2,
+    "influence": 2,
+    "intel": 5,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 5,
+    "politics": 4,
+    "commerce": 1,
+    "ritual": 0,
+    "stealth": 5
+   },
+   "stat_rationale": "Knows where the bodies are buried across the Dark Kingdom; too dangerous to destroy (p. 75).",
+   "goal_ideas": [
+    {
+     "title": "Plant informants in a rival Legion",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "stealth",
+     "description": "Street beggars and clerks report on another Anacreon's dealings."
+    },
+    {
+     "title": "Broker the tiebreak",
+     "scope": "major",
+     "asset": "intel",
+     "method": "politics",
+     "description": "Sell the deciding vote in a council deadlock for a lasting concession."
+    }
+   ],
+   "allies": [
+    "the-emerald-legion",
+    "the-iron-legion",
+    "the-legion-of-fate",
+    "the-skeletal-legion"
+   ],
+   "enemies": [
+    "the-grim-legion"
+   ],
+   "signature_consequences": [
+    {
+     "table": "triumph",
+     "text": "A Revelations cell lifts an Anacreon's secret ledger. Every faction in the city now owes the Paupers.",
+     "effects": [
+      "asset(intel,+1)",
+      "relation(hierarchy,+1)",
+      "rumour(The Beggar Lord knows)"
+     ]
+    }
+   ],
+   "page": "Wr20 pp. 74-76"
+  },
+  {
+   "id": "the-penitent-legion",
+   "name": "The Penitent Legion (Laughing Lady)",
+   "kind": "legion",
+   "parent": "hierarchy",
+   "summary": "Victims of madness, their own or a killer's, though most actually died in one moment of perversely bad judgement. The Laughing Lady encourages the myth of insanity so rivals underestimate them. Ruled from the Seat of Succor, a place of therapy where the Order of the Keepers uses Castigate and counselling. Penitent Reapers grab any possibly qualifying soul without paperwork. Commander Liamh's army includes the Storm of Night skirmishers, the Wall of Skulls phalanx, barghest Beast Corps, Flesh Corps Leviathans and Machine Corps Juggernauts, the last two built from failed Penitents. The Storm Maidens Helldive on rescue missions.",
+   "local_presence": "Fast, decisive Reapers, Keeper counsellors and a disciplined combat contingent. Few friends among the big Legions. In Philadelphia it shares the main Citadel with the Emerald and Silent Legions.",
+   "leader_titles": [
+    "Laughing Lady",
+    "Liamh (military commander)",
+    "Anacreon"
+   ],
+   "roles": [
+    {
+     "title": "Keeper",
+     "what": "Companion and therapist using Castigate; the Lady's watchful eyes and helping or punishing hands (p. 78)."
+    },
+    {
+     "title": "Penitent Reaper",
+     "what": "Elite selected Reaper racing other Legions to at-risk Enfants (p. 78)."
+    },
+    {
+     "title": "Storm Maiden",
+     "what": "All-female unit that Helldives into the Tempest on rescues and preemptive strikes (p. 79)."
+    }
+   ],
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 4,
+    "wealth": 2,
+    "influence": 1,
+    "intel": 3,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 4,
+    "intrigue": 3,
+    "politics": 2,
+    "commerce": 1,
+    "ritual": 3,
+    "stealth": 2
+   },
+   "stat_rationale": "Rivals envy its combat excellence. Moliated monstrosities and Castigate therapy (pp. 78-80).",
+   "goal_ideas": [
+    {
+     "title": "Snatch Enfants first",
+     "scope": "minor",
+     "asset": "intel",
+     "method": "force",
+     "description": "Reap madness-marked souls before Grim or Silent Reapers can."
+    },
+    {
+     "title": "Rescue lost wraiths from the Tempest",
+     "scope": "significant",
+     "asset": "might",
+     "method": "force",
+     "description": "The Storm Maidens strike a Spectre hive holding captives."
+    }
+   ],
+   "allies": [
+    "the-legion-of-paupers",
+    "the-emerald-legion",
+    "the-legion-of-fate",
+    "pardoners"
+   ],
+   "enemies": [
+    "the-grim-legion",
+    "the-silent-legion",
+    "the-iron-legion"
+   ],
+   "signature_consequences": [
+    {
+     "table": "setback",
+     "text": "Missing dissidents are glimpsed in a Leviathan's Corpus, and other Legions demand answers.",
+     "effects": [
+      "relation(hierarchy,-1)",
+      "rumour(The Laughing Lady feeds her enemies to the Flesh Corps)"
+     ]
+    }
+   ],
+   "page": "Wr20 pp. 78-80"
+  },
+  {
+   "id": "the-silent-legion",
+   "name": "The Silent Legion (Quiet Lord)",
+   "kind": "legion",
+   "parent": "hierarchy",
+   "summary": "Victims of despair: suicides, the terminally ill who chose their time, doomed rear-guards, those whose last regret was making no difference. Ruled by the Quiet Lord from the Seat of Silence. Reapers in loose Circles fight 'suicidal recidivism' with counselling, discreet Arcanoi and the Enfant's own Passions and Fetters, which strains the Dictum Mortuum. They offer Steel Martyrdom (voluntary forging) as a last resort. Small, underequipped, superb light infantry and scouts. It secretly shelters outlawed Solicitors and Mnemoi. The Rushes of Lethe are the Lord's masked bodyguards, and the Ten Thousand are a few hundred Equitaes who sometimes raid other Dark Kingdoms.",
+   "local_presence": "Counsellors, Pardoners and Monitors in demand. A small scouting and raiding force. Busy, overworked Legionnaires.",
+   "leader_titles": [
+    "Quiet Lord",
+    "Anacreon"
+   ],
+   "roles": [
+    {
+     "title": "Quiet Reaper",
+     "what": "Works in loose Circles to keep new suicides from seeking Oblivion; may suggest Steel Martyrdom (p. 84)."
+    },
+    {
+     "title": "Rushes of Lethe",
+     "what": "Midnight-blue-masked veterans who have 'transcended' despair; ceremonial guards, rumoured covert operators (p. 86)."
+    }
+   ],
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 2,
+    "influence": 2,
+    "intel": 4,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 4,
+    "politics": 2,
+    "commerce": 2,
+    "ritual": 2,
+    "stealth": 4
+   },
+   "stat_rationale": "Second-smallest Legion, focused on quality. Light infantry, scouts and intelligence. Hidden Forbidden Guild skills (pp. 84-86).",
+   "goal_ideas": [
+    {
+     "title": "Rehabilitate a cohort of Enfants",
+     "scope": "minor",
+     "asset": "intel",
+     "method": "ritual",
+     "description": "Use their own Fetters to give new suicides a reason to continue."
+    },
+    {
+     "title": "Raid for prisoners",
+     "scope": "major",
+     "asset": "might",
+     "method": "stealth",
+     "description": "The Ten Thousand slip into a rival Dark Kingdom to free Stygian captives."
+    }
+   ],
+   "allies": [
+    "solicitors",
+    "mnemoi",
+    "pardoners"
+   ],
+   "enemies": [
+    "the-grim-legion"
+   ],
+   "signature_consequences": [
+    {
+     "table": "botch",
+     "text": "Evidence surfaces that a Solicitor is training Silent recruits.",
+     "effects": [
+      "exposure(+1)",
+      "relation(order-of-the-unlidded-eye,-2)",
+      "tie_threat"
+     ]
+    }
+   ],
+   "page": "Wr20 pp. 84-86"
+  },
+  {
+   "id": "the-skeletal-legion",
+   "name": "The Skeletal (Gaunt) Legion (Skeletal Lord)",
+   "kind": "legion",
+   "parent": "hierarchy",
+   "summary": "Victims of sickness and pestilence. Ruled from the Tower of Bone and Seat of Dust by the proclamation-happy Skeletal Lord ('Mister Bonyhands'), who sees himself as Charon's rightful heir and rivals the Smiling Lord for supremacy. Extremely compartmentalised: External Affairs (secret envoys even to Renegades, Heretics and other supernaturals), Internal Affairs Inspector Generals hunting corruption, the Crimson Trefoil compiling disease data for sale, and respected Legion Constables. Archers with relic longbows are its signature, and its squads share bunkhaunts.",
+   "local_presence": "Squads of ten patrolling assigned sections, a Constable office, occasionally a dreaded Inspector General visiting. Lucretia Mott's Philadelphia faction raids Reapers to free Thralls.",
+   "leader_titles": [
+    "Skeletal Lord",
+    "General Overlord",
+    "Inspector General"
+   ],
+   "roles": [
+    {
+     "title": "Inspector General",
+     "what": "Internal Affairs auditor who can get an Anacreon 'fatally reorganized' (pp. 73-74)."
+    },
+    {
+     "title": "Legion Constable",
+     "what": "Detective police for civilians and military (p. 74)."
+    },
+    {
+     "title": "Crimson Trefoil researcher",
+     "what": "Compiles mortal disease knowledge and sells it to help resolve Fetters and Passions (p. 74)."
+    }
+   ],
+   "tier_range": [
+    3,
+    5
+   ],
+   "assets": {
+    "might": 5,
+    "wealth": 3,
+    "influence": 2,
+    "intel": 4,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 4,
+    "intrigue": 3,
+    "politics": 4,
+    "commerce": 2,
+    "ritual": 0,
+    "stealth": 2
+   },
+   "stat_rationale": "One of the two largest Legions, bureaucratically obsessive, with spies and envoys everywhere. The Lady of Fate forbids it to create new diseases (pp. 73-74).",
+   "goal_ideas": [
+    {
+     "title": "Audit the local Anacreon",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "politics",
+     "description": "An Inspector General arrives looking for embezzled oboli and siphoned Thralls."
+    },
+    {
+     "title": "Out-recruit the Iron Legion",
+     "scope": "minor",
+     "asset": "might",
+     "method": "commerce",
+     "description": "Statistics on Enfant collection show the Ashen Lady's Reapers poaching disease deaths."
+    },
+    {
+     "title": "End Thralldom in the city",
+     "scope": "major",
+     "asset": "might",
+     "method": "force",
+     "description": "A Mott-style faction raids inbound Reapers and recruits the freed."
+    }
+   ],
+   "allies": [
+    "the-legion-of-paupers",
+    "the-emerald-legion"
+   ],
+   "enemies": [
+    "the-grim-legion",
+    "the-iron-legion",
+    "the-silent-legion"
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "A new proclamation from the Skeletal Lord reorganises the department mid-operation.",
+     "effects": [
+      "goal_progress(-1)",
+      "stability(-1)"
+     ]
+    },
+    {
+     "table": "triumph",
+     "text": "An Inspector General's report brings down a rival Anacreon.",
+     "effects": [
+      "relation(hierarchy,+1)",
+      "cast(anacreon,compromised)"
+     ]
+    }
+   ],
+   "page": "Wr20 pp. 63, 73-74"
+  },
+  {
+   "id": "ferrymen",
+   "name": "The Ferrymen (Oath-Circle of the Oar)",
+   "kind": "org",
+   "parent": null,
+   "summary": "Legendary guides of the Tempest who predate Stygia and broke with Charon after the First Great Maelstrom. They help lost and endangered wraiths, run the Midnight Express and keep an air of terrifying mystery. Most have undergone the Severance: their Shadow is cut out as an independent monster, a Pasiphae, leaving them immune to Catharsis and vastly powerful. Each carries the lantern, the scythe and the hooded robe. Headquartered on the hidden island-city of Dis. Since Charon vanished they meddle more in Stygian affairs, and they brokered the Covenant of the Millions.",
+   "local_presence": "Rarely more than one Ferryman passing through, or the Midnight Express crew (engineer J.W. Stillwell, Jonathan Jojanns) at the midnight stop.",
+   "leader_titles": [
+    "First (pre-Severance Ferrymen)"
+   ],
+   "roles": [
+    {
+     "title": "Ferryman",
+     "what": "Equal member from the moment he takes the oar; patrols Byways and the Tempest (p. 68)."
+    },
+    {
+     "title": "Midnight Express crew",
+     "what": "Stillwell's crew keep an absolute peace aboard; troublemakers are thrown into the Tempest (p. 69)."
+    }
+   ],
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 4,
+    "wealth": 2,
+    "influence": 1,
+    "intel": 4,
+    "mystique": 5
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 3,
+    "politics": 2,
+    "commerce": 0,
+    "ritual": 4,
+    "stealth": 4
+   },
+   "stat_rationale": "Few but immensely powerful post-Severance beings. The scythe is the deadliest weapon in the Underworld (p. 68).",
+   "goal_ideas": [
+    {
+     "title": "Guide a soul to the Far Shores",
+     "scope": "significant",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Escort a seeker of Transcendence through the Tempest."
+    },
+    {
+     "title": "Divert the Express to a coming crisis",
+     "scope": "major",
+     "asset": "intel",
+     "method": "stealth",
+     "description": "The train stops somewhere new before disaster strikes."
+    }
+   ],
+   "allies": [
+    "harbingers",
+    "doomslayers"
+   ],
+   "enemies": [
+    "spectres"
+   ],
+   "signature_consequences": [
+    {
+     "table": "windfall",
+     "text": "A Ferryman appears at the darkest hour and lights the way out.",
+     "effects": [
+      "goal_progress(+2)",
+      "relation(pcs,+1)"
+     ]
+    }
+   ],
+   "page": "Wr20 pp. 28, 67-69"
+  },
+  {
+   "id": "renegades",
+   "name": "The Renegades",
+   "kind": "faction",
+   "parent": null,
+   "summary": "An umbrella for wraiths whose disagreement with Stygia is political. They range from lone operators and mercenaries to fortified camps, from disillusioned ex-Hierarchs to abolitionists who fight Reapers for new souls, and from bomb-throwers who would tear Stygia down to people who just want to be left alone. They have been diminished since the Third Great Maelstrom, which some of them helped provoke. Gangs dissolve, merge and splinter constantly. Rumours persist of a Renegade Council led by an unseen Renegade Lord, and the coordination at the front suggests it is real.",
+   "local_presence": "A few gangs (5-30 wraiths each) in the badlands between Necropoli or hidden inside a fractured Citadel's no-man's land, plus sympathisers among Thralls and the poor.",
+   "leader_titles": [
+    "Gang boss (varies)",
+    "Renegade Lord (rumoured)"
+   ],
+   "roles": [
+    {
+     "title": "Renegade Lord",
+     "what": "Rumoured head of a Renegade Council of the strongest bands; never seen and has evaded the Hierarchy for centuries (p. 66)."
+    }
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 3,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 4,
+    "intrigue": 3,
+    "politics": 2,
+    "commerce": 1,
+    "ritual": 0,
+    "stealth": 4
+   },
+   "stat_rationale": "Fragmented and poor, but with guerrilla muscle and hideouts. Some make devil's bargains with Spectres and are usually betrayed (pp. 65-67).",
+   "goal_ideas": [
+    {
+     "title": "Free a Thrall coffle",
+     "scope": "significant",
+     "asset": "might",
+     "method": "force",
+     "description": "Ambush Harvesters on the road to market."
+    },
+    {
+     "title": "Smash an underdefended forge",
+     "scope": "major",
+     "asset": "might",
+     "method": "force",
+     "description": "The romantic Renegade dream: wreck the forges and declare revolution."
+    },
+    {
+     "title": "Coordinate the gangs",
+     "scope": "grand",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "A Renegade Council emissary unites rival bands for a single strike."
+    }
+   ],
+   "allies": [
+    "heretics",
+    "alchemists",
+    "haunters"
+   ],
+   "enemies": [
+    "hierarchy",
+    "order-of-the-unlidded-eye"
+   ],
+   "signature_consequences": [
+    {
+     "table": "schism",
+     "text": "A Deathlord's envoy offers amnesty, and the gang splits between those who take it and those who call it a trap.",
+     "effects": [
+      "stability(-2)",
+      "cast(lieutenant,defects)"
+     ]
+    },
+    {
+     "table": "setback",
+     "text": "Spectre 'allies' betray the gang and drag half of it into the Labyrinth.",
+     "effects": [
+      "asset(might,-2)",
+      "relation(spectres,-2)"
+     ]
+    }
+   ],
+   "page": "Wr20 pp. 22, 65-67, 264-265"
+  },
+  {
+   "id": "brotherhood-of-the-black-rabbit",
+   "name": "Brotherhood of the Black Rabbit",
+   "kind": "circle",
+   "parent": "renegades",
+   "summary": "Dead stage magicians, spiritualists and mediums led by the notorious Alexis Naucek. They protect living people who deal with the dead from Hierarchy abuse.",
+   "local_presence": "A small cell watching over local mediums, psychics and séance parlours.",
+   "leader_titles": [
+    "Alexis Naucek"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 1,
+    "influence": 2,
+    "intel": 3,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 4,
+    "politics": 1,
+    "commerce": 1,
+    "ritual": 2,
+    "stealth": 4
+   },
+   "stat_rationale": "Illusionists and mediums with mortal contacts (p. 65).",
+   "goal_ideas": [
+    {
+     "title": "Shield a medium from Legion reprisal",
+     "scope": "minor",
+     "asset": "intel",
+     "method": "stealth",
+     "description": "Hide a gifted mortal's Contract-wraith before the Constables come."
+    }
+   ],
+   "allies": [
+    "renegades",
+    "mediums-and-ghost-hunters"
+   ],
+   "enemies": [
+    "the-iron-legion",
+    "order-of-the-unlidded-eye"
+   ],
+   "signature_consequences": [
+    {
+     "table": "botch",
+     "text": "Their protected medium goes on TV.",
+     "effects": [
+      "exposure(+2)",
+      "tie_threat"
+     ]
+    }
+   ],
+   "page": "Wr20 p. 65"
+  },
+  {
+   "id": "daughters-of-the-scythe",
+   "name": "Daughters of the Scythe",
+   "kind": "circle",
+   "parent": "renegades",
+   "summary": "An all-female gang that rejects Stygia's whole premise and wants to bring it down so something better can be built on its ashes. Once limited to a couple of West Coast Necropoli, it now has chapters across the empire.",
+   "local_presence": "A chapter of a dozen or so, recruiting disaffected women from the Legions and the Thrall pens.",
+   "leader_titles": [
+    "Chapter leader"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 4,
+    "intrigue": 3,
+    "politics": 2,
+    "commerce": 0,
+    "ritual": 0,
+    "stealth": 3
+   },
+   "stat_rationale": "Revolutionary, expanding network (p. 65).",
+   "goal_ideas": [
+    {
+     "title": "Found a new chapter",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "politics",
+     "description": "Recruit in a Necropolis where Stygia's grip is weak."
+    }
+   ],
+   "allies": [
+    "renegades"
+   ],
+   "enemies": [
+    "hierarchy"
+   ],
+   "signature_consequences": [
+    {
+     "table": "triumph",
+     "text": "A Legion outpost burns and the chapter doubles overnight.",
+     "effects": [
+      "asset(might,+1)",
+      "relation(hierarchy,-2)"
+     ]
+    }
+   ],
+   "page": "Wr20 p. 65"
+  },
+  {
+   "id": "doyles-irregulars",
+   "name": "Doyle's Irregulars",
+   "kind": "circle",
+   "parent": "renegades",
+   "summary": "A mob of street-fighting toughs around a hard professional core, based in the Boston Necropolis. They will do anything to anyone for the right price, travel worldwide to finish a contract, and their word is their absolute bond.",
+   "local_presence": "A contract team of 4-10, in town on someone's payroll.",
+   "leader_titles": [
+    "Doyle"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 2,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 1
+   },
+   "methods": {
+    "force": 4,
+    "intrigue": 2,
+    "politics": 0,
+    "commerce": 3,
+    "ritual": 0,
+    "stealth": 3
+   },
+   "stat_rationale": "Mercenary muscle with a reputation (p. 65).",
+   "goal_ideas": [
+    {
+     "title": "Fulfil a contract",
+     "scope": "minor",
+     "asset": "might",
+     "method": "force",
+     "description": "Someone in the city has hired them to break a rival's Haunt."
+    }
+   ],
+   "allies": [],
+   "enemies": [],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "The Irregulars have also been hired by the other side.",
+     "effects": [
+      "relation(pcs,-1)",
+      "spawn_goal(Outbid the Irregulars)"
+     ]
+    }
+   ],
+   "page": "Wr20 p. 65"
+  },
+  {
+   "id": "storm-riders",
+   "name": "Storm Riders",
+   "kind": "circle",
+   "parent": "renegades",
+   "summary": "The pre-eminent biker gang of the Underworld (there are many others). They reject Hierarchy authority and cruise the Byways on a Robin Hood-style crusade for the poor and downtrodden.",
+   "local_presence": "A pack of relic-motorcycle riders passing through on the Byways and stopping to help the oppressed.",
+   "leader_titles": [
+    "Road captain (unnamed)"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 1,
+    "politics": 1,
+    "commerce": 1,
+    "ritual": 0,
+    "stealth": 3
+   },
+   "stat_rationale": "Mobile raiders (p. 65).",
+   "goal_ideas": [
+    {
+     "title": "Ride out a corrupt Marshal",
+     "scope": "significant",
+     "asset": "might",
+     "method": "force",
+     "description": "Drive a Thrall-trading Marshal out of a Byway station."
+    }
+   ],
+   "allies": [
+    "renegades"
+   ],
+   "enemies": [
+    "hierarchy"
+   ],
+   "signature_consequences": [
+    {
+     "table": "windfall",
+     "text": "The freed townsfolk hide the riders from the Legion.",
+     "effects": [
+      "relation(pcs,+1)",
+      "exposure(-1)"
+     ]
+    }
+   ],
+   "page": "Wr20 p. 65"
+  },
+  {
+   "id": "the-flying-column",
+   "name": "The Flying Column",
+   "kind": "circle",
+   "parent": "renegades",
+   "summary": "Founded by the veterans and casualties of the 1916 Easter Rising and dedicated to freeing the Dublin Necropolis from Stygian rule. It has since grown by dozens of members.",
+   "local_presence": "Strongest in Dublin; elsewhere, emissaries seeking arms and allies.",
+   "leader_titles": [
+    "Column commander"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 1,
+    "influence": 2,
+    "intel": 3,
+    "mystique": 1
+   },
+   "methods": {
+    "force": 4,
+    "intrigue": 3,
+    "politics": 3,
+    "commerce": 0,
+    "ritual": 0,
+    "stealth": 4
+   },
+   "stat_rationale": "Guerrilla independence movement (p. 65).",
+   "goal_ideas": [
+    {
+     "title": "Liberate a Necropolis",
+     "scope": "grand",
+     "asset": "might",
+     "method": "force",
+     "description": "Drive the Legions out of Dublin's Citadel."
+    }
+   ],
+   "allies": [
+    "renegades"
+   ],
+   "enemies": [
+    "hierarchy"
+   ],
+   "signature_consequences": [
+    {
+     "table": "setback",
+     "text": "An informer betrays the column's safehouses.",
+     "effects": [
+      "asset(intel,-1)",
+      "cast(organiser,missing)"
+     ]
+    }
+   ],
+   "page": "Wr20 p. 65"
+  },
+  {
+   "id": "heretics",
+   "name": "The Heretics",
+   "kind": "faction",
+   "parent": null,
+   "summary": "Any religious or spiritual group opposed to official Stygian policy. They date from Charon's Proclamation of Reason, which damned the Fishers who had guided souls across the Sea of Shadows to the Far Shores. Most Heretic belief centres on Transcendence, which most Hierarchs now call a myth. The cults feud with each other more than with Stygia. Many follow one charismatic figure; others keep ancient rites or seek ecstatic emotion. Most are tolerated, but those recruiting Stygia's poor are crushed.",
+   "local_presence": "Shrines in the badlands or hidden chapels inside the city; a few dozen adherents across several rival cults.",
+   "leader_titles": [
+    "Prophet / cult leader (varies)",
+    "Archbishop (historical Fishers)"
+   ],
+   "roles": [
+    {
+     "title": "Fisher",
+     "what": "Ancient Heretic guides of souls to the Far Shores; a core of them remains (pp. 34-35, 67)."
+    }
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 1,
+    "influence": 2,
+    "intel": 2,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 3,
+    "politics": 2,
+    "commerce": 1,
+    "ritual": 5,
+    "stealth": 3
+   },
+   "stat_rationale": "Spiritual movements outside the law, rich in rite but poor in arms (pp. 34-35, 66-67).",
+   "goal_ideas": [
+    {
+     "title": "Lead a soul to Transcendence",
+     "scope": "major",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Prove the Hierarchy wrong by helping a wraith Resolve and move on."
+    },
+    {
+     "title": "Recruit among the poor",
+     "scope": "significant",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Preach in the Thrall districts and risk the Legions' wrath."
+    }
+   ],
+   "allies": [
+    "renegades",
+    "pardoners"
+   ],
+   "enemies": [
+    "order-of-the-unlidded-eye",
+    "hierarchy"
+   ],
+   "signature_consequences": [
+    {
+     "table": "schism",
+     "text": "Two cults declare each other's path the road to Oblivion.",
+     "effects": [
+      "stability(-2)",
+      "spawn_goal(Doctrinal war)"
+     ]
+    }
+   ],
+   "page": "Wr20 pp. 22, 34-35, 66-67"
+  },
+  {
+   "id": "riders-of-the-wheel",
+   "name": "Riders of the Wheel",
+   "kind": "cult",
+   "parent": "heretics",
+   "summary": "Heretics who put Chance in place of Fate and treat gambling as the purest form of worship.",
+   "local_presence": "A gambling den and its regulars, stakes paid in relics, oboli and favours.",
+   "leader_titles": [
+    "Croupier-priest (invented)"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 3,
+    "influence": 2,
+    "intel": 2,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 3,
+    "politics": 1,
+    "commerce": 4,
+    "ritual": 3,
+    "stealth": 2
+   },
+   "stat_rationale": "A gambling cult accumulates stakes and debts (p. 67).",
+   "goal_ideas": [
+    {
+     "title": "Win a Haunt at the table",
+     "scope": "significant",
+     "asset": "wealth",
+     "method": "commerce",
+     "description": "Lure a debt-ridden Hierarch into staking his Haunt."
+    }
+   ],
+   "allies": [],
+   "enemies": [
+    "oracles",
+    "the-legion-of-fate"
+   ],
+   "signature_consequences": [
+    {
+     "table": "windfall",
+     "text": "A run of luck brings in an Artifact.",
+     "effects": [
+      "asset(wealth,+1)"
+     ]
+    }
+   ],
+   "page": "Wr20 p. 67"
+  },
+  {
+   "id": "children-of-the-green",
+   "name": "Children of the Green",
+   "kind": "cult",
+   "parent": "heretics",
+   "summary": "Neopagan Heretics who see the afterlife as a balance to the living world. They strive for peace, an end to soulforging, and a moral counterweight to the Underworld's horrors.",
+   "local_presence": "A quiet commune offering refuge and Pathos-rich ritual.",
+   "leader_titles": [
+    "Elder (invented)"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 1,
+    "influence": 2,
+    "intel": 2,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 0,
+    "intrigue": 2,
+    "politics": 3,
+    "commerce": 1,
+    "ritual": 4,
+    "stealth": 2
+   },
+   "stat_rationale": "Pacifist activists (p. 67).",
+   "goal_ideas": [
+    {
+     "title": "Campaign against a forge",
+     "scope": "major",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Turn local opinion against soulforging Thralls."
+    }
+   ],
+   "allies": [
+    "renegades",
+    "alchemists"
+   ],
+   "enemies": [
+    "artificers"
+   ],
+   "signature_consequences": [
+    {
+     "table": "triumph",
+     "text": "A forge is shut 'for repairs' and its Thralls are released into the commune's care.",
+     "effects": [
+      "relation(artificers,-1)",
+      "stability(+1)"
+     ]
+    }
+   ],
+   "page": "Wr20 p. 67"
+  },
+  {
+   "id": "the-host",
+   "name": "The Host",
+   "kind": "cult",
+   "parent": "heretics",
+   "summary": "Believers who think they are reborn as guardian angels of the living and act as such in deliberate defiance of the Dictum Mortuum. One of the most widespread Heretic groups, spreading across Necropoli with lightning speed. Led by the mysterious Michel, whose capture is a Hierarchy priority.",
+   "local_presence": "Cells of wraiths secretly intervening to save mortals, with Outrage, Embody and Fatalism visible to anyone watching.",
+   "leader_titles": [
+    "Michel"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 1,
+    "influence": 3,
+    "intel": 2,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 2,
+    "politics": 2,
+    "commerce": 0,
+    "ritual": 3,
+    "stealth": 3
+   },
+   "stat_rationale": "Fast-spreading, deliberately Shroud-breaking (p. 67).",
+   "goal_ideas": [
+    {
+     "title": "Save a doomed mortal",
+     "scope": "minor",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Intervene openly in a Skinlands tragedy."
+    },
+    {
+     "title": "Spread to a new Necropolis",
+     "scope": "significant",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Preach guardianship to grieving Enfants."
+    }
+   ],
+   "allies": [
+    "heretics"
+   ],
+   "enemies": [
+    "order-of-the-unlidded-eye",
+    "the-iron-legion"
+   ],
+   "signature_consequences": [
+    {
+     "table": "botch",
+     "text": "A 'miracle' goes viral and the angel is on video.",
+     "effects": [
+      "exposure(+3)",
+      "relation(order-of-the-unlidded-eye,-2)"
+     ]
+    }
+   ],
+   "page": "Wr20 p. 67"
+  },
+  {
+   "id": "cult-of-nhudri",
+   "name": "Cult of Nhudri",
+   "kind": "cult",
+   "parent": "artificers",
+   "summary": "A Heretic cult within the Artificers' Guild that worships the great smith Nhudri as divine. What Nhudri thinks of this is unknown. Its traditionalists brand Flux a sacrilege and drove the Alchemists out. Beneath the Guild's union-like surface lie a hundred Nhudri-venerating mystery cults.",
+   "local_presence": "Forge-chapels within Artificer workshops; Nhudri ballads sung by older Chanteurs.",
+   "leader_titles": [
+    "Masterforger"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 3,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 3,
+    "politics": 2,
+    "commerce": 3,
+    "ritual": 5,
+    "stealth": 2
+   },
+   "stat_rationale": "Holds the sacred core of soulforging (pp. 43, 67, 88-89, 173).",
+   "goal_ideas": [
+    {
+     "title": "Purge Flux heresy",
+     "scope": "significant",
+     "asset": "mystique",
+     "method": "intrigue",
+     "description": "Expose a local Alchemist circle to the Legions."
+    }
+   ],
+   "allies": [
+    "artificers"
+   ],
+   "enemies": [
+    "alchemists"
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "A Hammerboy apprentice confesses doubt in the Smith's divinity.",
+     "effects": [
+      "stability(-1)"
+     ]
+    }
+   ],
+   "page": "Wr20 pp. 43, 67, 172-173"
+  },
+  {
+   "id": "council-of-guilds",
+   "name": "The Guilds (Council of Guilds / Compact of the Guilds)",
+   "kind": "org",
+   "parent": null,
+   "summary": "Each Guild is part trade cartel, part secret cabal, built around one Arcanos. The Hierarchy chartered them with litterae patentes in 1405. They warred among themselves, and after the failed 1598 coup Charon's decree, the Breaking, outlawed them all. Officially they are still illegal, but in practice they are tolerated because everyone needs them. 13 of 16 Guilds have signed the revived Compact, which limits political meddling, sets out adjudication, and recognises an elder council. The Guilds fall into High (Artificers, Pardoners, Masquers, Usurers), Working (Chanteurs, Harbingers, Oracles, Sandmen), Criminal (Spooks, Haunters, Proctors, Puppeteers, Monitors) and Forbidden (Solicitors, Mnemoi, with the Alchemists outlawed separately).",
+   "local_presence": "A local Council representative from each Guild present. Guild-friendly Necropoli exist (Los Angeles is Masquer-run), as do hardline ones that crush them. Several Legions run parallel 'Guild' programmes that the Guildwraiths have quietly subverted.",
+   "leader_titles": [
+    "Council of the Guilds"
+   ],
+   "roles": [
+    {
+     "title": "Guild representative",
+     "what": "Senior Guildwraith sitting on the Council; Council rulings bind all signatories (p. 92)."
+    }
+   ],
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 4,
+    "influence": 3,
+    "intel": 4,
+    "mystique": 5
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 4,
+    "politics": 3,
+    "commerce": 5,
+    "ritual": 3,
+    "stealth": 4
+   },
+   "stat_rationale": "Monopolies on the Arcanoi, deals with the Legions behind closed doors, and a constant fear of another Breaking (pp. 86-93).",
+   "goal_ideas": [
+    {
+     "title": "Win a Guild-friendly ruling",
+     "scope": "major",
+     "asset": "intel",
+     "method": "politics",
+     "description": "Back-room deals get patrols to turn a blind eye to Guild business."
+    },
+    {
+     "title": "Crush faux Guildwraiths",
+     "scope": "minor",
+     "asset": "might",
+     "method": "force",
+     "description": "Stamp out unlicensed practitioners charging Guild prices."
+    }
+   ],
+   "allies": [
+    "hierarchy"
+   ],
+   "enemies": [
+    "order-of-the-unlidded-eye"
+   ],
+   "signature_consequences": [
+    {
+     "table": "schism",
+     "text": "Young Guildwraiths chafe at the elders, and whispers of a second coup reach a Deathlord.",
+     "effects": [
+      "stability(-2)",
+      "relation(hierarchy,-2)",
+      "rumour(The Guilds are planning 1598 again)"
+     ]
+    }
+   ],
+   "page": "Wr20 pp. 86-93"
+  },
+  {
+   "id": "artificers",
+   "name": "Artificers' Guild (Inhabit; soulforging)",
+   "kind": "guild",
+   "parent": "council-of-guilds",
+   "summary": "The eldest Guild, descended from Nhudri's three apprentices (the Society of the Hammer). It holds the soulforging that underpins Stygia's economy. It led the 1598 coup, then sold out the Alchemists to survive, and its monopoly cracked anyway. Now the most conservative Guild, ruled by a Council of Masters (Masterforgers, Journeymen, Apprentices) with labour-union customs over mystery cults. Smiths wear a coin hammered from their own hand. Factions include Hammerboys (forging), Wrenchwraiths (machinery), Ghostriders (transport) and Gremlins.",
+   "local_presence": "A forge or two producing soulsteel, oboli and Artifacts for the Legions, hiding in plain sight.",
+   "leader_titles": [
+    "Council of Masters",
+    "Masterforger"
+   ],
+   "roles": [
+    {
+     "title": "Journeyman",
+     "what": "Skilled enough to have his own forge (p. 173)."
+    }
+   ],
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 5,
+    "influence": 2,
+    "intel": 2,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 3,
+    "politics": 3,
+    "commerce": 5,
+    "ritual": 3,
+    "stealth": 1
+   },
+   "stat_rationale": "The Stygian economy relies thoroughly on them (pp. 42, 90, 172-175).",
+   "goal_ideas": [
+    {
+     "title": "Secure a soul supply contract",
+     "scope": "significant",
+     "asset": "wealth",
+     "method": "commerce",
+     "description": "Lock in Thralls and condemned criminals for the forge."
+    },
+    {
+     "title": "Empower Artifacts for the Legion",
+     "scope": "minor",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Trade Artifacts for protection."
+    }
+   ],
+   "allies": [
+    "harbingers",
+    "hierarchy",
+    "cult-of-nhudri"
+   ],
+   "enemies": [
+    "alchemists",
+    "children-of-the-green"
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "A soulsteel shipment moans in the Anacreon's hall and someone recognises the voice.",
+     "effects": [
+      "rumour(The forge took the wrong wraith)",
+      "relation(hierarchy,-1)"
+     ]
+    }
+   ],
+   "page": "Wr20 pp. 42-43, 86-90, 172-175"
+  },
+  {
+   "id": "pardoners",
+   "name": "Pardoners' Guild (Castigate)",
+   "kind": "guild",
+   "parent": "council-of-guilds",
+   "summary": "Shadow-fighters who split from the Solicitors under the iron lantern. Without them Oblivion would long ago have won, so the Breaking barely touched them, and an iron lantern hangs in almost every Necropolis. They joined the coup only to keep Castigate available and to end the persecution of Heretics. Black stains creep up the hands of the experienced. Factions include the Simonists ('Brokers'), who sell Castigate commercially, and the Confessors, masters of the Devil's Dialectic.",
+   "local_presence": "A lantern-lit storefront and a few practitioners, plus Pardoners embedded in the Penitent Keepers and the Silent Legion.",
+   "leader_titles": [
+    "Guild elders (unnamed)"
+   ],
+   "roles": [],
+   "tier_range": [
+    2,
+    3
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 3,
+    "influence": 3,
+    "intel": 3,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 2,
+    "politics": 3,
+    "commerce": 3,
+    "ritual": 5,
+    "stealth": 1
+   },
+   "stat_rationale": "Indispensable spiritual service, a long leash, and High Guild status (pp. 90, 154-157).",
+   "goal_ideas": [
+    {
+     "title": "Cleanse a Shadow-ridden official",
+     "scope": "significant",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Quietly Castigate an Anacreon on the edge of becoming a Spectre."
+    }
+   ],
+   "allies": [
+    "heretics",
+    "the-penitent-legion",
+    "the-silent-legion"
+   ],
+   "enemies": [
+    "solicitors"
+   ],
+   "signature_consequences": [
+    {
+     "table": "botch",
+     "text": "A Castigation fails and feeds the Shadow, and the patient goes into Catharsis in the street.",
+     "effects": [
+      "cast(patient,compromised)",
+      "stability(-1)"
+     ]
+    }
+   ],
+   "page": "Wr20 pp. 90, 154-157"
+  },
+  {
+   "id": "masquers",
+   "name": "Masquers' Guild (Moliate)",
+   "kind": "guild",
+   "parent": "council-of-guilds",
+   "summary": "Shapers of plasm, who began as fashion houses for the soul and became prized spies, assassins and military body-crafters. They followed the Usurers into the coup and out again, which wrecked the rebellion and earned lasting distrust. Everyone of note employs a Masquer and watches them closely. Each bears one unchangeable guildmark. Los Angeles is a Masquer town under Diandra Coulson.",
+   "local_presence": "Houses offering cosmetic and military Moliation; spies everywhere; maskmakers.",
+   "leader_titles": [
+    "House head"
+   ],
+   "roles": [],
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 4,
+    "influence": 3,
+    "intel": 4,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 5,
+    "politics": 3,
+    "commerce": 4,
+    "ritual": 2,
+    "stealth": 4
+   },
+   "stat_rationale": "High Guild; the military needs them, and they serve as spies and actors (pp. 61, 90, 195).",
+   "goal_ideas": [
+    {
+     "title": "Co-opt rivals into the Guild",
+     "scope": "major",
+     "asset": "influence",
+     "method": "intrigue",
+     "description": "Coulson-style capture of a Necropolis by recruiting its Overlords."
+    },
+    {
+     "title": "Replace an official",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "stealth",
+     "description": "Impersonate a Hierarch at a crucial council."
+    }
+   ],
+   "allies": [
+    "usurers",
+    "sandmen",
+    "the-iron-legion"
+   ],
+   "enemies": [
+    "order-of-the-unlidded-eye"
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "The impostor's guildmark is spotted.",
+     "effects": [
+      "cast(agent,compromised)",
+      "goal_progress(-1)"
+     ]
+    }
+   ],
+   "page": "Wr20 pp. 61, 89-90, 195-198"
+  },
+  {
+   "id": "usurers",
+   "name": "Usurers' Guild (Usury)",
+   "kind": "guild",
+   "parent": "council-of-guilds",
+   "summary": "Once Stygia's trusted court recorders and scribes of transactions. They make the soulfire crystals that fuel the forges. Half-hearted participation in the coup, and conflicting testimony afterward, made them the empire's most distrusted Guild, and their archives were destroyed. Three orders survive: the Vault of Breath (healers), the Vault of Bone (enforcing the old checks and balances) and the Vault of Eyes (crime lords subverting Stygian law).",
+   "local_presence": "Pathos and Corpus brokers, healers and witnesses for deals; a Vault of Eyes boss feared even by Spooks.",
+   "leader_titles": [
+    "Vault leaders"
+   ],
+   "roles": [],
+   "tier_range": [
+    2,
+    3
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 4,
+    "influence": 2,
+    "intel": 3,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 3,
+    "politics": 2,
+    "commerce": 5,
+    "ritual": 2,
+    "stealth": 2
+   },
+   "stat_rationale": "Pathos economy and soulfire; High Guild yet mistrusted (pp. 42, 89-90, 216-219).",
+   "goal_ideas": [
+    {
+     "title": "Corner the Pathos market",
+     "scope": "significant",
+     "asset": "wealth",
+     "method": "commerce",
+     "description": "Buy up soulfire before a Maelstrom drives prices up."
+    }
+   ],
+   "allies": [
+    "masquers",
+    "oracles"
+   ],
+   "enemies": [
+    "artificers"
+   ],
+   "signature_consequences": [
+    {
+     "table": "windfall",
+     "text": "A Vault of Bone audit uncovers a crooked Minister.",
+     "effects": [
+      "asset(intel,+1)",
+      "relation(hierarchy,+1)"
+     ]
+    }
+   ],
+   "page": "Wr20 pp. 42, 87-90, 216-219"
+  },
+  {
+   "id": "chanteurs",
+   "name": "Chanteurs' Guild (Keening)",
+   "kind": "guild",
+   "parent": "council-of-guilds",
+   "summary": "Musicians and performers whose Keening moves emotion. They were late to organise. Romantics, they joined the coup as hired spies and saboteurs in the courts and shattered Legion walls, but remained influential afterward. Now a 'soft' Working Guild invited into the halls of power. Factions are mostly bands and troupes, plus the Hard Corps (music as a weapon against Oblivion), the Jesters and the Sanguine Chorus spy network.",
+   "local_presence": "Bands in the Necropolis' venues and singers at Anacreons' courts.",
+   "leader_titles": [
+    "Band leaders"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 2,
+    "influence": 3,
+    "intel": 3,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 4,
+    "politics": 3,
+    "commerce": 3,
+    "ritual": 2,
+    "stealth": 3
+   },
+   "stat_rationale": "Entertainment access to power and the Sanguine Chorus spies (pp. 89-90, 181-184).",
+   "goal_ideas": [
+    {
+     "title": "Sway the court",
+     "scope": "significant",
+     "asset": "influence",
+     "method": "intrigue",
+     "description": "A Keening performance turns the council's mood on a vote."
+    }
+   ],
+   "allies": [
+    "sandmen",
+    "proctors"
+   ],
+   "enemies": [],
+   "signature_consequences": [
+    {
+     "table": "triumph",
+     "text": "A new requiem becomes the Necropolis' anthem.",
+     "effects": [
+      "asset(influence,+1)",
+      "stability(+1)"
+     ]
+    }
+   ],
+   "page": "Wr20 pp. 89-90, 181-184"
+  },
+  {
+   "id": "harbingers",
+   "name": "Harbingers' Guild (Argos)",
+   "kind": "guild",
+   "parent": "council-of-guilds",
+   "summary": "Tempest travellers with maritime and aeronautical customs: messengers, explorers, Privateers and incorruptible Emissaries. They transported both conspirators and the Legions in 1598, and the Breaking barely touched them. Necropoli that ejected them became Maelstrom-wracked backwaters. They have Harbormasters, Circuit Riders and Anemographers. Rescuers have an uneasy relationship with the Ferrymen.",
+   "local_presence": "A Harbormaster at the Byway station, couriers and smugglers for hire.",
+   "leader_titles": [
+    "Harbormaster"
+   ],
+   "roles": [
+    {
+     "title": "Privateer",
+     "what": "Moves any goods, flouting law for a price (p. 151)."
+    }
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 3,
+    "influence": 2,
+    "intel": 4,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 2,
+    "politics": 2,
+    "commerce": 4,
+    "ritual": 1,
+    "stealth": 4
+   },
+   "stat_rationale": "Communications and logistics in a world where news moves at the speed of travel (pp. 150-151).",
+   "goal_ideas": [
+    {
+     "title": "Open a smuggling route",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "stealth",
+     "description": "Run contraband relics past Legion checkpoints via Tempest shortcuts."
+    }
+   ],
+   "allies": [
+    "artificers",
+    "oracles",
+    "ferrymen"
+   ],
+   "enemies": [
+    "spectres"
+   ],
+   "signature_consequences": [
+    {
+     "table": "setback",
+     "text": "A courier vanishes in the Tempest with the messages.",
+     "effects": [
+      "cast(courier,missing)",
+      "asset(intel,-1)"
+     ]
+    }
+   ],
+   "page": "Wr20 pp. 90, 150-153"
+  },
+  {
+   "id": "oracles",
+   "name": "Oracles' Guild (Fatalism)",
+   "kind": "guild",
+   "parent": "council-of-guilds",
+   "summary": "Challengers for the title of eldest Guild. Fate chooses its Oracles. Their long debate is whether to observe, share, or act as Fate's agents. Neutral in the War of the Guilds. Grand High Oracle Selena was exiled by Charon for prophesying his fate, younger Oracles joined the coup, and elders offered themselves as sacrifice. Charon spared their halls for unrecorded reasons. Today a visible, proactive force linked through its Temple to the Lady of Fate. The Alchemists hate them.",
+   "local_presence": "A temple or a seer's parlour, and paid advisers to the Anacreons.",
+   "leader_titles": [
+    "Grand High Oracle"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 3,
+    "influence": 3,
+    "intel": 5,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 3,
+    "politics": 3,
+    "commerce": 2,
+    "ritual": 4,
+    "stealth": 2
+   },
+   "stat_rationale": "Prophecy and the Lady of Fate's connection (pp. 90-91, 162-166).",
+   "goal_ideas": [
+    {
+     "title": "Avert a foreseen disaster",
+     "scope": "major",
+     "asset": "intel",
+     "method": "ritual",
+     "description": "Interfere before the vision of a falling Necropolis comes true."
+    }
+   ],
+   "allies": [
+    "the-legion-of-fate",
+    "harbingers",
+    "usurers"
+   ],
+   "enemies": [
+    "alchemists",
+    "riders-of-the-wheel"
+   ],
+   "signature_consequences": [
+    {
+     "table": "windfall",
+     "text": "A vision pinpoints the next Maelstrom.",
+     "effects": [
+      "goal_progress(+2)",
+      "calendar_event(+7,Predicted Maelstrom)"
+     ]
+    }
+   ],
+   "page": "Wr20 pp. 90-91, 162-166"
+  },
+  {
+   "id": "sandmen",
+   "name": "Sandmen's Guild (Phantasm)",
+   "kind": "guild",
+   "parent": "council-of-guilds",
+   "summary": "Dream-weavers split into squabbling aesthetic schools (Dreamaturgy, Guignol 'Night Terrors', Meditation and Oneiromancers) and practical schools. They splintered in 1598, some joining the revolt and some helping Charon. Left alone as long as they stick to entertainment, though the dream-realm makes a handy meeting place out of the Hierarchy's sight.",
+   "local_presence": "Oneiric theatre troupes and a nightmare-for-hire in the back room.",
+   "leader_titles": [
+    "School master"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 2,
+    "influence": 3,
+    "intel": 3,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 4,
+    "politics": 1,
+    "commerce": 3,
+    "ritual": 3,
+    "stealth": 4
+   },
+   "stat_rationale": "Phantasm reaches into mortal dreams; entertainment access (pp. 90, 208-211).",
+   "goal_ideas": [
+    {
+     "title": "Steer a mortal through dreams",
+     "scope": "significant",
+     "asset": "mystique",
+     "method": "stealth",
+     "description": "Nudge a developer away from demolishing a Fetter-site through recurring nightmares."
+    }
+   ],
+   "allies": [
+    "chanteurs",
+    "masquers"
+   ],
+   "enemies": [],
+   "signature_consequences": [
+    {
+     "table": "botch",
+     "text": "The dream spirals into the dreamer's own nightmare and the mortal checks into a psychiatric ward.",
+     "effects": [
+      "exposure(+1)",
+      "tie_threat"
+     ]
+    }
+   ],
+   "page": "Wr20 pp. 90, 208-211"
+  },
+  {
+   "id": "spooks",
+   "name": "Spooks' Guild (Outrage)",
+   "kind": "guild",
+   "parent": "council-of-guilds",
+   "summary": "Muscle-for-hire with mob-style organisation: the Commission of Five, 99 Bosses, Controllers, Armadars and Defenders. Their public purpose is defending Fetters and loved ones with telekinetic force, at the cost of open Dictum Mortuum violations. They are spared by their willingness to fight Oblivion and by the many officials who owe them. Factions: Lifeliners (Fetter protection), Mementomorians (memorials, Pathos trade), Shroudbreakers (who fight mortal ghost hunters, tied to Haunters) and the Gray Gangs (street crime).",
+   "local_presence": "A Controller and his Armadars running protection and black-market rackets.",
+   "leader_titles": [
+    "Commission of Five",
+    "Boss",
+    "Controller"
+   ],
+   "roles": [
+    {
+     "title": "Armadar",
+     "what": "'Made man' running a circle of Defenders (p. 200)."
+    }
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 4,
+    "wealth": 3,
+    "influence": 2,
+    "intel": 2,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 5,
+    "intrigue": 3,
+    "politics": 2,
+    "commerce": 3,
+    "ritual": 0,
+    "stealth": 2
+   },
+   "stat_rationale": "Criminal Guild of telekinetic enforcers with black markets (pp. 91-92, 199-202).",
+   "goal_ideas": [
+    {
+     "title": "Protection racket on Fetters",
+     "scope": "significant",
+     "asset": "might",
+     "method": "commerce",
+     "description": "Sell Lifeliner guardianship to every wraith in a district."
+    },
+    {
+     "title": "Run off a ghost-hunting crew",
+     "scope": "minor",
+     "asset": "might",
+     "method": "force",
+     "description": "Shroudbreakers scare away a TV team, very visibly."
+    }
+   ],
+   "allies": [
+    "haunters",
+    "puppeteers"
+   ],
+   "enemies": [
+    "sons-of-tertullian"
+   ],
+   "signature_consequences": [
+    {
+     "table": "botch",
+     "text": "Objects fly in front of three phone cameras.",
+     "effects": [
+      "exposure(+2)",
+      "relation(hierarchy,-1)"
+     ]
+    }
+   ],
+   "page": "Wr20 pp. 91-92, 199-202"
+  },
+  {
+   "id": "haunters",
+   "name": "Haunters' Guild (Pandemonium)",
+   "kind": "guild",
+   "parent": "council-of-guilds",
+   "summary": "To outsiders, a social club of misfits and vandals selling hauntings. Veteran Hierarchs treat them as 'anti-Shroud insurgents'. Their true agenda is to keep mortals aware that life goes on after death, which wears the Shroud away, and every paid job is a poke in the Hierarchy's unlidded eye. The War of the Guilds 'purified' them by soulforging their political members.",
+   "local_presence": "A loose crew of eccentrics with a long list of haunted houses.",
+   "leader_titles": [
+    "(no fixed hierarchy)"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 2,
+    "influence": 3,
+    "intel": 2,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 3,
+    "politics": 1,
+    "commerce": 2,
+    "ritual": 3,
+    "stealth": 3
+   },
+   "stat_rationale": "Criminal Guild; their influence comes from mortal fear (pp. 91, 203-207).",
+   "goal_ideas": [
+    {
+     "title": "Make a building famous",
+     "scope": "significant",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Turn a site into a celebrated haunt and drive its Shroud down."
+    }
+   ],
+   "allies": [
+    "spooks",
+    "mnemoi",
+    "renegades"
+   ],
+   "enemies": [
+    "order-of-the-unlidded-eye"
+   ],
+   "signature_consequences": [
+    {
+     "table": "triumph",
+     "text": "The haunting makes national news.",
+     "effects": [
+      "exposure(+2)",
+      "asset(influence,+1)",
+      "place_control(haunt)"
+     ]
+    }
+   ],
+   "page": "Wr20 pp. 89-91, 203-207"
+  },
+  {
+   "id": "proctors",
+   "name": "Proctors' Guild (Embody)",
+   "kind": "guild",
+   "parent": "council-of-guilds",
+   "summary": "The first Guild to organise as a monopolistic service, selling Embodied intercession in the Skinlands. Split between business-minded service providers, idealists and those chasing the addictive rush of fleshly sensation. Seen as walking violations of Charon's will. Hardline Necropoli try to monopolise Embody themselves. Eager coup supporters, so the Legions hunted them hard after the Breaking.",
+   "local_presence": "A discreet broker who can get a wraith seen, heard or felt by the living, at a price.",
+   "leader_titles": [
+    "Guild masters"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 3,
+    "influence": 3,
+    "intel": 2,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 3,
+    "politics": 1,
+    "commerce": 4,
+    "ritual": 2,
+    "stealth": 3
+   },
+   "stat_rationale": "Criminal Guild selling cross-Shroud services (pp. 89-91, 158-161).",
+   "goal_ideas": [
+    {
+     "title": "Deliver a message to the living",
+     "scope": "minor",
+     "asset": "mystique",
+     "method": "commerce",
+     "description": "Embody a client's words to a grieving family."
+    }
+   ],
+   "allies": [
+    "alchemists",
+    "chanteurs"
+   ],
+   "enemies": [
+    "the-iron-legion"
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "A Proctor stays Embodied too long chasing the sensation.",
+     "effects": [
+      "exposure(+1)",
+      "cast(proctor,compromised)"
+     ]
+    }
+   ],
+   "page": "Wr20 pp. 89-91, 158-161"
+  },
+  {
+   "id": "puppeteers",
+   "name": "Puppeteers' Guild (Puppetry)",
+   "kind": "guild",
+   "parent": "council-of-guilds",
+   "summary": "Possessors of the living, behind millennia of oracles, cult figureheads and ancestral voices. Their abuse of Puppetry feeds the Shadow, and possession is the empire's most loathed Dictum Mortuum violation. Charon's sleeper agents gutted them before 1598. They led the coup, were scattered by the Breaking, and for centuries survived as insular local circles tied to particular mortal cultures. Younger, globally-minded leaders are now reuniting the Guild, spurred by the 4th and 5th Great Maelstroms to intervene in mortal affairs.",
+   "local_presence": "A small circle working through a particular mortal subculture and its Consorts.",
+   "leader_titles": [
+    "Circle leader"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 2,
+    "influence": 5,
+    "intel": 3,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 4,
+    "politics": 3,
+    "commerce": 1,
+    "ritual": 2,
+    "stealth": 4
+   },
+   "stat_rationale": "The most direct influence over the living (pp. 89-90, 212-215).",
+   "goal_ideas": [
+    {
+     "title": "Steer a mortal institution",
+     "scope": "major",
+     "asset": "influence",
+     "method": "intrigue",
+     "description": "Ride a councilman to block a demolition or start a war."
+    }
+   ],
+   "allies": [
+    "monitors",
+    "spooks"
+   ],
+   "enemies": [
+    "the-iron-legion",
+    "order-of-the-unlidded-eye",
+    "sons-of-tertullian"
+   ],
+   "signature_consequences": [
+    {
+     "table": "botch",
+     "text": "The host is seen 'possessed' and an exorcist is called.",
+     "effects": [
+      "exposure(+3)",
+      "relation(sons-of-tertullian,-2)"
+     ]
+    }
+   ],
+   "page": "Wr20 pp. 89-90, 212-215"
+  },
+  {
+   "id": "monitors",
+   "name": "Monitors' Guild (Lifeweb)",
+   "kind": "guild",
+   "parent": "council-of-guilds",
+   "summary": "Masters of the strands between wraiths and their Fetters. From the Byzantine era they served the nobility and then blackmailed it: no faction could survive without a Monitor on retainer to threaten its rivals' Fetters. The Breaking let their victims bar every door, and they remain paranoid fugitives. Guildmark: they never close their eyes.",
+   "local_presence": "One or two hidden practitioners selling Fetter protection, or Fetter threats.",
+   "leader_titles": [
+    "(few formal lodges)"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 2,
+    "influence": 2,
+    "intel": 5,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 5,
+    "politics": 2,
+    "commerce": 2,
+    "ritual": 2,
+    "stealth": 4
+   },
+   "stat_rationale": "Criminal Guild trading in Fetter knowledge and blackmail (pp. 91, 185-188).",
+   "goal_ideas": [
+    {
+     "title": "Map a rival's Fetters",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "Learn every anchor of an Anacreon for leverage."
+    }
+   ],
+   "allies": [
+    "puppeteers",
+    "solicitors",
+    "the-silent-legion"
+   ],
+   "enemies": [
+    "hierarchy"
+   ],
+   "signature_consequences": [
+    {
+     "table": "triumph",
+     "text": "A Fetter dossier on the local Overlord changes hands.",
+     "effects": [
+      "asset(intel,+2)",
+      "tie_threat"
+     ]
+    }
+   ],
+   "page": "Wr20 pp. 91, 185-188"
+  },
+  {
+   "id": "alchemists",
+   "name": "Alchemists' Guild (Flux)",
+   "kind": "guild",
+   "parent": "council-of-guilds",
+   "summary": "Artificer misfits who mastered Flux: decaying, reshaping and rendering relics, and pushing them across the Shroud. They plotted the 1598 coup with Mnemoi whispers, were sold out by the Artificers, and Flux was decreed an abomination with entropic ties to Oblivion. Never invited into the Compact. Some aided Stygia and still trade where Artificers hold little sway. They practise relicforging as a humane alternative to soulforging, shelter rogue Artificers, and hate the Oracles.",
+   "local_presence": "A circle doing quiet business in a Necropolis the Artificers don't control.",
+   "leader_titles": [
+    "Circle elders"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 3,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 3,
+    "politics": 1,
+    "commerce": 4,
+    "ritual": 3,
+    "stealth": 4
+   },
+   "stat_rationale": "Outlawed but in demand for relic work (pp. 89-90, 167-171).",
+   "goal_ideas": [
+    {
+     "title": "Break the forges' monopoly",
+     "scope": "major",
+     "asset": "wealth",
+     "method": "commerce",
+     "description": "Undercut soulsteel with relicsteel in the local market."
+    }
+   ],
+   "allies": [
+    "proctors",
+    "renegades",
+    "children-of-the-green"
+   ],
+   "enemies": [
+    "artificers",
+    "cult-of-nhudri",
+    "oracles"
+   ],
+   "signature_consequences": [
+    {
+     "table": "setback",
+     "text": "Artificers tip off the Legion about the relicforge.",
+     "effects": [
+      "asset(wealth,-1)",
+      "relation(artificers,-2)"
+     ]
+    }
+   ],
+   "page": "Wr20 pp. 88-90, 167-171"
+  },
+  {
+   "id": "solicitors",
+   "name": "Solicitors' Guild (Intimation)",
+   "kind": "guild",
+   "parent": "council-of-guilds",
+   "summary": "A Forbidden Guild of desire-manipulators, always entwined with decadent nobility. Its 'thousand personal betrayals' during the Black Death got it outlawed a century before the coup. The survivors then truly conspired, egging on the other Guilds. Membership means soulforging, yet the halls of power still buy their services. Now a secret society with one law: never Intimate a Guildmate. Its Spokes are Leo (enforcement, Shadow lore), Aries (grudge ledgers, infiltrating the Legions) and Capricorn (mortal affairs as a game board).",
+   "local_presence": "One or two hidden operators reached by luck. Seeking them invites an Unlidded Eye sting. Rumoured inside the Silent Legion.",
+   "leader_titles": [
+    "Spoke leaders"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 3,
+    "influence": 4,
+    "intel": 4,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 0,
+    "intrigue": 5,
+    "politics": 4,
+    "commerce": 2,
+    "ritual": 2,
+    "stealth": 5
+   },
+   "stat_rationale": "Forbidden kingmakers whose art reaches wraiths and mortals alike (pp. 85, 92, 176-180).",
+   "goal_ideas": [
+    {
+     "title": "Install a puppet Anacreon",
+     "scope": "grand",
+     "asset": "influence",
+     "method": "intrigue",
+     "description": "Bend the desires of council members until a Solicitor's client holds the seat."
+    }
+   ],
+   "allies": [
+    "the-silent-legion",
+    "monitors"
+   ],
+   "enemies": [
+    "pardoners",
+    "order-of-the-unlidded-eye",
+    "hierarchy"
+   ],
+   "signature_consequences": [
+    {
+     "table": "botch",
+     "text": "A Pardoner detects Intimation residue on the council.",
+     "effects": [
+      "exposure(+2)",
+      "cast(client,compromised)",
+      "relation(hierarchy,-2)"
+     ]
+    }
+   ],
+   "page": "Wr20 pp. 85, 92, 176-180"
+  },
+  {
+   "id": "mnemoi",
+   "name": "The Mnemoi (Mnemosynis)",
+   "kind": "guild",
+   "parent": "council-of-guilds",
+   "summary": "The most reviled wraiths in Stygia: memory-readers and memory-rewriters who predate the empire, once its judges and record-keepers. They were stripped, exiled and hunted for crimes no one can quite remember. They secretly whispered the Alchemists toward the 1598 coup. Their militant Periphaeans hunt the worst criminals and anonymously deliver them, with irrefutable evidence, to the Legions. They shelter in the Silent Legion and sell memories as addiction or weapon.",
+   "local_presence": "Perhaps one hidden Mnemos trading in forgetting.",
+   "leader_titles": [
+    "Ancients (Periphaean leaders)"
+   ],
+   "roles": [
+    {
+     "title": "Periphaean",
+     "what": "Hunts criminals and delivers them to the Legions; the Mnemoi's last tie to the Hierarchy (p. 190)."
+    }
+   ],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 2,
+    "influence": 2,
+    "intel": 5,
+    "mystique": 5
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 5,
+    "politics": 2,
+    "commerce": 2,
+    "ritual": 3,
+    "stealth": 5
+   },
+   "stat_rationale": "Forbidden, few, and terrifying to beings made of memory (pp. 85, 92-93, 189-194).",
+   "goal_ideas": [
+    {
+     "title": "Make the Necropolis forget",
+     "scope": "major",
+     "asset": "mystique",
+     "method": "stealth",
+     "description": "Erase a scandal, or a wraith, from collective memory."
+    }
+   ],
+   "allies": [
+    "haunters",
+    "the-silent-legion"
+   ],
+   "enemies": [
+    "hierarchy",
+    "order-of-the-unlidded-eye"
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "Gaps in memory spread too widely and everyone notices the missing time.",
+     "effects": [
+      "rumour(The Mnemoi are back)",
+      "exposure(+1)"
+     ]
+    }
+   ],
+   "page": "Wr20 pp. 85, 88, 92-93, 189-194"
+  },
+  {
+   "id": "spectres",
+   "name": "Spectres (the Shadow-Eaten)",
+   "kind": "antagonist",
+   "parent": null,
+   "summary": "Wraiths whose Shadows have permanently won. Their existences are brief and intense, and they serve Oblivion. Their caste society runs on intensity of Dark Passion, not coercion: Malfeans, then Shades, Nephwracks and Doppelgangers. Shades are mindless shock troops born of wraiths lost in Harrowings or Maelstroms. Nephwracks are warped heralds and priests of the Malfeans. They ride Maelstroms, ambush Byways, infiltrate Necropoli, burn Fetters and harvest mortal souls by implanting Dark Passions. A Spectre hive-mind lets them share Arcanoi.",
+   "local_presence": "Packs lurking beyond the walls and near Nihils, Doppelgangers already inside, and a Shade haunting a cursed site (La Colonne Médici in Paris). They surge during every Maelstrom.",
+   "leader_titles": [
+    "Malfean",
+    "Nephwrack (herald)"
+   ],
+   "roles": [
+    {
+     "title": "Shade",
+     "what": "Howling shock trooper; leads every assault and Maelstrom surge (p. 363)."
+    },
+    {
+     "title": "Nephwrack",
+     "what": "Emissary and priest interpreting the Malfeans' dreams (p. 363)."
+    }
+   ],
+   "tier_range": [
+    2,
+    5
+   ],
+   "assets": {
+    "might": 5,
+    "wealth": 1,
+    "influence": 3,
+    "intel": 3,
+    "mystique": 5
+   },
+   "methods": {
+    "force": 5,
+    "intrigue": 3,
+    "politics": 0,
+    "commerce": 0,
+    "ritual": 3,
+    "stealth": 4
+   },
+   "stat_rationale": "Oblivion's armies, Dark Arcanoi and Tempest ambushes; Skinriding cults give mortal influence (pp. 345-365).",
+   "goal_ideas": [
+    {
+     "title": "Breach the Citadel during the storm",
+     "scope": "grand",
+     "asset": "might",
+     "method": "force",
+     "description": "Ride a Maelstrom through the walls."
+    },
+    {
+     "title": "Byway robbery",
+     "scope": "significant",
+     "asset": "might",
+     "method": "stealth",
+     "description": "Open a Wormhole Nihil mid-Byway and swarm the caravan."
+    },
+    {
+     "title": "Harvest a mortal soul",
+     "scope": "minor",
+     "asset": "mystique",
+     "method": "intrigue",
+     "description": "Nurture Dark Passions in a mortal until a psychotic break triggers Rapacity."
+    }
+   ],
+   "allies": [
+    "malfean-cults"
+   ],
+   "enemies": [
+    "hierarchy",
+    "doomslayers",
+    "ferrymen",
+    "renegades"
+   ],
+   "signature_consequences": [
+    {
+     "table": "triumph",
+     "text": "The wall falls in the storm and a ward is lost to the Labyrinth.",
+     "effects": [
+      "place_control(necropolis)",
+      "relation(hierarchy,-3)",
+      "cast(defender,dead)"
+     ]
+    },
+    {
+     "table": "schism",
+     "text": "Shades stampede over their own allies.",
+     "effects": [
+      "asset(might,-1)",
+      "stability(-2)"
+     ]
+    }
+   ],
+   "page": "Wr20 pp. 39, 345-365"
+  },
+  {
+   "id": "doppelgangers",
+   "name": "Doppelgangers",
+   "kind": "antagonist",
+   "parent": "spectres",
+   "summary": "The lowest caste and the only Spectres that pass for wraiths and frequent Skinlands haunts. Only the triumphant Shadow behind their eyes gives them away. Factions: Assassins, Banshees (Keening), Conjurers (Phantasm), Doubles (impersonation), Goads (false friends who feed a Shadow), Leeches (Pathos parasites), Oddities, Riders (Puppetry, cults, even governments), Spiders (Lifeweb Fetter-destroyers who make Faustian deals with mortals) and Spies. They pose as providers of rare Arcanoi to learn a Necropolis' secrets and push gentrification or arson against Fetter-sites.",
+   "local_presence": "One or two infiltrators living as ordinary wraiths; a Rider steering a mortal official.",
+   "leader_titles": [],
+   "roles": [
+    {
+     "title": "Spider",
+     "what": "Confirms then destroys every Fetter of a target (p. 362)."
+    },
+    {
+     "title": "Goad",
+     "what": "Befriends wraiths and coaxes the Shadow into control (p. 362)."
+    }
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 1,
+    "influence": 3,
+    "intel": 4,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 5,
+    "politics": 2,
+    "commerce": 1,
+    "ritual": 2,
+    "stealth": 5
+   },
+   "stat_rationale": "Infiltration, impersonation and Fetter-wrecking (pp. 345-346, 361-362).",
+   "goal_ideas": [
+    {
+     "title": "Infiltrate the council",
+     "scope": "major",
+     "asset": "intel",
+     "method": "stealth",
+     "description": "Replace an official using Moliate and set rivals at each other's throats."
+    },
+    {
+     "title": "Gentrify a Fetter away",
+     "scope": "significant",
+     "asset": "influence",
+     "method": "intrigue",
+     "description": "Push a redevelopment that erases a wraith's anchor."
+    }
+   ],
+   "allies": [
+    "spectres"
+   ],
+   "enemies": [
+    "doomslayers",
+    "pardoners"
+   ],
+   "signature_consequences": [
+    {
+     "table": "windfall",
+     "text": "A trusted Mnemoi-for-hire turns out to have mapped the entire Citadel.",
+     "effects": [
+      "asset(intel,+2)",
+      "rumour(Someone on the council is not who they seem)"
+     ]
+    }
+   ],
+   "page": "Wr20 pp. 345-346, 361-362"
+  },
+  {
+   "id": "malfean-cults",
+   "name": "Malfean cults (Neverborn and Onceborn)",
+   "kind": "cult",
+   "parent": "spectres",
+   "summary": "Malfeans are the god-kings of the Shadow-Eaten. Neverborn are primordial beasts that carved the Labyrinth and slumber there. Onceborn (Cabalists) are former wraiths grown godlike, who war by proxy and may hoard power to unleash Maelstroms. Gorool shattered Charon's fleet and took him into the deep. Many Malfeans pose as deities to mortal cults, or Skinride officials in governments and corporations. Some secretly steer Heretic cults and Renegade gangs who think they serve Transcendence or freedom. Named Malfeans: Lamachis the Devourer (Americas), Rabark the Inhabited, Mulhecturous the Putrescent.",
+   "local_presence": "A mortal 'church' or a corporate board seeded by Nephwrack possession, plus an unwitting Heretic cult or gang in the Shadowlands.",
+   "leader_titles": [
+    "Malfean",
+    "Nephwrack priest"
+   ],
+   "roles": [],
+   "tier_range": [
+    2,
+    5
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 3,
+    "influence": 4,
+    "intel": 3,
+    "mystique": 5
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 5,
+    "politics": 3,
+    "commerce": 2,
+    "ritual": 5,
+    "stealth": 4
+   },
+   "stat_rationale": "Background masterminds working through mortal and wraith proxies (pp. 40, 363-365).",
+   "goal_ideas": [
+    {
+     "title": "Spread disease and despair through a cult",
+     "scope": "major",
+     "asset": "influence",
+     "method": "ritual",
+     "description": "Nephwracks possess cultists to prove their god's power."
+    },
+    {
+     "title": "Subvert a Heretic cult",
+     "scope": "significant",
+     "asset": "mystique",
+     "method": "intrigue",
+     "description": "Make the faithful believe the Void is Transcendence."
+    }
+   ],
+   "allies": [
+    "spectres"
+   ],
+   "enemies": [
+    "hierarchy",
+    "heretics",
+    "doomslayers"
+   ],
+   "signature_consequences": [
+    {
+     "table": "triumph",
+     "text": "A mass tragedy among the cult's mortals spawns a Maelstrom.",
+     "effects": [
+      "calendar_event(+1,Maelstrom (3+ Bells))",
+      "exposure(+2)"
+     ]
+    }
+   ],
+   "page": "Wr20 pp. 40, 363-365"
+  },
+  {
+   "id": "sons-of-tertullian",
+   "name": "The Sons of Tertullian",
+   "kind": "org",
+   "parent": null,
+   "summary": "Hardline Christian ghost hunters who see every ghost, wraith or Spectre, as evil. They torment possessors out of their victims, and if the victim dies, at least they die nobly. Governed by a council of elders called the Host and run from monasteries around the world. Their knowledge is deep but narrow: good at driving wraiths away, ignorant of the difference between wraiths and Spectres or of the deeper Underworld.",
+   "local_presence": "A small team from a regional monastery, called in on 'possession' cases.",
+   "leader_titles": [
+    "The Host (council of elders)"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 2,
+    "influence": 2,
+    "intel": 2,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 4,
+    "intrigue": 1,
+    "politics": 1,
+    "commerce": 0,
+    "ritual": 4,
+    "stealth": 2
+   },
+   "stat_rationale": "Brutal, faith-armed exorcists (p. 408).",
+   "goal_ideas": [
+    {
+     "title": "Cleanse a haunted site",
+     "scope": "significant",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Exorcise a Haunt, threatening Fetters and residents alike."
+    }
+   ],
+   "allies": [],
+   "enemies": [
+    "puppeteers",
+    "spooks",
+    "haunters",
+    "the-host"
+   ],
+   "signature_consequences": [
+    {
+     "table": "triumph",
+     "text": "The exorcism succeeds, and the Haunt and the Fetter inside it are scoured.",
+     "effects": [
+      "place_control(haunt)",
+      "tie_threat",
+      "exposure(+1)"
+     ]
+    }
+   ],
+   "page": "Wr20 pp. 407-408"
+  },
+  {
+   "id": "benandanti",
+   "name": "The Benandanti",
+   "kind": "org",
+   "parent": null,
+   "summary": "People born with a caul, 'unhooded' by a Benandante mentor and trained until 20. The caul lets them see through the Shroud. Their Ekstasis lets them project into the Underworld between sunset and sunrise only. Their named fennel swords act as Stygian steel. They are 700 years old, headquartered in Lombardy, and meet at Raduni. Factions: Dannati (all wraiths are damned), Redentori (guide lost souls onward) and Isolatori (keep the worlds apart).",
+   "local_presence": "One or two walkers with a mentor-student pair, sometimes allied, sometimes hostile depending on faction.",
+   "leader_titles": [
+    "Sapienzia (teacher)"
+   ],
+   "roles": [
+    {
+     "title": "Novizio",
+     "what": "Student under a sapienzia until age 20 (p. 407)."
+    }
+   ],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 3,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 1,
+    "politics": 1,
+    "commerce": 0,
+    "ritual": 4,
+    "stealth": 2
+   },
+   "stat_rationale": "A small hereditary order with spirit projection and Stygian-grade blades (pp. 407-408).",
+   "goal_ideas": [
+    {
+     "title": "Guide a lost soul onward",
+     "scope": "minor",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Redentori escort a Drone or Enfant toward rest."
+    }
+   ],
+   "allies": [
+    "heretics"
+   ],
+   "enemies": [],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "A Benandante is trapped in the Underworld at sunrise.",
+     "effects": [
+      "cast(walker,missing)",
+      "spawn_goal(Bring the walker home)"
+     ]
+    }
+   ],
+   "page": "Wr20 pp. 407-408"
+  },
+  {
+   "id": "orphic-circle",
+   "name": "The Orphic Circle",
+   "kind": "org",
+   "parent": null,
+   "summary": "A Thessaly-based mix of mortals, mages and monsters seeking to understand death by any means: drugs, torture, sacrifice of the living and the dead. It has the best grasp of the Underworld among living groups and shares it freely, which the Hierarchy hates. Its Great Work is the destruction of the Shroud. Projects include a 'spirit nuke' to cleanse the Labyrinth. About 300 members, some of whom die on purpose to become wraith agents. It worships Diké. The nine-member Ebon Bench is torn between the Orgiophontes and the Dikea after Sergei Krilov's disappearance.",
+   "local_presence": "A cell of researchers and a few wraith agents loyal to the Circle, not to any afterlife authority.",
+   "leader_titles": [
+    "Ebon Bench"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 3,
+    "influence": 3,
+    "intel": 4,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 4,
+    "politics": 2,
+    "commerce": 1,
+    "ritual": 5,
+    "stealth": 3
+   },
+   "stat_rationale": "Ruthless occult researchers with agents on both sides (pp. 408-409).",
+   "goal_ideas": [
+    {
+     "title": "Kidnap a wraith for interrogation",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "force",
+     "description": "Go straight to the source of an ancient scroll."
+    },
+    {
+     "title": "Advance the Great Work",
+     "scope": "epochal",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Thin the Shroud permanently at a chosen site."
+    }
+   ],
+   "allies": [
+    "renegades"
+   ],
+   "enemies": [
+    "hierarchy",
+    "order-of-the-unlidded-eye"
+   ],
+   "signature_consequences": [
+    {
+     "table": "botch",
+     "text": "The experiment tears the Shroud and something comes through.",
+     "effects": [
+      "exposure(+3)",
+      "spawn_goal(Close the breach)"
+     ]
+    }
+   ],
+   "page": "Wr20 pp. 408-409"
+  },
+  {
+   "id": "aeg-paranormal-research-wing",
+   "name": "AEG Paranormal Research Wing",
+   "kind": "org",
+   "parent": null,
+   "summary": "A branch of the multinational Alternate Energy Group, funded by the Pinch Trust. It once boiled wraiths down to Pathos with Ectoplasmic Converter Engines. It is now finishing the Stochastical Extrusion Engine, a permanent window into the Underworld, at its lab outside Rutland, Vermont, where the Shroud already hovers around 3. Staffed by driven, well-paid, loyal scientists.",
+   "local_presence": "A lab, a well-funded research team and a dangerously thin Shroud on site.",
+   "leader_titles": [
+    "Ruby Mather (former lead)"
+   ],
+   "roles": [],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 5,
+    "influence": 3,
+    "intel": 3,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 2,
+    "politics": 2,
+    "commerce": 4,
+    "ritual": 1,
+    "stealth": 3
+   },
+   "stat_rationale": "Corporate money and technology (p. 408).",
+   "goal_ideas": [
+    {
+     "title": "Switch on the SEE",
+     "scope": "major",
+     "asset": "wealth",
+     "method": "commerce",
+     "description": "Open a permanent viewing window into the Underworld."
+    }
+   ],
+   "allies": [],
+   "enemies": [
+    "hierarchy",
+    "spectres"
+   ],
+   "signature_consequences": [
+    {
+     "table": "triumph",
+     "text": "The engine works, and the local Shroud collapses.",
+     "effects": [
+      "exposure(+3)",
+      "calendar_event(+0,Shroud breach at the lab)"
+     ]
+    }
+   ],
+   "page": "Wr20 p. 408"
+  },
+  {
+   "id": "orpheus-group",
+   "name": "The Orpheus Group",
+   "kind": "org",
+   "parent": null,
+   "summary": "A Silicon-Valley-style startup that uses drugs, meditation and cryogenics to project its agents' spirits as pseudo-wraiths. It sells haunting investigations, contact with the dead, 'fumigation' of wraiths (destroying them or their Fetters) and corporate espionage. It knows little of Stygia and works only in the Shadowlands. Its rival is Terrel & Squib, and its history includes Project Flatline and Project Echo.",
+   "local_presence": "A field team of projectors and handlers working a client's case.",
+   "leader_titles": [
+    "Corporate management"
+   ],
+   "roles": [
+    {
+     "title": "Projector",
+     "what": "Living agent walking as a ghost (pp. 468, 477)."
+    }
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 4,
+    "influence": 3,
+    "intel": 3,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 3,
+    "politics": 1,
+    "commerce": 4,
+    "ritual": 1,
+    "stealth": 4
+   },
+   "stat_rationale": "A paid service crossing the Shroud with technology (pp. 468-476).",
+   "goal_ideas": [
+    {
+     "title": "Fumigate a Haunt",
+     "scope": "significant",
+     "asset": "might",
+     "method": "force",
+     "description": "A client wants the ghost gone, and the Fetter is the easy target."
+    }
+   ],
+   "allies": [],
+   "enemies": [
+    "spectres"
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "A projector strikes a deal with the wraith instead of fumigating it.",
+     "effects": [
+      "relation(pcs,+1)",
+      "cast(projector,defects)"
+     ]
+    }
+   ],
+   "page": "Wr20 pp. 468-476, 485-487"
+  },
+  {
+   "id": "mediums-and-ghost-hunters",
+   "name": "Mediums and ghost hunters",
+   "kind": "org",
+   "parent": null,
+   "summary": "The unorganised mortal side: gifted mediums who form Contracts with wraiths (some use them for blackmail, like the 'Serpentines' ring), rumours of a CIA office using wraith spies, reality-TV ghost hunters who overstate results but spread evidence, and amateurs with Ouija boards who lower the Shroud. Wraiths work with mediums for affection, Pathos, Fetter protection or favours to the living, or because they are blackmailed.",
+   "local_presence": "A storefront psychic, a podcast ghost-hunting crew, and a few amateurs.",
+   "leader_titles": [],
+   "roles": [],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 2,
+    "influence": 3,
+    "intel": 2,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 3,
+    "politics": 1,
+    "commerce": 3,
+    "ritual": 2,
+    "stealth": 1
+   },
+   "stat_rationale": "Individually weak, collectively the main source of exposure (pp. 288, 406-407).",
+   "goal_ideas": [
+    {
+     "title": "Prove the haunting on camera",
+     "scope": "minor",
+     "asset": "influence",
+     "method": "commerce",
+     "description": "A TV crew stakes out a Haunt with night-vision gear."
+    }
+   ],
+   "allies": [
+    "brotherhood-of-the-black-rabbit"
+   ],
+   "enemies": [],
+   "signature_consequences": [
+    {
+     "table": "botch",
+     "text": "Footage of a Materialized wraith goes viral.",
+     "effects": [
+      "exposure(+3)"
+     ]
+    }
+   ],
+   "page": "Wr20 pp. 288, 406-407"
+  },
+  {
+   "id": "dark-kingdom-of-jade",
+   "name": "Dark Kingdom of Jade (Yellow Springs) - Chinatown presence",
+   "kind": "faction",
+   "parent": null,
+   "summary": "The stable, populous, rich empire of the dead ruled by Qin Shihuang, the Jade Emperor (Yu Huang), through a bureaucracy of more than 20 provinces. It has Immortal Guards, enslaved wraiths turned into White Jade, and the hell-city of Ti Yu. It clashed with Stygia during World War II, and its Chinatowns sit inside major Stygian Necropoli. Rumour says the western Necropoli of North America are its next target.",
+   "local_presence": "A Chinatown quarter with Jade guards, merchants, smugglers and diplomats.",
+   "leader_titles": [
+    "Jade Emperor (Yu Huang)",
+    "Provincial officials"
+   ],
+   "roles": [],
+   "tier_range": [
+    2,
+    5
+   ],
+   "assets": {
+    "might": 4,
+    "wealth": 5,
+    "influence": 2,
+    "intel": 3,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 3,
+    "politics": 4,
+    "commerce": 5,
+    "ritual": 3,
+    "stealth": 2
+   },
+   "stat_rationale": "A rich imperial power with unique Arcanoi, present locally as a trading enclave (pp. 40, 434-440).",
+   "goal_ideas": [
+    {
+     "title": "Expand the enclave",
+     "scope": "major",
+     "asset": "wealth",
+     "method": "commerce",
+     "description": "Buy influence with Stygian officials as a prelude to expansion."
+    }
+   ],
+   "allies": [],
+   "enemies": [
+    "hierarchy"
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "Stolen Stygian steel turns up in the Chinatown market.",
+     "effects": [
+      "relation(hierarchy,-1)",
+      "rumour(Jade agents are buying Legion arms)"
+     ]
+    }
+   ],
+   "page": "Wr20 pp. 40, 434-440"
+  }
+ ],
+ "place_types": [
+  {
+   "id": "haunt",
+   "name": "Haunt",
+   "summary": "A thin place where raw emotion has worn the Shroud down: an abandoned mansion, or a basement where a child was once locked in the dark. Wraiths use it as home and refuge, Slumber there, and fortify it against Maelstroms. The local Shroud is reduced by the Haunt's rating (minimum 4) and does not fluctuate. Points that would push it below 4 become echoes (Deadly, Forbidding, Isolated, Jinxed, Nightmarish, Obscured, Resonant, Slipping). It shelters 5 wraiths per rating level and subtracts its rating from a Maelstrom's level. Many Haunts gather Memoriam for wraiths who stay there. Contested by every faction (Background p. 143; systems pp. 288-291).",
+   "page": "Wr20 pp. 143, 288-291"
+  },
+  {
+   "id": "necropolis",
+   "name": "Necropolis and Citadel",
+   "summary": "A city of the dead, usually built in the oldest or most death-dense part of a living city around a fortified Citadel. Typically ruled by a council of Anacreons, one per Legion except Fate. Civil ranks run Chancellor, Minister, Inspector, Adjuster, Clerk. Examples: Edinburgh, built on a Nihil-cratered volcano; Los Angeles, a Masquer-run Guild town with its Citadel in Vernon; Paris, wholly underground in the catacombs; Philadelphia, with split Citadels; Rome, with satellite citadels under Grim Overlords. Each has Maelstrom bells (pp. 61-65, 286).",
+   "page": "Wr20 pp. 21, 61-65"
+  },
+  {
+   "id": "hierarchy-outpost",
+   "name": "Hierarchy outpost / Pathos-harvesting station",
+   "summary": "A fortified Legion post at a site of strong mortal emotion (Paris uses the Louvre, Montmartre and the Eiffel Tower) built to collect Pathos from awestruck visitors. Heavily garrisoned and an obvious target for raiders. Marshals and Regents run smaller domains away from Citadels (pp. 63, 70-71).",
+   "page": "Wr20 pp. 63, 70-71"
+  },
+  {
+   "id": "byway",
+   "name": "Byway",
+   "summary": "The only stable paths through the Tempest, maintained and patrolled under Hierarchy authority. Used by emissaries of every faction, and a favourite place for Spectre ambushes: Wormhole Nihils opened mid-road, Spectres striking from the storm with +5 ambush dice, Doppelgangers joining caravans (pp. 67, 345).",
+   "page": "Wr20 pp. 67, 345"
+  },
+  {
+   "id": "nihil",
+   "name": "Nihil",
+   "summary": "A temporary or permanent tear in reality, many with a pull that sucks nearby wraiths down. Some lead straight to the Labyrinth. Examples are the La Brea tar pits and LA's oil-well Nihils, more of which keep opening than there are Legionnaires to guard, and the crater at Arthur's Seat in Edinburgh. Grim Legion units use them as instant transport (pp. 22, 61, 83).",
+   "page": "Wr20 pp. 22, 61, 83"
+  },
+  {
+   "id": "fetter-site",
+   "name": "Fetter site",
+   "summary": "The living person, place or object anchoring a wraith. A wraith regains Willpower by interacting with it, Slumbers inside it to heal, and is Harrowed if it is destroyed. Deliberately attacking another wraith's Fetter is among the vilest crimes of the dead. Spectres (Spiders, Doppelgangers) and Monitors target them, and Spooks (Lifeliners) and Lifeweb protect them. Gentrification and fire are Doppelganger favourites (pp. 48-49, 307-311, 361-362).",
+   "page": "Wr20 pp. 48-49, 307-311, 361-362"
+  },
+  {
+   "id": "relic-ground",
+   "name": "Relic-hunting ground",
+   "summary": "Skinlands spots that keep producing relics: dangerous curves, incinerators, museum fires and burned collections. Strong teams claim the best spots and young wraiths pick over the leavings. A museum fire can flood the market overnight. The Skeletal Legion pays top obolus for relic longbows (pp. 44, 74).",
+   "page": "Wr20 pp. 44, 74"
+  },
+  {
+   "id": "soulforge",
+   "name": "Soulforge / foundry",
+   "summary": "Where souls (Thralls, criminals, Drones, plasmics, Spectres) are melted over soulfire crystals and hammered into soulsteel goods and oboli. Run by the Artificers in practice; Nhudri's great forge in Stygia is the original. Renegades romanticise smashing them (pp. 42-43, 65).",
+   "page": "Wr20 pp. 42-43, 65"
+  },
+  {
+   "id": "thrall-market",
+   "name": "Thrall market / Reaper coffle route",
+   "summary": "Where Harvesters sell freshly Reaped Enfants in Reaper's Chains as Thralls, or ship them to the forges. Reapers ambush travellers and raid Renegade camps to keep coffles full. Renegades and Philadelphia's Skeletal faction raid inbound Reapers to free them (pp. 47, 63).",
+   "page": "Wr20 pp. 42, 47, 63"
+  },
+  {
+   "id": "renegade-camp",
+   "name": "Renegade encampment / badlands",
+   "summary": "The wildlands between Necropoli, from lone hideouts to fortified camps Hierarchy wraiths dare not enter. Heretic temples and shrines share these contested badlands. Some Renegade 'no-man's lands' lie inside fractured Necropoli such as Philadelphia (pp. 63, 65-67).",
+   "page": "Wr20 pp. 63, 65-67"
+  },
+  {
+   "id": "heretic-shrine",
+   "name": "Heretic temple or shrine",
+   "summary": "Few cults are welcome inside even small Necropoli, so their temples stand in the badlands or hide in humble places inside Stygian cities. Cults recruiting among Stygia's poor are the ones Legions crack down on hardest (p. 67).",
+   "page": "Wr20 p. 67"
+  },
+  {
+   "id": "guildhall",
+   "name": "Guildhall / Guild storefront",
+   "summary": "Officially illegal, but every neighbourhood has its shop with a Pardoner's iron lantern in the window. High Guilds practise openly. Working Guilds are found through members. Criminal Guilds are reached through cutouts on the wrong side of the tracks, and the Forbidden Guilds only by luck, or through an Unlidded Eye sting. Masquer houses, Chanteur venues and Artificer forges are all forms (pp. 91-92, 154).",
+   "page": "Wr20 pp. 91-92, 154"
+  },
+  {
+   "id": "chinatown",
+   "name": "Chinatown enclave (Dark Kingdom of Jade)",
+   "summary": "Inside major Stygian Necropoli such as London, New York and San Francisco, a quarter of Jade architecture and guards. It is a place for lower commerce, unofficial communication and darker vices, where members of other Dark Kingdoms mingle. Rumours say the western Necropoli of North America are Yu Huang's next target (pp. 434, 440).",
+   "page": "Wr20 pp. 434, 440"
+  },
+  {
+   "id": "midnight-express-stop",
+   "name": "Midnight Express stop",
+   "summary": "A station where the Ferrymen-guarded spectral train arrives at precisely midnight local time. Regular stops are great Necropoli (New York, Atlanta, London, Rome). It sometimes stops at new places ahead of a looming crisis. Peace on board is absolute (p. 69).",
+   "page": "Wr20 p. 69"
+  },
+  {
+   "id": "assessor-state",
+   "name": "Assessor State",
+   "summary": "A pocket of Emerald Legion control, usually in the Shadowlands of dictatorships or bureaucracy-choked places. There the Emerald Values have curdled into a cult of productivity, and Assessor Boards decide who is spared the forges (p. 72).",
+   "page": "Wr20 p. 72"
+  },
+  {
+   "id": "spectre-lair",
+   "name": "Spectre-haunted site / Labyrinth breach",
+   "summary": "A place Spectres hold: Doppelgangers haunting the scene of their death and seeding it with negative emotion, a Shade-held tower such as La Colonne Médici in Paris, or a Nihil leading to a Nephwrack lair. Every attempt to cleanse them risks disaster (pp. 63, 361-363).",
+   "page": "Wr20 pp. 63, 361-363"
+  }
+ ],
+ "consequences": {
+  "botch": [
+   {
+    "text": "A Skinlands operation is caught clearly on camera (a Materialized agent, or Arcanoi with visible effects) and spreads online faster than the empire's suppressors can bury it.",
+    "methods": [
+     "force",
+     "stealth"
+    ],
+    "effects": [
+     "exposure(+3)",
+     "relation(hierarchy,-1)"
+    ],
+    "page": "Wr20 p. 283"
+   },
+   {
+    "text": "The agent's Shadow seizes Catharsis mid-operation, imperils its own and others' Fetters, and insults a Legion patrol.",
+    "methods": [
+     "intrigue",
+     "politics"
+    ],
+    "effects": [
+     "cast(agent,compromised)",
+     "tie_threat",
+     "relation(hierarchy,-1)"
+    ],
+    "page": "Wr20 p. 236"
+   },
+   {
+    "text": "A Fetter is destroyed in the crossfire and the agent is dragged into a Harrowing.",
+    "methods": [
+     "force"
+    ],
+    "effects": [
+     "cast(agent,missing)",
+     "stability(-1)",
+     "tie_threat"
+    ],
+    "page": "Wr20 pp. 243, 308"
+   },
+   {
+    "text": "Hysteria spirals: the mortals panic, the Shroud dips to its floor and Spectres notice the thin spot.",
+    "methods": [
+     "ritual",
+     "force"
+    ],
+    "effects": [
+     "exposure(+2)",
+     "relation(spectres,-1)",
+     "spawn_goal(Hold the thin place)"
+    ],
+    "page": "Wr20 p. 283"
+   },
+   {
+    "text": "The deal was a Doppelganger's set-up. The 'Mnemoi' contact was a Spectre mapping the faction's defences.",
+    "methods": [
+     "commerce",
+     "intrigue"
+    ],
+    "effects": [
+     "asset(intel,-2)",
+     "rumour(A Spectre walks among us)"
+    ],
+    "page": "Wr20 p. 346"
+   },
+   {
+    "text": "The faction stumbles into an Unlidded Eye sting while seeking a Forbidden Guild's help.",
+    "methods": [
+     "intrigue",
+     "commerce"
+    ],
+    "effects": [
+     "cast(go-between,compromised)",
+     "relation(order-of-the-unlidded-eye,-2)",
+     "exposure(+1)"
+    ],
+    "page": "Wr20 p. 92"
+   },
+   {
+    "text": "A failed Pathos transfer or Castigation reverses: the giver is drained, or the Shadow is fed instead of tamed.",
+    "methods": [
+     "ritual"
+    ],
+    "effects": [
+     "stability(-1)",
+     "asset(mystique,-1)"
+    ],
+    "page": "Wr20 pp. 155, 217"
+   },
+   {
+    "text": "The Resolution attempt fails catastrophically. The Fetter dies in a freak accident and its wraith falls into a Destruction Harrowing.",
+    "methods": [
+     "ritual"
+    ],
+    "effects": [
+     "cast(elder,missing)",
+     "tie_threat",
+     "stability(-2)"
+    ],
+    "page": "Wr20 p. 311"
+   }
+  ],
+  "complication": [
+   {
+    "text": "Two Legions' Reapers both claim the same Enfant and lawyers, combat or the Paupers must settle it.",
+    "methods": [
+     "politics",
+     "force"
+    ],
+    "effects": [
+     "goal_progress(-1)",
+     "relation(hierarchy,-1)"
+    ],
+    "page": "Wr20 p. 70"
+   },
+   {
+    "text": "A Maelstrom warning bell rings and everyone must drop the plan and find shelter.",
+    "methods": [],
+    "effects": [
+     "goal_progress(-1)",
+     "calendar_event(+1,Maelstrom)"
+    ],
+    "page": "Wr20 p. 286"
+   },
+   {
+    "text": "A reality-TV crew arrives at the Haunt the faction uses as a base.",
+    "methods": [
+     "stealth"
+    ],
+    "effects": [
+     "exposure(+1)",
+     "spawn_goal(Get rid of the ghost hunters quietly)"
+    ],
+    "page": "Wr20 p. 288"
+   },
+   {
+    "text": "The local Anacreon demands a cut, an Artifact or a favour in exchange for looking away.",
+    "methods": [
+     "commerce",
+     "politics"
+    ],
+    "effects": [
+     "asset(wealth,-1)",
+     "relation(hierarchy,+1)"
+    ],
+    "page": "Wr20 pp. 45, 91"
+   },
+   {
+    "text": "An accusation of Guild membership is used as a club against the faction's representative.",
+    "methods": [
+     "politics"
+    ],
+    "effects": [
+     "cast(representative,compromised)",
+     "stability(-1)"
+    ],
+    "page": "Wr20 p. 91"
+   },
+   {
+    "text": "The relic market floods after a museum fire and the faction's stockpile loses its value.",
+    "methods": [
+     "commerce"
+    ],
+    "effects": [
+     "asset(wealth,-1)"
+    ],
+    "page": "Wr20 p. 44"
+   },
+   {
+    "text": "A mortal Fetter moves away or is renovating the old house, and the tie weakens.",
+    "methods": [],
+    "effects": [
+     "tie_threat",
+     "goal_progress(-1)"
+    ],
+    "page": "Wr20 pp. 308-309"
+   },
+   {
+    "text": "A medium the faction relies on starts blackmailing it by threatening a Fetter.",
+    "methods": [
+     "intrigue"
+    ],
+    "effects": [
+     "tie_threat",
+     "spawn_goal(Deal with the medium)"
+    ],
+    "page": "Wr20 p. 406"
+   }
+  ],
+  "windfall": [
+   {
+    "text": "A mass tragedy in the Skinlands floods the Shadowlands with Enfants, and the faction's Reapers get there first.",
+    "methods": [
+     "force",
+     "commerce"
+    ],
+    "effects": [
+     "asset(might,+1)",
+     "asset(wealth,+1)"
+    ],
+    "page": "Wr20 pp. 38-40, 47"
+   },
+   {
+    "text": "A museum fire or collection burn-off brings a cache of rare relics (relic longbows the Skeletal Legion pays top obolus for).",
+    "methods": [
+     "commerce"
+    ],
+    "effects": [
+     "asset(wealth,+1)"
+    ],
+    "page": "Wr20 pp. 44, 74"
+   },
+   {
+    "text": "A famous wraith's Memoriam swells after a documentary in the Skinlands, and its Pathos pays for weeks of work.",
+    "methods": [],
+    "effects": [
+     "asset(mystique,+1)",
+     "goal_progress(+1)"
+    ],
+    "page": "Wr20 p. 144"
+   },
+   {
+    "text": "A Ferryman or the Midnight Express arrives at just the right moment.",
+    "methods": [],
+    "effects": [
+     "goal_progress(+2)",
+     "relation(ferrymen,+1)"
+    ],
+    "page": "Wr20 pp. 68-69"
+   },
+   {
+    "text": "Pauper beggars sell the faction an Anacreon's secret.",
+    "methods": [
+     "intrigue"
+    ],
+    "effects": [
+     "asset(intel,+1)",
+     "relation(the-legion-of-paupers,+1)"
+    ],
+    "page": "Wr20 p. 75"
+   },
+   {
+    "text": "A Thrall coffle breaks its chains and its members join the faction.",
+    "methods": [
+     "force"
+    ],
+    "effects": [
+     "asset(might,+1)",
+     "relation(hierarchy,-1)"
+    ],
+    "page": "Wr20 p. 47"
+   },
+   {
+    "text": "A Haunt's echoes (Obscured, Forbidding) scare off the investigators by themselves.",
+    "methods": [
+     "stealth"
+    ],
+    "effects": [
+     "exposure(-2)"
+    ],
+    "page": "Wr20 pp. 289-290"
+   }
+  ],
+  "triumph": [
+   {
+    "text": "The faction claims a strong Haunt, a sanctuary that holds through the next Maelstrom.",
+    "methods": [
+     "force",
+     "ritual"
+    ],
+    "effects": [
+     "place_control(haunt)",
+     "stability(+1)"
+    ],
+    "page": "Wr20 pp. 288-291"
+   },
+   {
+    "text": "A Spectre incursion is broken at the walls and the Doomslayers bring back trophies.",
+    "methods": [
+     "force"
+    ],
+    "effects": [
+     "relation(hierarchy,+2)",
+     "asset(might,+1)"
+    ],
+    "page": "Wr20 p. 39"
+   },
+   {
+    "text": "A member Resolves a Fetter in peace. The faction gains a story of hope and a step toward Transcendence.",
+    "methods": [
+     "ritual"
+    ],
+    "effects": [
+     "stability(+2)",
+     "rumour(Someone moved on)"
+    ],
+    "page": "Wr20 p. 311"
+   },
+   {
+    "text": "An Artificer Empowers a battle Artifact for the faction's champion.",
+    "methods": [
+     "ritual",
+     "commerce"
+    ],
+    "effects": [
+     "asset(mystique,+1)",
+     "asset(might,+1)"
+    ],
+    "page": "Wr20 p. 174"
+   },
+   {
+    "text": "The faction's representative wins a council seat or Status.",
+    "methods": [
+     "politics"
+    ],
+    "effects": [
+     "asset(influence,+1)",
+     "relation(hierarchy,+1)"
+    ],
+    "page": "Wr20 pp. 71, 146"
+   },
+   {
+    "text": "A mortal institution is steered (dreams, a possessed official, a well-timed haunting) and the demolition of the faction's Fetter-sites is cancelled.",
+    "methods": [
+     "intrigue",
+     "stealth"
+    ],
+    "effects": [
+     "asset(influence,+1)",
+     "goal_progress(+2)",
+     "exposure(+1)"
+    ],
+    "page": "Wr20 pp. 64, 209, 213"
+   },
+   {
+    "text": "A traitor or Doppelganger is unmasked by a Pardoner's Castigate.",
+    "methods": [
+     "intrigue",
+     "ritual"
+    ],
+    "effects": [
+     "stability(+1)",
+     "cast(traitor,dead)"
+    ],
+    "page": "Wr20 pp. 346, 361"
+   }
+  ],
+  "setback": [
+   {
+    "text": "A Maelstrom tears through the faction's ward and its weaker members are swept into the Tempest.",
+    "methods": [],
+    "effects": [
+     "asset(might,-1)",
+     "cast(member,missing)"
+    ],
+    "page": "Wr20 pp. 286-291"
+   },
+   {
+    "text": "Spiders destroy one Fetter after another and the faction's members fall into Harrowings.",
+    "methods": [],
+    "effects": [
+     "tie_threat",
+     "stability(-1)",
+     "asset(might,-1)"
+    ],
+    "page": "Wr20 p. 362"
+   },
+   {
+    "text": "Legionnaires seize the faction's Artifacts as 'too valuable for commoners'.",
+    "methods": [
+     "commerce"
+    ],
+    "effects": [
+     "asset(mystique,-1)",
+     "asset(wealth,-1)"
+    ],
+    "page": "Wr20 p. 45"
+   },
+   {
+    "text": "A member is sentenced to the forges. Weeks later, exculpatory evidence turns up.",
+    "methods": [
+     "politics"
+    ],
+    "effects": [
+     "cast(member,dead)",
+     "stability(-1)",
+     "rumour(The forge took an innocent)"
+    ],
+    "page": "Wr20 p. 42"
+   },
+   {
+    "text": "A Haunt is overcrowded with refugees during a storm and fails.",
+    "methods": [],
+    "effects": [
+     "place_control(haunt)",
+     "asset(might,-1)"
+    ],
+    "page": "Wr20 p. 291"
+   },
+   {
+    "text": "Mortal exorcists (Sons of Tertullian) or Orpheus fumigators scour a site.",
+    "methods": [],
+    "effects": [
+     "tie_threat",
+     "place_control(haunt)"
+    ],
+    "page": "Wr20 pp. 408, 468"
+   },
+   {
+    "text": "Neglected Passions wither and members lose drive (the Storyteller calls for neglect rolls).",
+    "methods": [],
+    "effects": [
+     "stability(-1)",
+     "goal_progress(-1)"
+    ],
+    "page": "Wr20 p. 306"
+   }
+  ],
+  "schism": [
+   {
+    "text": "Young wraiths trapped under immortal superiors turn to murderous intrigue to advance.",
+    "methods": [
+     "politics",
+     "intrigue"
+    ],
+    "effects": [
+     "stability(-2)",
+     "cast(superior,dead)"
+    ],
+    "page": "Wr20 p. 67"
+   },
+   {
+    "text": "A faction splits over Transcendence: some want to Resolve and move on, others call it Heresy.",
+    "methods": [
+     "ritual"
+    ],
+    "effects": [
+     "stability(-2)",
+     "spawn_goal(Heretic splinter)"
+    ],
+    "page": "Wr20 pp. 66-67"
+   },
+   {
+    "text": "An amnesty offer splits the gang.",
+    "methods": [
+     "politics"
+    ],
+    "effects": [
+     "stability(-2)",
+     "cast(lieutenant,defects)"
+    ],
+    "page": "Wr20 p. 265"
+   },
+   {
+    "text": "A Guild faction breaks away to declare itself an independent Guild, as the Alchemists did in 1598.",
+    "methods": [
+     "commerce",
+     "ritual"
+    ],
+    "effects": [
+     "stability(-3)",
+     "spawn_goal(Rival Guild)"
+    ],
+    "page": "Wr20 pp. 88-89"
+   },
+   {
+    "text": "Some members bargain with Spectres against a common enemy, and the rest refuse.",
+    "methods": [
+     "force",
+     "intrigue"
+    ],
+    "effects": [
+     "stability(-2)",
+     "relation(spectres,+1)",
+     "relation(hierarchy,-1)"
+    ],
+    "page": "Wr20 p. 67"
+   },
+   {
+    "text": "A Legion's internal debate (for example, the Silent Legion over Dictum Mortuum-bending recruitment) becomes open feud.",
+    "methods": [
+     "politics"
+    ],
+    "effects": [
+     "stability(-2)",
+     "exposure(+1)"
+    ],
+    "page": "Wr20 p. 84"
+   }
+  ]
+ },
+ "rules": [
+  {
+   "topic": "Dice basics",
+   "summary": "Roll d10s equal to Attribute + Ability. Default difficulty is 6 (range 2-10). Each 1 cancels one success. A botch is no successes and at least one 1; if any success was rolled, the result is just a failure even if cancelled. Simple actions need one success.",
+   "page": "Wr20 pp. 97-100"
+  },
+  {
+   "topic": "Extended actions",
+   "summary": "Multiple rolls of the same pool accumulate successes toward a target the Storyteller sets (the example needs 6 successes at difficulty 6, one roll per turn). Intervals can be turns or longer. Reading, searching, repairing and writing are examples. Extended actions may also be teamwork.",
+   "page": "Wr20 p. 100"
+  },
+  {
+   "topic": "Resisted and extended-resisted actions",
+   "summary": "Both sides roll and the higher total subtracts the lower. In an extended-resisted contest both roll each turn and the net margin accrues. The first to the Storyteller's target number wins (example: tug of war, Strength difficulty 8, first to 3).",
+   "page": "Wr20 p. 101"
+  },
+  {
+   "topic": "Teamwork",
+   "summary": "Each participant rolls their own pool for the same action and the successes are added together. Pooled Reaping uses this too, with any Pathos shared equally.",
+   "page": "Wr20 pp. 101, 281"
+  },
+  {
+   "topic": "Trying it again",
+   "summary": "After a failure, retrying the same action can be +1 difficulty, cumulative, until success, giving up, or failing at difficulty 10. A different character trying uses the original difficulty. This doesn't apply to combat and similar actions.",
+   "page": "Wr20 p. 101"
+  },
+  {
+   "topic": "Shroud rating table",
+   "summary": "Shroud 4-10 by location type, not by observers' belief. Busy sunny mall 10; lit subway station in the morning 9; tidy home with no history 8; empty parking lot at night 7; moonlit crossroads 6; murder mansion 5; abandoned cemetery at midnight under a new moon 4. It fluctuates 1-2 points with crowds, time and season (Halloween lowers it). The minimum is always 4. A supernatural creature's presence lowers it by 2 (still minimum 4). Cross-Shroud Arcanoi usually roll against the local Shroud (Embody, Fatalism, Outrage, Pandemonium, Phantasm).",
+   "page": "Wr20 pp. 282-284"
+  },
+  {
+   "topic": "Hysteria",
+   "summary": "If wraiths seriously frighten mortals and fear spreads to the majority present, the Storyteller may lower the local Shroud by 1 per escalating scare, to at most -3 and never below 4. It fades at scene's end, or sooner if mortals calm down or a leader rallies them. Cultivating it usually violates the Dictum Mortuum.",
+   "page": "Wr20 p. 283"
+  },
+  {
+   "topic": "The Fog",
+   "summary": "Mortals rationalise encounters afterward. Reactions run by Willpower: 1 catatonic, 2 panic, 3 disbelief, 4 berserk, 5 terror, 6 conciliatory, 7 controlled fear, 8 curiosity (films it), 9 righteous anger, 10 no reaction. Children, animals and gifted humans are exempt, as are supernatural beings; Giovanni, Samedi, Silent Striders, Stargazers, Corax, Euthanatos, Dreamspeakers and sluagh most often detect wraiths.",
+   "page": "Wr20 pp. 284-285"
+  },
+  {
+   "topic": "Haunts",
+   "summary": "Haunt Background 1-5 lowers the Shroud by its rating (minimum 4; excess becomes echoes, one per point). Disputes over echoes go to the highest Haunt investment, otherwise a Willpower roll at difficulty 6. Maelstrom shelter: subtract the Haunt rating from the Bell level; if it reaches 0 or less, the wraiths are fully protected. Otherwise the storm breaks through after the Haunt rating in hours, and the Haunt rating adds to soak. It adds its rating to nearby Spectres' Perception difficulties (max 10). Capacity is 5 wraiths per level, and the effective rating drops 1 per (rating) extra wraiths. Great Maelstroms halve the protected time and ignore the level reduction. Anchoring adds the Haunt rating in time increments to powers that let Fetterless wraiths stay in the Shadowlands. Players may pool Background points for a shared Haunt.",
+   "page": "Wr20 pp. 143, 288-291"
+  },
+  {
+   "topic": "Maelstroms",
+   "summary": "Spawned by mass tragedies in the Skinlands, sometimes hours or days before the event. Strength is rated in Bells, 1 (minor) to 5 (ruin for all but the hardiest settlements); six or continuous ringing means a Great Maelstrom, of which there have been five, each marking an era. Spectres ride the winds. Hazards: false cries (Perception + Empathy, difficulty 5 + Bells; failure costs 1 Willpower), freezing rain that strips Pathos, isolating fog (Perception + Awareness, difficulty 5 + rating, vs the Storyteller's damage dice; linked wraiths pool successes), searing lightning (roll highest Fetter, difficulty 5 + rating).",
+   "page": "Wr20 pp. 22, 286-288"
+  },
+  {
+   "topic": "Passions as Pathos and stakes",
+   "summary": "Acting on a Passion and feeling its emotion: roll the Passion rating at difficulty 6, 1 Pathos per success, once per Passion per scene. Secondhand emotion from a mortal in the same context is difficulty 8. Neglect: the Storyteller calls for a roll of the rating at difficulty 9; failure costs -1, a botch -2, and reaching 0 means a Harrowing. Numb the Heart attacks reduce a random Passion by 1. A new Passion costs 3 xp, raising one costs 3 x current, and both need story justification.",
+   "page": "Wr20 pp. 305-306"
+  },
+  {
+   "topic": "Fetters as anchors and stakes",
+   "summary": "With Fetters a wraith may stay in the Shadowlands indefinitely; without them she spends 1 Willpower per scene (one day per point if she has ever Resolved a Fetter). After a scene of meaningful interaction, roll the Fetter rating at difficulty 6 for 1 Willpower per success. Slumbering in a Fetter: roll the rating at difficulty 4 per 8 hours. Unresolved Fetters give +1 difficulty in the Tempest and +2 in the Labyrinth. Destruction means an immediate Harrowing and the trait is erased. Neglect is rolled at difficulty 9. Rend the Lifeweb (Spectres) is -1 per hit. A new Fetter costs 3 x rating in xp, paid at once, with Storyteller approval. A newly Reaped Enfant is bound to the Shadowlands for days equal to her strongest Fetter.",
+   "page": "Wr20 pp. 46, 307-309"
+  },
+  {
+   "topic": "Resolution (Passions and Fetters)",
+   "summary": "Passion: first reduce it (rating, difficulty 9, -1 per success, not to 0) to at least half, then roll Willpower at difficulty (original rating + 4) needing successes equal to the original rating. Failure +1 rating; a botch means a Destruction Harrowing. Fetter: rating at difficulty 9, every two successes -1, down to half; then Willpower at difficulty 4 + original rating, needing successes equal to the original rating. Failure +1; a botch destroys the Fetter (a living Fetter dies) and causes a Destruction Harrowing. Resolution is the path toward Transcendence.",
+   "page": "Wr20 pp. 307, 310-311"
+  },
+  {
+   "topic": "The Shadow, Angst and Catharsis",
+   "summary": "The Shadow gains Angst from moral compromise, helplessness, failing vital tasks, indecision, losing a Fetter or Passion, disastrous choices, and Angst-costing Arcanoi. Catharsis roll: the Shadow spends 1 Angst and rolls temporary Angst against the Psyche's permanent Willpower plus Eidolon dice, both at difficulty 6. If the Shadow wins, it controls the wraith for the scene, using its Thorns and the Psyche's Arcanoi. It may hide its deeds (resisted with Eidolon at difficulty 7). It favours ruining reputations, endangering Fetters, imperilling contacts and angering Legionnaires.",
+   "page": "Wr20 pp. 235-236"
+  },
+  {
+   "topic": "Harrowings",
+   "summary": "Triggered by losing all Willpower, losing the last dot of a Passion or Fetter, losing all temporary Corpus, or lethal damage while Wavering. A Targeted Harrowing puts a Passion or Fetter (the Quarry) at risk. Success keeps it (and may raise it +1); failure costs 1 dot, and losing the last Fetter exiles the wraith to the deeper Underworld. A Corpus Harrowing failure costs 1 permanent Corpus. A Destruction Harrowing (last Passion or 0 permanent Corpus) is permanent Willpower vs the Shadow's permanent Angst at difficulty 6; failure means Oblivion, or optionally the wraith becomes a Nephwrack. Eidolon may be rolled at difficulty 9 once per session to reshape the scene, and 1 Willpower buys an automatic success.",
+   "page": "Wr20 pp. 49, 242-245"
+  },
+  {
+   "topic": "Strengthening Backgrounds",
+   "summary": "Backgrounds cannot simply be bought: they must be earned in story, and the Storyteller may award or remove them freely. If xp is used: 4 to open, then 3 x current level. Optional compensation refunds half for losses outside the player's control, never for Harrowing losses. Haunts can be seized, Artifacts stolen, and Mentors, Allies and Contacts turned, captured or destroyed.",
+   "page": "Wr20 pp. 140, 304-305"
+  },
+  {
+   "topic": "Guild instruction and Arcanoi as a downtime project",
+   "summary": "With Status in the Guild, a common art takes one consecutive day per dot and costs (current rating x 2) xp. If the Guild is locally persecuted, finding a teacher is Charisma + Streetwise at difficulty 8. Initiate arts can be learned up to the wraith's Guild Status rating. Each Guild has two allied Guilds whose instruction counts the wraith's Status as 2 lower. Optional direct teaching: one day per dot, the student spends 1 Willpower per day, and the teacher rolls Charisma + Leadership (difficulty 6 common, 8 initiate), each success cutting the xp cost (minimum 1). Spontaneous manifestation: Willpower equal to the art's rating plus full xp, mid-scene.",
+   "page": "Wr20 pp. 146-149"
+  },
+  {
+   "topic": "Soulforging and relicforging",
+   "summary": "Corpus is heated over soulfire crystals (Pathos crystallised by Usurers) and hammered into soulsteel. One soul makes one item, with no conservation of mass, and an obolus is one soul. Reforging an obolus loses at least half the soul mass (a quarter for experts). The core book gives no soulforging dice pool; Soulforging is listed as a Crafts specialty. Relicforging (Alchemists, Status ••• and a soulforger) uses relics instead: 20 dots of Relic Background equal one soul, with the same pools as soulforging. Stygian steel needs Tempest gel-plasm plus ore from the Veinous Stair or Labyrinth.",
+   "page": "Wr20 pp. 42-45, 137, 171"
+  },
+  {
+   "topic": "Creating Artifacts (Empower)",
+   "summary": "Inhabit ••••• Empower: roll Strength + Inhabit at difficulty 8 (+1 if the relic is thematically wrong). Successes set the highest-rated art that can be invested. Pay the art's activation cost once per charge (1 Pathos for costless arts; 1 Pathos per day for always-active arts), then 1 Corpus and 1 Willpower to seal it, plus an activation command. Users spend 1 Willpower per use and may roll Occult in place of the Arcanos. It reverts to a relic when spent and can only be renewed by Empowering again.",
+   "page": "Wr20 pp. 174-175"
+  },
+  {
+   "topic": "Reaping Enfants",
+   "summary": "Guided Reaping: spend 1 Willpower to link, then Charisma + Empathy at difficulty (9 - target's Memoriam). It takes 10 minutes to hours. Success frees the Enfant gently, gives -2 Empathy difficulty with her for the session, and grants Memoriam + 2 Pathos (excess is lost as a visible golden haze). Teamwork applies and Pathos is shared. Forcible Harvesting rips the Caul off at no cost and leaves the Enfant traumatised. Reaper's Chains block Arcanoi and self-induced Harrowings.",
+   "page": "Wr20 pp. 47, 280-281"
+  },
+  {
+   "topic": "Arcanoi for faction influence",
+   "summary": "Cross-Shroud Arcanoi let factions act on the living and draw Dictum Mortuum heat. Embody rolls at the local Shroud. Fatalism across the Shroud is at Shroud difficulty, 6 on the same side. Outrage and Pandemonium in the Skinlands roll at the Shroud. Phantasm across the Shroud is at Shroud difficulty, otherwise the target's Willpower. Puppetry possesses the living. Lifeweb watches and threatens Fetters. Intimation and Mnemosynis bend wraith minds (intrigue). Usury moves Pathos and Corpus (commerce). Castigate fights Shadows. Argos moves agents through the Tempest. Amateur Ouija or tarot sessions lower the Shroud by 2 and give -1 to cross-Shroud rolls with them.",
+   "page": "Wr20 pp. 151, 155, 159, 163, 186, 200, 204, 209, 213, 407"
+  },
+  {
+   "topic": "Medium Contracts",
+   "summary": "A wraith opens contact. The mortal rolls Perception + Empathy at difficulty 8, and success seals a Contract at the cost of 1 permanent Willpower. The medium can see and hear the wraith, sometimes more than they'd like, and counts as a walking dot of Memoriam for her. Mediums may blackmail wraiths by threatening Fetters.",
+   "page": "Wr20 pp. 406-407"
+  },
+  {
+   "topic": "Background rolls",
+   "summary": "Backgrounds combine with Attributes for situational rolls: Charisma + Allies to see how many Allies rally, Manipulation + Status to bully a Centurion on rank. Minor Contacts answer on a Contacts roll at difficulty 7. Memoriam: once per session, roll the rating at difficulty 8 for 1 Pathos per success; a botch loses a permanent dot. Legacy: once per story at the Legacy site, roll the rating at difficulty 7 to heal Corpus.",
+   "page": "Wr20 pp. 140-144"
+  }
+ ],
+ "background_ties": [
+  {
+   "background": "Allies",
+   "points_at": "Wraiths, or other inhabitants of the Underworld, who feel kinship and will help: comrades in arms, fellow mourners. 1 = a single prized Ally; 5 = five or more. Excludes the Circle.",
+   "setting_use": "Tie each Ally to a Legion, Guild, Renegade gang or Heretic cult. Allies have needs and tire of one-sided demands, which spawns faction goals. They can be turned, captured or Harrowed by faction botches. Charisma + Allies decides how many rally.",
+   "page": "Wr20 pp. 140-142"
+  },
+  {
+   "background": "Artifact",
+   "points_at": "One Underworld-made item per purchase, or several dots pooled into one potent item: 1 trivial, 3 a Stygian steel sword, 4 an item the Hierarchy would dearly love.",
+   "setting_use": "Needs a story for why the owner is allowed to keep it. Anacreons and the powerful covet such goods, so they draw theft, confiscation and 'unsolicited high adventure'. Artificers and Alchemists are natural crafters and fences.",
+   "page": "Wr20 pp. 45, 142"
+  },
+  {
+   "background": "Contacts",
+   "points_at": "Major Contacts (one per dot), who can be wraiths, Spectres in the Tempest or living people from life, plus minor Contacts reached on a Contacts roll at difficulty 7. They always have a price.",
+   "setting_use": "Info-gathering against any faction. A Contact inside the local Legion, a Guild or Chinatown gives early warning of goals. Contacts can be bought off or compromised.",
+   "page": "Wr20 p. 143"
+  },
+  {
+   "background": "Eidolon",
+   "points_at": "Inner fortitude against the Shadow: extra dice per session to resist the Shadow's ploys and Thorns, and in Harrowings (difficulty 9 to reshape them).",
+   "setting_use": "Protects agents from Catharsis-related botch results. Doppelganger Goads target high-Eidolon wraiths as a challenge.",
+   "page": "Wr20 pp. 143, 236, 242"
+  },
+  {
+   "background": "Haunt",
+   "points_at": "A place of sanctuary where the Shroud is thin: 1 a closet or phone booth, 3 room for guests, 5 the haunted mansion on the hill. Can be shared or pooled.",
+   "setting_use": "Lowers the Shroud by its rating, shelters 5 wraiths per dot from Maelstroms, may gather Memoriam, and can be seized or destroyed. A prime place_control target for every faction.",
+   "page": "Wr20 pp. 143, 288-291"
+  },
+  {
+   "background": "Legacy",
+   "points_at": "A work that outlived its maker: a painting, a funded building, the Eiffel Tower, a political idea.",
+   "setting_use": "A Skinlands site the wraith must protect. Once per story she can heal there (roll Legacy at difficulty 7). Developers, vandals and Doppelgangers threaten it.",
+   "page": "Wr20 pp. 143-144"
+  },
+  {
+   "background": "Memoriam",
+   "points_at": "How many living people remember the wraith: 1 a roadside memorial, 5 national legend. A Contracted medium counts as a walking dot.",
+   "setting_use": "A Pathos source (once per session, Memoriam at difficulty 8). Media events in the living world can raise or lower it, and a botch forgets a dot. Guided Reaping difficulty is 9 - Memoriam.",
+   "page": "Wr20 pp. 144, 281, 407"
+  },
+  {
+   "background": "Mentor",
+   "points_at": "A patron or teacher: 1 a slightly older wraith, 5 an almost omniscient figure such as a Ferryman or high Hierarch.",
+   "setting_use": "Ties a PC to a faction's leadership. Can advocate in Stygia, teach Arcanoi, or be destroyed by a Destruction Harrowing.",
+   "page": "Wr20 p. 144"
+  },
+  {
+   "background": "Notoriety",
+   "points_at": "Reputation in the Shadowlands: 2 = 'your Haunt is visited regularly'; 5 = recognised everywhere.",
+   "setting_use": "Renegades and dissidents earn it fast. Raises the PCs' profile with Inquisitors and with admirers alike, and feeds rumours.",
+   "page": "Wr20 pp. 144-145"
+  },
+  {
+   "background": "Relic",
+   "points_at": "One Skinlands-origin item per purchase: 1 car keys, 3 a telescope or knife, 5 a famous object.",
+   "setting_use": "Tradeable on the relic market. Can be Empowered into an Artifact, relicforged, or turned into a Fetter by an Alchemist's Reintegrate Relic.",
+   "page": "Wr20 pp. 145, 171"
+  },
+  {
+   "background": "Status",
+   "points_at": "Recognised rank in one group per purchase (Hierarchy, Legion, Renegade band, Heretic cult or Guild): 1 initiate, 3 murky middle ranks, 5 a leader.",
+   "setting_use": "Unlocks Guild instruction and initiate arts. Manipulation + Status bullies lower ranks. Status in an outlawed Guild is a liability if exposed.",
+   "page": "Wr20 pp. 140, 146-148"
+  },
+  {
+   "background": "Destiny (Orpheus)",
+   "points_at": "Fate's mark: one reroll per dot per session. At 3+, the Isle of Eurydice takes interest; at 5, the Lady of Fate sends agents to aid or obstruct.",
+   "setting_use": "Ties a character to the Legion of Fate and the Oracles. The Storyteller may allow it for wraiths whose death fulfilled their destiny.",
+   "page": "Wr20 p. 486"
+  },
+  {
+   "background": "Fetters (trait)",
+   "points_at": "The living people, places and objects anchoring the wraith (rated 1-5).",
+   "setting_use": "The most important ties for the living setting. Faction goals and botches can threaten, destroy or protect them. Their destruction triggers Harrowings, and revealing them is a gesture of deep trust.",
+   "page": "Wr20 pp. 48-49, 307-311"
+  },
+  {
+   "background": "Passions (trait)",
+   "points_at": "Driving emotional imperatives (e.g. 'Protect my children (Love)').",
+   "setting_use": "Indicate which faction goals the PC will care about. Mortals experiencing the same emotion in context give secondhand Pathos.",
+   "page": "Wr20 pp. 48, 305-307"
+  }
+ ],
+ "downtime_actions": [
+  {
+   "name": "Indulge a Passion",
+   "pool": "Passion rating",
+   "difficulty": "6 (8 for secondhand emotion from a mortal in the same context)",
+   "target": "1 Pathos per success, up to maximum; each Passion once per scene",
+   "all_or_nothing": false,
+   "summary": "Act on the Passion and feel its emotion to refuel Pathos.",
+   "page": "Wr20 p. 305"
+  },
+  {
+   "name": "Invoke Memoriam",
+   "pool": "Memoriam rating",
+   "difficulty": "8",
+   "target": "1 Pathos per success; once per session",
+   "all_or_nothing": false,
+   "summary": "Draw on being remembered. A botch permanently loses 1 dot.",
+   "page": "Wr20 p. 144"
+  },
+  {
+   "name": "Tend a Fetter",
+   "pool": "Fetter rating",
+   "difficulty": "6",
+   "target": "1 Willpower per success after a scene of meaningful interaction",
+   "all_or_nothing": false,
+   "summary": "Visit and protect the anchor. It also guards against Storyteller neglect checks (rating at difficulty 9: -1 dot on failure, -2 on a botch).",
+   "page": "Wr20 pp. 308-309"
+  },
+  {
+   "name": "Slumber in a Fetter",
+   "pool": "Fetter rating",
+   "difficulty": "4",
+   "target": "1 Willpower per success per 8 hours",
+   "all_or_nothing": false,
+   "summary": "Heal and rest melded into a Fetter. The wraith is ejected if the Fetter is damaged and is unaware of her surroundings.",
+   "page": "Wr20 pp. 308, 311"
+  },
+  {
+   "name": "Resolve a Fetter",
+   "pool": "Fetter rating, then Willpower",
+   "difficulty": "9, then 4 + original rating",
+   "target": "Every 2 successes reduce the rating by 1 down to half; final roll needs successes equal to the original rating",
+   "all_or_nothing": true,
+   "summary": "A long roleplayed letting-go toward Transcendence. Failure raises the rating; a botch destroys the Fetter and causes a Destruction Harrowing.",
+   "page": "Wr20 pp. 310-311"
+  },
+  {
+   "name": "Resolve a Passion",
+   "pool": "Passion rating, then Willpower",
+   "difficulty": "9, then original rating + 4",
+   "target": "Reduce to half, then successes equal to the original rating",
+   "all_or_nothing": true,
+   "summary": "Tapping the Passion meanwhile sets the effort back. A botch means a Destruction Harrowing.",
+   "page": "Wr20 p. 307"
+  },
+  {
+   "name": "Guided Reaping",
+   "pool": "Charisma + Empathy (after spending 1 Willpower)",
+   "difficulty": "9 - Enfant's Memoriam",
+   "target": "1 success; 10 minutes to hours",
+   "all_or_nothing": true,
+   "summary": "Free an Enfant gently. Grants Memoriam + 2 Pathos and a likely recruit. Teamwork is allowed, with Pathos shared.",
+   "page": "Wr20 pp. 280-281"
+  },
+  {
+   "name": "Harvest souls (Thrall-taking)",
+   "pool": "No roll to rip the Caul; capture uses combat or Reaper's Chains",
+   "difficulty": "-",
+   "target": "-",
+   "all_or_nothing": true,
+   "summary": "Forcible Reaping for the Thrall markets or forges. Profitable and brutal, and it invites Renegade raids and Angst for the compassionate.",
+   "page": "Wr20 pp. 42, 47, 281"
+  },
+  {
+   "name": "Learn an art from a Guild",
+   "pool": "Guild Status (prerequisite); Charisma + Streetwise to find a teacher if persecuted",
+   "difficulty": "8 to find a teacher",
+   "target": "One consecutive day per dot; xp cost = current rating x 2",
+   "all_or_nothing": true,
+   "summary": "Initiate arts up to Status rating. Allied Guilds count Status as 2 lower.",
+   "page": "Wr20 pp. 147-148"
+  },
+  {
+   "name": "Empower an Artifact",
+   "pool": "Strength + Inhabit (Inhabit 5)",
+   "difficulty": "8 (+1 thematically wrong relic)",
+   "target": "Successes = highest art rating storable",
+   "all_or_nothing": true,
+   "summary": "Pay the art's costs per charge, then 1 Corpus and 1 Willpower to seal it.",
+   "page": "Wr20 pp. 174-175"
+  },
+  {
+   "name": "Render a relic into Pathos",
+   "pool": "Perception + Flux (Flux 4); 1 Pathos",
+   "difficulty": "7",
+   "target": "1 Pathos per success up to the relic's value",
+   "all_or_nothing": false,
+   "summary": "Destroys a natural relic for Pathos and gives the Shadow 1 Angst. Alchemists only, and outlawed.",
+   "page": "Wr20 p. 169"
+  },
+  {
+   "name": "Turn a relic into a Fetter",
+   "pool": "Dexterity + Flux (Flux 5)",
+   "difficulty": "6 (default)",
+   "target": "1 success",
+   "all_or_nothing": true,
+   "summary": "Reintegrate Relic sends a relic back across the Shroud. Spending Willpower up to its Relic value makes it a new Fetter.",
+   "page": "Wr20 p. 171"
+  },
+  {
+   "name": "Seal a medium Contract",
+   "pool": "Mortal's Perception + Empathy",
+   "difficulty": "8",
+   "target": "1 success",
+   "all_or_nothing": true,
+   "summary": "The mortal pays 1 permanent Willpower and becomes a walking dot of Memoriam and a channel to the living. Raises Exposure risk.",
+   "page": "Wr20 p. 407"
+  },
+  {
+   "name": "Cultivate Hysteria",
+   "pool": "Arcanoi scares (Pandemonium, Outrage, Phantasm...)",
+   "difficulty": "Local Shroud",
+   "target": "Each escalating scare that frightens the majority: Shroud -1 (max -3)",
+   "all_or_nothing": false,
+   "summary": "Scare intruders from a Haunt or harvest intense Pathos. Breaks the Dictum Mortuum.",
+   "page": "Wr20 p. 283"
+  },
+  {
+   "name": "Castigation session",
+   "pool": "Castigate arts",
+   "difficulty": "Higher of the patient's Shadow's permanent Angst or Willpower",
+   "target": "Per art",
+   "all_or_nothing": true,
+   "summary": "Pardoner therapy against a Shadow. Failure can feed it Angst.",
+   "page": "Wr20 p. 155"
+  },
+  {
+   "name": "Relic hunting",
+   "pool": "Perception + Awareness or Investigation (invented; not specified in core)",
+   "difficulty": "7 (invented)",
+   "target": "Extended; 5 successes per relic dot found (invented)",
+   "all_or_nothing": false,
+   "summary": "Stake out incinerators, dangerous curves and fires for newly crossed relics. Competing teams claim the best spots.",
+   "page": "Wr20 p. 44"
+  },
+  {
+   "name": "Learn from another wraith (optional)",
+   "pool": "Teacher's Charisma + Leadership",
+   "difficulty": "6 common / 8 initiate",
+   "target": "One day per dot; each success cuts the xp cost (minimum 1)",
+   "all_or_nothing": false,
+   "summary": "The student spends 1 Willpower per day.",
+   "page": "Wr20 p. 146"
+  }
+ ],
+ "calendar": [
+  {
+   "what": "Halloween and seasonal Shroud shifts",
+   "when": "Annually (and nightly / by crowd size)",
+   "relevance": "The Shroud dips at Halloween and at night, and rises 1-2 points with daytime crowds. Ideal timing for Skinlands goals; Exposure risk also rises.",
+   "page": "Wr20 p. 282"
+  },
+  {
+   "what": "Maelstroms (1-5 Bells)",
+   "when": "Triggered by mass tragedy in the Skinlands, sometimes hours or days ahead of it",
+   "relevance": "Necropolis bells ring. All goals pause for shelter. Spectres ride in. Haunts are tested. Weak factions lose members.",
+   "page": "Wr20 pp. 286-291"
+  },
+  {
+   "what": "Great Maelstrom",
+   "when": "Era-defining (five so far: the latest after Hiroshima and Nagasaki)",
+   "relevance": "Six bells or continuous ringing. Reshapes the Underworld. Use as a chronicle-scale event.",
+   "page": "Wr20 pp. 22, 36-40, 286"
+  },
+  {
+   "what": "Midnight Express arrival",
+   "when": "Precisely midnight local time at each stop",
+   "relevance": "Safe transit and a neutral meeting ground. An unscheduled stop foreshadows crisis.",
+   "page": "Wr20 p. 69"
+  },
+  {
+   "what": "Benandanti Raduni and Ekstasis",
+   "when": "Regular conclaves (Lombardy); Ekstasis only between sunset and sunrise",
+   "relevance": "Living walkers enter the Underworld at night. Anyone caught at sunrise is trapped.",
+   "page": "Wr20 pp. 407-408"
+  },
+  {
+   "what": "Necropolis Maelstrom drills",
+   "when": "Occasional (Edinburgh posts evacuation routes; Iron Legion MPPU training)",
+   "relevance": "A cadence for Hierarchy readiness goals.",
+   "page": "Wr20 pp. 61, 80-81"
+  },
+  {
+   "what": "Legion of Fate company rotations",
+   "when": "Periodic",
+   "relevance": "Tempest battalions rotate through the Isle of Eurydice garrison, briefly thinning or boosting the Fate presence.",
+   "page": "Wr20 p. 78"
+  },
+  {
+   "what": "Memoriam and Legacy draws",
+   "when": "Memoriam once per session; Legacy once per story",
+   "relevance": "Natural cadence for wraiths' resource recovery between faction turns.",
+   "page": "Wr20 pp. 143-144"
+  },
+  {
+   "what": "Deathday and other Fetter-related anniversaries",
+   "when": "Annually per wraith (Storyteller invention)",
+   "relevance": "Not given as a rule in the core book. A good hook for Passions, Fetter visits and Memoriam spikes.",
+   "page": "—"
+  }
+ ],
+ "open_questions": [
+  "Exposure-to-Shroud mapping (1 Shroud point per 3 Exposure) is an invention; the book rates places, not factions.",
+  "The core book gives no dice pool or timeframe for soulforging itself (only 'Soulforging' as a Crafts specialty and Empower for Artifacts). The Storyteller should set e.g. Dexterity + Crafts (Soulforging), extended.",
+  "Relic-hunting pool, difficulty and target are invented.",
+  "Leader titles 'croupier-priest' (Riders of the Wheel) and 'elder' (Children of the Green) are inventions; the book names no leaders.",
+  "Doomslayers have five divisions but the core names none.",
+  "The Renegade Council and Renegade Lord are rumours; decide if they exist in your city.",
+  "Which Guild is the 'third' non-signatory to the Compact? The text implies Solicitors, Mnemoi and Alchemists, but doesn't list them explicitly.",
+  "The user brief mentions a 'Smiling Legion'. In Wr20 the Smiling Lord rules the Grim Legion, so there is no separate Smiling Legion.",
+  "Which Legion dominates the local council (the book shows Grim, Guild-run, split and Penitent/Emerald/Silent alliances)?",
+  "Whether the local Necropolis is Guild-friendly or hardline, which sets how open Guilds can be.",
+  "Is there a Chinatown in the city, and is the Jade Kingdom's expansion rumour true?",
+  "Stability and Exposure starting values per faction were not set here; suggest Hierarchy stability 5, Legions 5-7 (Fate 8), Guilds 5, Renegades 3, Heretics 3, Spectres 2."
+ ]
+}

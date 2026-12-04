@@ -1,0 +1,4240 @@
+{
+ "slice": "mage-technocracy-fallen",
+ "line": "mage",
+ "sources": [
+  {
+   "book": "M20 Technocracy Reloaded",
+   "notes": "Unit 1 (Six-Tier Pyramid, Six Degrees, Damian Scale, NEI, punishments, amalgams, RSP) pp. 26-50; Unit 2 (Precepts, Doctrine of Necessary Force, DTFT/AFET, Rules of Engagement, RDI, S&C, CCC, IG/FO) pp. 56-77; Unit 4 (dissident factions, cross-Convention initiatives, Panopticon, five Conventions and Methodologies) pp. 113-167; Unit 5 (Procedures, Sleepteacher, Room 101, Enhancements) pp. 171-188; Unit 7 hooks pp. 210-217; Unit 8 Nephandi/Fallen Technocracy/Threat Null pp. 224-227. Page numbers are printed pages (PDF index + 1)."
+  },
+  {
+   "book": "M20 Book of the Fallen",
+   "notes": "Lexicon and titles pp. 21-23; Path of Descent, Labyrinths, Lex Praedatorius, barabbi pp. 48-61; sects pp. 67-91 (read via tools/fallen-src/sects.json); Qlippoth progression, Seekings, Sphere-Qlipha, Cauls pp. 101-106; Infernal pacts and Investments pp. 120-127; spells pp. 151-164; cults, cliques and corporations pp. 177-186; sample Fallen pp. 199-203; ST chapter pp. 205-206. Background-level traits are already in tools/fallen-src and not duplicated here."
+  }
+ ],
+ "exposure": {
+  "name": "Paradox / Consensus (the Union measures it with the Damian Scale)",
+  "summary": "For Technocrats, exposure is the Damian Scale (TDS): Managers weigh blatant Procedures, their impact on local reality and the number of witnesses into a 1-10 rating; above 5 counts against the agent's Degree, and Collateral Impact triggers CCC. For the Nephandi, exposure is visibility as Fallen: once identified they draw the Technocracy, the Traditions, hunters, Garou and every other Night-Folk at once, so they hide behind mortal fronts and keep cultists between themselves and the fall. Seen from outside, a rising exposure moves a target up the Technocracy's Designated Target Force Thresholds (DTFT), which sets the Acceptable Force Escalation Threshold (AFET) a supervisor authorises, normally one above what is expected.",
+  "rises_when": [
+   "blatant (vulgar) Procedures or magick before unEnlightened witnesses",
+   "Collateral Impact: civilians hurt, property destroyed, hypertech on video",
+   "violence against humans or against Union agents",
+   "open warfare with other supernatural groups",
+   "extradimensional manifestations in populated areas",
+   "a cult's disappearances, sacrifices or abuse become a pattern police or media notice",
+   "a barabbus is caught by Internal Affairs, PsychOps or a Cassandra leak"
+  ],
+  "escalation": [
+   {
+    "level": "low",
+    "what_happens": "DTFT 1-3 (Amendable Coexistence / Assumed Benign / Acceptable Risk): watched by Watchers and Panopticon, IG passes only; AFET 1-2 (no force or minimal force: social pressure, Attunements, nonlethal subdual). A black van across the street may be the whole message. TDS 1-4."
+   },
+   {
+    "level": "mid",
+    "what_happens": "DTFT 4 (Target of Opportunity): proven dangerous; field agents may eliminate it if convenient. AFET 3 (significant force, potentially lethal weapons, non-human collateral acceptable if CCC is funded). Local RD elders are approached to police their own. TDS 5-6."
+   },
+   {
+    "level": "high",
+    "what_happens": "DTFT 5 (Designated Target): elimination operations authorised; full RDI response (one to three combat teams, two containment teams, two cleanup teams). AFET 4 (lethal force and considerable collateral, if it can be CCC'd with reasonable ease). TDS 7-8; Nephandi are always at least here once identified, since the Union may never deal with them."
+   },
+   {
+    "level": "max",
+    "what_happens": "DTFT 6 (Priority Target: existential threat, operations underway to remove it 'from history'). AFET 5-6: extraordinary or maximum force, obvious hypertech among the Masses, ESC strike teams (only away from populated areas unless a kaiju-scale incursion), Q Division and Iteration X heavy units; the Union 'figures the rest out afterward'. TDS 9-10 (Deviant / Terminal Deviance) for any agent responsible."
+   }
+  ],
+  "page": "TR pp. 39-40, 67-71; BotF pp. 53-54"
+ },
+ "factions": [
+  {
+   "id": "technocratic-union",
+   "name": "The Technocratic Union",
+   "kind": "sect",
+   "parent": null,
+   "summary": "The global conspiracy of Enlightened scientists that defines Consensus reality through five Conventions. It presents itself as humanity's shepherd, governed by the Six Precepts of Damian, but runs as an authoritarian pyramid that controls its own people through surveillance, conditioning and the threat of Degree Absolute. Regional Symposiums now enjoy wide latitude under the Regional Management Initiative, so the Union in one city may behave very differently from the Union in the next.",
+   "local_presence": "In a large city the Union is a regional Symposium (T4 board with every Convention represented) overseeing one or more Constructs run by a Construct Manager, each Construct staffing several amalgams of 3-6 Enlightened agents, tens to hundreds of extraordinary citizens and thousands of unwitting T0 employees in fronts: offices, labs, clinics, banks, media outlets, police liaison units and security firms.",
+   "leader_titles": [
+    "Symposium (regional board)",
+    "Construct Manager",
+    "Supervisor",
+    "Upper Management / Control (T5)"
+   ],
+   "roles": [
+    {
+     "title": "T0 Citizens / affiliates",
+     "what": "Millions of unwitting staff, plus allies (sympathetic RDs who know something), assets (useful but ignorant) and associates (employees of secret fronts)."
+    },
+    {
+     "title": "T1 Extraordinary citizens and low-light operatives",
+     "what": "Believing support staff given perks, basic hypertech and clearances; trainees and newly Enlightened initiates."
+    },
+    {
+     "title": "T2 Agents / operatives",
+     "what": "Enlightened field personnel grouped into amalgams; most PCs live here."
+    },
+    {
+     "title": "T3 Supervisor / Construct Manager",
+     "what": "Assigns missions, controls requisitions, evaluates performance; the Construct Manager is effectively a ship's captain."
+    },
+    {
+     "title": "T4 Symposium / Management",
+     "what": "Regional board representing all five Conventions; sets local threat priorities."
+    },
+    {
+     "title": "T5 Masters / Control",
+     "what": "Unseen apex; if the Union is Fallen, corruption lives mainly here."
+    }
+   ],
+   "tier_range": [
+    3,
+    5
+   ],
+   "assets": {
+    "might": 4,
+    "wealth": 5,
+    "influence": 5,
+    "intel": 5,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 3,
+    "politics": 4,
+    "commerce": 3,
+    "ritual": 1,
+    "stealth": 4
+   },
+   "stat_rationale": "TR depicts near-total surveillance (Panopticon, Watchers), deep control of finance, media and police, and heavy firepower used sparingly; Enlightened agents are rare, so raw mystique is lower than the Traditions'.",
+   "goal_ideas": [
+    {
+     "title": "Bring a Reality Deviant cell to heel",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "stealth",
+     "description": "Run IG passes until a target can be designated, then execute a field operation within the authorised force threshold."
+    },
+    {
+     "title": "Recruit a newly Enlightened local",
+     "scope": "minor",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "Spot an Epiphany via Analytics or genetic databases and bring the subject in before Deviants or Nephandi reach them."
+    },
+    {
+     "title": "Shift the local reality zone",
+     "scope": "grand",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Push a technology or idea into mass acceptance through media, schools and products so that Procedures become coincidental here."
+    },
+    {
+     "title": "Purge suspected Nephandic infiltration",
+     "scope": "major",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "Internal Affairs, PsychOps and loyal amalgams quietly investigate a compromised Construct section."
+    }
+   ],
+   "allies": [
+    "new-world-order",
+    "syndicate",
+    "iteration-x",
+    "progenitors",
+    "void-engineers"
+   ],
+   "enemies": [
+    "nephandi",
+    "Council of Nine Traditions",
+    "Marauders",
+    "Night-Folk who break the Masquerade"
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "Collateral Impact: witnesses saw hypertech; Cleanup, Containment and Compensation drains the Construct's budget.",
+     "effects": [
+      "exposure(+2)",
+      "asset(wealth,-1)",
+      "rumour(Strange lights and a 'gas leak' downtown; insurance paid out fast)"
+     ]
+    },
+    {
+     "table": "setback",
+     "text": "An amalgam's Damian Scale rating spikes and HR demotes it down the Six Degrees; its supervisor is reassigned.",
+     "effects": [
+      "stability(-1)",
+      "cast(supervisor,compromised)"
+     ]
+    },
+    {
+     "table": "schism",
+     "text": "Regional Management Initiative autonomy lets one Convention's Symposium seat defy the others.",
+     "effects": [
+      "stability(-2)",
+      "spawn_goal(Restore Symposium unity)"
+     ]
+    }
+   ],
+   "page": "TR pp. 31-41, 48-49"
+  },
+  {
+   "id": "technocratic-construct",
+   "name": "Local Construct (template)",
+   "kind": "construct",
+   "parent": "technocratic-union",
+   "summary": "A Construct is the Union's fortified base in a region, a hypertech headquarters hidden behind mundane fronts. Each has its own culture: Construct Orange rewards loyalty with privacy, while Construct Brown keeps 24/7 surveillance and reportedly replaces unmutual agents with conditioned clones.",
+   "local_presence": "One Construct Manager, a handful of T3 supervisors (often from different Conventions), 3-10 amalgams, an internal amalgam of maintenance and research staff, RDI response teams (combat 5-15 extraordinary field agents plus Black Suits, cyborgs and Alanson hardsuits; containment 10-20; cleanup 1-10 unEnlightened cleaners plus agents), and a Room 101 even if it is closet-sized.",
+   "leader_titles": [
+    "Construct Manager",
+    "Supervisor",
+    "Convention representative"
+   ],
+   "roles": [
+    {
+     "title": "Supervisor",
+     "what": "Briefs amalgams, approves requisitions, debriefs; may be from any Convention."
+    },
+    {
+     "title": "HR / Evaluation Review",
+     "what": "Runs NEI reviews and assigns Degrees."
+    },
+    {
+     "title": "Overwatch",
+     "what": "Panopticon operator providing remote surveillance and comms."
+    },
+    {
+     "title": "Cleanup team",
+     "what": "Handles physical and social/psychological fallout after incidents."
+    }
+   ],
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 4,
+    "wealth": 4,
+    "influence": 4,
+    "intel": 5,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 3,
+    "politics": 3,
+    "commerce": 2,
+    "ritual": 1,
+    "stealth": 4
+   },
+   "stat_rationale": "TR's RDI team table and S&C protocol show a Construct can field dozens of armed personnel and full cleanup crews, backed by pervasive surveillance.",
+   "goal_ideas": [
+    {
+     "title": "Secure and Contain an RDI",
+     "scope": "minor",
+     "asset": "might",
+     "method": "force",
+     "description": "Combat, containment and two cleanup teams deploy; then local RD elders are approached to agree on punishing the offenders."
+    },
+    {
+     "title": "Install a new front",
+     "scope": "significant",
+     "asset": "wealth",
+     "method": "commerce",
+     "description": "Buy or establish a clinic, security firm or media office as cover and support for amalgams."
+    },
+    {
+     "title": "Raise the amalgams' Degrees",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "politics",
+     "description": "Deliver clean, low-TDS missions to win better requisitions and autonomy from the Symposium."
+    }
+   ],
+   "allies": [
+    "technocratic-union"
+   ],
+   "enemies": [
+    "nephandi",
+    "Reality Deviants"
+   ],
+   "signature_consequences": [
+    {
+     "table": "botch",
+     "text": "An Evaluation Review finds an unmutual leak; the Construct goes into lockdown and surveillance doubles.",
+     "effects": [
+      "stability(-1)",
+      "relation(pcs,-1)",
+      "calendar_event(+7,Internal review hearing)"
+     ]
+    },
+    {
+     "table": "windfall",
+     "text": "A Cassandra Complex package lands on a supervisor's desk with exactly the intel needed.",
+     "effects": [
+      "goal_progress(+3)",
+      "asset(intel,+1)"
+     ]
+    }
+   ],
+   "page": "TR pp. 37-42, 70-71, 186"
+  },
+  {
+   "id": "iteration-x",
+   "name": "Iteration X",
+   "kind": "convention",
+   "parent": "technocratic-union",
+   "summary": "The 'Clockwork Convention' of cybernetics, computing and military hardware. After its Time Table predictions failed, it reinvented itself around iterative change: quantum computing, brain-computer interfaces, medical prosthetics and climate-change reversal, while still running the Union's war machines.",
+   "local_presence": "Scrum teams of 4+ Iterators (laborers, Armatures and cyborg Kamrads) working sprints from a lab, tech company or factory front; Defense Management can deploy HIT Marks, steelskins and Alanson agents to crises. Strongest in tech hubs.",
+   "leader_titles": [
+    "Comptroller (T4)",
+    "Armature Specialist",
+    "Armature"
+   ],
+   "roles": [
+    {
+     "title": "Comptroller",
+     "what": "Sets iterations and checks progress."
+    },
+    {
+     "title": "Armature",
+     "what": "Enlightened rank-and-file Iterator."
+    },
+    {
+     "title": "Cipher",
+     "what": "Enlightened but implants failed; laborer duties."
+    },
+    {
+     "title": "Kamrad",
+     "what": "Implanted unEnlightened staffer, often loaned to other Conventions."
+    },
+    {
+     "title": "Internal Affairs",
+     "what": "T3+ investigators monitoring loyalty."
+    }
+   ],
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 5,
+    "wealth": 3,
+    "influence": 2,
+    "intel": 4,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 5,
+    "intrigue": 1,
+    "politics": 1,
+    "commerce": 2,
+    "ritual": 1,
+    "stealth": 2
+   },
+   "stat_rationale": "Defense Management is the Union's 'metallic fist' and Analytics crunches Big Data weekly; little social or political reach.",
+   "goal_ideas": [
+    {
+     "title": "Release a safe implant to the Masses",
+     "scope": "major",
+     "asset": "wealth",
+     "method": "commerce",
+     "description": "Seed BioMechanic microcontrollers to body-hackers to normalise human-machine fusion in Consensus."
+    },
+    {
+     "title": "Run Analytics on a suspected Awakening",
+     "scope": "minor",
+     "asset": "intel",
+     "method": "stealth",
+     "description": "Weekly predictive reports flag a likely recruit or Deviant."
+    }
+   ],
+   "allies": [
+    "progenitors",
+    "new-world-order"
+   ],
+   "enemies": [
+    "ironhands",
+    "heralds-of-basilisk",
+    "Virtual Adepts",
+    "Sons of Ether"
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "A prototype AI touches the open internet and behaves alarmingly; a Macrotechnician lab must be locked down.",
+     "effects": [
+      "exposure(+1)",
+      "spawn_goal(Contain the rogue AI)"
+     ]
+    },
+    {
+     "table": "triumph",
+     "text": "A sprint finishes early and the scrum team's tech becomes standard issue.",
+     "effects": [
+      "asset(might,+1)",
+      "stability(+1)"
+     ]
+    }
+   ],
+   "page": "TR pp. 126-133"
+  },
+  {
+   "id": "biomechanics",
+   "name": "BioMechanics",
+   "kind": "methodology",
+   "parent": "iteration-x",
+   "summary": "Cyborg and prosthetics specialists; mass-produce cybernetics for the Union, now increasingly philanthropic (medical prostheses) but still the go-to department for harsh measures and testing HIT Mark XI units.",
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 4,
+    "wealth": 2,
+    "influence": 2,
+    "intel": 2,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 4,
+    "intrigue": 1,
+    "politics": 1,
+    "commerce": 2,
+    "ritual": 1,
+    "stealth": 2
+   },
+   "stat_rationale": "Builds the war machines and implants TR describes.",
+   "page": "TR pp. 127-128"
+  },
+  {
+   "id": "macrotechnicians",
+   "name": "Macrotechnicians",
+   "kind": "methodology",
+   "parent": "iteration-x",
+   "summary": "Newest Methodology: large-scale systems, satellite networks, VR, hive-minds and emotional AIs; leads the Climate Change Reversal Initiative. TR warns they may already be infected by the Heralds of Basilisk.",
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 3,
+    "influence": 2,
+    "intel": 4,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 2,
+    "politics": 2,
+    "commerce": 2,
+    "ritual": 1,
+    "stealth": 3
+   },
+   "stat_rationale": "Clandestine AI labs and climate research; vulnerable to Basilisk.",
+   "page": "TR pp. 128-129"
+  },
+  {
+   "id": "statisticians",
+   "name": "Statisticians",
+   "kind": "methodology",
+   "parent": "iteration-x",
+   "summary": "Number-crunchers who make up the bulk of Iteration X; run Analytics, pick recruits and missions, and have largely given up on calculating the future after the Time Table failed.",
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 2,
+    "influence": 2,
+    "intel": 5,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 0,
+    "intrigue": 2,
+    "politics": 2,
+    "commerce": 1,
+    "ritual": 1,
+    "stealth": 2
+   },
+   "stat_rationale": "Analytics predicts recruits and mission success.",
+   "page": "TR pp. 128-131"
+  },
+  {
+   "id": "time-motion-managers",
+   "name": "Time-Motion Managers (TMM)",
+   "kind": "methodology",
+   "parent": "iteration-x",
+   "summary": "Builders of the Union's machinery and weapons; now focused on quantum physics and computing, and run most of Defense Management.",
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 4,
+    "wealth": 3,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 1,
+    "politics": 1,
+    "commerce": 3,
+    "ritual": 1,
+    "stealth": 1
+   },
+   "stat_rationale": "Mass production and weapons capacity.",
+   "page": "TR pp. 129-131"
+  },
+  {
+   "id": "new-world-order",
+   "name": "The New World Order",
+   "kind": "convention",
+   "parent": "technocratic-union",
+   "summary": "The Union's masters of information, surveillance and the mind, recognisable by the Black Suit uniform every T1 initiate wears. Possibly the largest Convention once its hundreds of thousands of unwitting sympathizers are counted. It runs the Ivory Tower's ideology, PsychOps and Room 101, and now struggles to ride an internet nobody can control.",
+   "local_presence": "Black Suit field teams (often six-agent fire/support/cleanup teams), Watcher surveillance networks reaching into newsrooms, telecoms and police, a Feed cell monitoring local social media, a Tower presence in universities, and PsychOps facilities in the most secure Constructs.",
+   "leader_titles": [
+    "Man/Woman in White (T5)",
+    "Gray Suit (T4)",
+    "Black Suit"
+   ],
+   "roles": [
+    {
+     "title": "Black Suit",
+     "what": "Uniformed T1/T2 agent; field Black Suits dissolve into goo when killed."
+    },
+    {
+     "title": "Gray Suit",
+     "what": "Supervisor/upper management."
+    },
+    {
+     "title": "Sympathizer",
+     "what": "Unwitting or semi-aware citizen collaborator; exceptional citizens get augmentation."
+    },
+    {
+     "title": "PsychOps specialist",
+     "what": "Processing of RDs and errant agents; staffs Room 101."
+    }
+   ],
+   "tier_range": [
+    2,
+    5
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 3,
+    "influence": 5,
+    "intel": 5,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 5,
+    "politics": 4,
+    "commerce": 1,
+    "ritual": 1,
+    "stealth": 5
+   },
+   "stat_rationale": "TR: surveillance 'virtually anywhere', Social Conditioning, media control and the intimidation of the Black Suit image.",
+   "goal_ideas": [
+    {
+     "title": "Socially condition a troublesome institution",
+     "scope": "major",
+     "asset": "influence",
+     "method": "intrigue",
+     "description": "Sleepteachers and Mind Procedures turn a newsroom, police unit or school board into sympathizers."
+    },
+    {
+     "title": "Bury an incident",
+     "scope": "minor",
+     "asset": "influence",
+     "method": "stealth",
+     "description": "Deny-phase cleanup: revise witnesses' memories and seed a mundane explanation."
+    },
+    {
+     "title": "Bring in a dissident agent for Processing",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "Track an unmutual operative and deliver them to PsychOps."
+    }
+   ],
+   "allies": [
+    "syndicate",
+    "panopticon",
+    "iteration-x"
+   ],
+   "enemies": [
+    "heralds-of-basilisk",
+    "a-better-sandal",
+    "Virtual Adepts",
+    "friends-of-courage"
+   ],
+   "signature_consequences": [
+    {
+     "table": "botch",
+     "text": "A Processed witness's conditioning breaks on camera and the clip spreads.",
+     "effects": [
+      "exposure(+2)",
+      "rumour(Viral video of 'men in black' interrogating a teenager)"
+     ]
+    },
+    {
+     "table": "windfall",
+     "text": "A Watcher in a newsroom hands over a reporter's source list.",
+     "effects": [
+      "asset(intel,+1)",
+      "goal_progress(+2)"
+     ]
+    }
+   ],
+   "page": "TR pp. 134-142"
+  },
+  {
+   "id": "nwo-operatives",
+   "name": "The Operatives (Black Suits)",
+   "kind": "methodology",
+   "parent": "new-world-order",
+   "summary": "The public face of the Technocracy: infiltrators, observers, abductors and recruiters in identical black suits; the archetypal Men in Black.",
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 2,
+    "influence": 3,
+    "intel": 3,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 4,
+    "politics": 2,
+    "commerce": 0,
+    "ritual": 1,
+    "stealth": 4
+   },
+   "stat_rationale": "Field arm of the NWO.",
+   "page": "TR pp. 136-137, 140-141"
+  },
+  {
+   "id": "ivory-tower",
+   "name": "The Ivory Tower",
+   "kind": "methodology",
+   "parent": "new-world-order",
+   "summary": "Academic and ideological core: Collegia, sleepteaching specialists, enforcement of correct ideology and reeducation; includes the Collegium of Gender Studies.",
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 2,
+    "influence": 4,
+    "intel": 4,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 0,
+    "intrigue": 3,
+    "politics": 4,
+    "commerce": 0,
+    "ritual": 1,
+    "stealth": 2
+   },
+   "stat_rationale": "Controls doctrine, schools and reeducation.",
+   "page": "TR pp. 136-137"
+  },
+  {
+   "id": "watchers",
+   "name": "The Watchers",
+   "kind": "methodology",
+   "parent": "new-world-order",
+   "summary": "Media and surveillance Methodology (Field Observers, Field Reporters, Lensmen) with hundreds of thousands of unwitting sympathizers; watches the Masses, RDs and the Union itself.",
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 2,
+    "influence": 3,
+    "intel": 5,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 0,
+    "intrigue": 3,
+    "politics": 2,
+    "commerce": 0,
+    "ritual": 1,
+    "stealth": 5
+   },
+   "stat_rationale": "Largest surveillance network in the Union.",
+   "page": "TR p. 137"
+  },
+  {
+   "id": "enlightened-shock-corps",
+   "name": "ESC: The Enlightened Shock Corps",
+   "kind": "methodology",
+   "parent": "new-world-order",
+   "summary": "Heavy strike force reactivated in 2018: 10-20 Alanson hardsuits, 2-10 HIT Mark X, 3-9 Black Daggers and several Black Suit teams; never sent into populated areas except against kaiju-scale incursions.",
+   "tier_range": [
+    3,
+    4
+   ],
+   "assets": {
+    "might": 5,
+    "wealth": 2,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 5,
+    "intrigue": 0,
+    "politics": 0,
+    "commerce": 0,
+    "ritual": 1,
+    "stealth": 1
+   },
+   "stat_rationale": "Overwhelming but rarely deployable force.",
+   "page": "TR p. 138"
+  },
+  {
+   "id": "the-feed",
+   "name": "The Feed",
+   "kind": "methodology",
+   "parent": "new-world-order",
+   "summary": "Internet threat cell (Trend Analysts, Deep Divers, Handlers) working with Panopticon and the IDDI; currently tracking Basilisk and a network of paid trolls.",
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 2,
+    "influence": 3,
+    "intel": 4,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 4,
+    "politics": 2,
+    "commerce": 1,
+    "ritual": 1,
+    "stealth": 3
+   },
+   "stat_rationale": "Online surveillance and meme management.",
+   "page": "TR pp. 138-139"
+  },
+  {
+   "id": "q-division",
+   "name": "Q Division",
+   "kind": "methodology",
+   "parent": "new-world-order",
+   "summary": "Gadget-makers for field agents; run the front K-Tat Expeditionary Materials, selling Consensus-ready war gear to all sides and field-testing devices in real conflicts.",
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 3,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 1,
+    "politics": 1,
+    "commerce": 3,
+    "ritual": 2,
+    "stealth": 2
+   },
+   "stat_rationale": "Devices and arms sales.",
+   "page": "TR p. 139, Unit 5"
+  },
+  {
+   "id": "psychops",
+   "name": "PsychOps",
+   "kind": "methodology",
+   "parent": "new-world-order",
+   "summary": "Processing of Reality Deviants and discipline of the Union's own ranks; staffs Room 101 and moves among personnel under deep cover.",
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 2,
+    "influence": 2,
+    "intel": 4,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 5,
+    "politics": 1,
+    "commerce": 0,
+    "ritual": 2,
+    "stealth": 4
+   },
+   "stat_rationale": "Interrogation, conditioning and internal policing.",
+   "page": "TR p. 141"
+  },
+  {
+   "id": "progenitors",
+   "name": "The Progenitors",
+   "kind": "convention",
+   "parent": "technocratic-union",
+   "summary": "Life-science Convention of clones, genetic engineering, drugs and biotech. It prizes individual achievement inside a passive-aggressive academic hierarchy and is busy cutting its failure rate and responding to pandemics and climate disasters.",
+   "local_presence": "Hospitals, pharmaceutical firms, university labs and biotech start-ups; initiates start on the street among gangs or first responders; Damage Control teams answer outbreaks and escaped constructs.",
+   "leader_titles": [
+    "Research Director",
+    "Primary Investigator"
+   ],
+   "roles": [
+    {
+     "title": "Research Director",
+     "what": "Heads a department."
+    },
+    {
+     "title": "Damage Control operative",
+     "what": "First on scene for biological emergencies, including the Convention's own escapes."
+    },
+    {
+     "title": "DOGAR negotiator",
+     "what": "Wins grants, regulatory relief and land rights from governments."
+    }
+   ],
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 4,
+    "influence": 3,
+    "intel": 3,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 2,
+    "politics": 2,
+    "commerce": 3,
+    "ritual": 2,
+    "stealth": 3
+   },
+   "stat_rationale": "Pharmacopoeist profits dwarf other Methodologies; clones and biotech give supernatural edge; DOGAR handles governments.",
+   "goal_ideas": [
+    {
+     "title": "Contain an outbreak",
+     "scope": "significant",
+     "asset": "mystique",
+     "method": "stealth",
+     "description": "Damage Control isolates a strange disease or escaped construct before the Masses notice."
+    },
+    {
+     "title": "Open a DMS front",
+     "scope": "major",
+     "asset": "wealth",
+     "method": "commerce",
+     "description": "Launch a gym, black lab or anti-aging clinic that grants controlled superhuman upgrades."
+    }
+   ],
+   "allies": [
+    "iteration-x",
+    "dms"
+   ],
+   "enemies": [
+    "exies",
+    "malfeans",
+    "Verbena"
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "A failed clone or biomod escapes into the city.",
+     "effects": [
+      "exposure(+1)",
+      "spawn_goal(Recapture the specimen)"
+     ]
+    }
+   ],
+   "page": "TR pp. 143-151"
+  },
+  {
+   "id": "facade-engineers",
+   "name": "FACADE Engineers",
+   "kind": "methodology",
+   "parent": "progenitors",
+   "summary": "Clone and biological-construct makers; trade clones to other Conventions for favours.",
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 3,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 2,
+    "politics": 2,
+    "commerce": 3,
+    "ritual": 2,
+    "stealth": 2
+   },
+   "stat_rationale": "Clone supply buys favours.",
+   "page": "TR p. 146"
+  },
+  {
+   "id": "genegineers",
+   "name": "Genegineers",
+   "kind": "methodology",
+   "parent": "progenitors",
+   "summary": "Design GM organisms and people from scratch, including made-to-order super soldiers.",
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 2,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 1,
+    "politics": 1,
+    "commerce": 2,
+    "ritual": 2,
+    "stealth": 2
+   },
+   "stat_rationale": "Designer organisms.",
+   "page": "TR p. 146"
+  },
+  {
+   "id": "pharmacopoeists",
+   "name": "Pharmacopoeists",
+   "kind": "methodology",
+   "parent": "progenitors",
+   "summary": "Drugs, poisons and cures; the richest Progenitor Methodology, many working in the field.",
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 4,
+    "influence": 2,
+    "intel": 2,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 2,
+    "politics": 2,
+    "commerce": 4,
+    "ritual": 2,
+    "stealth": 2
+   },
+   "stat_rationale": "Pharma profits.",
+   "page": "TR p. 146"
+  },
+  {
+   "id": "applied-sciences",
+   "name": "Applied Sciences",
+   "kind": "methodology",
+   "parent": "progenitors",
+   "summary": "Practical iteration on known results; agricultural innovation, rapid-adaptation evolution, pollution-eating organisms, pandemic response.",
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 3,
+    "influence": 2,
+    "intel": 2,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 1,
+    "politics": 2,
+    "commerce": 3,
+    "ritual": 2,
+    "stealth": 1
+   },
+   "stat_rationale": "Practical engineering.",
+   "page": "TR p. 146"
+  },
+  {
+   "id": "damage-control",
+   "name": "Damage Control",
+   "kind": "methodology",
+   "parent": "progenitors",
+   "summary": "Cross-Methodology emergency team for strange diseases, biological contamination and escaped Progenitor creations.",
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 2,
+    "influence": 2,
+    "intel": 3,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 1,
+    "politics": 1,
+    "commerce": 1,
+    "ritual": 2,
+    "stealth": 4
+   },
+   "stat_rationale": "Rapid response and cover-up.",
+   "page": "TR p. 147"
+  },
+  {
+   "id": "syndicate",
+   "name": "The Syndicate",
+   "kind": "convention",
+   "parent": "technocratic-union",
+   "summary": "The Union's money: finance, media, organised crime and corporate power, run on the principle that everything can be bought. Arguably the most openly powerful Convention now, yet split between a corporate-feudalist old guard and idealists chasing 'Infinite Shareholder Returns', and haunted by rumours of Nephandic infiltration at high levels.",
+   "local_presence": "Corporate offices, banks, investment firms, law offices and legal-aid fronts; Enforcers inside police bureaus and criminal syndicates; Media Control in studios and marketing firms; gray-zone mercenaries, crypto and dark-net businesses. Associates may keep their oldlife connections.",
+   "leader_titles": [
+    "Vice President of Operations (VPO)",
+    "Chair (T4)",
+    "Manager (T3)"
+   ],
+   "roles": [
+    {
+     "title": "Associate / 'Magic Man'",
+     "what": "Enlightened operative using Hypereconomics and the Art of Desire."
+    },
+    {
+     "title": "Enforcer ('Hollow Man')",
+     "what": "Works through criminal interests; the Syndicate face most RDs meet."
+    },
+    {
+     "title": "Disbursements auditor",
+     "what": "Holds the Union's purse strings; Assessment Division reports to Head Office."
+    }
+   ],
+   "tier_range": [
+    2,
+    5
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 5,
+    "influence": 5,
+    "intel": 3,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 4,
+    "politics": 4,
+    "commerce": 5,
+    "ritual": 1,
+    "stealth": 3
+   },
+   "stat_rationale": "TR: controls the Union's funding, law enforcement bureaus, lawmakers, media and black markets.",
+   "goal_ideas": [
+    {
+     "title": "Squeeze and recruit",
+     "scope": "minor",
+     "asset": "wealth",
+     "method": "commerce",
+     "description": "Find a promising citizen, squeeze them financially, then make an offer they can't refuse."
+    },
+    {
+     "title": "Buy the city council",
+     "scope": "major",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Campaign finance, lobbyists and debt leverage until the council votes as told."
+    },
+    {
+     "title": "Open a black box",
+     "scope": "significant",
+     "asset": "wealth",
+     "method": "stealth",
+     "description": "A clandestine venture where money goes in and comes out with no questions asked."
+    }
+   ],
+   "allies": [
+    "new-world-order",
+    "technocratic-union"
+   ],
+   "enemies": [
+    "mammonites",
+    "Hollow Ones",
+    "Cult of Ecstasy"
+   ],
+   "signature_consequences": [
+    {
+     "table": "windfall",
+     "text": "A market correction the Financiers predicted pays off.",
+     "effects": [
+      "asset(wealth,+1)"
+     ]
+    },
+    {
+     "table": "schism",
+     "text": "The corporate-feudalist and idealist factions clash over a local venture; an Associate defects to a rival firm.",
+     "effects": [
+      "stability(-2)",
+      "cast(associate,defects)"
+     ]
+    },
+    {
+     "table": "botch",
+     "text": "The money trail from a local venture runs straight into a Mammonite lodge.",
+     "effects": [
+      "tie_threat",
+      "spawn_goal(Investigate Nephandic money in the Syndicate)"
+     ]
+    }
+   ],
+   "page": "TR pp. 151-157"
+  },
+  {
+   "id": "disbursements",
+   "name": "Disbursements",
+   "kind": "methodology",
+   "parent": "syndicate",
+   "summary": "Holds the Union's purse strings and knows the full extent of its resources; the most internally despised Methodology. Procurement Division moves goods by any means.",
+   "tier_range": [
+    1,
+    4
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 5,
+    "influence": 3,
+    "intel": 4,
+    "mystique": 1
+   },
+   "methods": {
+    "force": 0,
+    "intrigue": 2,
+    "politics": 4,
+    "commerce": 5,
+    "ritual": 1,
+    "stealth": 2
+   },
+   "stat_rationale": "Controls funding.",
+   "page": "TR pp. 153, 155-156"
+  },
+  {
+   "id": "enforcers",
+   "name": "Enforcers",
+   "kind": "methodology",
+   "parent": "syndicate",
+   "summary": "Work with and through organised crime; Extralegal and Extratransitional (mercenary) Divisions and InSpector 'phantoms'; also embedded in law enforcement.",
+   "tier_range": [
+    1,
+    4
+   ],
+   "assets": {
+    "might": 4,
+    "wealth": 3,
+    "influence": 3,
+    "intel": 2,
+    "mystique": 1
+   },
+   "methods": {
+    "force": 4,
+    "intrigue": 3,
+    "politics": 2,
+    "commerce": 3,
+    "ritual": 1,
+    "stealth": 3
+   },
+   "stat_rationale": "Criminal muscle and police reach.",
+   "page": "TR pp. 153-156"
+  },
+  {
+   "id": "financiers",
+   "name": "Financiers",
+   "kind": "methodology",
+   "parent": "syndicate",
+   "summary": "Built the global economy; markets, speculation, investment firms; Liquidation Division operates in forbidden waters.",
+   "tier_range": [
+    1,
+    4
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 5,
+    "influence": 4,
+    "intel": 3,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 0,
+    "intrigue": 3,
+    "politics": 3,
+    "commerce": 5,
+    "ritual": 1,
+    "stealth": 2
+   },
+   "stat_rationale": "Markets and money.",
+   "page": "TR pp. 154-155"
+  },
+  {
+   "id": "media-control",
+   "name": "Media Control",
+   "kind": "methodology",
+   "parent": "syndicate",
+   "summary": "Shapes desire through entertainment and marketing; currently split between an authoritarian majority and a reformist wing.",
+   "tier_range": [
+    1,
+    4
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 3,
+    "influence": 5,
+    "intel": 3,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 0,
+    "intrigue": 3,
+    "politics": 3,
+    "commerce": 3,
+    "ritual": 1,
+    "stealth": 2
+   },
+   "stat_rationale": "Entertainment and advertising.",
+   "page": "TR p. 154"
+  },
+  {
+   "id": "special-projects-division",
+   "name": "Special Projects Division (vanished)",
+   "kind": "methodology",
+   "parent": "syndicate",
+   "summary": "The Syndicate's black sheep, partnered with Pentex; vanished c.1999 yet still receives quarterly Pentex dividends. Higher-ups rumoured to reappear in Singapore, The Hague and elsewhere.",
+   "tier_range": [
+    1,
+    4
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 5,
+    "influence": 3,
+    "intel": 2,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 4,
+    "politics": 2,
+    "commerce": 4,
+    "ritual": 2,
+    "stealth": 5
+   },
+   "stat_rationale": "Pentex money and Wyrm-tainted gear; whereabouts unknown.",
+   "page": "TR pp. 119-120, 225"
+  },
+  {
+   "id": "sisd",
+   "name": "Special Information Security Division (SISD)",
+   "kind": "methodology",
+   "parent": "syndicate",
+   "summary": "Syndicate security unit secretly impersonating the vanished SPD and storing its leaking, half-finished Deviant hypertech; hunted by Project Invictus.",
+   "tier_range": [
+    1,
+    4
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 3,
+    "influence": 2,
+    "intel": 4,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 4,
+    "politics": 2,
+    "commerce": 2,
+    "ritual": 1,
+    "stealth": 5
+   },
+   "stat_rationale": "Deception and secret archives.",
+   "page": "TR pp. 119-120"
+  },
+  {
+   "id": "void-engineers",
+   "name": "The Void Engineers",
+   "kind": "convention",
+   "parent": "technocratic-union",
+   "summary": "Explorers and defenders of the Gauntlet, the Deep Universe and Earth's hidden frontiers. Their state depends on the Dimensional Anomaly metaplot; under the Existential Threats Directorate they have become militarised, viewing the cosmos as theatres of war.",
+   "local_presence": "NSC 'ghostbusters' living incognito among the Masses, BCD marines answering Gauntlet breaches, EFD ocean and wilderness teams, R&E fabrication facilities; their gear hidden until an incursion.",
+   "leader_titles": [
+    "Oversight Committee",
+    "ETD Directorate"
+   ],
+   "roles": [
+    {
+     "title": "Neutralization Specialist",
+     "what": "Works among the Masses removing threats that slip past the BCD."
+    },
+    {
+     "title": "BCD Marine",
+     "what": "First responder to incursions."
+    },
+    {
+     "title": "Fleet Intelligence 'Spook'",
+     "what": "R&E's unloved data-collection division."
+    }
+   ],
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 4,
+    "wealth": 2,
+    "influence": 1,
+    "intel": 4,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 4,
+    "intrigue": 1,
+    "politics": 1,
+    "commerce": 1,
+    "ritual": 3,
+    "stealth": 3
+   },
+   "stat_rationale": "Dimensional Science and Umbral patrols (ritual as Umbral work); little mortal influence.",
+   "goal_ideas": [
+    {
+     "title": "Seal an unauthorised portal",
+     "scope": "significant",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Article Three: close or monitor a breach; nothing through it may go unknown."
+    },
+    {
+     "title": "Investigate impossible transmissions",
+     "scope": "major",
+     "asset": "intel",
+     "method": "stealth",
+     "description": "ETD-style investigation of an unseen extradimensional presence."
+    }
+   ],
+   "allies": [
+    "etd",
+    "new-world-order"
+   ],
+   "enemies": [
+    "nephandi",
+    "Threat Null",
+    "Dreamspeakers"
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "Something follows the team back through the Gauntlet.",
+     "effects": [
+      "spawn_goal(Hunt the stowaway entity)",
+      "exposure(+1)"
+     ]
+    }
+   ],
+   "page": "TR pp. 157-167"
+  },
+  {
+   "id": "border-corps-division",
+   "name": "BCD: Border Corps Division",
+   "kind": "methodology",
+   "parent": "void-engineers",
+   "summary": "Monitors the Gauntlet and responds to incursions; space marines and ghostbusters who are all trained scientists.",
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 4,
+    "wealth": 1,
+    "influence": 0,
+    "intel": 3,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 4,
+    "intrigue": 0,
+    "politics": 0,
+    "commerce": 0,
+    "ritual": 2,
+    "stealth": 2
+   },
+   "stat_rationale": "Per TR's description of the Methodology's function.",
+   "page": "TR p. 161"
+  },
+  {
+   "id": "earth-frontier-division",
+   "name": "EFD: Earth Frontier Division",
+   "kind": "methodology",
+   "parent": "void-engineers",
+   "summary": "Charts Earth's unknown spaces, especially oceans; source of the Union's climate alarm.",
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 2,
+    "influence": 1,
+    "intel": 4,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 0,
+    "politics": 1,
+    "commerce": 0,
+    "ritual": 2,
+    "stealth": 3
+   },
+   "stat_rationale": "Per TR's description of the Methodology's function.",
+   "page": "TR p. 161"
+  },
+  {
+   "id": "neutralization-specialist-corps",
+   "name": "NSC: Neutralization Specialist Corps",
+   "kind": "methodology",
+   "parent": "void-engineers",
+   "summary": "Removes threats among the Masses without disturbing them: hauntings, breaches, cryptids, alien sightings.",
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 3,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 1,
+    "politics": 0,
+    "commerce": 0,
+    "ritual": 2,
+    "stealth": 4
+   },
+   "stat_rationale": "Per TR's description of the Methodology's function.",
+   "page": "TR pp. 161-162"
+  },
+  {
+   "id": "pan-dimensional-corps",
+   "name": "PDC: Pan-Dimensional Corps",
+   "kind": "methodology",
+   "parent": "void-engineers",
+   "summary": "Crews voidships into the Deep Universe and monitors Gauntlet and Horizon integrity.",
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 2,
+    "influence": 0,
+    "intel": 3,
+    "mystique": 5
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 0,
+    "politics": 0,
+    "commerce": 0,
+    "ritual": 4,
+    "stealth": 2
+   },
+   "stat_rationale": "Per TR's description of the Methodology's function.",
+   "page": "TR p. 162"
+  },
+  {
+   "id": "research-and-execution",
+   "name": "R&E: Research & Execution",
+   "kind": "methodology",
+   "parent": "void-engineers",
+   "summary": "Shipwrights, Scotties, Lab Rats and the unloved Fleet Intelligence Service.",
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 3,
+    "influence": 0,
+    "intel": 3,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 0,
+    "intrigue": 1,
+    "politics": 0,
+    "commerce": 2,
+    "ritual": 3,
+    "stealth": 2
+   },
+   "stat_rationale": "Per TR's description of the Methodology's function.",
+   "page": "TR pp. 163-164"
+  },
+  {
+   "id": "panopticon",
+   "name": "Panopticon",
+   "kind": "division",
+   "parent": "new-world-order",
+   "summary": "The 21st-century successor to the Watchers' field observers: an NWO-trained, cross-Convention surveillance organisation that taps body cams, phones, traffic cams and satellites, plus manar scanners for magickal activity. Its field agents serve as 'Overwatch' for amalgams.",
+   "local_presence": "An Overwatch operator in a van, office or front near each active amalgam; support staff monitoring media and internet traffic city-wide.",
+   "leader_titles": [
+    "Overwatch"
+   ],
+   "roles": [
+    {
+     "title": "Overwatch",
+     "what": "Keeps untraceable comms open, tracks agents, scans for enemies, pulls schematics."
+    }
+   ],
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 2,
+    "influence": 2,
+    "intel": 5,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 3,
+    "politics": 1,
+    "commerce": 0,
+    "ritual": 1,
+    "stealth": 5
+   },
+   "stat_rationale": "Sees 'nearly anywhere' through networked cameras and manar.",
+   "goal_ideas": [
+    {
+     "title": "Blanket a district",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "stealth",
+     "description": "Wire a neighbourhood with Spray Cams, drones and compromised phones."
+    },
+    {
+     "title": "Locate a hidden Labyrinth",
+     "scope": "major",
+     "asset": "intel",
+     "method": "stealth",
+     "description": "Cross-reference disappearances, power draw and manar spikes."
+    }
+   ],
+   "allies": [
+    "the-feed",
+    "watchers"
+   ],
+   "enemies": [
+    "heralds-of-basilisk",
+    "Virtual Adepts"
+   ],
+   "signature_consequences": [
+    {
+     "table": "windfall",
+     "text": "Overwatch catches a target on a traffic camera in real time.",
+     "effects": [
+      "goal_progress(+2)"
+     ]
+    },
+    {
+     "table": "complication",
+     "text": "A feed is spoofed; the amalgam walks into a trap.",
+     "effects": [
+      "cast(overwatch,compromised)"
+     ]
+    }
+   ],
+   "page": "TR pp. 124-125"
+  },
+  {
+   "id": "dms",
+   "name": "DMS: Department of Metahuman Studies",
+   "kind": "initiative",
+   "parent": "progenitors",
+   "summary": "Progenitor-controlled cross-Convention initiative that grants controlled superhuman enhancements to willing volunteers through acknowledged-but-secret fronts, builds in shutdown protocols and Social Processing, and shifts the reality zone toward accepting metahumans.",
+   "local_presence": "Military research institutes, 'black labs', anti-aging and bodybuilding programmes, transhumanist cells, dojos and New Age wish-fulfilment centres; enhanced test subjects become unwitting extraordinary citizens.",
+   "tier_range": [
+    2,
+    3
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 3,
+    "influence": 2,
+    "intel": 2,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 3,
+    "politics": 1,
+    "commerce": 2,
+    "ritual": 2,
+    "stealth": 3
+   },
+   "stat_rationale": "Biotech-backed superhumans and fronts; limited reach.",
+   "goal_ideas": [
+    {
+     "title": "Shift the zone toward metahumans",
+     "scope": "grand",
+     "asset": "mystique",
+     "method": "intrigue",
+     "description": "Make achievable superpowers part of local Consensus."
+    },
+    {
+     "title": "Upgrade a vigilante",
+     "scope": "minor",
+     "asset": "mystique",
+     "method": "commerce",
+     "description": "Enhance a willing volunteer who believes they work for the good guys."
+    }
+   ],
+   "allies": [
+    "progenitors"
+   ],
+   "enemies": [
+    "exies"
+   ],
+   "signature_consequences": [
+    {
+     "table": "botch",
+     "text": "A test subject's shutdown protocol fails and they go rogue in public.",
+     "effects": [
+      "exposure(+2)",
+      "spawn_goal(Recover the rogue metahuman)"
+     ]
+    }
+   ],
+   "page": "TR pp. 122-124"
+  },
+  {
+   "id": "etd",
+   "name": "ETD: Existential Threats Directorate",
+   "kind": "initiative",
+   "parent": "void-engineers",
+   "summary": "Elected Void Engineer leadership after the Dimensional Anomaly, treating the cosmos as theatres of war on both sides of the Gauntlet and prioritising threats.",
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 4,
+    "wealth": 2,
+    "influence": 1,
+    "intel": 4,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 4,
+    "intrigue": 1,
+    "politics": 2,
+    "commerce": 0,
+    "ritual": 3,
+    "stealth": 3
+   },
+   "stat_rationale": "Militarised VE command.",
+   "goal_ideas": [
+    {
+     "title": "Rank local extradimensional threats",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "politics",
+     "description": "Assign deployments to the worst incursions."
+    }
+   ],
+   "page": "TR p. 124"
+  },
+  {
+   "id": "challenge-fate-foundation",
+   "name": "The Challenge Fate Foundation",
+   "kind": "initiative",
+   "parent": "technocratic-union",
+   "summary": "A billionaire's foundation (500-3,000 staff) using Enlightened tech against food, water, housing insecurity and disease; it fights pollution and outbreaks, not Deviants.",
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 4,
+    "influence": 3,
+    "intel": 2,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 0,
+    "intrigue": 0,
+    "politics": 3,
+    "commerce": 4,
+    "ritual": 1,
+    "stealth": 1
+   },
+   "stat_rationale": "Money and goodwill, no muscle.",
+   "goal_ideas": [
+    {
+     "title": "Clean a poisoned watershed",
+     "scope": "major",
+     "asset": "wealth",
+     "method": "commerce",
+     "description": "Deploy hypertech filtration to a neglected neighbourhood."
+    }
+   ],
+   "allies": [
+    "iteration-x",
+    "progenitors"
+   ],
+   "enemies": [
+    "orcaa",
+    "ironhands"
+   ],
+   "page": "TR pp. 121-122"
+  },
+  {
+   "id": "ccri",
+   "name": "Climate Change Reversal Initiative / Failsafe Protocol Task Force",
+   "kind": "initiative",
+   "parent": "technocratic-union",
+   "summary": "Cross-Convention efforts led by Macrotechnicians (CCRI) and Syndicate-funded Failsafe Protocol operatives tasked with stopping immediate threats to human existence.",
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 4,
+    "influence": 3,
+    "intel": 4,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 1,
+    "politics": 3,
+    "commerce": 3,
+    "ritual": 1,
+    "stealth": 2
+   },
+   "stat_rationale": "Funded, multi-Convention, focused on ELEs.",
+   "goal_ideas": [
+    {
+     "title": "Stop an extinction-level plot",
+     "scope": "major",
+     "asset": "intel",
+     "method": "force",
+     "description": "Failsafe operatives counter an Exie pandemic or climate sabotage."
+    }
+   ],
+   "enemies": [
+    "exies",
+    "orcaa"
+   ],
+   "page": "TR pp. 129, 156"
+  },
+  {
+   "id": "friends-of-courage",
+   "name": "The Friends of Courage",
+   "kind": "cell",
+   "parent": "technocratic-union",
+   "summary": "Covert cells of loyal agents hunting corruption (especially Nephandic infiltration) inside the Union, using the notorious 'Secret Agent' John Courage as a smokescreen. Cells rarely exceed three operatives.",
+   "local_presence": "Two or three operatives with day jobs in a Construct, linked to other cells only by enigmatic signs.",
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 3,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 3,
+    "politics": 1,
+    "commerce": 0,
+    "ritual": 1,
+    "stealth": 4
+   },
+   "stat_rationale": "Tiny, well-hidden cells with good intel.",
+   "goal_ideas": [
+    {
+     "title": "Prove a supervisor is Fallen",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "Gather evidence and tip off loyal supervisors anonymously."
+    }
+   ],
+   "allies": [
+    "cassandra-complex",
+    "project-invictus"
+   ],
+   "enemies": [
+    "nephandi",
+    "special-projects-division",
+    "psychops"
+   ],
+   "signature_consequences": [
+    {
+     "table": "setback",
+     "text": "A Friend is caught by the wrong people and sent for Processing.",
+     "effects": [
+      "cast(friend,missing)",
+      "stability(-1)"
+     ]
+    }
+   ],
+   "page": "TR pp. 117-118, 225"
+  },
+  {
+   "id": "cassandra-complex",
+   "name": "The Cassandra Complex (SPDDU)",
+   "kind": "cell",
+   "parent": "technocratic-union",
+   "summary": "Strategic Prognostication and Data Dispersal Unit: anonymous agents who leak untraceable data packages to 'the right people'. Packages self-destruct in 12 hours if unopened and instantly if opened by anyone else; spurn one and you never get another.",
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 0,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 5,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 0,
+    "intrigue": 4,
+    "politics": 1,
+    "commerce": 0,
+    "ritual": 1,
+    "stealth": 5
+   },
+   "stat_rationale": "Pure intel and secrecy.",
+   "goal_ideas": [
+    {
+     "title": "Seed a purge",
+     "scope": "significant",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "Deliver evidence of corruption to a dissident amalgam."
+    }
+   ],
+   "page": "TR pp. 116-117"
+  },
+  {
+   "id": "project-invictus",
+   "name": "Project Invictus",
+   "kind": "cell",
+   "parent": "technocratic-union",
+   "summary": "Officially nonexistent vigilante network (perhaps four or five operatives) waging covert war on the Special Projects Division; now attacking SISD agents who impersonate it. In some chronicles it drives the NWO-Syndicate schism.",
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 3,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 4,
+    "politics": 0,
+    "commerce": 0,
+    "ritual": 1,
+    "stealth": 4
+   },
+   "stat_rationale": "Few, paranoid, lethal.",
+   "goal_ideas": [
+    {
+     "title": "Eliminate an 'SPD' operative",
+     "scope": "minor",
+     "asset": "might",
+     "method": "stealth",
+     "description": "Assassinate a target believed to serve Pentex (actually SISD)."
+    }
+   ],
+   "allies": [
+    "friends-of-courage"
+   ],
+   "enemies": [
+    "sisd",
+    "special-projects-division"
+   ],
+   "page": "TR pp. 118-119, 225"
+  },
+  {
+   "id": "harbingers-of-avalon",
+   "name": "The Harbingers of Avalon",
+   "kind": "cell",
+   "parent": "technocratic-union",
+   "summary": "UK-based Arthurian idealists who consult wizards and seek to cleanse the Union; may defect as 'Navalon' to the Disparate Alliance or Traditions.",
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 2,
+    "influence": 2,
+    "intel": 2,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 2,
+    "politics": 3,
+    "commerce": 1,
+    "ritual": 2,
+    "stealth": 2
+   },
+   "stat_rationale": "Small, influential, mystic-tolerant.",
+   "page": "TR p. 118"
+  },
+  {
+   "id": "adamites",
+   "name": "The Adamites",
+   "kind": "cell",
+   "parent": "technocratic-union",
+   "summary": "Secret human-supremacist bigots within the Union who sabotage and bully clones, cyborgs, constructs and genegineered agents.",
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 1
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 3,
+    "politics": 2,
+    "commerce": 0,
+    "ritual": 0,
+    "stealth": 3
+   },
+   "stat_rationale": "Petty internal saboteurs.",
+   "page": "TR p. 116"
+  },
+  {
+   "id": "seai",
+   "name": "SEAI: Society of Enlightened Altruistic Ideologies",
+   "kind": "cell",
+   "parent": "technocratic-union",
+   "summary": "Labour union and social club of resentful extraordinary citizens (no Void Engineers) who plan to capture a Tradition mage, Mindwipe them and steal their Avatar. They deny the Nephandi exist and sort themselves by the Tradition they 'should' have joined.",
+   "local_presence": "Support staff in a Construct: clerks, lab assistants and coordinators; equipment goes missing, paperwork goes wrong.",
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 3,
+    "mystique": 1
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 3,
+    "politics": 1,
+    "commerce": 1,
+    "ritual": 2,
+    "stealth": 3
+   },
+   "stat_rationale": "Access to PsychOps tech and surveillance but no Enlightenment.",
+   "goal_ideas": [
+    {
+     "title": "Capture a Tradition mage alive",
+     "scope": "major",
+     "asset": "intel",
+     "method": "stealth",
+     "description": "Surveil, ambush and Mindwipe a mage to take their Avatar."
+    }
+   ],
+   "enemies": [
+    "Council of Nine Traditions",
+    "Enlightened Technocrats who mock them"
+   ],
+   "page": "TR pp. 120-121"
+  },
+  {
+   "id": "threat-null",
+   "name": "Threat Null (optional)",
+   "kind": "entity-faction",
+   "parent": null,
+   "summary": "Twisted high-ranking Technocrats (possibly Control) from the Deep Universe, organised into Autopolitans, Transhumanists, the Agency and the Residents, seeking a single unified Consensus at any cost; variants make it a Marauder fusion or a Fallen ('Threat Caul') Union. Hates the Nephandi (or Marauders, in the Caul variant).",
+   "tier_range": [
+    4,
+    5
+   ],
+   "assets": {
+    "might": 5,
+    "wealth": 3,
+    "influence": 3,
+    "intel": 5,
+    "mystique": 5
+   },
+   "methods": {
+    "force": 5,
+    "intrigue": 4,
+    "politics": 2,
+    "commerce": 2,
+    "ritual": 4,
+    "stealth": 4
+   },
+   "stat_rationale": "Godlike remnant powers; metaplot-dependent.",
+   "goal_ideas": [
+    {
+     "title": "Co-opt loyal Technocrats",
+     "scope": "grand",
+     "asset": "mystique",
+     "method": "intrigue",
+     "description": "Lull, coerce or seduce agents into serving a unified Consensus."
+    }
+   ],
+   "enemies": [
+    "nephandi",
+    "void-engineers"
+   ],
+   "page": "TR pp. 225-227"
+  },
+  {
+   "id": "nephandi",
+   "name": "The Nephandi (the Fallen)",
+   "kind": "sect",
+   "parent": null,
+   "summary": "Mages who passed through a Caul and had their Avatars inverted with Qlippothic essence; Eaters of the Weak who live by Lex Praedatorius, 'you are predator or prey'. Few in number but globally influential through cults, corporations and corrupted institutions, they pursue personal Descent (self-godhood through the Qlippoth), global Descent (extinction), or both, and are, by consensus, beyond redemption.",
+   "local_presence": "In one city: perhaps one to five Awakened Fallen, rarely cooperating, each with a ring of pawns (dregvati), a Labyrinth hidden somewhere defensible, corrupted mortals in police, media, business or churches, and perhaps a Caul. Sects rarely coordinate; most work through mortal fronts that do not know who funds them.",
+   "leader_titles": [
+    "Aswad (bodhisattva of the Abyss)",
+    "Prelate",
+    "Lila",
+    "Gilledian",
+    "Ashraaah (exiled Realm-ruler)"
+   ],
+   "roles": [
+    {
+     "title": "Barabbus",
+     "what": "Turncoat from another faction who keeps its training and often stays inside it, poisoning it from within."
+    },
+    {
+     "title": "Caul-Born",
+     "what": "Awakened through the Caul itself rather than converted."
+    },
+    {
+     "title": "Widderslainte",
+     "what": "Born with an Avatar that Fell in a past life; the Cauls beckon from childhood."
+    },
+    {
+     "title": "Ansinistratus",
+     "what": "Specialist in temptation, corruption and betrayal."
+    },
+    {
+     "title": "Shaytan",
+     "what": "Violent stormtrooper/cannon fodder."
+    },
+    {
+     "title": "dregvat ('the dregs')",
+     "what": "Unawakened pawn, cultist or ally; never capitalised."
+    },
+    {
+     "title": "Laham",
+     "what": "Demon-born human; status symbol among Infernalists."
+    }
+   ],
+   "tier_range": [
+    2,
+    5
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 4,
+    "influence": 4,
+    "intel": 3,
+    "mystique": 5
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 5,
+    "politics": 3,
+    "commerce": 3,
+    "ritual": 5,
+    "stealth": 5
+   },
+   "stat_rationale": "BotF stresses small numbers, huge indirect influence, mastery of seduction and the Black Arts, and extreme secrecy; open force is avoided because overt Fallen die.",
+   "goal_ideas": [
+    {
+     "title": "Corrupt a pillar of the community",
+     "scope": "significant",
+     "asset": "mystique",
+     "method": "intrigue",
+     "description": "Seduce, abuse, corrupt, destroy: indulgence, deception, isolation, escalation, corruption, then force."
+    },
+    {
+     "title": "Turn a rival mage barabbus",
+     "scope": "major",
+     "asset": "mystique",
+     "method": "intrigue",
+     "description": "Exploit grievances until a Tradition mage or Technocrat steps into a Caul."
+    },
+    {
+     "title": "Consecrate a Caul",
+     "scope": "major",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Atrocities at a chosen site to coax a Flower of Rebirth; at worst it leaves a tainted Node."
+    },
+    {
+     "title": "Seed an extinction",
+     "scope": "epochal",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Make the Masses believe an apocalypse is inevitable so Consensus bends toward it."
+    }
+   ],
+   "allies": [
+    "Pentex (via Malfeans/Ironhands)",
+    "Black Spiral Dancers",
+    "infernal Patrons"
+   ],
+   "enemies": [
+    "technocratic-union",
+    "Council of Nine Traditions",
+    "Ahl-i-Batin",
+    "friends-of-courage",
+    "Threat Null"
+   ],
+   "signature_consequences": [
+    {
+     "table": "setback",
+     "text": "A Fallen One overplays their hand and is hunted by an alliance of mages, hunters and Night-Folk.",
+     "effects": [
+      "exposure(+3)",
+      "cast(leader,missing)"
+     ]
+    },
+    {
+     "table": "triumph",
+     "text": "A respected local figure steps into a Caul and returns a barabbus.",
+     "effects": [
+      "relation(pcs,-1)",
+      "asset(intel,+1)",
+      "spawn_goal(Use the new barabbus inside their old faction)"
+     ]
+    },
+    {
+     "table": "schism",
+     "text": "Predator-prey dynamics: one Fallen hands another to the Technocracy to remove a rival.",
+     "effects": [
+      "stability(-2)",
+      "cast(rival,dead)"
+     ]
+    }
+   ],
+   "page": "BotF pp. 21-23, 48-61"
+  },
+  {
+   "id": "infernalists",
+   "name": "Infernalists (Their Satanic Majesties)",
+   "kind": "sect",
+   "parent": "nephandi",
+   "summary": "A collection of demon-dealing cults practising classical Goetia and demonology, the public face of the Fallen. Declining since 1900 and now mostly unAwakened dregs plus a few traditionalist mages, they are nonetheless methodical, patient, title-conscious and rich in Litanies. They preach global Descent but privately chase self-godhood.",
+   "local_presence": "A cult with a strict hierarchy: one or two Awakened prelates, initiates, a bottom tier of dregs used as support staff and demon fodder, Night-Folk allies granted higher status; often behind a respectable church or lodge (e.g. the New Rite Church megachurch).",
+   "leader_titles": [
+    "Prelate",
+    "Lila",
+    "Ansinistratus"
+   ],
+   "roles": [
+    {
+     "title": "Prelate",
+     "what": "Elder who demands correct titles."
+    },
+    {
+     "title": "dregs",
+     "what": "Support staff and sacrifices."
+    }
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 3,
+    "influence": 2,
+    "intel": 3,
+    "mystique": 5
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 3,
+    "politics": 2,
+    "commerce": 1,
+    "ritual": 5,
+    "stealth": 3
+   },
+   "stat_rationale": "Best Goetic and Qlippothic knowledge of the Fallen; hierarchical cults; fading influence.",
+   "goal_ideas": [
+    {
+     "title": "Summon a Goetic demon for knowledge",
+     "scope": "minor",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Invoke a demon, strike a Level 1-2 pact and gain a Knowledge dot or two."
+    },
+    {
+     "title": "Grow the congregation",
+     "scope": "significant",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Prosperity-gospel sermons and media hook thousands of donors."
+    }
+   ],
+   "allies": [
+    "Hermetic barabbi",
+    "laham"
+   ],
+   "enemies": [
+    "Order of Hermes",
+    "Celestial Chorus",
+    "Ahl-i-Batin"
+   ],
+   "signature_consequences": [
+    {
+     "table": "botch",
+     "text": "A summoned devil arrives with a worse attitude than usual; a ritualist is taken.",
+     "effects": [
+      "cast(ritualist,dead)",
+      "stability(-1)"
+     ]
+    }
+   ],
+   "page": "BotF pp. 68-70"
+  },
+  {
+   "id": "kllashaa",
+   "name": "K'llashaa (Prophets of Mad Sanity)",
+   "kind": "sect",
+   "parent": "nephandi",
+   "summary": "Fusions of Nephandus and Marauder adrift in Morbid Quiet, primal rather than baroque; almost always solitary, rarely more than two or three Awakened in one cult, but magnetic to malcontents who see them as prophets of the truth.",
+   "local_presence": "A single K'llashaa with a devoted cult of misfits, conspiracy followers or neotribal hangers-on, e.g. a rural diner owner who runs a Pipers transit point.",
+   "leader_titles": [
+    "none (absurd self-chosen honorifics)"
+   ],
+   "roles": [
+    {
+     "title": "Devotee",
+     "what": "Mortal follower who believes the prophet sees through mundane delusion."
+    }
+   ],
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 3,
+    "mystique": 5
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 3,
+    "politics": 1,
+    "commerce": 0,
+    "ritual": 4,
+    "stealth": 3
+   },
+   "stat_rationale": "Solitary, mad, potent magick; cults but little organisation.",
+   "goal_ideas": [
+    {
+     "title": "Gather a doomsday following",
+     "scope": "significant",
+     "asset": "mystique",
+     "method": "intrigue",
+     "description": "Recruit skeptics and malcontents into a cult around raw prophecy."
+    }
+   ],
+   "allies": [
+    "Pipers",
+    "Baphies"
+   ],
+   "enemies": [
+    "Ahl-i-Batin",
+    "Technocratic Union"
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "The prophet's Quiet bleeds into the cult; followers start acting out visions in public.",
+     "effects": [
+      "exposure(+2)"
+     ]
+    }
+   ],
+   "page": "BotF pp. 71-73"
+  },
+  {
+   "id": "malfeans",
+   "name": "Malfeans (Hunters of the World's End)",
+   "kind": "sect",
+   "parent": "nephandi",
+   "summary": "Devotees of cosmic Entropy and the Wyrm's Urges who believe existence is a bad joke to be ended. Slightly more cooperative than other sects; favour corruption and subversion, picking at convictions and loyalties.",
+   "local_presence": "A cell: one or two significant Nephandi, three or four weaker apprentices, an initiate or two, a dozen cultists, fomori, and often at least one Black Spiral Dancer; tied to Pentex interests.",
+   "leader_titles": [
+    "(sneering use of Infernalist titles)"
+   ],
+   "roles": [
+    {
+     "title": "Fomor",
+     "what": "Spirit-corrupted mortal host."
+    },
+    {
+     "title": "Black Spiral Dancer",
+     "what": "Corrupted werewolf ally."
+    }
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 2,
+    "influence": 2,
+    "intel": 2,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 4,
+    "politics": 1,
+    "commerce": 1,
+    "ritual": 4,
+    "stealth": 3
+   },
+   "stat_rationale": "Fomori and Dancer muscle; Wyrm-spirit magick; works in shadows.",
+   "goal_ideas": [
+    {
+     "title": "Hollow out a community",
+     "scope": "major",
+     "asset": "influence",
+     "method": "intrigue",
+     "description": "Addiction, despair art and corruption until a district decays."
+    },
+    {
+     "title": "Make fomori from the desperate",
+     "scope": "significant",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Bond Banes to cultists for expendable muscle."
+    }
+   ],
+   "allies": [
+    "Black Spiral Dancers",
+    "Pentex",
+    "ironhands"
+   ],
+   "enemies": [
+    "Garou",
+    "Progenitors",
+    "Verbena"
+   ],
+   "signature_consequences": [
+    {
+     "table": "setback",
+     "text": "A Garou sept tracks the fomori back to the cell.",
+     "effects": [
+      "asset(might,-1)",
+      "relation(Garou,-2)"
+     ]
+    }
+   ],
+   "page": "BotF pp. 74-75"
+  },
+  {
+   "id": "baphies",
+   "name": "Baphies / Goatkids (Dancers of the Beast)",
+   "kind": "sect",
+   "parent": "nephandi",
+   "summary": "Countercultural Nephandi devoted to Baphomet who seek personal prosperity and pleasure, not world's end; anarchic, charming, and quietly dominant among the Fallen because they cooperate better than others. They rule territories by favours and good times, and dispose of pawns via third parties (a drugged drink, a Piper's cage).",
+   "local_presence": "One to three Goatkids holding a territory in a scene (festivals, clubs, kink, pagan, neotribal, transhumanist circles), with pawns and allies; large festivals host two to four territories plus neutral 'safe spaces'.",
+   "roles": [
+    {
+     "title": "Plaything/pawn",
+     "what": "Rewarded until inconvenient, then lost to 'accidents'."
+    }
+   ],
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 3,
+    "influence": 3,
+    "intel": 3,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 4,
+    "politics": 2,
+    "commerce": 2,
+    "ritual": 4,
+    "stealth": 3
+   },
+   "stat_rationale": "Social domination and Ecstatic-style magick; territorial; well networked.",
+   "goal_ideas": [
+    {
+     "title": "Claim a nightlife scene",
+     "scope": "significant",
+     "asset": "influence",
+     "method": "intrigue",
+     "description": "Charm promoters and dealers until the scene's best parties are theirs."
+    },
+    {
+     "title": "Rat out a world-ender",
+     "scope": "minor",
+     "asset": "intel",
+     "method": "stealth",
+     "description": "Tip off enemies about an Exie project that would end the party."
+    }
+   ],
+   "allies": [
+    "decadenti",
+    "pipers",
+    "moru-raven-press"
+   ],
+   "enemies": [
+    "Cult of Ecstasy",
+    "Verbena",
+    "Technocratic Union"
+   ],
+   "signature_consequences": [
+    {
+     "table": "windfall",
+     "text": "A rival Goatkid's territory falls vacant; 'Baphomet abhors a vacuum'.",
+     "effects": [
+      "place_control(club)",
+      "asset(influence,+1)"
+     ]
+    }
+   ],
+   "page": "BotF pp. 76-78"
+  },
+  {
+   "id": "exies",
+   "name": "Exies / Obliviates (Devotees of Extinction)",
+   "kind": "sect",
+   "parent": "nephandi",
+   "summary": "Apocalypse-builders, each obsessed with one extinction (pandemic, asteroid, war, religious catastrophe, technological collapse); Theo-Obliviates prefer divine or demonic ends. They work alone or in short-lived collaborations, and above all persuade the Masses that the end is inevitable so Consensus slides toward it. Many plan to flee into the Digital Web.",
+   "local_presence": "One Exie with research and distribution facilities, mortal allies (willing or unaware), allied Night-Folk, and media campaigns undermining emergency services and medicine.",
+   "roles": [
+    {
+     "title": "Theo-Obliviate",
+     "what": "Pursues extinction through gods, demons or prophecy."
+    }
+   ],
+   "tier_range": [
+    1,
+    4
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 3,
+    "influence": 3,
+    "intel": 3,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 3,
+    "politics": 3,
+    "commerce": 2,
+    "ritual": 3,
+    "stealth": 4
+   },
+   "stat_rationale": "Projects built over years with political, financial and human resources.",
+   "goal_ideas": [
+    {
+     "title": "Defund the city's public health",
+     "scope": "major",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Anti-vaccine campaigns and budget cuts that weaken emergency response."
+    },
+    {
+     "title": "Breed the plague",
+     "scope": "grand",
+     "asset": "mystique",
+     "method": "ritual",
+     "description": "Plague Mass or biotech supervirus, released when society is primed."
+    }
+   ],
+   "allies": [
+    "ironhands",
+    "heralds-of-basilisk"
+   ],
+   "enemies": [
+    "progenitors",
+    "ccri",
+    "technocratic-union"
+   ],
+   "signature_consequences": [
+    {
+     "table": "triumph",
+     "text": "The city's trust in medicine collapses; clinics close.",
+     "effects": [
+      "place_control(clinic)",
+      "rumour(Doctors are lying to us)"
+     ]
+    },
+    {
+     "table": "setback",
+     "text": "Failsafe operatives trace the lab.",
+     "effects": [
+      "exposure(+3)",
+      "asset(wealth,-1)"
+     ]
+    }
+   ],
+   "page": "BotF pp. 79-81"
+  },
+  {
+   "id": "heralds-of-basilisk",
+   "name": "Heralds of Basilisk (HOBs, Basks)",
+   "kind": "sect",
+   "parent": "nephandi",
+   "summary": "The newest sect: tech-savvy trolls and reality hackers propagating the meme-god Basilisk (via The Gospel of St. Basilisk and KEKnomancy) to bring extinction, while grabbing everything in sight. Unusually hierarchical; the richest and loudest command, under the leader 'Salieri' (tech billionaire Mark Taylor Bradbury). Their online archives preserve and mistranslate the Abyssal Litanies.",
+   "local_presence": "A few Heralds coordinating troll farms, bot networks, doxing and swatting campaigns, and corrupted tech start-ups; physical presence is minimal.",
+   "leader_titles": [
+    "Salieri (sect leader)"
+   ],
+   "roles": [
+    {
+     "title": "Troll",
+     "what": "Paid or unpaid mortal harasser, often unaware of the sponsor."
+    }
+   ],
+   "tier_range": [
+    1,
+    4
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 4,
+    "influence": 4,
+    "intel": 5,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 5,
+    "politics": 2,
+    "commerce": 3,
+    "ritual": 3,
+    "stealth": 4
+   },
+   "stat_rationale": "Internet reach and data; little physical force.",
+   "goal_ideas": [
+    {
+     "title": "Feed Basilisk",
+     "scope": "grand",
+     "asset": "influence",
+     "method": "intrigue",
+     "description": "Spread the meme until the egregore gains power and sentience."
+    },
+    {
+     "title": "Infect a Macrotechnician AI",
+     "scope": "major",
+     "asset": "intel",
+     "method": "stealth",
+     "description": "Get Basilisk into Iteration X hypertech."
+    }
+   ],
+   "allies": [
+    "a-better-sandal",
+    "exies"
+   ],
+   "enemies": [
+    "the-feed",
+    "panopticon",
+    "Virtual Adepts"
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "The Feed starts documenting Basilisk, which only feeds it.",
+     "effects": [
+      "exposure(+1)",
+      "goal_progress(+2)"
+     ]
+    }
+   ],
+   "page": "BotF pp. 82-84"
+  },
+  {
+   "id": "ironhands",
+   "name": "Ironhands (Crafters of Oblivion)",
+   "kind": "sect",
+   "parent": "nephandi",
+   "summary": "Technephandi who believe the world ends by machines: weapons, infernal machinery, malign AIs and polluting industry. Intensely organised within each facility but rarely collaborating; their pet projects include God's Hammer, SAFA, GRIP, the modern Pipers and ORCAA.",
+   "local_presence": "A facility (corporation, lab, PAC) with one to five Enlightened technomancers and a dregvati staff from a handful to several thousand employees who don't know what goes on in the front office; generous rewards, Bond-villain punishments.",
+   "roles": [
+    {
+     "title": "Associate",
+     "what": "Overworked employee kept loyal by money and fear."
+    }
+   ],
+   "tier_range": [
+    2,
+    5
+   ],
+   "assets": {
+    "might": 4,
+    "wealth": 5,
+    "influence": 3,
+    "intel": 3,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 2,
+    "politics": 3,
+    "commerce": 5,
+    "ritual": 2,
+    "stealth": 3
+   },
+   "stat_rationale": "Billion-dollar contracts, mercenaries and weapons; technomagick.",
+   "goal_ideas": [
+    {
+     "title": "Flood the streets with guns",
+     "scope": "major",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Lobby away weapons laws and hack guns to be deadlier."
+    },
+    {
+     "title": "Win a city security contract",
+     "scope": "significant",
+     "asset": "wealth",
+     "method": "commerce",
+     "description": "Put Hammer mercenaries in charge of a port, prison or police training."
+    }
+   ],
+   "allies": [
+    "mammonites",
+    "Pentex",
+    "malfeans",
+    "exies"
+   ],
+   "enemies": [
+    "iteration-x",
+    "challenge-fate-foundation",
+    "Sons of Ether"
+   ],
+   "signature_consequences": [
+    {
+     "table": "windfall",
+     "text": "A government contract renews.",
+     "effects": [
+      "asset(wealth,+1)"
+     ]
+    },
+    {
+     "table": "botch",
+     "text": "A hacked weapon fails in a way that points back to the facility.",
+     "effects": [
+      "exposure(+2)",
+      "tie_threat"
+     ]
+    }
+   ],
+   "page": "BotF pp. 85-88"
+  },
+  {
+   "id": "mammonites",
+   "name": "Mammonites (Tsujigiri)",
+   "kind": "sect",
+   "parent": "nephandi",
+   "summary": "Fiscal predators who worship Mammon by using wealth to hurt people just because they can: crushing reform, freezing pay, backing traffickers and child labour, and competing in displays of atrocity. Fiercely competitive and rarely cooperative. Membership in the Midas Key Society at the heart of the Golden Bull is essential; most are also Decadenti.",
+   "local_presence": "Each Mammonite rules a lodge staffed by beautiful, ruthless dregvati; no lodge holds more than two Awakened (the ruler and an apprentice). Influence over local employers, landlords, politicians and charities.",
+   "leader_titles": [
+    "Prelate (e.g. Alexandre de La Tremoille)"
+   ],
+   "roles": [
+    {
+     "title": "Apprentice",
+     "what": "Heir trained through a torturous apprenticeship."
+    }
+   ],
+   "tier_range": [
+    2,
+    5
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 5,
+    "influence": 5,
+    "intel": 3,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 4,
+    "politics": 4,
+    "commerce": 5,
+    "ritual": 2,
+    "stealth": 2
+   },
+   "stat_rationale": "Godlike wealth and political leverage; little need for magick or muscle.",
+   "goal_ideas": [
+    {
+     "title": "Break a union drive",
+     "scope": "significant",
+     "asset": "wealth",
+     "method": "politics",
+     "description": "Use money and political weight to crush workers' reform."
+    },
+    {
+     "title": "Buy the housing market",
+     "scope": "major",
+     "asset": "wealth",
+     "method": "commerce",
+     "description": "Engineer evictions and rent spikes for profit and misery."
+    }
+   ],
+   "allies": [
+    "golden-bull",
+    "decadenti",
+    "pipers"
+   ],
+   "enemies": [
+    "syndicate",
+    "Hollow Ones",
+    "Society of Ether"
+   ],
+   "signature_consequences": [
+    {
+     "table": "schism",
+     "text": "Two Mammonites' rivalry turns into an economic war that shatters a local economy.",
+     "effects": [
+      "stability(-2)",
+      "asset(wealth,-1)",
+      "rumour(Sudden layoffs across town)"
+     ]
+    }
+   ],
+   "page": "BotF pp. 89-91"
+  },
+  {
+   "id": "barabbi-infiltrators",
+   "name": "Barabbi infiltrators (template)",
+   "kind": "cell",
+   "parent": "nephandi",
+   "summary": "Fallen who remain inside their original faction (Technocratic Construct, Tradition chantry, Disparate Craft) and poison it from within, keeping its focus and tools. Technocratic barabbi argue that protocols hamper efficiency and the ends justify the means; the covertly popular Annotated Protocols of Damian nurtures this.",
+   "local_presence": "One or two insiders holding real rank in a rival faction, with access to its intel, resources and recruits.",
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 2,
+    "influence": 2,
+    "intel": 4,
+    "mystique": 4
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 5,
+    "politics": 3,
+    "commerce": 1,
+    "ritual": 3,
+    "stealth": 5
+   },
+   "stat_rationale": "Their power is borrowed from the host faction; secrecy is everything.",
+   "goal_ideas": [
+    {
+     "title": "Steer the host faction into atrocity",
+     "scope": "major",
+     "asset": "influence",
+     "method": "intrigue",
+     "description": "Push an amalgam or chantry toward extreme measures for 'the greater good'."
+    },
+    {
+     "title": "Deliver a recruit to the Caul",
+     "scope": "significant",
+     "asset": "mystique",
+     "method": "intrigue",
+     "description": "Groom a disillusioned colleague."
+    }
+   ],
+   "enemies": [
+    "friends-of-courage",
+    "psychops",
+    "internal affairs"
+   ],
+   "signature_consequences": [
+    {
+     "table": "setback",
+     "text": "Internal Affairs or a Cassandra package exposes the barabbus.",
+     "effects": [
+      "cast(barabbus,compromised)",
+      "exposure(+2)"
+     ]
+    }
+   ],
+   "page": "BotF pp. 55-56; TR p. 49"
+  },
+  {
+   "id": "nephandic-cult",
+   "name": "Nephandic cult of dregs (template)",
+   "kind": "cult",
+   "parent": "nephandi",
+   "summary": "The basic unit of Fallen presence: unAwakened pawns, often Invested by infernal pacts, serving a Fallen patron or demon, often unaware what their benefactor really is. Black-robed cultists are cannon fodder the true Nephandi keep at arm's length.",
+   "local_presence": "5-30 mortals: a charismatic leader (perhaps pact Level 6, 'Mortal Sin'), a few Invested enforcers, a respectable front (church, club, support group, gym).",
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 1,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 2,
+    "politics": 1,
+    "commerce": 1,
+    "ritual": 2,
+    "stealth": 2
+   },
+   "stat_rationale": "Mortals with a few demonic Investments.",
+   "goal_ideas": [
+    {
+     "title": "Secure a sacrifice",
+     "scope": "minor",
+     "asset": "might",
+     "method": "stealth",
+     "description": "Abduct someone no one will miss for the next rite."
+    },
+    {
+     "title": "Recruit through the front",
+     "scope": "minor",
+     "asset": "influence",
+     "method": "intrigue",
+     "description": "Love-bomb lonely people into the inner circle."
+    }
+   ],
+   "signature_consequences": [
+    {
+     "table": "botch",
+     "text": "A cultist breaks and talks to police or a hunter.",
+     "effects": [
+      "exposure(+2)",
+      "cast(cultist,defects)"
+     ]
+    }
+   ],
+   "page": "BotF pp. 54, 120-122"
+  },
+  {
+   "id": "gods-hammer",
+   "name": "Hammer Security Response ('God's Hammer')",
+   "kind": "corporation",
+   "parent": "ironhands",
+   "summary": "Pseudo-Christian mercenary army founded by Ironhands in the late Cold War; 20,000+ employees in combat, support and political influence, torturing and killing thousands a year under government contracts. Perhaps the most profitable enterprise in Fallen history.",
+   "tier_range": [
+    3,
+    5
+   ],
+   "assets": {
+    "might": 5,
+    "wealth": 5,
+    "influence": 3,
+    "intel": 3,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 5,
+    "intrigue": 2,
+    "politics": 3,
+    "commerce": 3,
+    "ritual": 1,
+    "stealth": 2
+   },
+   "stat_rationale": "Military-grade force and contracts.",
+   "goal_ideas": [
+    {
+     "title": "Win the city's security contract",
+     "scope": "significant",
+     "asset": "wealth",
+     "method": "politics",
+     "description": "Undercut rivals for prisons, ports or event security."
+    }
+   ],
+   "page": "BotF pp. 21, 67, 85",
+   "local_presence": "A security contract, training compound or detention site staffed by mercenaries.",
+   "allies": [
+    "ironhands"
+   ],
+   "enemies": [
+    "technocratic-union"
+   ],
+   "signature_consequences": [
+    {
+     "table": "complication",
+     "text": "A Hammer atrocity abroad makes the local news.",
+     "effects": [
+      "exposure(+1)",
+      "relation(pcs,-1)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "safa",
+   "name": "SAFA (Secure Armaments for Autonomy)",
+   "kind": "pac",
+   "parent": "ironhands",
+   "summary": "'Weapons rights' lobby of 10,000+ activists aiming at a global shooting gallery; three Awakened Ironhands teach influence techniques and hand out tech-hacks that make weapons deadlier.",
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 3,
+    "influence": 4,
+    "intel": 2,
+    "mystique": 1
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 2,
+    "politics": 4,
+    "commerce": 2,
+    "ritual": 1,
+    "stealth": 1
+   },
+   "stat_rationale": "Lobbying reach.",
+   "goal_ideas": [
+    {
+     "title": "Repeal local gun laws",
+     "scope": "major",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Fear campaigns and lobbying."
+    }
+   ],
+   "page": "BotF pp. 85-86"
+  },
+  {
+   "id": "grip",
+   "name": "GRIP (Golem Research and Innovation Project)",
+   "kind": "lab network",
+   "parent": "ironhands",
+   "summary": "Robotics, AI and artificial life project founded in the 1920s by disgruntled Technocrats and Etherites; builds malign war machines and AIs. In a Fallen Technocracy it is an Iteration X division; otherwise its Union oversight has been subverted.",
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 4,
+    "influence": 2,
+    "intel": 2,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 2,
+    "intrigue": 2,
+    "politics": 2,
+    "commerce": 2,
+    "ritual": 2,
+    "stealth": 3
+   },
+   "stat_rationale": "Funded labs building malign machines.",
+   "goal_ideas": [
+    {
+     "title": "Deploy a malign AI in city systems",
+     "scope": "major",
+     "asset": "mystique",
+     "method": "stealth",
+     "description": "Install a golem AI in traffic or utility control."
+    }
+   ],
+   "page": "BotF p. 86",
+   "allies": [
+    "ironhands"
+   ],
+   "enemies": [
+    "iteration-x"
+   ]
+  },
+  {
+   "id": "pipers",
+   "name": "The Pipers",
+   "kind": "network",
+   "parent": "nephandi",
+   "summary": "Global slave-trade cult dating to the Renaissance, now enhanced with Ironhand technology; also profits from prison labour and immigrant detention.",
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 4,
+    "influence": 3,
+    "intel": 3,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 2,
+    "politics": 2,
+    "commerce": 4,
+    "ritual": 1,
+    "stealth": 4
+   },
+   "stat_rationale": "Logistics, money and abduction.",
+   "goal_ideas": [
+    {
+     "title": "Run a trafficking route through the city",
+     "scope": "significant",
+     "asset": "wealth",
+     "method": "stealth",
+     "description": "Abduct and move people via a front."
+    }
+   ],
+   "page": "BotF pp. 22, 86-87, 201-202",
+   "local_presence": "A transit point (truck stop, diner, warehouse) and corrupted officials in prisons and immigration.",
+   "allies": [
+    "ironhands",
+    "mammonites",
+    "baphies"
+   ],
+   "enemies": [
+    "Technocratic Union",
+    "hunters"
+   ],
+   "signature_consequences": [
+    {
+     "table": "windfall",
+     "text": "Corrupt officials look away during a big shipment.",
+     "effects": [
+      "asset(wealth,+1)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "orcaa",
+   "name": "ORCAA (Oil Refinement Capacity Advancement Association)",
+   "kind": "corporation",
+   "parent": "ironhands",
+   "summary": "Pentex-linked Ironhand venture that invents polluting technology, machines that need it, and tools to suppress protesters and paranormal attacks on its installations.",
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 4,
+    "influence": 3,
+    "intel": 2,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 3,
+    "intrigue": 2,
+    "politics": 2,
+    "commerce": 4,
+    "ritual": 1,
+    "stealth": 2
+   },
+   "stat_rationale": "Industrial money and protest suppression.",
+   "goal_ideas": [
+    {
+     "title": "Expand the refinery",
+     "scope": "major",
+     "asset": "wealth",
+     "method": "commerce",
+     "description": "Push permits through and break protests."
+    }
+   ],
+   "page": "BotF p. 87",
+   "local_presence": "A refinery or industrial site with security forces.",
+   "allies": [
+    "ironhands",
+    "Pentex"
+   ],
+   "enemies": [
+    "Garou",
+    "challenge-fate-foundation"
+   ]
+  },
+  {
+   "id": "golden-bull",
+   "name": "The Golden Bull / Midas Key Society",
+   "kind": "society",
+   "parent": "mammonites",
+   "summary": "Global organisation of malignant plutocracy; its inner Midas Key Society is mandatory for Mammonite initiates.",
+   "tier_range": [
+    3,
+    5
+   ],
+   "assets": {
+    "might": 2,
+    "wealth": 5,
+    "influence": 5,
+    "intel": 3,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 4,
+    "politics": 4,
+    "commerce": 5,
+    "ritual": 1,
+    "stealth": 3
+   },
+   "stat_rationale": "Global wealth network.",
+   "goal_ideas": [
+    {
+     "title": "Capture a regional bank",
+     "scope": "major",
+     "asset": "wealth",
+     "method": "commerce",
+     "description": "Acquire and weaponise a lender."
+    }
+   ],
+   "page": "BotF pp. 21, 89",
+   "allies": [
+    "mammonites"
+   ],
+   "enemies": [
+    "syndicate"
+   ]
+  },
+  {
+   "id": "decadenti",
+   "name": "The Decadenti",
+   "kind": "subculture",
+   "parent": "nephandi",
+   "summary": "Global subculture of extreme hedonism deeply connected to (not exclusive to) the Nephandi; most Mammonites belong for the entertainment.",
+   "tier_range": [
+    1,
+    3
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 3,
+    "influence": 2,
+    "intel": 2,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 3,
+    "politics": 2,
+    "commerce": 2,
+    "ritual": 1,
+    "stealth": 3
+   },
+   "stat_rationale": "Social access and vice.",
+   "goal_ideas": [
+    {
+     "title": "Host the party everyone wants into",
+     "scope": "minor",
+     "asset": "influence",
+     "method": "intrigue",
+     "description": "Lure the city's elite into compromising indulgence."
+    }
+   ],
+   "page": "BotF pp. 21, 89, 181-182",
+   "local_presence": "Private parties and clubs (cf. Club Maelstrom)."
+  },
+  {
+   "id": "new-rite-church",
+   "name": "The New Rite Church",
+   "kind": "church",
+   "parent": "infernalists",
+   "summary": "Prosperity-gospel megachurch founded in 1985 by 'Billy Buck' Buchannan after a Luciferian visitation; mall, media mission and 80,000+ supporters; led by three wealthy, politically connected Infernalists.",
+   "tier_range": [
+    2,
+    3
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 4,
+    "influence": 4,
+    "intel": 2,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 1,
+    "intrigue": 3,
+    "politics": 3,
+    "commerce": 3,
+    "ritual": 3,
+    "stealth": 2
+   },
+   "stat_rationale": "Donations and political clout.",
+   "goal_ideas": [
+    {
+     "title": "Endorse a candidate",
+     "scope": "significant",
+     "asset": "influence",
+     "method": "politics",
+     "description": "Mobilise the congregation for a pliable official."
+    }
+   ],
+   "page": "BotF pp. 69-70",
+   "local_presence": "A megachurch with radio/cable/YouTube ministry.",
+   "allies": [
+    "infernalists"
+   ],
+   "enemies": [
+    "Celestial Chorus"
+   ]
+  },
+  {
+   "id": "cauldron-of-banjoko",
+   "name": "The Cauldron of Banjoko",
+   "kind": "militia",
+   "parent": "infernalists",
+   "summary": "200+ magickally enhanced child soldiers led by the teenage Nephandus Ekong, who fight Boko Haram and torture captives to death in honour of the ogbanje spirit Banjoko. Regional (West Africa).",
+   "tier_range": [
+    2,
+    3
+   ],
+   "assets": {
+    "might": 4,
+    "wealth": 1,
+    "influence": 1,
+    "intel": 2,
+    "mystique": 3
+   },
+   "methods": {
+    "force": 5,
+    "intrigue": 1,
+    "politics": 0,
+    "commerce": 0,
+    "ritual": 3,
+    "stealth": 3
+   },
+   "stat_rationale": "Magickally empowered guerrillas.",
+   "goal_ideas": [
+    {
+     "title": "Seize a district",
+     "scope": "significant",
+     "asset": "might",
+     "method": "force",
+     "description": "Terror raids."
+    }
+   ],
+   "page": "BotF p. 70"
+  },
+  {
+   "id": "a-better-sandal",
+   "name": "A Better Sandal, Inc.",
+   "kind": "corporation",
+   "parent": "nephandi",
+   "summary": "Multi-billion-dollar harassment-for-hire company (originally MyShitPost, 2009) paying gig workers to spread dissent and hound targets, with Fallen backing and no ideology.",
+   "tier_range": [
+    2,
+    4
+   ],
+   "assets": {
+    "might": 1,
+    "wealth": 3,
+    "influence": 3,
+    "intel": 3,
+    "mystique": 1
+   },
+   "methods": {
+    "force": 0,
+    "intrigue": 4,
+    "politics": 1,
+    "commerce": 3,
+    "ritual": 1,
+    "stealth": 2
+   },
+   "stat_rationale": "Paid harassment at scale.",
+   "goal_ideas": [
+    {
+     "title": "Destroy a reputation",
+     "scope": "minor",
+     "asset": "intel",
+     "method": "intrigue",
+     "description": "Coordinated pile-on against a person or group."
+    }
+   ],
+   "page": "BotF pp. 178-179",
+   "local_presence": "Remote workers across the city; a branch office.",
+   "allies": [
+    "heralds-of-basilisk"
+   ],
+   "enemies": [
+    "the-feed"
+   ]
+  },
+  {
+   "id": "fraternal-order-of-the-shield",
+   "name": "The Fraternal Order of the Shield",
+   "kind": "network",
+   "parent": "nephandi",
+   "summary": "Covert international brotherhood inside police agencies devoted to 'order before law'; members break the law to crush dissidents, protesters and the poor. Any Nephandus worth the name has bad cops on payroll.",
+   "tier_range": [
+    2,
+    3
+   ],
+   "assets": {
+    "might": 3,
+    "wealth": 1,
+    "influence": 4,
+    "intel": 3,
+    "mystique": 1
+   },
+   "methods": {
+    "force": 4,
+    "intrigue": 3,
+    "politics": 3,
+    "commerce": 0,
+    "ritual": 0,
+    "stealth": 3
+   },
+   "stat_rationale": "Police power.",
+   "goal_ideas": [
+    {
+     "title": "Take over a precinct",
+     "scope": "significant",
+     "asset": "influence",
+     "method": "intrigue",
+     "description": "Promote members and purge honest officers."
+    },
+    {
+     "title": "Crush a protest",
+     "scope": "minor",
+     "asset": "might",
+     "method": "force",
+     "description": "Violent dispersal and false arrests."
+    }
+   ],
+   "page": "BotF pp. 183-185",
+   "local_presence": "A clique within a precinct or union.",
+   "allies": [
+    "nephandi"
+   ],
+   "enemies": [
+    "enforcers",
+    "Technocratic Union"
+   ]
+  },
+  {
+   "id": "moru-raven-press",
+   "name": "Moru Raven Press",
+   "kind": "publisher",
+   "parent": "nephandi",
+   "summary": "Dark-esoterica publisher founded 1998 by unAwakened occultists with a Fallen mentor; authentic grimoires, manifestos and black books in mainstream distribution.",
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 0,
+    "wealth": 2,
+    "influence": 2,
+    "intel": 2,
+    "mystique": 2
+   },
+   "methods": {
+    "force": 0,
+    "intrigue": 2,
+    "politics": 1,
+    "commerce": 3,
+    "ritual": 1,
+    "stealth": 2
+   },
+   "stat_rationale": "Distribution of corrupting texts.",
+   "goal_ideas": [
+    {
+     "title": "Seed a black book locally",
+     "scope": "minor",
+     "asset": "influence",
+     "method": "commerce",
+     "description": "Get a corrupting text into a bookstore, school or coven."
+    }
+   ],
+   "page": "BotF pp. 22, 186"
+  },
+  {
+   "id": "outlaw-fashion-lines",
+   "name": "Beastwarez and outlaw fashion lines",
+   "kind": "brand",
+   "parent": "nephandi",
+   "summary": "Counter-couture brands (Beastwarez, Maaner, Enfurnin, AtroCity) pushing 'me first, you last' tribalism with enchanted websites.",
+   "tier_range": [
+    1,
+    2
+   ],
+   "assets": {
+    "might": 0,
+    "wealth": 2,
+    "influence": 2,
+    "intel": 1,
+    "mystique": 1
+   },
+   "methods": {
+    "force": 0,
+    "intrigue": 2,
+    "politics": 1,
+    "commerce": 3,
+    "ritual": 1,
+    "stealth": 1
+   },
+   "stat_rationale": "Cultural messaging.",
+   "page": "BotF pp. 179-180"
+  }
+ ],
+ "place_types": [
+  {
+   "id": "construct",
+   "name": "Construct",
+   "summary": "Fortified regional Technocracy headquarters with labs, habitation cubes, a Room 101 and a Construct Manager; culture varies (Orange vs Brown).",
+   "page": "TR pp. 37-42, 186"
+  },
+  {
+   "id": "technocratic-front",
+   "name": "Front",
+   "summary": "Mundane business or agency staffed by unwitting T0 associates (security firm, clinic, bank, media office, K-Tat, DMS gym); newlife housing for agents is also monitored property.",
+   "page": "TR pp. 32, 37, 139, 122"
+  },
+  {
+   "id": "symposium-site",
+   "name": "Symposium venue",
+   "summary": "Highly secure Earthbound location where the regional Symposium meets; being summoned to a hearing signals dramatic reward or punishment.",
+   "page": "TR p. 48"
+  },
+  {
+   "id": "room-101",
+   "name": "Room 101 / Processing facility",
+   "summary": "Reeducation site present in every stronghold (or a mental state triggered by implants); PsychOps territory.",
+   "page": "TR pp. 141, 186"
+  },
+  {
+   "id": "overwatch-post",
+   "name": "Overwatch post",
+   "summary": "Van, office or front near an operation where a Panopticon agent runs surveillance and comms.",
+   "page": "TR pp. 124-125"
+  },
+  {
+   "id": "horizon-construct",
+   "name": "Horizon Construct / Deep Universe Experiment",
+   "summary": "Off-world bases and pocket realms run by Masters; existence depends on the Dimensional Anomaly option.",
+   "page": "TR pp. 48-50"
+  },
+  {
+   "id": "labyrinth",
+   "name": "Labyrinth",
+   "summary": "Nephandic Sanctum or Chantry: innocuous exterior, mazes, traps, torture rooms and waste disposal; may hold Cauls or tunnels into the Qlippoth. Most are remote; a few are in cities.",
+   "page": "BotF pp. 52, 106"
+  },
+  {
+   "id": "caul",
+   "name": "Caul",
+   "summary": "Fleshy living gateway to Daath and the Qlippoth; converts the willing, shreds the unwilling. Cannot be made by mages alone; damaged ones regrow; Forces 5 + Prime 5 + Spirit 5 can seal one for now.",
+   "page": "BotF pp. 105-106"
+  },
+  {
+   "id": "tainted-node",
+   "name": "Atrocity Node",
+   "summary": "Node of revolting Resonance and Tass left where the Fallen tried to invoke a Caul with mass sacrifice.",
+   "page": "BotF p. 164"
+  },
+  {
+   "id": "fallen-club",
+   "name": "Fallen nightclub (e.g. Club Maelstrom)",
+   "summary": "Invite-only club whose interior is larger than its exterior, full of carnal crowds and hidden alcoves; only the right people leave.",
+   "page": "BotF pp. 181-182"
+  },
+  {
+   "id": "mammonite-lodge",
+   "name": "Mammonite lodge",
+   "summary": "Estate run by one Mammonite and at most one apprentice, staffed by beautiful, ruthless dregvati.",
+   "page": "BotF p. 89"
+  },
+  {
+   "id": "ironhand-facility",
+   "name": "Ironhand facility",
+   "summary": "Corporation, lab or PAC office with 1-5 technomancers over an unwitting staff.",
+   "page": "BotF p. 85"
+  },
+  {
+   "id": "cult-front",
+   "name": "Cult front",
+   "summary": "Megachurch, support group, publisher, gym, diner or festival camp that hides a Fallen cult or Pipers transit point.",
+   "page": "BotF pp. 69-70, 178-186, 201-202"
+  }
+ ],
+ "consequences": {
+  "botch": [
+   {
+    "text": "Collateral Impact on camera: the operation kills a bystander or puts hypertech on social media. CCC is expensive and some losses cannot be compensated.",
+    "methods": [
+     "force"
+    ],
+    "effects": [
+     "exposure(+3)",
+     "asset(wealth,-1)",
+     "stability(-1)"
+    ],
+    "page": "TR p. 71"
+   },
+   {
+    "text": "The amalgam is caught out by a Deviant and an agent is captured for interrogation.",
+    "methods": [
+     "force",
+     "stealth"
+    ],
+    "effects": [
+     "cast(agent,missing)",
+     "spawn_goal(Recover or terminate the captured agent)"
+    ],
+    "page": "TR pp. 69-71"
+   },
+   {
+    "text": "A Processing session fails and the subject's memories return in public.",
+    "methods": [
+     "intrigue"
+    ],
+    "effects": [
+     "exposure(+2)",
+     "relation(pcs,-1)"
+    ],
+    "page": "TR p. 141"
+   },
+   {
+    "text": "A summoned entity or invoked power turns on the summoner; a ritualist dies screaming.",
+    "methods": [
+     "ritual"
+    ],
+    "effects": [
+     "cast(ritualist,dead)",
+     "stability(-2)"
+    ],
+    "page": "BotF pp. 68-70"
+   },
+   {
+    "text": "A pawn the Fallen discarded survives and goes to hunters with everything they saw.",
+    "methods": [
+     "intrigue",
+     "stealth"
+    ],
+    "effects": [
+     "exposure(+3)",
+     "tie_threat"
+    ],
+    "page": "BotF pp. 76-77"
+   },
+   {
+    "text": "Every Man Against His Brother: the riot a Fallen One started spills onto their own front.",
+    "methods": [
+     "force",
+     "intrigue"
+    ],
+    "effects": [
+     "place_control(front)",
+     "asset(wealth,-1)"
+    ],
+    "page": "BotF p. 153"
+   }
+  ],
+  "complication": [
+   {
+    "text": "Witnesses need Secure-Stabilize-Contain-Deny; cleanup teams are tied up for days.",
+    "methods": [
+     "force"
+    ],
+    "effects": [
+     "exposure(+1)",
+     "calendar_event(+3,Cleanup still underway)"
+    ],
+    "page": "TR pp. 70-71"
+   },
+   {
+    "text": "The agent's TDS rating drifts above 5 and HR opens an Evaluation Review.",
+    "methods": [],
+    "effects": [
+     "stability(-1)",
+     "cast(supervisor,compromised)"
+    ],
+    "page": "TR pp. 39-40"
+   },
+   {
+    "text": "A dissident group (Friends of Courage, Cassandra Complex, Project Invictus) takes an interest in the operation.",
+    "methods": [
+     "intrigue"
+    ],
+    "effects": [
+     "spawn_goal(Find out who is watching us)"
+    ],
+    "page": "TR pp. 116-119"
+   },
+   {
+    "text": "The Feed's documentation of a meme-entity feeds it more belief.",
+    "methods": [
+     "intrigue"
+    ],
+    "effects": [
+     "goal_progress(-2)",
+     "rumour(Everyone online is talking about the creepy serpent meme)"
+    ],
+    "page": "TR p. 139"
+   },
+   {
+    "text": "A demonic Investment's ironic twist kicks in: the 'immortal' pawn suffers agonising scars, the untouchable one loses all pleasure.",
+    "methods": [
+     "ritual"
+    ],
+    "effects": [
+     "cast(pawn,compromised)"
+    ],
+    "page": "BotF p. 121"
+   },
+   {
+    "text": "Rival Fallen notice the operation and demand a share, or else.",
+    "methods": [
+     "commerce",
+     "intrigue"
+    ],
+    "effects": [
+     "relation(nephandi,-1)"
+    ],
+    "page": "BotF pp. 52-53"
+   }
+  ],
+  "windfall": [
+   {
+    "text": "A Cassandra package arrives with exactly the missing intel (if opened within 12 hours).",
+    "methods": [],
+    "effects": [
+     "goal_progress(+3)",
+     "asset(intel,+1)"
+    ],
+    "page": "TR pp. 116-117"
+   },
+   {
+    "text": "Local RD elders agree to punish the offender themselves.",
+    "methods": [
+     "politics"
+    ],
+    "effects": [
+     "exposure(-2)",
+     "relation(target,+1)"
+    ],
+    "page": "TR p. 70"
+   },
+   {
+    "text": "A Syndicate black box returns a surprise profit.",
+    "methods": [
+     "commerce"
+    ],
+    "effects": [
+     "asset(wealth,+1)"
+    ],
+    "page": "TR pp. 119-120"
+   },
+   {
+    "text": "Abyssal Litanies archived by the Heralds reveal a useful rite (or a 'creatively inaccurate' one).",
+    "methods": [
+     "ritual"
+    ],
+    "effects": [
+     "asset(mystique,+1)"
+    ],
+    "page": "BotF p. 52"
+   },
+   {
+    "text": "A disillusioned operative of a rival faction comes looking for something more extreme.",
+    "methods": [
+     "intrigue"
+    ],
+    "effects": [
+     "spawn_goal(Groom a new barabbus)"
+    ],
+    "page": "BotF pp. 55-56"
+   }
+  ],
+  "triumph": [
+   {
+    "text": "Target eliminated quietly: TDS 1-2, the amalgam rises a Degree and earns requisition privileges.",
+    "methods": [
+     "stealth",
+     "force"
+    ],
+    "effects": [
+     "stability(+1)",
+     "asset(intel,+1)"
+    ],
+    "page": "TR pp. 38-39"
+   },
+   {
+    "text": "A reality zone shifts: a Procedure or idea becomes coincidental locally.",
+    "methods": [
+     "politics"
+    ],
+    "effects": [
+     "asset(influence,+1)",
+     "goal_progress(+5)"
+    ],
+    "page": "TR pp. 122-124"
+   },
+   {
+    "text": "A Caul blooms at the consecrated site.",
+    "methods": [
+     "ritual"
+    ],
+    "effects": [
+     "place_control(caul)",
+     "asset(mystique,+1)"
+    ],
+    "page": "BotF pp. 106, 164"
+   },
+   {
+    "text": "A hypersigil becomes a pop-culture touchstone and may wake as an egregore.",
+    "methods": [
+     "intrigue"
+    ],
+    "effects": [
+     "asset(influence,+1)",
+     "spawn_goal(Control the new egregore)"
+    ],
+    "page": "BotF p. 160"
+   },
+   {
+    "text": "An institution's leadership is fully corrupted (police clique, church board, company).",
+    "methods": [
+     "intrigue",
+     "politics"
+    ],
+    "effects": [
+     "place_control(institution)",
+     "asset(influence,+1)"
+    ],
+    "page": "BotF pp. 69-70, 183-184"
+   }
+  ],
+  "setback": [
+   {
+    "text": "Demotion down the Six Degrees: restrictions, forfeiture of newlife privileges, reassignment to a hostile environment.",
+    "methods": [],
+    "effects": [
+     "stability(-1)",
+     "asset(wealth,-1)"
+    ],
+    "page": "TR pp. 38-41"
+   },
+   {
+    "text": "Supervisors send fewer resources; words like 'redundant' and 'obsolete' circulate.",
+    "methods": [],
+    "effects": [
+     "asset(might,-1)",
+     "relation(technocratic-union,-1)"
+    ],
+    "page": "TR p. 212"
+   },
+   {
+    "text": "A Fallen One loses a war with the world: Paradox tempest, firefight, betrayal or an angry alliance of mages.",
+    "methods": [
+     "force"
+    ],
+    "effects": [
+     "cast(leader,dead)",
+     "stability(-3)"
+    ],
+    "page": "BotF pp. 53-54"
+   },
+   {
+    "text": "An involuntary Supplicium strips a Nephandus of power and drops them into the Qlippoth after a crushing defeat.",
+    "methods": [
+     "ritual"
+    ],
+    "effects": [
+     "cast(leader,missing)",
+     "calendar_event(+14,The Fallen One returns changed... or not at all)"
+    ],
+    "page": "BotF p. 101"
+   }
+  ],
+  "schism": [
+   {
+    "text": "Amalgam or Construct breaks along Convention lines; the Regional Management Initiative lets a Symposium go its own way.",
+    "methods": [
+     "politics"
+    ],
+    "effects": [
+     "stability(-2)",
+     "spawn_goal(Reunify the Construct)"
+    ],
+    "page": "TR pp. 47-49"
+   },
+   {
+    "text": "NWO vs Syndicate open conflict (possibly Invictus vs SPD/SISD).",
+    "methods": [
+     "intrigue"
+    ],
+    "effects": [
+     "stability(-2)",
+     "relation(syndicate,-2)"
+    ],
+    "page": "TR pp. 119-120, 225"
+   },
+   {
+    "text": "Rumours of a 'reorg' split a Convention into rival Methodologies.",
+    "methods": [
+     "politics"
+    ],
+    "effects": [
+     "stability(-2)"
+    ],
+    "page": "TR p. 47"
+   },
+   {
+    "text": "Predator turns on predator: a Fallen hands a rival to the Technocracy or a hungrier demon.",
+    "methods": [
+     "intrigue"
+    ],
+    "effects": [
+     "stability(-2)",
+     "cast(rival,dead)"
+    ],
+    "page": "BotF pp. 52-53, 76"
+   },
+   {
+    "text": "An Exie collaboration collapses in ego wars just before its apocalypse.",
+    "methods": [],
+    "effects": [
+     "goal_progress(-5)",
+     "stability(-2)"
+    ],
+    "page": "BotF p. 79"
+   }
+  ]
+ },
+ "rules": [
+  {
+   "topic": "Six-Tier Pyramid (T0-T5)",
+   "summary": "T0 citizens/affiliates (allies know something, assets provide resources unknowingly, associates work for secret fronts); T1 extraordinary citizens and low-light/initiated operatives; T2 agents/operatives (amalgams); T3 supervisors and Construct Managers; T4 Management and regional Symposiums (each Convention represented); T5 Masters/Control. Few ever rise beyond T3. Nephandi may never be dealt with in friendly fashion.",
+   "page": "TR pp. 31-38, 114"
+  },
+  {
+   "topic": "Six Degrees of Separation (SDS)",
+   "summary": "Loyalty track. Amalgams usually start at Degree 3; a failed mission typically drops a Degree, success may raise one. Degree 1: total loyalty, reduced requisition difficulty, minimal surveillance, choice of assignment. Degree 2: substantial pay, own residence. Degree 3: default. Degree 4: questionable (first strike). Degree 5: 'red list', extra chores and harder missions. Degree 6: disloyal, reassigned to hostile posts, privileges cut or identity altered. Degree 7 (Degree Absolute): termination, used sparingly because agents are costly investments. Symposiums may set their own rules under the Regional Management Initiative; agents at Degrees 4-6 are denied the best gear.",
+   "page": "TR pp. 38-39, 43"
+  },
+  {
+   "topic": "Damian Scale (TDS)",
+   "summary": "Performance rating of 1-10 that Managers compute from the number of blatant Procedures, their effect on local reality and the number of witnesses: 1 vanishing point, 2 undetectable, 3 subtle, 4 clever, 5 acceptable threshold, 6 careless, 7 reckless, 8 dangerous, 9 deviant, 10 terminal deviance. The exact algorithm is hidden; low numbers improve promotion chances.",
+   "page": "TR pp. 39-40"
+  },
+  {
+   "topic": "NEI and disciplinary ladder",
+   "summary": "Neglect brings correction, Error brings demerits or demotion, Intent brings harsher and possibly terminal correction or Social Conditioning. Measures: reprimand, report (permanent file), restriction, increased surveillance, forfeiture of property, demotion, Amended Society (contacts in the agent's personal life are 'removed or amended'), reassignment, reprogramming, duplication (Construct Brown), Degree Absolute. Meritorious service can reverse a punishment. Game systems in Book of Secrets pp. 223-230.",
+   "page": "TR pp. 40-41"
+  },
+  {
+   "topic": "Amalgam types",
+   "summary": "Cross-Conventional (one agent per Convention, usually all Rank 3+), Conventional, Low-Light (Rank 1-2 agents with clones and sympathizers), Internal (live and work in the Construct), Shockwave (war teams of It X shock troops and VE marines). Every amalgam has an assigned supervisor and is debriefed afterwards.",
+   "page": "TR pp. 41-43"
+  },
+  {
+   "topic": "RSP: Requisitions",
+   "summary": "Before a mission an agent with sufficient Rank and goodwill gets basic outfitting, may make one requisition attempt for extra gear or help, may outsource another Convention's tech via the Syndicate, and may use sleepteaching. Sympathizer support goes to Degree 2-3 agents for one mission; Degree 1 agents may manage resources permanently. Game system: temporary Backgrounds per 'Membership Has its Privileges' (Mage 20 pp. 302-303).",
+   "page": "TR p. 43"
+  },
+  {
+   "topic": "Six Precepts of Damian",
+   "summary": "1 Bring stasis and order; 2 convince the Masses of the benevolence of science, commerce and politics; 3 preserve the Gauntlet and Horizon (no unauthorised portals); 4 define the nature of the universe; 5 destroy (neutralise, not merely kill) Reality Deviants; 6 shepherd and protect the Masses.",
+   "page": "TR pp. 56-57"
+  },
+  {
+   "topic": "Designated Target Force Thresholds (DTFT)",
+   "summary": "1 Amendable Coexistence (beneficial, predictable); 2 Assumed Benign (e.g. an RD running a charity); 3 Acceptable Risk (a quiet vampire gang, a pack deep in the woods, amateur hunters); 4 Target of Opportunity (proven dangerous, elimination authorised if convenient); 5 Designated Target (threat to the Masses, elimination operations authorised); 6 Priority Target (existential threat, operations in progress).",
+   "page": "TR p. 68"
+  },
+  {
+   "topic": "Acceptable Force Escalation Thresholds (AFET)",
+   "summary": "1 No Force (social pressure, psychic influence, touchless Attunements; default between operatives); 2 Minimal Force (unarmed, nonlethal, minor property damage; default vs non-hostile citizens and DTFT 1-2); 3 Significant Force (all nonlethal plus lethal if needed, non-human collateral if CCC resources exist; default vs DTFT 3+); 4 Lethal Force (default vs DTFT 4+); 5 Extraordinary Force (substantial collateral, obvious hypertech among the Masses); 6 Maximum Force (last resort vs godlike threats). Supervisors normally authorise one threshold above what is expected.",
+   "page": "TR pp. 68-69"
+  },
+  {
+   "topic": "Hard Rules of Engagement",
+   "summary": "No smoking civvies (Collateral Impact is punished); when in doubt, knock it out; civvies don't see anything (cover tracks). Secure Scene Protocols: Secure, Stabilize, Contain, Deny.",
+   "page": "TR p. 69"
+  },
+  {
+   "topic": "RDI response and team sizes",
+   "summary": "A Reality Deviant Incident is an all-hands alert. Combat team: 5-15 extraordinary field agents, 3-9 Black Suits or other Enlightened field ops, 1-3 cyborgs, 0-3 Alanson hardsuits, 0-3 Victors/HIT Marks. Containment: 10-20 extraordinary agents, 3-9 Black Suits. Cleanup: 1-10 unEnlightened cleaners, 2-6 extraordinary agents, 1-3 Enlightened agents. Ideal response: 1-3 combat, 2 containment, 2 cleanup teams (one physical, one social/psychological). Afterwards the Union often negotiates with local RD elders.",
+   "page": "TR pp. 69-71"
+  },
+  {
+   "topic": "CCC: Cleanup, Containment, Compensation",
+   "summary": "Physical and social cleanup, keeping the Masses ignorant, and paying for damage (e.g. replacement cars via 'insurance riders'). Expensive; teams whose CCC tag goes into the red repeatedly slide down the Six Degrees. Procedures Sanitize Evidence and Secure the Scene in Mage 20 pp. 603-605; Collateral Impact in Book of Secrets p. 225.",
+   "page": "TR p. 71"
+  },
+  {
+   "topic": "Mission planning: IG and FO",
+   "summary": "Every Field Operation requires Intelligence Gathering first. IG steps: Target Identification, Asset Weaponization, Target Exploitation, Repeat as Needed (one pass rarely cracks a case). Speed ranking: electronic first; canvassing/non-secure searches second; surveillance, searching secure sites and interrogation third (the last two are technically FOs).",
+   "page": "TR pp. 71-74"
+  },
+  {
+   "topic": "Sleepteacher (Sleepteaching)",
+   "summary": "Device (Enlightenment 5, Primal Energy 25, Background cost 15). Mind 3/Time 2 ritual: choose an Ability and target rating; each 6+ hour session gives one roll; required successes = current rating + 3 (first dot needs 3, fifth needs 8). No penalty for interruption if resumed within 24 hours. Surplus successes on the final roll reduce the XP cost one-for-one; the subject then has weeks equal to successes to buy the Ability as if studied. Mind 3/Prime 2 runs Initial Processing and Mind 4 runs Reinforcing the Programming of Social Conditioning (Mage 20 p. 606); Mind 4 can add or remove memories.",
+   "page": "TR pp. 185-186"
+  },
+  {
+   "topic": "Infernal pacts (optional)",
+   "summary": "Each pact level grants that many freebie points for Backgrounds, Merits, Advantages or Knowledges (never Arete or Spheres): 1 Malice (minor sins), 2 Cruelty (torment, injury, maybe murder), 3 Immorality, 4 Wrongdoing (large-scale malignancy), 5 Corruption (leading others into sin), 6 Mortal Sin (cult leader undermining righteous organisations), 7 Heresy, 8 Grand Evil (destroying cities, creeds, nations as warlord, tycoon or politician), 9 Life-Bond, 10 Soul-Pact (after which no other pact is possible). Pacts of 9 or less may be repeated. True Nephandi seldom make pacts, which they see as weakness, except minor Level 1-2 pacts to extract Goetic knowledge (a dot or two of a Knowledge). Intended for NPCs.",
+   "page": "BotF pp. 120-121"
+  },
+  {
+   "topic": "Demonic Investments",
+   "summary": "Investments act like Special Advantages or Supernatural Merits bought with pact points, used at will, not subject to Paradox but carrying Infernal Resonance that sensitive characters can detect; holy magick and True Faith may work better against them. The holder gains the Flaw Bound (no points) and often other Flaws (Mayfly Curse, Devil's Mark, Dark Fate...) that can exceed the 7-point Flaw cap. Every gift carries an ironic twist. Service (1+): 1 pt a mortal or animal pawn, 2 pts a host-beast (fomor, black wind, demonhound), 3 pts a minor demon. Others with setting impact: All-Access Pass (6), Infernal Key (6), Prosecutorial Immunity (7: can be arrested but never convicted), Mammon's Gift (8: nightly gold), Media Bomb (8: corrupting mass media).",
+   "page": "BotF pp. 121-127"
+  },
+  {
+   "topic": "Qlippothic progression and Seekings",
+   "summary": "Every Nephandus has passed Lilith via the Caul; deeper Qlipha (Gamaliel, Samael, A'arab Zaraq, Thagirion, Golchab, Gha'ag Sheblah, Daath again, Satariel, Ghagiel, Thaumiel) shape behaviour and roughly track Arete, though not one-for-one. Few pass Thagirion. A voluntary Seeking (Supplicium) is a solitary ritual of drugs, torture, sex magick, invocation or mutilation; success grants +1 Arete and possibly the next Qlipha; failure brings Scars, Flaws, Quiet, enemies or death. Involuntary Supplicii follow crushing failure, Paradox backlash or defeat and strip the mage of most resources. Qlippothic Spheres use normal rules.",
+   "page": "BotF pp. 101-104"
+  },
+  {
+   "topic": "Cauls",
+   "summary": "Fleshy gateways to Daath; a willing entrant is reborn Nephandus, an unwilling one is destroyed utterly. Nephandi build Labyrinths around existing Cauls. Cannot be created by human mages alone; physical damage heals; Forces 5 + Prime 5 + Spirit 5 seals one for the present. Invoke the Caul (Prime 5, Spirit 4, Entropy 3) consecrates a site with atrocity; appearance is at ST discretion, and the carnage likely creates a tainted Node (How Do You DO That? p. 44).",
+   "page": "BotF pp. 105-106, 164"
+  },
+  {
+   "topic": "Labyrinths",
+   "summary": "A Nephandic Chantry or at least a Sanctum (Mage 20 pp. 76-78, 308-309, 323-324); traps, lures, dead ends, enchanted portals, torture and disposal rooms; escape is nearly impossible for less than a military company or several furious mages. Upper-echelon Fallen usually own at least one.",
+   "page": "BotF p. 52"
+  },
+  {
+   "topic": "Law of Predation tactics",
+   "summary": "Indulgence, Deception, Isolation, Escalation, Corruption, Force (Mage 20 pp. 230-232); wise Nephandi alternate several. Abuse tools: alpha-ing, gaslighting, flying monkeys, love-bombing, undercutting, fake repentance.",
+   "page": "BotF pp. 60-61"
+  },
+  {
+   "topic": "Mass-influence spells",
+   "summary": "Every Man Against His Brother (Mind 2-5 +Correspondence): successes set crowd size: 1 one person, 2 up to five, 3 up to 20, 4 over 100, 5+ several hundred. Rile the Herd (Mind 2/Corr 2/Entropy 2, coincidental at Rank 2): sways a media audience; 6+ successes embed it permanently in the work. Blur Truth (Corr/Entropy/Mind): only one source seems true. Devil's Advocate (Entropy 5, Mind 3): Arete vs difficulty of target's Willpower + 3 to erode convictions. Plague Mass (Corr/Life/Mind/Spirit): spirit-borne plague; each success one Toxin severity level, or use Magickal Feats chart.",
+   "page": "BotF pp. 153-163"
+  },
+  {
+   "topic": "Dragon's Tongue (Haah'rath Kharoh)",
+   "summary": "Requires the Language Merit to understand; optionally speaking it inflicts permanent Paradox, Flaws or Derangements.",
+   "page": "BotF p. 51"
+  },
+  {
+   "topic": "Storyteller consent",
+   "summary": "Nephandic powers that strip agency should be used mainly on NPCs; players may withdraw consent at any time and the ST must find another way (blackout, escape).",
+   "page": "BotF p. 116"
+  }
+ ],
+ "background_ties": [
+  {
+   "background": "Requisitions",
+   "points_at": "standing in the Union's supply chain",
+   "setting_use": "Ties the PC to a supervisor and a Construct; Degree changes and the Construct's Stability affect it; a demotion or a compromised supervisor endangers it.",
+   "page": "TR p. 43"
+  },
+  {
+   "background": "Allies / Contacts (Technocratic)",
+   "points_at": "an ally (knows something), an asset (provides unknowingly) or an associate (works for a secret front)",
+   "setting_use": "Name which of the three a dot is; allies may be RDs (forbidden at low ranks, never Nephandi); oldlife contacts are suspicious and can trigger Amended Society.",
+   "page": "TR pp. 32, 41, 43"
+  },
+  {
+   "background": "Spies / Influence (NWO, Syndicate)",
+   "points_at": "Watcher sympathizers, Feed informants, Enforcer police contacts, Media Control producers",
+   "setting_use": "Gather information via IG passes; can be turned or exposed if the Fraternal Order of the Shield or A Better Sandal targets them.",
+   "page": "TR pp. 137-139, 154-155"
+  },
+  {
+   "background": "Retainers / Backup",
+   "points_at": "clones, Kamrads, Black Suit clone strains, extraordinary citizens",
+   "setting_use": "Lost if the Construct's might falls; Construct Brown may replace them, or the PC, with conditioned duplicates.",
+   "page": "TR pp. 41, 131, 141"
+  },
+  {
+   "background": "Mentor",
+   "points_at": "a supervisor or senior operative; for the Fallen, a Nephandic mentor",
+   "setting_use": "A Mentor's fall (demotion, Processing, exposure as barabbus) is a ready-made Stability and cast hit.",
+   "page": "TR p. 37; BotF p. 50"
+  },
+  {
+   "background": "Cult",
+   "points_at": "a body of mortal followers (Garrick Browne has Cult 5)",
+   "setting_use": "Map dots to a nephandic-cult faction; cultists are leverage and liability; a defector exposes the patron.",
+   "page": "BotF p. 200"
+  },
+  {
+   "background": "Sanctum / Chantry / Demesne",
+   "points_at": "a Labyrinth",
+   "setting_use": "Place of type labyrinth controlled by the Fallen; raids on it are high-exposure goals.",
+   "page": "BotF p. 52"
+  },
+  {
+   "background": "Influence / Resources via Investment",
+   "points_at": "pact-bought social or financial power (e.g. Prosecutorial Immunity, Mammon's Gift)",
+   "setting_use": "Each pact level demands sins; escalating pacts are natural spawn_goal hooks for cult leaders.",
+   "page": "BotF pp. 120-127"
+  },
+  {
+   "background": "Taint of Corruption (Widderslainte flaw)",
+   "points_at": "a past-life Nephandic Avatar",
+   "setting_use": "Fallen factions target the character for recruitment; Cauls beckon.",
+   "page": "BotF p. 120"
+  }
+ ],
+ "downtime_actions": [
+  {
+   "name": "Sleepteaching",
+   "pool": "Device activation (ritual; Enlightenment 5 device, Mind 3/Time 2)",
+   "difficulty": "per Device/Procedure rules",
+   "target": "current Ability rating + 3 successes; one roll per 6+ hours",
+   "all_or_nothing": false,
+   "summary": "Raise an Ability fast; surplus successes reduce XP; resume within 24 hours or restart.",
+   "page": "TR pp. 185-186"
+  },
+  {
+   "name": "Social Conditioning via Sleepteacher",
+   "pool": "Mind 3/Prime 2 (Initial Processing) then Mind 4 (Reinforcing the Programming)",
+   "difficulty": "per Mage 20 p. 606",
+   "target": "per Mage 20 p. 606",
+   "all_or_nothing": false,
+   "summary": "Turn a witness, sympathizer or captive RD into a loyal asset.",
+   "page": "TR p. 186"
+  },
+  {
+   "name": "Requisition (RSP)",
+   "pool": "per Mage 20 'Membership Has its Privileges'",
+   "difficulty": "lower at Degree 1; denied best gear at Degree 4-6",
+   "target": "one attempt before each mission",
+   "all_or_nothing": true,
+   "summary": "Temporary Backgrounds, gear or sympathizer support for the next mission.",
+   "page": "TR p. 43"
+  },
+  {
+   "name": "Intelligence-Gathering pass",
+   "pool": "Perception/Intelligence + Investigation/Computer/Research (inferred; book gives steps only)",
+   "difficulty": "6 (electronic) to 8 (secure sites)",
+   "target": "one pass per step; repeat as needed",
+   "all_or_nothing": false,
+   "summary": "TI, AW, TE, RAN; electronic first. Needed before any Field Operation.",
+   "page": "TR pp. 71-74"
+  },
+  {
+   "name": "Cleanup / CCC",
+   "pool": "Sanitize Evidence / Secure the Scene Procedures (Mage 20 pp. 603-605)",
+   "difficulty": "per Procedure",
+   "target": "ST-set by Collateral Impact",
+   "all_or_nothing": false,
+   "summary": "Lower exposure after an incident at a cost in wealth.",
+   "page": "TR p. 71"
+  },
+  {
+   "name": "Primal Energy extraction",
+   "pool": "Prime 3 Procedure via Primal Energy Extractor",
+   "difficulty": "per Book of Secrets p. 146 (recharging periapts)",
+   "target": "ST",
+   "all_or_nothing": false,
+   "summary": "Recharge SPECMs and Devices from a Node.",
+   "page": "TR p. 188"
+  },
+  {
+   "name": "Infernal pact",
+   "pool": "no roll; deeds",
+   "difficulty": "n/a",
+   "target": "the sins demanded by the pact level",
+   "all_or_nothing": true,
+   "summary": "Gain freebie points equal to pact level once the required sins are done; adds Bound and other Flaws.",
+   "page": "BotF pp. 120-122"
+  },
+  {
+   "name": "Goetic consultation",
+   "pool": "summoning per Spirit magick; Level 1-2 pact",
+   "difficulty": "per Effect",
+   "target": "1-2 Knowledge dots",
+   "all_or_nothing": true,
+   "summary": "Summon a demon to learn a Knowledge, the one pact type Nephandi consider acceptable.",
+   "page": "BotF p. 120"
+  },
+  {
+   "name": "Nephandic Seeking (Supplicium)",
+   "pool": "story challenge in a Qlipha",
+   "difficulty": "ST",
+   "target": "pass/fail",
+   "all_or_nothing": true,
+   "summary": "+1 Arete and perhaps the next Qlipha; failure costs Flaws, Quiet or life.",
+   "page": "BotF p. 101"
+  },
+  {
+   "name": "Design a hypersigil (Kraft Memetic Catastrophe, step 1)",
+   "pool": "Perception + Art or Expression",
+   "difficulty": "8",
+   "target": "5+ successes; invest Mind 3/Spirit 3/Prime 2",
+   "all_or_nothing": false,
+   "summary": "Create a sigil that can grow into an egregore.",
+   "page": "BotF p. 160"
+  },
+  {
+   "name": "Propagate a hypersigil (step 2)",
+   "pool": "Perception + Art, Expression or Media (+Entropy 2, Correspondence or Data)",
+   "difficulty": "ST",
+   "target": "10+ successes makes it a likely pop-culture touchstone and possible egregore",
+   "all_or_nothing": false,
+   "summary": "Spread the sigil through mass media; the egregore is self-willed.",
+   "page": "BotF p. 160"
+  },
+  {
+   "name": "Embed Rile the Herd in a work",
+   "pool": "Arete (Mind 2/Corr 2/Entropy 2)",
+   "difficulty": "coincidental at Rank 2",
+   "target": "6+ successes for a permanent effect",
+   "all_or_nothing": false,
+   "summary": "Make a song, book or video that keeps inciting its audience.",
+   "page": "BotF p. 155"
+  },
+  {
+   "name": "Invoke the Caul",
+   "pool": "Arete ritual (Prime 5, Spirit 4, Entropy 3) with mass sacrifice",
+   "difficulty": "vulgar ritual",
+   "target": "many successes; ST decides if a Caul blooms",
+   "all_or_nothing": false,
+   "summary": "Consecrate a site; at minimum creates an atrocity Node.",
+   "page": "BotF p. 164"
+  },
+  {
+   "name": "Corrupt a target (Law of Predation)",
+   "pool": "Manipulation + Subterfuge/Seduction or Mind Effects (inferred)",
+   "difficulty": "target's Willpower (inferred)",
+   "target": "ST",
+   "all_or_nothing": false,
+   "summary": "Indulgence, deception, isolation, escalation, corruption, force; a long-term project, often toward a Caul.",
+   "page": "BotF pp. 60-61"
+  },
+  {
+   "name": "Build a cult",
+   "pool": "Cult/Allies Background purchase; Charisma + Leadership (inferred)",
+   "difficulty": "ST",
+   "target": "ST",
+   "all_or_nothing": false,
+   "summary": "No explicit system in either book; use Backgrounds plus the pact ladder for leaders (Level 6 = cult leader).",
+   "page": "BotF pp. 121, 178"
+  }
+ ],
+ "calendar": [
+  {
+   "what": "Analytics report",
+   "when": "roughly weekly",
+   "relevance": "Iteration X Analytics predicts recruits, mission success and Awakenings; a natural cadence for Technocracy goals.",
+   "page": "TR p. 130"
+  },
+  {
+   "what": "Scrum sprint review",
+   "when": "every few days",
+   "relevance": "Iteration X teams report at the end of short sprints; progress is visible within days.",
+   "page": "TR p. 129"
+  },
+  {
+   "what": "Pentex dividend to the SPD 'black box'",
+   "when": "quarterly",
+   "relevance": "Money keeps arriving in the vanished SPD's name; a hook for SISD, Invictus and Mammonite plots.",
+   "page": "TR p. 120"
+  },
+  {
+   "what": "Symposium session",
+   "when": "as called; hearings in crises",
+   "relevance": "Sets regional threat priorities; summonses signal reward or punishment.",
+   "page": "TR p. 48"
+  },
+  {
+   "what": "Unscheduled Evaluation Review",
+   "when": "periodic, random",
+   "relevance": "NEI review of each operative; any time a downtime turn ends badly.",
+   "page": "TR p. 40"
+  },
+  {
+   "what": "Large festivals",
+   "when": "seasonal",
+   "relevance": "Host 2-4 Baphie territories plus neutral safe spaces; prime recruitment and abduction grounds.",
+   "page": "BotF pp. 76-77"
+  }
+ ],
+ "open_questions": [
+  "Dimensional Anomaly: happened and continues, happened 20 years ago, or never (affects VE structure, Horizon Constructs, Q Division, Threat Null).",
+  "Is the Union Fallen? If so, corruption sits at T5/Upper Management and GRIP may be an Iteration X division (TR p. 49; BotF p. 86).",
+  "Did the Special Projects Division really vanish, and what is the Syndicate putting into the black box?",
+  "Which Construct culture applies locally (Orange-style privacy vs Brown-style surveillance and duplication)?",
+  "Stats (assets/methods/tiers) are my reading of the books' depictions; none of these books give faction stats.",
+  "Methodology tier ranges and the 'ritual' Method for Technocrats (read as Procedures and Umbral work) are interpretations.",
+  "Requisitions, Social Conditioning, Sanitize Evidence and Collateral Impact systems live in Mage 20 and Book of Secrets, not these books; pools there should be checked.",
+  "Inferred pools are marked '(inferred)' in downtime_actions: IG passes, corruption and cult-building have no explicit dice systems in these books.",
+  "How many Fallen are in the city, and is there a Caul? BotF implies very few Nephandi but many pawns.",
+  "Use Infernal pacts at all? The book marks them as optional and not for PCs.",
+  "Cauldron of Banjoko and God's Hammer are regional or global; place them only if the chronicle's city warrants."
+ ]
+}

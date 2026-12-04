@@ -1,0 +1,655 @@
+{
+  "slice": "mage-core",
+  "line": "mage",
+  "sources": [
+    {"book": "Mage: The Ascension 20th Anniversary Edition (M20 core)", "notes": "Ch.2 Consensus/coincidence/Paradox overview (pp. 56-64); Ch.3 Sanctums, Chantries, Nodes, Wellsprings, Tass, Resonance (pp. 76-81); Ch.4 Horizon Realms, Ghost Realms, Shade Realms (pp. 109-112); Ch.5 Council of Nine, Protocols, ranks, crimes (pp. 136-147), the nine Tradition spreads (pp. 148-165), Technocratic Union overview, Precepts, organization, Six Degrees (pp. 166-185, Convention spreads 186-195 skimmed), Disparate Alliance and Crafts (pp. 196-223), the Fallen (pp. 224-233), the Mad (pp. 234-243); Ch.6 Backgrounds (pp. 301-328), Quintessence/Paradox wheel (pp. 331-333), experience, learning Spheres, apprenticeship, Seekings (pp. 335-338); Ch.7 Seeking (pp. 367-368), Hammer of Reality (p. 373), chronicle types (pp. 374-379); Ch.8 downtime (p. 385), difficulties and success degrees (pp. 386-387), extended/resisted/teamwork/trying again (pp. 389-392); Ch.9 Dramatic Feats chart (pp. 402-405), healing (pp. 406-408), reality challenge (p. 432), inventing/repair (pp. 463-464); Ch.10 witnesses, assistants and cults (pp. 531-532), rituals and acting in concert (pp. 538-543), Paradox (pp. 547-553), Quiet (pp. 554-561), Prime ranks (p. 521), reality zones and Shifting the Zone (pp. 611-617); App. II Toybox/Wonders (pp. 651-653)."}
+  ],
+  "exposure": {
+    "name": "Paradox / Consensus (with Unbelief)",
+    "summary": "Reality is held in place by the collective belief of the Sleeping Masses (the Consensus). Magick that a bystander would accept as possible is coincidental; magick that plainly breaks the world's rules is vulgar and invites Paradox, the backlash of Reality against the mage. Unbelief (nicknamed 'the Shit Factor') is the slow, crushing weight of the Consensus on anything wondrous: impossible creatures, hypertech and miracles decay or vanish when exposed to ordinary eyes, most strongly in cities. Since the Age of Conquest the Technocratic Union has held most of the global Consensus, and its New World Order watchers, Void Engineer border patrols and Pogrom teams hunt 'Reality Deviants' whose activity becomes visible. For a faction, Exposure measures how much vulgar magick, Resonance, witnessed weirdness and media footage it has leaked into the Consensus, and so how much Paradox, Unbelief and Technocratic attention it draws.",
+    "rises_when": [
+      "Vulgar magick is used at all (minimum 1 Paradox point per Effect) and especially in front of Sleeper witnesses (2 + 2 per dot of the highest Sphere on a botch) (p. 547)",
+      "Botched Effects, even coincidental ones (1 Paradox per dot of the highest Sphere) (p. 547)",
+      "Long rituals that end in a botch: each roll after the first adds a Paradox point that only goes away if the ritual succeeds (p. 541)",
+      "Quintessence shifts of 10+ points (always vulgar and visible to mortals) or 3+ points (lights dim, temperature shifts) (p. 332)",
+      "Strings of wild coincidences in one scene (optional Domino Effect: +1 difficulty per two wild coincidences) (p. 538)",
+      "Magick caught on camera, phones or YouTube (cameras are not witnesses for Paradox, but footage causes problems) (p. 531)",
+      "Strong Resonance echoes that Technocrats and hunters can read (p. 81)",
+      "Members carrying permanent Paradox (Enhancements, cyborgs, constructs, Paradox Flaws) walking among Sleepers (pp. 547-548)",
+      "Working against the local reality zone: mystic Effects in a lab or tech installation, technomagick in a haunted or Primal zone (pp. 611-614)",
+      "Heavy traffic through a Sanctum, which dulls it back toward mundane reality (p. 324)",
+      "Fame: a famous mage is recognized, filmed and remembered (p. 314)",
+      "Opening gates between worlds or tampering with time, which are always vulgar under Earthly Foundations (p. 613)"
+    ],
+    "escalation": [
+      {"level": "low", "what_happens": "Paradox Flaws and Resonance quirks attach to members (sooty footprints, clocks running backward, milk souring); Sleepers in the neighbourhood feel something is off and avoid the faction's people; online rumours and blurry clips circulate. NWO Watchers flag the area for passive surveillance."},
+      {"level": "mid", "what_happens": "Backlashes start: Burns, minor Paradox spirits manifesting per offence, a member slipping into Quiet. Unbelief starts eating the faction's Wonders, familiars and hypertech. Technocratic field amalgams investigate; Black Suits question witnesses, 'cleanup crews' erase footage; rival factions and hunters notice the Resonance trail."},
+      {"level": "high", "what_happens": "Backlashes over 10 points become explosions that hurt bystanders; named Paradox spirits (Wrinkle, Farandwee, The Man) hunt the worst offenders; members are banished to Paradox Realms. The Union treats the group as an active Reality Deviant hot zone: Pogrom strike teams, HIT Marks or Hardsuits, Social Conditioning for captives, the faction's Node or Chantry targeted for seizure and 'sanitising'."},
+      {"level": "max", "what_happens": "Catastrophe: a leader goes Marauder or explodes (20+ Paradox), a Chantry is raided and razed, a Horizon Realm is cut off and becomes a Ghost Realm, or the local reality zone hardens against the faction's paradigm. Survivors scatter into hiding; allied Traditions or Crafts may disown them to avoid sharing the heat."}
+    ],
+    "page": "M20 pp. 56-64, 331-333, 531, 547-553, 611-617"
+  },
+  "factions": [
+    {
+      "id": "council-of-nine",
+      "name": "Council of Nine Mystick Traditions",
+      "kind": "sect",
+      "parent": null,
+      "summary": "A 500-year-old alliance of mystic and technomantic mages founded at the Grand Convocation, champions of diversity, Sleeper protection and personal Ascension. After the fall of Horizon and Doissetep its old hierarchy collapsed; today cabals and Chantries largely govern themselves under the old Protocols, rebuilding a reformed structure. Brave rebels against a banal future and also reckless, arrogant throwbacks with their own history of atrocities.",
+      "local_presence": "In one city: a few cabals of 3-6 mages each, perhaps one or two small Chantries (often mixed-Tradition) with a council of elders, a handful of acolytes and consors, and one or two contested Nodes. Formal Masters are rare; Tribunals are rarely convened.",
+      "leader_titles": ["Primus", "Archmaster", "Master", "Deacon (Chantry founder; Hermetic/Chorister use)", "Chantry council"],
+      "roles": [
+        {"title": "Deacon", "what": "Founding member and head of a Chantry"},
+        {"title": "Fellow", "what": "Full member of a Chantry"},
+        {"title": "Sentinel", "what": "Allied mage who guards a Chantry without belonging to it"},
+        {"title": "Adept / Disciple / Initiate / Apprentice", "what": "Ascending ranks of skill and acceptance"},
+        {"title": "consor", "what": "Especially skilled unAwakened ally"},
+        {"title": "acolyte", "what": "Loyal mortal helper"}
+      ],
+      "tier_range": [1, 4],
+      "assets": {"might": 2, "wealth": 2, "influence": 2, "intel": 2, "mystique": 4},
+      "methods": {"force": 2, "intrigue": 2, "politics": 3, "commerce": 1, "ritual": 4, "stealth": 3},
+      "stat_rationale": "The book stresses fractured, self-governing cabals with strong mystic Arts but little Sleeper clout after the Technocracy won the Consensus; Politics reflects Protocols, honorifics and inter-Tradition diplomacy.",
+      "goal_ideas": [
+        {"title": "Convene a Tribunal", "scope": "significant", "asset": "mystique", "method": "politics", "description": "Gather enough recognised elders to try a mage accused of a High Crime (betrayal, Infernalism, murder of Sleepers)."},
+        {"title": "Found a new mixed Chantry", "scope": "major", "asset": "wealth", "method": "politics", "description": "Pool resources and oaths from several cabals to build a Small Sanctuary or Mystic Chantry (21-70 pool points)."},
+        {"title": "Reclaim a seized Node", "scope": "major", "asset": "might", "method": "ritual", "description": "Drive a Technocratic construct off a sacred site and reconsecrate it."},
+        {"title": "Reopen a Horizon Realm portal", "scope": "grand", "asset": "mystique", "method": "ritual", "description": "Restore a severed Realm's Earthly anchor and Node before it becomes a Ghost Realm."},
+        {"title": "Shift a neighbourhood's reality zone", "scope": "epochal", "asset": "influence", "method": "politics", "description": "Win local Sleepers' hearts so mystic practice becomes coincidental there (Shifting the Zone)."}
+      ],
+      "allies": ["disparate-alliance (uneasy)", "hollow-ones (former)"],
+      "enemies": ["technocratic-union", "nephandi", "marauders"],
+      "signature_consequences": [
+        {"table": "schism", "text": "Old Tradition grudges flare: a Hermetic snub or Verbena blood-rite splits the Chantry's council and a cabal walks out.", "effects": ["stability(-2)", "spawn_goal(Rival cabal founds its own Chantry)", "relation(council-of-nine,-1)"]},
+        {"table": "botch", "text": "A Rule of Shade breach: a Tradition mage's vulgar working goes viral and the Council must decide whether to Censure or protect them.", "effects": ["exposure(+2)", "cast(member,compromised)", "rumour(Viral video of 'real magic' in the city)"]}
+      ],
+      "page": "M20 pp. 136-147"
+    },
+    {
+      "id": "akashic-brotherhood",
+      "name": "Akashic Brotherhood (Akashayana)",
+      "kind": "tradition",
+      "parent": "council-of-nine",
+      "summary": "Martial and contemplative mystics who perfect body and mind through Do, the primal martial art, seeking harmony and release from the cycle of rebirth via the Akashic Record. Misread as 'peaceful warriors', they carry millennia of war and karma. They now cautiously accept their ancient Wu Lung rivals into their fold.",
+      "local_presence": "A dojo, temple, ashram or yoga studio run by a Sifu or Sihing with one pupil at a time and a circle of mundane students; Vajrapani warriors and Li-Hai wanderers are the ones Westerners usually meet.",
+      "leader_titles": ["Sifu (Master)", "Sihing (Adept)", "Kannagara elder"],
+      "roles": [
+        {"title": "Kannagara", "what": "Monastic ascetics of the Phoenix Robe sect who nominally lead"},
+        {"title": "Shi-Ren", "what": "Politically active traditionalists expanding Akashic influence in world affairs"},
+        {"title": "Vajrapani", "what": "Warrior sect ('Warring Fists')"},
+        {"title": "Li-Hai", "what": "Iconoclasts seeking enlightenment through heroic experience"}
+      ],
+      "tier_range": [1, 2],
+      "assets": {"might": 3, "wealth": 1, "influence": 1, "intel": 2, "mystique": 3},
+      "methods": {"force": 3, "intrigue": 1, "politics": 2, "commerce": 0, "ritual": 3, "stealth": 3},
+      "stat_rationale": "Mind/Life affinity and martial training give might and mystique; small one-teacher-one-pupil lineages keep wealth and influence low; Shi-Ren supply some politics.",
+      "goal_ideas": [
+        {"title": "Train a worthy disciple", "scope": "significant", "asset": "mystique", "method": "ritual", "description": "Guide a promising student through to Awakening without breaking them."},
+        {"title": "Test the Wu Lung's sincerity", "scope": "major", "asset": "intel", "method": "intrigue", "description": "Quietly verify that the Dragon Wizards' alliance is not a long con."},
+        {"title": "Shi-Ren gain a seat of influence", "scope": "major", "asset": "influence", "method": "politics", "description": "Place an Akashic sympathiser in city government or a cultural institution."}
+      ],
+      "allies": ["council-of-nine", "wu-lung (wary)"],
+      "enemies": ["technocratic-union", "nephandi"],
+      "signature_consequences": [
+        {"table": "complication", "text": "A public sparring match or street fight goes viral as 'impossible kung fu'.", "effects": ["exposure(+1)", "rumour(Video of a monk dodging bullets)"]}
+      ],
+      "page": "M20 pp. 148-149"
+    },
+    {
+      "id": "celestial-chorus",
+      "name": "Celestial Chorus",
+      "kind": "tradition",
+      "parent": "council-of-nine",
+      "summary": "Ecumenical heretics from the monotheistic faiths who hear the One's Song and believe every creed can join its harmony; long martyred by orthodox churches. Hierarchical since Rome, the Chorus has a Curia of Chancellors, territorial Exarchs and local Presbyters who present its human face.",
+      "local_presence": "A Presbyter at a church, mosque, synagogue or interfaith mission with choir, charity outreach and a congregation that can lend its faith to rituals; Exarchs oversee a region.",
+      "leader_titles": ["Pontifex Maximus", "Chancellor", "Exarch", "Presbyter", "Præcept (teacher)"],
+      "roles": [
+        {"title": "Presbyter", "what": "Local priest/elder and recruiter"},
+        {"title": "Præcept", "what": "Experienced mage who instructs a Catechumen"},
+        {"title": "Catechumen", "what": "Apprentice"}
+      ],
+      "tier_range": [1, 3],
+      "assets": {"might": 2, "wealth": 3, "influence": 3, "intel": 2, "mystique": 3},
+      "methods": {"force": 2, "intrigue": 1, "politics": 3, "commerce": 2, "ritual": 4, "stealth": 1},
+      "stat_rationale": "Church networks and congregations (the book says Choristers can command vast resources) give wealth and influence; Prime affinity and communal worship favour ritual.",
+      "goal_ideas": [
+        {"title": "Grow the congregation", "scope": "significant", "asset": "influence", "method": "politics", "description": "Expand outreach until the congregation can make a Chorister's rite coincidental."},
+        {"title": "Root out an infernal cult", "scope": "major", "asset": "mystique", "method": "force", "description": "Expose and break a Nephandic front hiding among local churches."},
+        {"title": "Consecrate a Node", "scope": "major", "asset": "mystique", "method": "ritual", "description": "Build a shrine over a site of power, even one sacred to an ally."}
+      ],
+      "allies": ["council-of-nine", "templar-knights (uneasy)"],
+      "enemies": ["nephandi", "technocratic-union"],
+      "signature_consequences": [
+        {"table": "windfall", "text": "A miracle during a packed service is accepted by the faithful as a sign, swelling the flock.", "effects": ["asset(influence,+1)", "rumour(Healing at St. ___ draws pilgrims)"]}
+      ],
+      "page": "M20 pp. 150-151"
+    },
+    {
+      "id": "cult-of-ecstasy",
+      "name": "Cult of Ecstasy (Sahajiya)",
+      "kind": "tradition",
+      "parent": "council-of-nine",
+      "summary": "Seers who break through limits by passion, music, sex, drugs, art and altered states, bound only by the Code of Ananda's compassionate respect. Informal and nomadic, they prefer influence to organization and gather at festivals, raves and concerts among half-Awakened 'sleepwalkers'.",
+      "local_presence": "A floating scene: a club night, warehouse party crew, band or festival collective with a few Ecstatics and many sleepwalkers; no fixed hierarchy.",
+      "leader_titles": ["(none formal) respected elder", "scene-maker"],
+      "roles": [
+        {"title": "Sleepwalker", "what": "Sleeper on the edge of Awakening who mingles with Cultists"},
+        {"title": "Guide", "what": "Ecstatic who leads an initiate through the Five Steps to Ecstasy"}
+      ],
+      "tier_range": [1, 2],
+      "assets": {"might": 1, "wealth": 2, "influence": 3, "intel": 2, "mystique": 3},
+      "methods": {"force": 1, "intrigue": 2, "politics": 2, "commerce": 2, "ritual": 3, "stealth": 2},
+      "stat_rationale": "Cultural influence through music and nightlife (rock-star money is noted under Resources) but deliberately unorganized.",
+      "goal_ideas": [
+        {"title": "Throw a Wellspring-scale event", "scope": "significant", "asset": "influence", "method": "commerce", "description": "Stage a festival or rave big enough to generate a temporary Wellspring of Quintessence."},
+        {"title": "Shelter a burned-out sleepwalker", "scope": "minor", "asset": "mystique", "method": "ritual", "description": "Pull a dancer back from an overdose or bad trip that brushed the Umbra."}
+      ],
+      "allies": ["council-of-nine", "hollow-ones", "verbena"],
+      "enemies": ["technocratic-union", "decadenti"],
+      "signature_consequences": [
+        {"table": "botch", "text": "A party ritual tips into a mass overdose or riot; police and press descend.", "effects": ["exposure(+2)", "relation(pcs,-1)", "calendar_event(+7,Police crackdown on the club scene)"]}
+      ],
+      "page": "M20 pp. 152-153"
+    },
+    {
+      "id": "dreamspeakers",
+      "name": "Dreamspeakers (Kha'vadi)",
+      "kind": "tradition",
+      "parent": "council-of-nine",
+      "summary": "Shamans and medicine-workers of many indigenous and neotribal paths who speak with spirits; long marginalized by the Council's 'White' leadership. Formerly solitary wanderers who met in the spirit world, they now gather in community at powwows, block parties, festivals and online. Deeds and wisdom outrank titles.",
+      "local_presence": "A loose network of a few shamans tied to community centres, reservations, festivals and social-media groups, each with spirit allies and perhaps a totem; initiates are 'killed' and reborn in the spirit world.",
+      "leader_titles": ["elder", "so-cha (disciple)"],
+      "roles": [
+        {"title": "kaimi", "what": "Initiate undergoing ritual death"},
+        {"title": "so-cha", "what": "Disciple returned from the spirit trial"}
+      ],
+      "tier_range": [1, 2],
+      "assets": {"might": 2, "wealth": 1, "influence": 1, "intel": 3, "mystique": 4},
+      "methods": {"force": 2, "intrigue": 1, "politics": 2, "commerce": 0, "ritual": 4, "stealth": 3},
+      "stat_rationale": "Spirit affinity and spirit informants (intel via spirits); poor and politically marginal.",
+      "goal_ideas": [
+        {"title": "Placate an angry spirit court", "scope": "significant", "asset": "mystique", "method": "ritual", "description": "Restore a bargain with local spirits broken by development or pollution."},
+        {"title": "Claim a place of power before the Technocracy", "scope": "major", "asset": "mystique", "method": "stealth", "description": "Secure a wild Node before it is paved over."}
+      ],
+      "allies": ["council-of-nine", "verbena", "kopa-loei"],
+      "enemies": ["technocratic-union", "malfeans"],
+      "signature_consequences": [
+        {"table": "complication", "text": "A summoned spirit lingers and haunts the neighbourhood.", "effects": ["exposure(+1)", "spawn_goal(Banish the lingering spirit)"]}
+      ],
+      "page": "M20 pp. 154-155"
+    },
+    {
+      "id": "euthanatos",
+      "name": "Euthanatos (Chakravanti)",
+      "kind": "tradition",
+      "parent": "council-of-nine",
+      "summary": "Death-mages devoted to the Wheel of rebirth who see themselves as guardians, healers and, when necessary, executioners. Feared and misunderstood, they follow a strict eight-spoked code (the Dharmachakra) and bind mentor (Acarya) to student (Chatra) by a life-oath; breaking the code means final death.",
+      "local_presence": "A few Chakravanti working as doctors, hospice staff, coroners, soldiers or assassins, connected by mentor-student lineages; they keep their judgments quiet.",
+      "leader_titles": ["Acarya (teacher)"],
+      "roles": [
+        {"title": "Acarya", "what": "Mentor bound to a student by Vrata (life-oath)"},
+        {"title": "Chatra", "what": "Student"}
+      ],
+      "tier_range": [1, 2],
+      "assets": {"might": 3, "wealth": 2, "influence": 1, "intel": 3, "mystique": 3},
+      "methods": {"force": 3, "intrigue": 3, "politics": 1, "commerce": 1, "ritual": 3, "stealth": 4},
+      "stat_rationale": "Entropy and quiet killings favour stealth and force; the strict code keeps them small and disciplined.",
+      "goal_ideas": [
+        {"title": "Judge a corrupted soul", "scope": "significant", "asset": "intel", "method": "stealth", "description": "Investigate and, if warranted, 'return to the Wheel' a predator protected by mortal power."},
+        {"title": "Hunt a widderslainte", "scope": "major", "asset": "might", "method": "force", "description": "Track a reborn Nephandic Avatar before it Falls fully."}
+      ],
+      "allies": ["council-of-nine"],
+      "enemies": ["nephandi", "technocratic-union"],
+      "signature_consequences": [
+        {"table": "setback", "text": "A 'natural death' is ruled a homicide; investigators circle a Chakravanti doctor.", "effects": ["cast(member,compromised)", "exposure(+1)", "tie_threat"]}
+      ],
+      "page": "M20 pp. 156-157"
+    },
+    {
+      "id": "order-of-hermes",
+      "name": "Order of Hermes",
+      "kind": "tradition",
+      "parent": "council-of-nine",
+      "summary": "High-ritual wizards bound by the Code of Hermes, rigid hierarchy and endless internal rivalries among thirteen Houses (Bonisagus, Flambeau, Quaesitor, Tytalus, Verditius, Ex Miscellanea and newer houses such as Fortunae, Hong Lei, Ngoma, Shaea, Skopos, Solificati, Xaos). Students endure punishing apprenticeships through nine Degrees; tuition debts must be repaid. Famous for old money, luxury and certámen duels.",
+      "local_presence": "A Hermetic covenant or Chantry (perhaps a townhouse or private library) led by a Master and a few magi with apprentices, Houses jockeying for position; wealthy patrons and old-family resources behind it.",
+      "leader_titles": ["Magister Mundi", "Magister Scholae", "Adept Major", "Deacon", "pater / mater (mentor)"],
+      "roles": [
+        {"title": "pater/mater", "what": "Mentor who trains (and charges) an apprentice"},
+        {"title": "Quaesitor", "what": "House of investigators and judges of the Code"},
+        {"title": "Neophyte to Magister Mundi", "what": "Nine Degrees of advancement"}
+      ],
+      "tier_range": [1, 3],
+      "assets": {"might": 2, "wealth": 4, "influence": 2, "intel": 3, "mystique": 4},
+      "methods": {"force": 2, "intrigue": 4, "politics": 3, "commerce": 2, "ritual": 5, "stealth": 2},
+      "stat_rationale": "Forces affinity and High Ritual give the strongest ritual; the book notes Hermetic old money and paranoid internal politics (patrons, House intrigue).",
+      "goal_ideas": [
+        {"title": "Win a House's precedence", "scope": "significant", "asset": "mystique", "method": "intrigue", "description": "Secure a rival's ruin or a certámen victory to take the covenant's leadership."},
+        {"title": "Recover a lost grimoire", "scope": "major", "asset": "intel", "method": "intrigue", "description": "Track a library dispersed when a Chantry fell."},
+        {"title": "Perform a Great Work", "scope": "grand", "asset": "mystique", "method": "ritual", "description": "A multi-week High Ritual to bind a guardian or ward the covenant."}
+      ],
+      "allies": ["council-of-nine"],
+      "enemies": ["technocratic-union", "nephandi", "rival Houses"],
+      "signature_consequences": [
+        {"table": "schism", "text": "A certámen loss or tuition dispute escalates into open House feud; a magus is Branded.", "effects": ["stability(-2)", "cast(member,defects)"]},
+        {"table": "windfall", "text": "A patron's estate passes to the covenant.", "effects": ["asset(wealth,+1)"]}
+      ],
+      "page": "M20 pp. 158-159"
+    },
+    {
+      "id": "society-of-ether",
+      "name": "Society (Sons) of Ether",
+      "kind": "tradition",
+      "parent": "council-of-nine",
+      "summary": "Mad scientists who defected from the Order of Reason, pursuing imaginative, often discredited science (aether, rayguns, airships) in fractious, competitive labs. Prospective Scientists are found by evidence of genius and tested, often by discovering the Kitab al-Alacir.",
+      "local_presence": "A few garage workshops and university-adjacent labs, rivals who meet to show off; technomagickal Laboratories with thicker Gauntlet.",
+      "leader_titles": ["Master Scientist", "Doctor", "Professor", "Scientist", "Student"],
+      "roles": [
+        {"title": "Doctor", "what": "Etherite Master"},
+        {"title": "Student", "what": "Initiate"}
+      ],
+      "tier_range": [1, 2],
+      "assets": {"might": 2, "wealth": 2, "influence": 1, "intel": 2, "mystique": 4},
+      "methods": {"force": 2, "intrigue": 1, "politics": 1, "commerce": 2, "ritual": 4, "stealth": 1},
+      "stat_rationale": "Matter affinity and Devices give high mystique; competitive loners with little Sleeper influence; inventions read as Ritual (Great Works in the lab).",
+      "goal_ideas": [
+        {"title": "Build a working prototype", "scope": "major", "asset": "mystique", "method": "ritual", "description": "Invent a brand-new Device on unconventional principles (diff 10, 20 successes)."},
+        {"title": "Publish and popularise a theory", "scope": "grand", "asset": "influence", "method": "politics", "description": "Get the Masses to accept a fringe theory so its devices become coincidental."}
+      ],
+      "allies": ["council-of-nine", "virtual-adepts"],
+      "enemies": ["technocratic-union (esp. Iteration X)"],
+      "signature_consequences": [
+        {"table": "botch", "text": "The prototype detonates with Paradox energy (tech mages are especially prone to explosive Burns).", "effects": ["exposure(+2)", "asset(wealth,-1)", "cast(member,dead)"]}
+      ],
+      "page": "M20 pp. 160-161"
+    },
+    {
+      "id": "verbena",
+      "name": "Verbena",
+      "kind": "tradition",
+      "parent": "council-of-nine",
+      "summary": "Witches, pagans and blood-magicians of Life and nature, organized in covens of 13, 9, 7 or 3 that favour bloodlines and elders and resolve disputes by votes that may involve ordeals. Initiation is ritual death and rebirth; most Verbenae stay loyal unto death since the Burning Times. Each coven keeps a grove.",
+      "local_presence": "One or two covens led by a priest and priestess (or one witch for a trio), with a grove (even a back garden), family lineages and pagan-community contacts; large gatherings at the eight sabbats.",
+      "leader_titles": ["High Priest", "High Priestess", "coven elder"],
+      "roles": [
+        {"title": "Priest / Priestess", "what": "Pair who govern a larger coven"},
+        {"title": "Witch of the trio", "what": "Single leader of a three-person coven"}
+      ],
+      "tier_range": [1, 2],
+      "assets": {"might": 2, "wealth": 1, "influence": 2, "intel": 2, "mystique": 4},
+      "methods": {"force": 2, "intrigue": 2, "politics": 1, "commerce": 1, "ritual": 4, "stealth": 3},
+      "stat_rationale": "Life/Prime magick and blood-fed groves; small, secretive, family-based covens.",
+      "goal_ideas": [
+        {"title": "Feed and ward the grove", "scope": "minor", "asset": "mystique", "method": "ritual", "description": "Renew the grove's wards and offerings at the coming sabbat."},
+        {"title": "Avenge a coven member", "scope": "significant", "asset": "might", "method": "ritual", "description": "Curse those who harmed one of the blood."}
+      ],
+      "allies": ["council-of-nine", "dreamspeakers", "cult-of-ecstasy"],
+      "enemies": ["technocratic-union", "templar-knights (historic)"],
+      "signature_consequences": [
+        {"table": "complication", "text": "A blood offering at the grove is discovered and reported as a satanic sacrifice.", "effects": ["exposure(+1)", "rumour(Animal remains found in the park)"]}
+      ],
+      "page": "M20 pp. 162-163"
+    },
+    {
+      "id": "virtual-adepts",
+      "name": "Virtual Adepts (Mercurial Elite)",
+      "kind": "tradition",
+      "parent": "council-of-nine",
+      "summary": "Reality hackers who defected from the Technocracy in 1961, anarchists who respect only personal achievement and loathe authority. Everything is Data; they rule much of the Digital Web. Initiation is a series of cryptic missions to sabotage authority, steal data and prank the powerful.",
+      "local_presence": "A distributed crew of hackers in co-working spaces, server closets and online channels; few meet in Meatspace.",
+      "leader_titles": ["(merit-based) elite"],
+      "roles": [
+        {"title": "Elite", "what": "Adept recognized by peers for accomplishment"}
+      ],
+      "tier_range": [1, 3],
+      "assets": {"might": 1, "wealth": 2, "influence": 2, "intel": 4, "mystique": 3},
+      "methods": {"force": 1, "intrigue": 4, "politics": 1, "commerce": 2, "ritual": 3, "stealth": 4},
+      "stat_rationale": "Correspondence/Data affinity and hacking make them the information-war Tradition.",
+      "goal_ideas": [
+        {"title": "Leak a Technocratic front's files", "scope": "significant", "asset": "intel", "method": "intrigue", "description": "Expose a corporation that fronts for the Union."},
+        {"title": "Build a hidden Web sector", "scope": "major", "asset": "mystique", "method": "ritual", "description": "Carve out a safe constructed sector in the Digital Web."}
+      ],
+      "allies": ["council-of-nine", "society-of-ether"],
+      "enemies": ["technocratic-union (NWO, Iteration X)"],
+      "signature_consequences": [
+        {"table": "botch", "text": "A hack is traced; the Feed and Black Suits kick in a door.", "effects": ["cast(member,missing)", "exposure(+1)", "tie_threat"]}
+      ],
+      "page": "M20 pp. 164-165"
+    },
+    {
+      "id": "technocratic-union",
+      "name": "Technocratic Union (overview)",
+      "kind": "sect",
+      "parent": null,
+      "summary": "Heir of the Order of Reason, the Union pursues a safe, predictable world through Enlightened Science and has held the global Consensus for about 150 years. Its Precepts command it to preserve the Gauntlet, destroy Reality Deviants and gather total knowledge. Organized as a pyramid of five Conventions and their Methodologies, with operatives assigned to amalgams under supervisors and graded by the Six Degrees of loyalty. In the 21st century it is shaken by the Dimensional Anomaly, Nephandic infiltration rumours and a growing NWO-Syndicate split. (Covered in depth by the Technocracy Reloaded slice.)",
+      "local_presence": "Front companies, a safe-house Construct or two, a few amalgams (field, research, cleanup) under a supervisor, plus large numbers of unenlightened citizens: security, techs, police contacts, journalists.",
+      "leader_titles": ["Inner Circle", "supervisor", "Construct head"],
+      "roles": [
+        {"title": "Supervisor", "what": "Assigns operatives to amalgams and outfits them"},
+        {"title": "Amalgam", "what": "Field, research, construction or specialist team"},
+        {"title": "Q Division", "what": "Builds and lends experimental gear"},
+        {"title": "Citizen / extraordinary citizen", "what": "Unenlightened or enhanced support personnel"}
+      ],
+      "tier_range": [2, 5],
+      "assets": {"might": 4, "wealth": 5, "influence": 5, "intel": 5, "mystique": 3},
+      "methods": {"force": 4, "intrigue": 4, "politics": 4, "commerce": 4, "ritual": 2, "stealth": 3},
+      "stat_rationale": "Controls the Consensus, mass media, surveillance and money; Procedures are coincidental almost everywhere; less mystique per member than the Traditions.",
+      "goal_ideas": [
+        {"title": "Sanitise a mystic Node", "scope": "major", "asset": "might", "method": "force", "description": "Seize a Tradition Node and build a lab or power station over it."},
+        {"title": "Recondition a Reality Deviant", "scope": "significant", "asset": "intel", "method": "intrigue", "description": "Capture and Socially Condition a promising mystic."},
+        {"title": "Root out a Nephandic infiltrator", "scope": "major", "asset": "intel", "method": "intrigue", "description": "Internal surveillance finds a barabbus in the local Construct."}
+      ],
+      "allies": [],
+      "enemies": ["council-of-nine", "disparate-alliance", "nephandi", "marauders"],
+      "signature_consequences": [
+        {"table": "setback", "text": "Failure reflects on the supervisor: an operative drops a Degree of loyalty, losing gear and Requisitions.", "effects": ["stability(-1)", "asset(wealth,-1)", "cast(leader,compromised)"]}
+      ],
+      "page": "M20 pp. 166-185"
+    },
+    {"id": "iteration-x", "name": "Iteration X", "kind": "convention", "parent": "technocratic-union", "summary": "Cyborgs, machinists and military technologists with strict chains of command; cut off from Autocthonia and weakened after the Greylocke Incident.", "local_presence": "A manufacturing or defence-contractor front, a few cyborg operatives, Hardsuit-equipped strike team on call.", "leader_titles": ["Comptroller", "supervisor"], "roles": [], "tier_range": [2, 4], "assets": {"might": 5, "wealth": 3, "influence": 2, "intel": 3, "mystique": 3}, "methods": {"force": 5, "intrigue": 1, "politics": 1, "commerce": 2, "ritual": 2, "stealth": 2}, "stat_rationale": "The book frames Iteration X as the obliterating hammer of the Union.", "goal_ideas": [{"title": "Field-test a new Hardsuit", "scope": "significant", "asset": "might", "method": "force", "description": "Run live trials against a Deviant cell."}], "allies": ["technocratic-union"], "enemies": ["society-of-ether", "virtual-adepts", "new-world-order (rift)"], "signature_consequences": [], "page": "M20 pp. 186-187"},
+    {"id": "new-world-order", "name": "New World Order", "kind": "convention", "parent": "technocratic-union", "summary": "Masters of information, surveillance, media and Social Conditioning (Ivory Tower, Operatives/Men in Black, Watchers, the Feed). Taking a defensive leadership role after 2008.", "local_presence": "Watchers in media and government offices, a Black Suit field team, a Room 101 somewhere in the Construct.", "leader_titles": ["Ivory Tower", "supervisor"], "roles": [{"title": "Watchers", "what": "Surveillance, reporting and mass media"}, {"title": "Operatives", "what": "Field agents (Men in Black)"}, {"title": "The Feed", "what": "Internet and social media"}], "tier_range": [2, 5], "assets": {"might": 3, "wealth": 3, "influence": 5, "intel": 5, "mystique": 3}, "methods": {"force": 2, "intrigue": 5, "politics": 4, "commerce": 1, "ritual": 2, "stealth": 4}, "stat_rationale": "Surveillance and reprogramming define them.", "goal_ideas": [{"title": "Bury a supernatural incident", "scope": "minor", "asset": "influence", "method": "stealth", "description": "Erase footage, condition witnesses and plant a cover story."}], "allies": ["technocratic-union"], "enemies": ["virtual-adepts", "syndicate (rift)"], "signature_consequences": [], "page": "M20 pp. 188-189"},
+    {"id": "progenitors", "name": "Progenitors", "kind": "convention", "parent": "technocratic-union", "summary": "Biotech, medicine, genetics and cloning; manufacture clones and enhanced citizens. Drawing closer to the Syndicate.", "local_presence": "A hospital wing, pharma lab or clinic front with research amalgams.", "leader_titles": ["supervisor"], "roles": [], "tier_range": [2, 4], "assets": {"might": 2, "wealth": 4, "influence": 3, "intel": 3, "mystique": 3}, "methods": {"force": 1, "intrigue": 3, "politics": 2, "commerce": 3, "ritual": 3, "stealth": 3}, "stat_rationale": "Medical-industrial fronts.", "goal_ideas": [{"title": "Harvest samples from a supernatural", "scope": "significant", "asset": "intel", "method": "stealth", "description": "Acquire tissue from a Deviant or Night-Folk for research."}], "allies": ["syndicate"], "enemies": ["verbena", "society-of-ether"], "signature_consequences": [], "page": "M20 pp. 190-191"},
+    {"id": "syndicate", "name": "Syndicate", "kind": "convention", "parent": "technocratic-union", "summary": "Money men descended from the High Guild who practice the Art of Desire (hypereconomics); only they may outsource gear from other Conventions. Edging toward a split with the NWO.", "local_presence": "Banks, investment firms, organised-crime contacts, a corporate tower Construct.", "leader_titles": ["Chairman", "Manager"], "roles": [], "tier_range": [2, 5], "assets": {"might": 3, "wealth": 5, "influence": 4, "intel": 3, "mystique": 2}, "methods": {"force": 2, "intrigue": 3, "politics": 3, "commerce": 5, "ritual": 2, "stealth": 3}, "stat_rationale": "Resources and Primal Utility.", "goal_ideas": [{"title": "Buy out a mystic's property", "scope": "significant", "asset": "wealth", "method": "commerce", "description": "Acquire the land under a Chantry or Node through legal means."}], "allies": ["progenitors"], "enemies": ["new-world-order (rift)", "golden-bull (unknowingly penetrated)"], "signature_consequences": [], "page": "M20 pp. 192-193"},
+    {"id": "void-engineers", "name": "Void Engineers", "kind": "convention", "parent": "technocratic-union", "summary": "Explorers and border guards of the Gauntlet and deep space, gutted by the Dimensional Anomaly and now militarized under the Existential Threats Directorate.", "local_presence": "An observatory, research station or 'utility' crew watching local Umbral breaches.", "leader_titles": ["ETD command"], "roles": [{"title": "Pan-Dimensional Corps", "what": "EDE hunters"}], "tier_range": [1, 3], "assets": {"might": 4, "wealth": 2, "influence": 1, "intel": 3, "mystique": 4}, "methods": {"force": 4, "intrigue": 1, "politics": 1, "commerce": 1, "ritual": 3, "stealth": 2}, "stat_rationale": "Dimensional Science and military focus after heavy losses.", "goal_ideas": [{"title": "Seal an Umbral breach", "scope": "significant", "asset": "mystique", "method": "ritual", "description": "Close a thin spot in the Gauntlet that Deviants or spirits use."}], "allies": ["technocratic-union"], "enemies": ["dreamspeakers", "gatekeepers (hidden within)"], "signature_consequences": [], "page": "M20 pp. 194-195"},
+    {
+      "id": "disparate-alliance",
+      "name": "Disparate Alliance",
+      "kind": "sect",
+      "parent": null,
+      "summary": "A secret, deliberately ironic confederation of surviving Crafts that refused the Council and the Union. Formed through club culture and online contact from the 1990s, it hid its members through the Technocratic purge. It is a loose union of self-governing groups with no central leadership, held together by hatred of the Technocracy (which it believes is run by the Nephandi) and by secrecy, waging subtle sabotage, subversion and exposure rather than open war.",
+      "local_presence": "A few members of different Crafts who know each other through a club, a mosque, a lodge or an online channel; they share safe houses and warnings but keep their alliance hidden.",
+      "leader_titles": ["(none) each Craft's own leaders"],
+      "roles": [],
+      "tier_range": [1, 3],
+      "assets": {"might": 2, "wealth": 2, "influence": 2, "intel": 3, "mystique": 3},
+      "methods": {"force": 1, "intrigue": 4, "politics": 2, "commerce": 2, "ritual": 3, "stealth": 5},
+      "stat_rationale": "The book stresses subtlety, secrecy, survival and sabotage over direct assault.",
+      "goal_ideas": [
+        {"title": "Expose a Nephandic hand in a Construct", "scope": "major", "asset": "intel", "method": "intrigue", "description": "Gather proof that a local Technocrat is Fallen and leak it to the Union itself."},
+        {"title": "Win over a wavering Craft", "scope": "significant", "asset": "influence", "method": "politics", "description": "Bring the Taftani or Wu Lung into closer cooperation."},
+        {"title": "Survive a sweep", "scope": "minor", "asset": "intel", "method": "stealth", "description": "Move members underground ahead of a Technocratic purge."}
+      ],
+      "allies": ["council-of-nine (selectively)"],
+      "enemies": ["technocratic-union", "nephandi"],
+      "signature_consequences": [
+        {"table": "schism", "text": "Ideological gulfs (Templars versus Sisters, Wu Lung pride) break into open dispute with no authority to settle it.", "effects": ["stability(-2)", "relation(templar-knights,-1)"]},
+        {"table": "botch", "text": "The alliance's existence is exposed to the Union.", "effects": ["exposure(+3)", "tie_threat", "calendar_event(+14,Technocratic purge of Craft safe houses)"]}
+      ],
+      "page": "M20 pp. 196-201"
+    },
+    {"id": "ahl-i-batin", "name": "Ahl-i-Batin (the Subtle Ones)", "kind": "craft", "parent": "disparate-alliance", "summary": "Ascetic Middle Eastern mystics of Unity, masters of Correspondence and Mind who never use Entropy. Five khanates, each led by a Qtub, contain about a dozen cabals that rarely contact one another; candidates are watched for years before approached. Old allies of the Council who broke away; bitter, ancient foes of the Nephandi.", "local_presence": "One cabal: a few Murshids, several Murids and 10-20 initiates, unknown even to other Batini cabals.", "leader_titles": ["Qtub", "Murshid", "Murid"], "roles": [{"title": "Qtub", "what": "Master Murshid presiding over a khanate"}], "tier_range": [1, 2], "assets": {"might": 1, "wealth": 2, "influence": 2, "intel": 4, "mystique": 3}, "methods": {"force": 1, "intrigue": 4, "politics": 3, "commerce": 1, "ritual": 3, "stealth": 5}, "stat_rationale": "Name and practice are subtlety; Correspondence/Mind give intel.", "goal_ideas": [{"title": "Unmask a Nephandic tempter", "scope": "significant", "asset": "intel", "method": "intrigue", "description": "Trace a corrupter by the absence of Unity they leave behind."}], "allies": ["disparate-alliance"], "enemies": ["nephandi"], "signature_consequences": [], "page": "M20 pp. 202-203"},
+    {"id": "bataa", "name": "Bata'a", "kind": "craft", "parent": "disparate-alliance", "summary": "Devotees of the Loa forged by centuries of slavery and genocide, perhaps the largest Craft; they make no distinction between hedge wizards and true mages. Local and informal (mae- and pae-de-santos), linked worldwide by the Ronde des Ames gossip-and-spirit network and increasingly politically active.", "local_presence": "A temple or house led by a mae- or pae-de-santo with a large congregation, spirit messengers and community ties.", "leader_titles": ["mae-de-santo", "pae-de-santo"], "roles": [{"title": "Ronde des Ames", "what": "Chain of Souls network carrying news and rituals"}], "tier_range": [1, 3], "assets": {"might": 2, "wealth": 1, "influence": 3, "intel": 3, "mystique": 3}, "methods": {"force": 2, "intrigue": 2, "politics": 3, "commerce": 1, "ritual": 4, "stealth": 3}, "stat_rationale": "Large faith communities and spirit networks.", "goal_ideas": [{"title": "Organise the community against a slumlord", "scope": "significant", "asset": "influence", "method": "politics", "description": "Political activism backed by spirit-work."}], "allies": ["disparate-alliance"], "enemies": ["technocratic-union", "the-pipers"], "signature_consequences": [], "page": "M20 pp. 204-205"},
+    {"id": "children-of-knowledge", "name": "Children of Knowledge (True Solificati)", "kind": "craft", "parent": "disparate-alliance", "summary": "Alchemists pursuing the Great Work in small, paranoid study groups around one or two Master Alchemists; betrayed by both Traditions and Union. Newly Awakened 'eggs' begin by transmuting base metal.", "local_presence": "A private laboratory-salon with a Master, two or three Adepts and a few apprentices.", "leader_titles": ["Master Alchemist"], "roles": [{"title": "egg", "what": "New initiate"}], "tier_range": [1, 1], "assets": {"might": 1, "wealth": 2, "influence": 1, "intel": 2, "mystique": 4}, "methods": {"force": 1, "intrigue": 2, "politics": 1, "commerce": 2, "ritual": 4, "stealth": 4}, "stat_rationale": "Tiny secretive alchemical circles.", "goal_ideas": [{"title": "Complete an alchemical Great Work", "scope": "grand", "asset": "mystique", "method": "ritual", "description": "A long transmutation that yields Tass or a Wonder."}], "allies": ["disparate-alliance"], "enemies": ["technocratic-union", "order-of-hermes (House Solificati rivalry)"], "signature_consequences": [], "page": "M20 pp. 206-207"},
+    {"id": "hollow-ones", "name": "Hollow Ones (Darklings)", "kind": "craft", "parent": "disparate-alliance", "summary": "Gothic and subcultural street mages in family-like cliques that prize loyalty, autonomy and beauty in ugliness. Once candidates for a tenth Council seat, most rejected the Traditions and now help lead the Disparate Alliance.", "local_presence": "A clique or two based around a club, squat or scene; social acclaim and stigma keep order.", "leader_titles": ["clique elder"], "roles": [], "tier_range": [1, 2], "assets": {"might": 2, "wealth": 1, "influence": 2, "intel": 3, "mystique": 2}, "methods": {"force": 2, "intrigue": 3, "politics": 2, "commerce": 1, "ritual": 2, "stealth": 3}, "stat_rationale": "Street-level, eclectic magick and nightlife networks.", "goal_ideas": [{"title": "Hold the club against a rival scene", "scope": "minor", "asset": "might", "method": "force", "description": "Protect the clique's haunt from gangs or a Nephandic party crew."}], "allies": ["disparate-alliance", "cult-of-ecstasy"], "enemies": ["decadenti", "technocratic-union"], "signature_consequences": [], "page": "M20 pp. 208-209"},
+    {"id": "kopa-loei", "name": "Kopa Loei", "kind": "craft", "parent": "disparate-alliance", "summary": "Native Hawaiian and Pacific Island mages in blood-kin groups (kadugos) of 2-20, divided into ali'i land-priests, kahuna and wayfinders; no outsiders admitted. Wayfinders now hold great respect for finding unspoiled islands.", "local_presence": "Only where island communities live: a kadugo of kin, a kupuna mentoring keiki.", "leader_titles": ["kupuna", "ali'i"], "roles": [{"title": "he ho'okele moana", "what": "Wayfinder"}], "tier_range": [1, 2], "assets": {"might": 2, "wealth": 1, "influence": 2, "intel": 2, "mystique": 4}, "methods": {"force": 2, "intrigue": 1, "politics": 3, "commerce": 1, "ritual": 4, "stealth": 3}, "stat_rationale": "Land-bonded Prime magick and community politics.", "goal_ideas": [{"title": "Block a development on sacred land", "scope": "major", "asset": "influence", "method": "politics", "description": "Political action and land-magick against a resort project."}], "allies": ["disparate-alliance", "dreamspeakers"], "enemies": ["technocratic-union"], "signature_consequences": [], "page": "M20 pp. 210-211"},
+    {"id": "ngoma", "name": "Ngoma", "kind": "craft", "parent": "disparate-alliance", "summary": "African scholar-mages who rebuilt hidden schools after slavery and colonialism, teaching spirit speech, herbalism, spellcraft, storytelling and geomancy; elders (Kitjito) train students and often pay their fees.", "local_presence": "A Kitjito with one or two students, perhaps fronted by a business or academic post, referring students to schools abroad.", "leader_titles": ["Kitjito (elder)"], "roles": [{"title": "kuwaneko", "what": "'Thirsty one' student"}], "tier_range": [1, 2], "assets": {"might": 1, "wealth": 3, "influence": 2, "intel": 3, "mystique": 3}, "methods": {"force": 1, "intrigue": 2, "politics": 3, "commerce": 3, "ritual": 3, "stealth": 3}, "stat_rationale": "Scholarship and patronage (the book's example: a Ngoma banker).", "goal_ideas": [{"title": "Recover stolen knowledge", "scope": "significant", "asset": "wealth", "method": "commerce", "description": "Buy back looted artefacts from a museum or collector."}], "allies": ["disparate-alliance"], "enemies": ["technocratic-union", "the-pipers"], "signature_consequences": [], "page": "M20 pp. 212-213"},
+    {"id": "sisters-of-hippolyta", "name": "Sisters of Hippolyta", "kind": "craft", "parent": "disparate-alliance", "summary": "A women-only Craft living in secretive conclaves governed by an elected council of seven (the epitropi), with no distinction between Awakened and unAwakened members. Offer healing and sanctuary; initiates spend a month on probation.", "local_presence": "A conclave (a shelter, farm or retreat) of women and children with a seven-member council.", "leader_titles": ["epitropi (council of seven)"], "roles": [], "tier_range": [1, 1], "assets": {"might": 2, "wealth": 1, "influence": 1, "intel": 2, "mystique": 3}, "methods": {"force": 2, "intrigue": 1, "politics": 3, "commerce": 1, "ritual": 3, "stealth": 4}, "stat_rationale": "Small secret conclaves, Life/Mind healers.", "goal_ideas": [{"title": "Shelter a hunted woman", "scope": "minor", "asset": "mystique", "method": "stealth", "description": "Hide and heal someone fleeing abuse or traffickers."}], "allies": ["disparate-alliance"], "enemies": ["the-pipers", "decadenti"], "signature_consequences": [], "page": "M20 pp. 216-217"},
+    {"id": "taftani", "name": "Taftani (Weavers)", "kind": "craft", "parent": "disparate-alliance", "summary": "Fiercely independent Persian and Arab spirit-masters and weavers of vulgar, djinn-binding magick; masters rarely train more than three apprentices in a lifetime. Once met only at gardens every six months, they now cooperate quietly for survival.", "local_presence": "A lone master and apprentice, perhaps a carpet shop or workshop.", "leader_titles": ["master"], "roles": [{"title": "apprentice", "what": "Taken between ages 11 and 16, heavy chores"}], "tier_range": [1, 1], "assets": {"might": 2, "wealth": 2, "influence": 1, "intel": 2, "mystique": 4}, "methods": {"force": 2, "intrigue": 2, "politics": 1, "commerce": 2, "ritual": 4, "stealth": 2}, "stat_rationale": "Powerful but Paradox-prone loners.", "goal_ideas": [{"title": "Bind a djinn guardian", "scope": "major", "asset": "mystique", "method": "ritual", "description": "A woven Wonder housing a bound spirit."}], "allies": ["disparate-alliance (reticent)"], "enemies": ["nephandi", "technocratic-union", "ahl-i-batin (historic)"], "signature_consequences": [], "page": "M20 pp. 218-219"},
+    {"id": "templar-knights", "name": "Templar Knights", "kind": "craft", "parent": "disparate-alliance", "summary": "Christian millennialist warrior-mystics betrayed by the Order of Reason. A network of small lodges led by elected Honored Masters, reporting to Resplendent Masters and a council of Generals; lodges dedicated to Peace (female) or War (male).", "local_presence": "A lodge of Brothers and Sisters, Aspirants and a few Knights; charities or security firms as fronts.", "leader_titles": ["General", "Resplendent Master", "Honored Master"], "roles": [{"title": "Aspirant", "what": "Has Holy Vision, awaiting training"}], "tier_range": [1, 3], "assets": {"might": 4, "wealth": 2, "influence": 2, "intel": 2, "mystique": 3}, "methods": {"force": 4, "intrigue": 2, "politics": 2, "commerce": 1, "ritual": 3, "stealth": 3}, "stat_rationale": "Military order with lodges dedicated to war.", "goal_ideas": [{"title": "Strike at God's Hammer", "scope": "major", "asset": "might", "method": "force", "description": "Destroy a Hammer Security Response cell operating locally."}], "allies": ["disparate-alliance"], "enemies": ["hammer-security-response", "nephandi", "technocratic-union"], "signature_consequences": [], "page": "M20 pp. 220-221"},
+    {"id": "wu-lung", "name": "Wu Lung (Dragon Wizards)", "kind": "craft", "parent": "disparate-alliance", "summary": "Confucian aristocratic wizards of Heaven's bureaucracy under the Heavenly Emperor and Phoenix Empress, with Dragon (rulership), Phoenix (healing) and Tiger (war) Schools. They recruit via divination and favour candidates of Chinese heritage, especially in business and finance. Proud and hard to win; now also courting the Akashayana.", "local_presence": "A Sifu with adepts and students tied to business associations, family firms and benevolent societies.", "leader_titles": ["Heavenly Emperor", "Phoenix Empress", "regional minister", "Sifu"], "roles": [], "tier_range": [1, 3], "assets": {"might": 2, "wealth": 4, "influence": 3, "intel": 2, "mystique": 3}, "methods": {"force": 2, "intrigue": 3, "politics": 4, "commerce": 3, "ritual": 4, "stealth": 2}, "stat_rationale": "Hierarchy, ancestors and finance.", "goal_ideas": [{"title": "Secure a business district", "scope": "major", "asset": "wealth", "method": "commerce", "description": "Bring local associations under the Dragon School's guidance."}], "allies": ["disparate-alliance (reluctant)", "akashic-brotherhood (new)"], "enemies": ["technocratic-union"], "signature_consequences": [], "page": "M20 pp. 222-223"},
+    {
+      "id": "orphans",
+      "name": "Orphans (self-Awakened and independents)",
+      "kind": "unaffiliated",
+      "parent": null,
+      "summary": "Mages who Awakened without a sect or refuse to join one; the term is mildly insulting. Their groups have no common thread: a rock band, a church choir, a witch family, Tarot readers in a graveyard. Leaders rule by mystic skill or charisma, and rules depend on the leader's whims.",
+      "local_presence": "Possibly the largest pool of mages in any city: solitaries and small bands found in street culture, neotribal and fan scenes, New Age and occult circles.",
+      "leader_titles": ["(whoever dominates)"],
+      "roles": [],
+      "tier_range": [1, 1],
+      "assets": {"might": 2, "wealth": 1, "influence": 1, "intel": 2, "mystique": 2},
+      "methods": {"force": 2, "intrigue": 2, "politics": 1, "commerce": 1, "ritual": 2, "stealth": 3},
+      "stat_rationale": "Untrained, unconnected, numerous but scattered.",
+      "goal_ideas": [
+        {"title": "Find a teacher", "scope": "minor", "asset": "intel", "method": "politics", "description": "Make contact with a Tradition or Craft without being exploited."},
+        {"title": "Hold a squat as a Chantry", "scope": "significant", "asset": "might", "method": "force", "description": "Ward a Secure Squat (10-20 pool points)."}
+      ],
+      "allies": [],
+      "enemies": ["technocratic-union (easy targets)"],
+      "signature_consequences": [
+        {"table": "windfall", "text": "A Tradition or Craft recruiter takes interest in the band.", "effects": ["relation(council-of-nine,+1)", "spawn_goal(Recruiter's test)"]}
+      ],
+      "page": "M20 pp. 141, 214-215"
+    },
+    {
+      "id": "nephandi",
+      "name": "Nephandi (the Fallen) — overview",
+      "kind": "sect",
+      "parent": null,
+      "summary": "Mages who have chosen damnation, their Avatars inverted in the Cauls, working to unmake Creation. Few in number but working through countless dupes; their tactics run from Indulgence and Deception to Isolation, Escalation and finally Corruption. They hide inside other factions (the Disparates believe they control the Technocracy). Core types: dregvati (dupes), barabbi (traitor converts), widderslainte (reborn damned Avatars). Their strongholds are called Labyrinths. (Covered in depth by the Book of the Fallen slice.)",
+      "local_presence": "One or two Nephandi or barabbi hidden inside another faction, running a cult, club, firm or charity staffed by dregvati who think they are something else.",
+      "leader_titles": ["(hidden) pawn-master"],
+      "roles": [
+        {"title": "dregvati", "what": "Dupes and pawns, often unaware"},
+        {"title": "barabbi", "what": "Converts who still belong to their old sect"},
+        {"title": "widderslainte", "what": "Born with a reincarnated Nephandic Avatar"}
+      ],
+      "tier_range": [1, 3],
+      "assets": {"might": 2, "wealth": 3, "influence": 3, "intel": 3, "mystique": 4},
+      "methods": {"force": 2, "intrigue": 5, "politics": 3, "commerce": 3, "ritual": 3, "stealth": 4},
+      "stat_rationale": "The core emphasizes temptation, deception and infiltration over open force.",
+      "goal_ideas": [
+        {"title": "Corrupt a Chantry elder", "scope": "major", "asset": "intel", "method": "intrigue", "description": "Lead a respected mage through Indulgence and Isolation toward the Cauls."},
+        {"title": "Isolate a community", "scope": "significant", "asset": "influence", "method": "intrigue", "description": "Turn a neighbourhood against its scapegoats through online echo chambers."}
+      ],
+      "allies": [],
+      "enemies": ["everyone, officially"],
+      "signature_consequences": [
+        {"table": "triumph", "text": "A target from another faction walks into the Cauls; that faction now has a traitor inside.", "effects": ["cast(target,defects)", "spawn_goal(Barabbus works from within)"]}
+      ],
+      "page": "M20 pp. 224-233"
+    },
+    {"id": "golden-bull", "name": "The Golden Bull", "kind": "cult", "parent": "nephandi", "summary": "An elite Infernalist fraternity descended from the Florentine High Guild posing as a mortal network; prosperity-gospel fundraisers and blackmail draw tycoons (including Syndicate members) toward its inner Midas Key Society. Three Nephandic pawn-masters hold the real power.", "local_presence": "A financial club, donors' circle or prayer-breakfast network among bankers and politicians.", "leader_titles": ["pawn-master"], "roles": [{"title": "Midas Key Society", "what": "Inner circle, blackmailed into loyalty"}], "tier_range": [2, 4], "assets": {"might": 2, "wealth": 5, "influence": 4, "intel": 3, "mystique": 2}, "methods": {"force": 1, "intrigue": 4, "politics": 4, "commerce": 5, "ritual": 2, "stealth": 3}, "stat_rationale": "Money and influence over evangelists and politicians.", "goal_ideas": [{"title": "Capture city zoning", "scope": "major", "asset": "wealth", "method": "commerce", "description": "Buy the council and gentrify a district into misery."}], "allies": ["nephandi"], "enemies": ["council-of-nine"], "signature_consequences": [], "page": "M20 pp. 230-231"},
+    {"id": "hammer-security-response", "name": "Hammer Security Response (God's Hammer)", "kind": "org", "parent": "nephandi", "summary": "An apocalyptic Christian mercenary firm of 20,000+ combat veterans who believe they serve the Second Coming; its masters are Nephandi (founder Col. Erik Rose Hammer). A special thorn for the Templars.", "local_presence": "A contracted security detail or disaster-zone deployment.", "leader_titles": ["Colonel"], "roles": [], "tier_range": [2, 4], "assets": {"might": 5, "wealth": 3, "influence": 3, "intel": 2, "mystique": 1}, "methods": {"force": 5, "intrigue": 2, "politics": 3, "commerce": 2, "ritual": 1, "stealth": 2}, "stat_rationale": "Firepower plus political cover.", "goal_ideas": [{"title": "Purge 'witches' in a riot zone", "scope": "significant", "asset": "might", "method": "force", "description": "Use unrest as cover to kill local mystics."}], "allies": ["nephandi"], "enemies": ["templar-knights"], "signature_consequences": [], "page": "M20 pp. 229-230"},
+    {"id": "the-pipers", "name": "The Pipers", "kind": "org", "parent": "nephandi", "summary": "The most organized modern slave network, rooted in the Triangle Trade's Ivory Pact; mostly dregvati traffickers with a few Awakened or demon-backed slavers at the top.", "local_presence": "Fake talent agencies, labour brokers and travel agents moving people through the city.", "leader_titles": ["broker"], "roles": [], "tier_range": [1, 3], "assets": {"might": 3, "wealth": 4, "influence": 2, "intel": 3, "mystique": 1}, "methods": {"force": 3, "intrigue": 4, "politics": 1, "commerce": 4, "ritual": 1, "stealth": 4}, "stat_rationale": "Criminal logistics network.", "goal_ideas": [{"title": "Open a new pipeline", "scope": "significant", "asset": "wealth", "method": "commerce", "description": "Recruit a corrupt official to move 'cargo' through the port."}], "allies": ["nephandi"], "enemies": ["bataa", "ngoma", "sisters-of-hippolyta"], "signature_consequences": [], "page": "M20 pp. 230"},
+    {"id": "decadenti", "name": "The Decadenti", "kind": "cult", "parent": "nephandi", "summary": "Renaissance-born cults of celebrity and pleasure (Laughing Rose, Siren Circle, Jade Cross of St. Lucifer, New Youth Foundation) who trade fame and beauty for souls and destroy defectors through scandal.", "local_presence": "A club, PR agency, cosmetic-surgery clinic or influencer circle.", "leader_titles": ["patron"], "roles": [], "tier_range": [1, 3], "assets": {"might": 1, "wealth": 4, "influence": 4, "intel": 3, "mystique": 2}, "methods": {"force": 1, "intrigue": 5, "politics": 2, "commerce": 3, "ritual": 2, "stealth": 3}, "stat_rationale": "Fame, media and temptation.", "goal_ideas": [{"title": "Make a star", "scope": "significant", "asset": "influence", "method": "intrigue", "description": "Lift a local artist to fame in exchange for their soul."}], "allies": ["nephandi"], "enemies": ["cult-of-ecstasy", "hollow-ones"], "signature_consequences": [], "page": "M20 p. 229"},
+    {
+      "id": "marauders",
+      "name": "Marauders (the Mad)",
+      "kind": "unaffiliated",
+      "parent": null,
+      "summary": "Mages burned by cosmic Truth into a permanent private reality; each is a faction of one with no headquarters, gospel or influence over the Masses. They sometimes gather in cabals, mind-linked fusions sharing a Quiet, or unknowing confluxes, and a few ringleaders (Robert Davenport) can steer them. Their madness deflects Paradox onto nearby mages, and powerful ones create 'sanity sinks' that pull Sleepers into their delusion.",
+      "local_presence": "Usually a single Marauder or a small cabal passing through, leaving a zone of warped reality; sometimes a cult of converts around a charismatic one like Witch-House.",
+      "leader_titles": ["(none) ringleader"],
+      "roles": [
+        {"title": "fusion", "what": "Marauders sharing one Quiet and a mental bond"},
+        {"title": "conflux", "what": "Strangers drawn into collaborative chaos without knowing it"}
+      ],
+      "tier_range": [1, 2],
+      "assets": {"might": 3, "wealth": 1, "influence": 1, "intel": 1, "mystique": 5},
+      "methods": {"force": 4, "intrigue": 1, "politics": 0, "commerce": 0, "ritual": 4, "stealth": 1},
+      "stat_rationale": "Immense raw magick and Paradox insulation; no organization, money or politics.",
+      "goal_ideas": [
+        {"title": "Expand a sanity sink", "scope": "significant", "asset": "mystique", "method": "ritual", "description": "The Marauder's delusion spreads block by block until locals live inside it."},
+        {"title": "Pursue an incomprehensible quest", "scope": "major", "asset": "mystique", "method": "force", "description": "Seek the Child-Soul of Jupiter, a long-dead family, or a fairy-tale dragon."}
+      ],
+      "allies": [],
+      "enemies": ["technocratic-union", "council-of-nine"],
+      "signature_consequences": [
+        {"table": "complication", "text": "Vulgar Marauder magick dumps its Paradox on a nearby mage from another faction.", "effects": ["exposure(+1)", "relation(pcs,-1)", "rumour(Weird storm over the waterfront)"]},
+        {"table": "windfall", "text": "Sleepers caught in the sanity sink become cultists, or Awaken as new Mad Ones.", "effects": ["asset(might,+1)", "spawn_goal(Contain the new Mad Ones)"]}
+      ],
+      "page": "M20 pp. 234-243"
+    }
+  ],
+  "place_types": [
+    {"id": "sanctum", "name": "Sanctum / Laboratory", "summary": "A small private space (max 500 sq ft, usually a room or two) dedicated to one mage or group's paradigm: herb garden, dojo, garage lab. Owners' magick is coincidental inside; rivals' is vulgar; it has an Arcane/Cloaking rating and lowers ritual difficulty. Mystic Sanctums lower the Gauntlet by 1; technomagickal labs raise it by 1; Technocratic labs are Gauntlet 9 except for Dimensional Science. Needs monthly maintenance; too much traffic makes it mundane.", "page": "M20 pp. 76-77, 323-324"},
+    {"id": "chantry", "name": "Chantry", "summary": "A Tradition (or other mystic) stronghold where consensual reality is partly banished: bigger inside than out, doors to elsewhere, guardian animals. Ranges from a Secure Squat to a Power Center; usually tied to a Node and sometimes a Horizon Realm. Run by a council or cabal; often mixed-Tradition common ground.", "page": "M20 pp. 77-78, 140, 308-309"},
+    {"id": "construct", "name": "Construct", "summary": "Technocratic stronghold: safe house, lab, arsenal, penthouse office or bank, with hidden floors and gear. Owned by the Union; operatives cannot build their own.", "page": "M20 pp. 77, 308-309"},
+    {"id": "labyrinth", "name": "Labyrinth", "summary": "Nephandic stronghold where people lose themselves to the Void: a fetish club without safewords, an occult bookstore with hidden shelves, a ruthless law firm, an unholy mansion.", "page": "M20 p. 77"},
+    {"id": "node", "name": "Node", "summary": "A knot of Quintessence formed by deep passion, mass life-force (battlefields, churches, massacres) or natural wonder. Gives Quintessence to meditating mages and Tass whose form follows its Resonance. Famous ones are fought over and repurposed by every faction; werewolves call them caerns.", "page": "M20 pp. 78-79, 319-320"},
+    {"id": "wellspring", "name": "Wellspring", "summary": "A temporary Node born of intense collective emotion (concert, battle, protest, stampede) that fades when the crowd leaves, or can become a permanent Node (stock exchanges, Tiananmen Square). Tapping one takes Prime 4.", "page": "M20 pp. 79, 521"},
+    {"id": "horizon-realm", "name": "Horizon Realm (Horizon Construct)", "summary": "Pocket world carved from the Horizon by powerful magick or hypertech, with reality rules set by its makers. Must be fuelled by Quintessence, attached to a Node and anchored to Earth by portals and Earthly aspects. Many were destroyed or cut off around the millennium.", "page": "M20 pp. 109-111"},
+    {"id": "ghost-realm", "name": "Ghost Realm", "summary": "A severed Horizon Realm that folded or became a spectral reflection inhabited by Disembodied who think they live.", "page": "M20 p. 111"},
+    {"id": "paradox-realm", "name": "Paradox Realm", "summary": "A tear in reality used as a prison for mages after severe backlashes, themed by Sphere; escape must come by problem-solving, not magick.", "page": "M20 pp. 552-553"},
+    {"id": "shade-realm", "name": "Shade Realm (S.R.)", "summary": "Planetary Umbral realms tied to the Spheres (e.g. S.R. Entropy guarded by the Euthanatos), reached only by portals or Umbral travel.", "page": "M20 pp. 111-112"},
+    {"id": "digital-web-sector", "name": "Digital Web sector", "summary": "Constructed or wild regions of the Digital Web (haunts, constraints, grids) claimed by Adepts, Technocrats and worse.", "page": "M20 pp. 103-108"},
+    {"id": "reality-zone", "name": "Reality zone", "summary": "An area whose dominant beliefs make some practices coincidental and others vulgar: Technocratic (industrial world, labs), Localized (urban decay, haunted houses, small faith communities, festivals) or Primal (wilderness, untouched cultures). Earthly Foundations apply everywhere.", "page": "M20 pp. 611-615"},
+    {"id": "demesne", "name": "Demesne", "summary": "A mage's mental memory-palace, usable as a Quiet mindscape refuge.", "page": "M20 pp. 310-311, 559"}
+  ],
+  "consequences": {
+    "botch": [
+      {"text": "Paradox backlash leaves a mark on the neighbourhood: streetlights die, clocks run backwards, a block smells of ozone for weeks.", "methods": ["ritual"], "effects": ["exposure(+2)", "stability(-1)", "rumour(Strange phenomena on ___ Street)"], "page": "M20 pp. 549-551"},
+      {"text": "A backlash over 10 points detonates as an explosion around the caster; bystanders hurt.", "methods": ["ritual", "force"], "effects": ["exposure(+3)", "cast(caster,dead)", "calendar_event(+3,Technocratic investigators arrive)"], "page": "M20 p. 552"},
+      {"text": "A Paradox spirit fixes on the faction and begins hunting its worst offender.", "methods": ["ritual"], "effects": ["cast(leader,missing)", "spawn_goal(Escape the Paradox spirit)"], "page": "M20 p. 552"},
+      {"text": "The ritual leader slips into Quiet; hobgoblins start appearing at the Chantry.", "methods": ["ritual"], "effects": ["stability(-2)", "cast(leader,compromised)"], "page": "M20 pp. 555-556"},
+      {"text": "A collaborative rite botches and every participant shares the Paradox.", "methods": ["ritual"], "effects": ["stability(-1)", "exposure(+2)", "goal_progress(-5)"], "page": "M20 p. 543"},
+      {"text": "Contacts sell the faction out or cut ties after a botched favour.", "methods": ["intrigue", "politics"], "effects": ["asset(intel,-1)", "tie_threat"], "page": "M20 p. 309"},
+      {"text": "Borrowed or requisitioned gear is lost or caught; both lender and borrower are exposed.", "methods": ["commerce", "intrigue"], "effects": ["asset(wealth,-1)", "relation(technocratic-union,-1)", "cast(member,compromised)"], "page": "M20 p. 303"},
+      {"text": "A spy is flipped and feeds the faction false data.", "methods": ["intrigue", "stealth"], "effects": ["asset(intel,-1)", "goal_progress(-3)", "rumour(False lead)"], "page": "M20 p. 325"}
+    ],
+    "complication": [
+      {"text": "A Sleeper filmed something; the clip is circulating.", "methods": ["force", "ritual"], "effects": ["exposure(+1)"], "page": "M20 p. 531"},
+      {"text": "Unbelief eats a Wonder or familiar exposed in the city.", "methods": ["ritual"], "effects": ["asset(mystique,-1)"], "page": "M20 p. 553"},
+      {"text": "The working is interrupted; the leader must hold it together (Willpower diff 8) or lose it.", "methods": ["ritual"], "effects": ["goal_progress(-2)"], "page": "M20 p. 541"},
+      {"text": "Resonance from the working clings to a member; hunters can read it.", "methods": ["ritual", "force"], "effects": ["exposure(+1)", "rumour(Sour milk and dying grass follow her)"], "page": "M20 pp. 80-81"},
+      {"text": "A Node's flow runs dry from over-harvesting and needs a week to replenish.", "methods": ["ritual", "commerce"], "effects": ["asset(mystique,-1)", "calendar_event(+7,Node replenished)"], "page": "M20 p. 320"},
+      {"text": "Werewolves arrive to 'discuss' the faction's Node.", "methods": [], "effects": ["spawn_goal(Defend or bargain for the Node)", "relation(garou,-1)"], "page": "M20 p. 320"},
+      {"text": "A mentor demands service in return before helping further.", "methods": ["politics"], "effects": ["spawn_goal(Repay the tutor's debt)"], "page": "M20 pp. 141, 319"},
+      {"text": "The Domino Effect: too many coincidences stack up and the next ones are harder.", "methods": ["intrigue", "stealth"], "effects": ["goal_progress(-1)"], "page": "M20 p. 538"}
+    ],
+    "windfall": [
+      {"text": "A Wellspring erupts at a local event; the faction harvests extra Quintessence.", "methods": ["ritual"], "effects": ["asset(mystique,+1)"], "page": "M20 p. 79"},
+      {"text": "A hundred-strong congregation turns a vulgar rite coincidental.", "methods": ["ritual", "politics"], "effects": ["exposure(-1)", "goal_progress(+3)"], "page": "M20 p. 543"},
+      {"text": "A promising sleepwalker Awakens and wants to join.", "methods": [], "effects": ["spawn_goal(Train the new initiate)"], "page": "M20 pp. 337-338"},
+      {"text": "A Patron quietly pulls strings: orders reversed, contracts issued, gifts delivered.", "methods": ["politics", "commerce"], "effects": ["asset(wealth,+1)", "rumour(Someone powerful favours them)"], "page": "M20 pp. 320-321"},
+      {"text": "Spies deliver a rival's plans.", "methods": ["intrigue", "stealth"], "effects": ["asset(intel,+1)", "goal_progress(+2)"], "page": "M20 p. 325"},
+      {"text": "A lost Library or grimoire is recovered.", "methods": [], "effects": ["asset(mystique,+1)"], "page": "M20 pp. 317-318"}
+    ],
+    "triumph": [
+      {"text": "The faction seizes and consecrates a contested Node.", "methods": ["force", "ritual"], "effects": ["place_control(node)", "asset(mystique,+1)", "relation(technocratic-union,-1)"], "page": "M20 pp. 78-79, 319"},
+      {"text": "A localized reality zone shifts toward the faction's paradigm.", "methods": ["politics", "ritual"], "effects": ["exposure(-2)", "rumour(The neighbourhood feels different)"], "page": "M20 pp. 615-617"},
+      {"text": "The Chantry grows a level: new pool points, wards, a portal.", "methods": ["commerce", "politics"], "effects": ["place_control(chantry)", "stability(+1)"], "page": "M20 p. 309"},
+      {"text": "A Great Work completes: a new Wonder or permanent ward.", "methods": ["ritual"], "effects": ["asset(mystique,+1)"], "page": "M20 pp. 541-542, 652-653"},
+      {"text": "Winning a reality challenge earns respect from Sleepers and rival mages.", "methods": ["politics"], "effects": ["relation(pcs,+1)", "asset(influence,+1)"], "page": "M20 p. 432"}
+    ],
+    "setback": [
+      {"text": "Members bleed away and the pooled Chantry points are lost; the stronghold shrinks.", "methods": [], "effects": ["stability(-1)", "asset(wealth,-1)"], "page": "M20 p. 309"},
+      {"text": "Allies quit or die; those Background dots are gone until replaced.", "methods": ["force"], "effects": ["asset(might,-1)", "tie_threat"], "page": "M20 p. 304"},
+      {"text": "Status lost after failing publicly.", "methods": ["politics"], "effects": ["stability(-1)", "relation(council-of-nine,-1)"], "page": "M20 p. 326"},
+      {"text": "Technocratic supervisors rescind Backgrounds after failure (Resource Forfeiture).", "methods": [], "effects": ["asset(wealth,-1)", "asset(intel,-1)"], "page": "M20 p. 303"},
+      {"text": "Fame turns: stalkers, critics and scandal follow.", "methods": ["politics", "commerce"], "effects": ["exposure(+1)", "asset(influence,-1)"], "page": "M20 p. 314"}
+    ],
+    "schism": [
+      {"text": "A cabal breaks the Protocol 'Betray not your Cabal or Chantry'; Branding and Ostracism follow.", "methods": [], "effects": ["cast(member,defects)", "stability(-2)"], "page": "M20 p. 142"},
+      {"text": "The leader drifts into deep Quiet and goes Marauder.", "methods": [], "effects": ["cast(leader,defects)", "spawn_goal(Contain the Mad One)"], "page": "M20 pp. 555-556"},
+      {"text": "A barabbus is revealed among the elders.", "methods": [], "effects": ["cast(member,defects)", "stability(-3)", "relation(nephandi,-2)"], "page": "M20 p. 227"},
+      {"text": "Converted members split loyalties between their Tradition and their old Craft.", "methods": [], "effects": ["stability(-2)", "spawn_goal(Restore unity)"], "page": "M20 p. 197"}
+    ]
+  },
+  "rules": [
+    {"topic": "Difficulties and degrees of success", "summary": "Default difficulty 6 (range 3 easy to 9 extremely hard). Each die >= difficulty is a success; each 1 cancels a success. Successes: 1 marginal, 2 moderate, 3 complete, 4 exceptional, 5+ phenomenal. A botch is no successes and at least one 1.", "page": "M20 pp. 386-388, 393-394"},
+    {"topic": "Willpower for automatic successes", "summary": "Spend 1 temporary Willpower for one automatic success on an action, at most one per turn; you may spend several over an extended action. The book advises this for high-stakes extended rolls. Willpower refreshes by acting to one's Nature.", "page": "M20 pp. 330, 389"},
+    {"topic": "Extended actions", "summary": "The ST sets a total number of successes; each roll is an interval (10 minutes, an hour, six hours, a day...). Time-limited tasks usually allow 3-5 rolls; relaxed tasks can roll until done. Failed roll = no progress that interval. Botch = the whole effort fails, often spectacularly; at best you start over from zero, usually no further attempts are possible.", "page": "M20 p. 389"},
+    {"topic": "Complementary rolls (optional)", "summary": "A related roll can help: each success beyond the first lowers the main roll's difficulty by 1, max -3.", "page": "M20 p. 389"},
+    {"topic": "Resisted actions", "summary": "Both sides roll (usually same difficulty, modified for advantage); the defender's successes are subtracted from the actor's. Remaining successes determine effect size.", "page": "M20 p. 390"},
+    {"topic": "Extended and resisted actions", "summary": "The initiator accumulates successes over a set number of rolls while the opponent rolls each interval to subtract them; after the final roll, whoever has more successes wins.", "page": "M20 pp. 390-391"},
+    {"topic": "Teamwork", "summary": "Several characters roll separately for the same task and add their successes after everyone has rolled; works best for extended actions. Generally one participant's botch ruins the whole attempt, but a helper who can separate their effort may 'take the botch' on themselves so the effort continues.", "page": "M20 p. 391"},
+    {"topic": "Trying again", "summary": "After a failure, each retry is +1 difficulty cumulative (+4 'why bother', +5 'go home'). A genuinely new approach or different tools may let the ST treat it as a fresh attempt with no penalty.", "page": "M20 pp. 391-392"},
+    {"topic": "Downtime", "summary": "Stretches between events where nothing dramatic happens: rest, healing, learning skills or Spheres, moving house, spending experience. Players may describe activities in writing ('blue-booking'); characters reunite when downtime ends unless something critical happens.", "page": "M20 p. 385"},
+    {"topic": "Rituals (extended magick)", "summary": "A ritual rolls Arete repeatedly to gather the successes a big Effect needs. Max rolls = permanent Willpower + Arete. Each failed roll adds +1 difficulty cumulative; past difficulty 9, further penalties become extra required successes. On a botch you may spend a turn, a Willpower point and one banked success to save the rite and continue at +1; a second botch is disaster. Interference forces a Willpower roll (diff 8) or the rite botches. Each roll after the first adds 1 Paradox, cleared on success but added to the backlash on a botch. Stamina: one hour free per dot, then hourly Stamina rolls at the ritual's base difficulty (+1 each time). A mundane Attribute + Ability roll for the ritual's activity lowers the Arete difficulty by 1 per success (max -3). Only two Effects at once (second +1 diff). Rituals in one's own Sanctum are almost always coincidental.", "page": "M20 pp. 538-541"},
+    {"topic": "Rite, Ceremony, Great Work (optional)", "summary": "Rite: 1-2 rolls, five minutes or less. Ceremony: 5-10 successes, each roll about an hour, up to five hours. Great Work: 10+ successes, each roll about five hours, running as long as Willpower+Arete rolls and Stamina allow. A Great Work can pause: spend a Willpower point, then resume with Wits + Esoterica (or Technology) at the base difficulty (+1 per break after the first) within 48 hours if the work area is undisturbed; one failed resume roll ruins the work.", "page": "M20 pp. 541-542"},
+    {"topic": "Acting in concert (group magick)", "summary": "Collaborators need at least one dot in every Sphere used, a shared approach (social rolls to align practices) and constant communication. Equal collaborators roll Arete and add their successes. Lesser Enlightened assistants add 1 automatic success each (max 5) that do not cancel a botch. Cult Background adds 1 die per dot (max 5) and can contribute to botches. With 100+ participants and no contrary witnesses, some vulgar Effects (summonings, gateways) may count as coincidental. If any caster botches, every participant suffers the Paradox.", "page": "M20 pp. 532, 542-543"},
+    {"topic": "Witnesses", "summary": "A witness must be physically present; cameras are not witnesses (but footage brings its own trouble). Night-Folk, hunters, cultists and acolytes are never Sleeper witnesses; Technocratic extraordinary citizens accept hypertech but count as witnesses for mystic magick. Coincidental = a passer-by thinks humans can do that; vulgar = they think humans cannot.", "page": "M20 pp. 531-532"},
+    {"topic": "Paradox sources", "summary": "Coincidental magick gains Paradox only on a botch: 1 per dot of the highest Sphere. Vulgar magick always gains at least 1 point when successful; a botched vulgar Effect without witnesses gains 1 + 1 per Sphere dot, and with witnesses 2 + 2 per Sphere dot. Optional Revised rule: successful vulgar Effects cost 1 per Sphere dot (+1 with witnesses). Permanent Paradox from Enhancements or severe backlashes never goes away and counts in every backlash.", "page": "M20 pp. 547-548, 550"},
+    {"topic": "Paradox backlash", "summary": "When the ST calls for a backlash (typically after gaining 5+ Paradox in one go), roll one die per Paradox point, diff 6. Each success discharges a point. Botch: all discharge harmlessly. 0: nothing discharges. 1-5: bashing damage per success plus a trivial Flaw. 6-10: bashing Burn per success or a minor Flaw. 11-15: lethal Burn or a significant Flaw, Paradox spirit visit or mild Quiet. 16-20: lethal Burn plus 1 permanent Paradox, or two of severe Flaw/spirit/moderate Quiet/Paradox Realm. 21+: aggravated Burn plus one of: 2 permanent Paradox, drastic Flaw, spirit visit, severe Quiet, Paradox Realm. A physical backlash of 10+ points explodes, damaging everything nearby. Armour cannot soak lethal or aggravated Burn.", "page": "M20 pp. 548-552"},
+    {"topic": "Staving off and nullifying Paradox", "summary": "Spend 1 Willpower when the backlash threatens: the Effect fails, the backlash waits until scene end, every further Paradox adds a die; all non-permanent points discharge at scene end. Prime 5 Masters can cancel Paradox point-for-point with stored Quintessence.", "page": "M20 p. 549"},
+    {"topic": "Shedding Paradox (lying low)", "summary": "If the pool stays below 5 points, Paradox fades at 1 point per week as long as the mage avoids active magick. Optional 'cold turkey': fully abstaining may shed a pool of up to 10 at 1 point per month for the first five, then 1 per week. At 10+ a backlash is inevitable. At 20+ without a backlash the mage may fall into intense Quiet, vanish into a reality crack or explode.", "page": "M20 pp. 333, 549"},
+    {"topic": "Paradox spirits and Realms", "summary": "Spirits rarely appear for minor violations; backlashes over 10 points may draw one, over 15 points summon infamous named entities (Farandwee, Wrinkle, The Man) immune to Spirit magick below Rank 5. Paradox Realms are Sphere-themed prisons; escape must be possible and achieved by problem-solving without magick.", "page": "M20 pp. 552-553"},
+    {"topic": "Unbelief", "summary": "The Consensus slowly destroys impossible things (dragons, cloned monsters, cybernetics rejected by bodies, Wonders) exposed to ordinary reality, strongest in cities and weaker in wilderness. Story-level rule, no dice.", "page": "M20 p. 553"},
+    {"topic": "Quiet levels", "summary": "Triggered by backlashes of 10+ points, trauma (botched Mind 3+ Effects, torture, Social Conditioning, devastating loss; resisted with Willpower or Stamina vs. the current Paradox pool) or optionally maxed Resonance (Arete roll diff 8). Level by Paradox discharged: 1 (1-3) quirks; 2 (4-6) delusions; 3 (7-10) hallucinations, hobgoblins others can see; 4 (11-15) trapped in a mindscape or dangerous; 5 (16-20) catatonia or Marauder-like without Paradox immunity; 6 (21+) the mage goes Marauder and becomes an ST character. Types: Denial, Madness, Morbidity.", "page": "M20 pp. 555-558"},
+    {"topic": "Rising out of Quiet", "summary": "Spend 1 Willpower, spend a turn doing nothing but resisting, then score 3+ successes on one Willpower roll (diff 7; optional Quiet level + 5) to keep a clear head for the scene and remove 1 Paradox. 1-2 successes make the delusion feel more real; a botch spawns a hobgoblin. Mindscape: enter voluntarily with Perception + Meditation (diff Quiet + 3) or a Demesne via Willpower diff 9; lasts 1 day per Paradox point (1 week per point if pool > 10); Wits + Enigmas or Perception + Demesne (diff Quiet + 3) shortens it by a day per success; emerging clears all non-permanent Paradox. Sending a message out: Willpower, 3 successes, diff Quiet + 3. Helpers can cure with Mind 4/Prime 4 in an extended roll, replacing each Paradox point with 2-3 of their own Quintessence. Surviving Quiet may change Nature/Demeanor or grant Awareness, Cosmology, Enigmas or Occult (ST choice).", "page": "M20 pp. 556-561"},
+    {"topic": "Quintessence and Nodes", "summary": "Avatar rating = maximum personal Quintessence and maximum spent/absorbed per turn. Spending Quintessence lowers casting difficulty by 1 per point (max -3). Absorbing via the Avatar requires meditating at a Node; drawing more than the Avatar rating needs Prime 1; absorbing from Tass needs Prime 3; a Prime 5 Master can absorb anywhere with a vulgar Effect. A Node makes a set amount per week per dot (suggested 2 per dot per week, half free Quintessence and half Tass; 1-2 in a 'magic is dying' game, 5-10 in high fantasy). The supply is finite and must replenish once drained.", "page": "M20 pp. 320, 331-332"},
+    {"topic": "Prime ranks for Tass and Wonders", "summary": "Prime 1 perceive/absorb and consecrate; Prime 2 fuel Patterns, energise a Periapt; Prime 3 channel Quintessence from Nodes, Junctures and Tass, make Periapts and temporary Wonders; Prime 4 refine Tass, tap Wellsprings, craft permanent Wonders; Prime 5 create Nodes, nullify Paradox.", "page": "M20 pp. 510, 521"},
+    {"topic": "Crafting Wonders", "summary": "Requires every Sphere used plus Prime 4 for Talismans/Devices (Prime 2/Spirit 4 for Fetishes; Prime 3 for Periapts) and the relevant mundane Abilities, a workspace and symbolically fitting materials. Built through extended rolls as per Inventing (below). Costs at least 5 Quintessence per Wonder dot, plus 1 Quintessence per crafting roll for Devices and Talismans. Background value: 1-3 pts (1 dot) up to 13-15 pts (5 dots); one power per dot; dot rating follows the highest Sphere rank; Arete equals dots (+1 for an extra point); holds 5 Quintessence per Arete. Periapts/Matrices hold 5 Quintessence per dot and need Prime 2 to use.", "page": "M20 pp. 508, 651-653"},
+    {"topic": "Inventing, repair and modification", "summary": "Extended Attribute + Ability (Crafts, Technology, Computer, Science, Hypertech), each roll an hour or two. Repair/mod: diagnostics 6/5 successes, simple repair 4/3, major repair 7/10, extensive repair 7/20, overhaul 7/15, minor mod 7/5, major mod 8/15, new capabilities 8/20. Invention: moderate improvement 8/5, significant improvement 9/10, brand-new device on new principles 10/20. Quality modifiers -2 (junk) to +4 (cutting-edge prototype); workshop -1 to -3; improvised +1 to +3. Inventions must work within the Consensus or need publicity to become accepted.", "page": "M20 pp. 463-464"},
+    {"topic": "Research and craftwork", "summary": "Research: Intelligence + Research (or Streetwise for dirt, Etiquette for high society, Computer, Investigation, Esoterica), extended; difficulty 4 widely available, 6 normally accessible, 8 hard to find, 9 + threshold for secret, classified or lost. Craftwork: Dexterity + Crafts, extended, each roll a day, week or month. Design: Intelligence + Crafts, extended. Cryptography: Intelligence + Knowledge diff 8, extended. Library Background enables Mental + Library research on known Abilities and Spheres.", "page": "M20 pp. 317, 402-405"},
+    {"topic": "Experience and learning Spheres", "summary": "Costs: new Ability 3; new Sphere 10; Affinity Sphere current x7; other Sphere current x8; Arete current x8; Attribute current x4; Ability current x2; Background current x3 (optional); Willpower current x1. One dot at a time, with an in-story reason and ST approval. New Spheres need a teacher with a compatible focus, usually from one's own group, and significant downtime; learning from a different sect takes 2-5 times as long. Many groups require an apprenticeship.", "page": "M20 pp. 335-337"},
+    {"topic": "Raising Backgrounds with XP (optional)", "summary": "Allies, Backup, Chantry, Contacts, Enhancements, Influence, Library, Sanctum and Spies may be bought (Enhancement and Sanctum at double). Arcane, Avatar, Destiny, Dream, Familiar, Mentor, Node, Patron, Resources, Requisitions, Secret Weapons, Totem and Wonder should change only through story events.", "page": "M20 p. 336"},
+    {"topic": "Seeking (raising Arete)", "summary": "Buying an Arete dot requires a Seeking: a solo symbolic dream-quest through chambers, each a test of the mage's real flaws that must be passed (and earlier ones re-passed) before moving on. No Paradox, few dice beyond occasional Willpower rolls; outcome rests on the player's choices. Can be run as a between-sessions solo episode.", "page": "M20 pp. 338, 367-368"},
+    {"topic": "Healing", "summary": "Cumulative recovery times (bashing / lethal-aggravated): Bruised 1 day, Hurt 3 days, Injured 1 week, Wounded 1 month, Mauled 2 months, Crippled 3 months, Incapacitated 5 months (bashing heals faster). Medicine 2+ care required for serious wounds. Good facilities improve times by one or two steps. Optional Patch 'Em Up: Wits + Medicine diff 8 heals a lethal level per success temporarily, costing 2+ months afterwards.", "page": "M20 pp. 406-408"},
+    {"topic": "Background pooling, ratings over 5, differential", "summary": "Allies, Backup, Influence, Laboratory, Library, Mentor, Node, Patron, Resources, Requisitions, Spies and Wonder can be pooled by a tight group (mystics may also pool into a Chantry; Technocrats may not build their own). A departing or dead member's points leave the pool. Allies, Backup, Influence, Library, Node, Resources, Requisitions, Spies (and Contacts) can exceed 5; 9-10 dots should be ST-only. Differential option: buy the same Background several times for separate resources (e.g. two Spies networks) so one can be lost without the other.", "page": "M20 pp. 301-302"},
+    {"topic": "Requisitioning, outsourcing and borrowing", "summary": "Requisitions: roll the rating (default diff 7, modified by standing and rarity); each success = 5 Background points of Devices for a mission, 3+ = all the mundane gear needed; failure = refusal, botch = chewing-out. Only the Syndicate may outsource from other Conventions. Borrowing: roll Ally/Contact/Mentor/Patron at diff 7; each success = 1 Requisitions dot; failure damages the relationship, botch gets someone caught. Borrowable: Backup, Device, Influence, Library, Node, Resources, Spies. All must be returned.", "page": "M20 pp. 302-303, 321-322"},
+    {"topic": "Resource Forfeiture and the Six Degrees", "summary": "A Technocrat's Allies, Backup, Enhancement, Influence, Mentor, Patron, Requisitions, Resources, Secret Weapon, Spies and Wonder can be rescinded; Companions and Contacts neutralised; access to Constructs, Labs, Libraries and Nodes denied. Loyalty runs from Degree 1 (total loyalty) to 6 (disloyal) and '7' (cancellation); punishments escalate from Reprimand, Report, Restriction and Surveillance to Forfeiture, Demotion, Reassignment, Reprogramming, Duplication and Cancellation.", "page": "M20 pp. 181-182, 303"},
+    {"topic": "Chantry construction pools", "summary": "Mystic groups pool points (time, money, favours, labour) to build a Chantry: Secure Squat 10-20, Small Sanctuary 21-30, Mystic Chantry 30-70, Stronghold 71-100, Power Center 101+. A Chantry 1-5 dot member belongs to a tiny Squat up to a Power Center, starting at the bottom of the pecking order. Points are lost if a contributor quits or dies; if the group fractures the Chantry dissolves unless survivors make up the loss with XP. Other Backgrounds attached (Allies, Arcane, Backup, Cult, Familiar, Influence, Library, Mentor, Node, Patron, Retainers, Resources, Spies, Wonder) are bought separately.", "page": "M20 pp. 308-309"},
+    {"topic": "Tradition Protocols and justice", "summary": "Respect those of greater knowledge; repay a tutor's debt (or be Branded); keep sworn oaths; obey Oracles (archaic); never betray cabal or Chantry (Branding, Ostracism, often death); never conspire with enemies of Ascension (Censure to Gilgul for Nephandic dealings); protect Sleepers; the Rule of Shade (be subtle). Low Crimes handled by elders with fines, favours, Censure, shunning or certámen; High Crimes go to formal Tribunals with Indenture, Ostracism, Brands, death or Gilgul.", "page": "M20 pp. 140-143"},
+    {"topic": "Reality zones and shifting them", "summary": "Effects that fit the local zone are coincidental and may get -1 difficulty; clashing ones are vulgar and may get +1. Earthly Foundations (large mass/space changes, obvious physics violations, gating between worlds, altering time) are vulgar everywhere. Optional Shifting the Zone: a group can change a Localized zone through story, not dice, by improving lives, providing scapegoats, fear, salvation, memes or radical innovation; flipping Technocratic to Primal is near-impossible and apocalyptic.", "page": "M20 pp. 611-617"},
+    {"topic": "Reality challenge", "summary": "A non-violent duel: a third party sets a Sleeper problem with goals; whoever fulfils most goals in the time wins. Overt magick before Sleepers costs a goal per incident and a backlash forfeits. A story hook, not a dice system.", "page": "M20 p. 432"},
+    {"topic": "Status and Rank bonuses", "summary": "Status adds its rating in dice to Social rolls among one's own group, half (round up) among allied sects, nothing among enemies. Rank grants Influence equal to its rating within its dominion (half outside), Resources and Fame at half Rank when acting officially.", "page": "M20 pp. 321, 326"}
+  ],
+  "background_ties": [
+    {"background": "Allies", "points_at": "Each dot: one moderately capable ally or two errand-running sidekicks; 2+ dots can be one major ally. Magick-using allies count as major. Can exceed 5 (a private militia at 9).", "setting_use": "Tie each ally to a faction or Cast entry (a cop, a werewolf, a Chorister). They have their own agendas and can clash with the PC. Lost dots when allies die or quit are a natural tie_threat result. Poolable.", "page": "M20 pp. 303-304"},
+    {"background": "Alternate Identity", "points_at": "Depth of a fake identity; each dot lets one dot of other Backgrounds be tied to the alternate self. Penetrating it: Mental + Investigation vs. rating + 3.", "setting_use": "Lets a PC keep Allies/Resources/Spies safe when the main identity is burned. Exposure events can force a switch.", "page": "M20 pp. 304-305"},
+    {"background": "Backup", "points_at": "Faceless expendable personnel from an organization the PC belongs to (gang, police, Technocracy, church); elite agents cost double.", "setting_use": "Points at a faction rather than people; requires doing duties for that faction. Heavy casualties or abuse reduce it. Good leverage for faction-goal assistance.", "page": "M20 pp. 305-306"},
+    {"background": "Chantry / Construct", "points_at": "Membership in a stronghold from a Secure Squat (1) to a Power Center (5), or pool points toward building one.", "setting_use": "Ties the PC to a place and its council. Chantry stability, raids and Node loss threaten it; the PC starts low in the pecking order with chores and little clout.", "page": "M20 pp. 308-309"},
+    {"background": "Contacts", "points_at": "One major contact per dot within the PC's world; casual contacts via Social/Mental + Contacts at higher difficulty. Can exceed 5.", "setting_use": "Roll Social + Contacts to gather info or favours on a faction; out-of-field requests +2 difficulty; failure gives flawed data; botch means the contact sells you out or drops out for a while. Primary channel for revealing faction goals.", "page": "M20 p. 309"},
+    {"background": "Cult", "points_at": "Devotees who lend faith to rituals: 3-7 people (1) up to 23-30 (5); +1 ritual die per dot when gathered.", "setting_use": "A congregation, fanbase or class that is itself a tiny faction; it needs the PC to live up to its expectations or faith fails. Nephandic or Technocratic attention can turn it.", "page": "M20 pp. 309-310"},
+    {"background": "Fame", "points_at": "Recognition from a subculture (1) to everywhere (5).", "setting_use": "Adds to Social rolls and lets coincidences slide, but raises Exposure: everything the PC does is filmed. Brings stalkers, critics and Decadenti interest.", "page": "M20 pp. 313-314"},
+    {"background": "Familiar / Companion", "points_at": "A bonded spirit-animal or tech companion.", "setting_use": "A Cast entry with its own needs; Unbelief and Technocratic neutralisation threaten it.", "page": "M20 pp. 314-316"},
+    {"background": "Influence", "points_at": "Social clout from professional recognition (1) to nation-level (6) and global (10).", "setting_use": "Manipulation + Influence to push institutions; Perception + Influence to learn through networks. Tie to a mortal faction (police, press, city hall). Unwise acts lower it. Leverage for or against faction Politics goals.", "page": "M20 pp. 316-317"},
+    {"background": "Library", "points_at": "Archive for researching known Abilities and Spheres; can exceed 5; pooled libraries = highest rating + 1 per extra contributor.", "setting_use": "Location-type tie; a Chantry library can be raided or burned.", "page": "M20 pp. 317-318"},
+    {"background": "Mentor", "points_at": "How helpful an elder is, from unreliable (1) to a powerful elder invested in your success (5).", "setting_use": "A Cast entry with hidden agendas who expects respect and service; can borrow gear for Technocrats. Mentor danger or disgrace reflects on the student.", "page": "M20 pp. 318-319"},
+    {"background": "Node", "points_at": "A place of power held by the PC (and friends); suggested yield 2 Quintessence per dot per week (half Tass). Levels mapped to caern 1-5. Can exceed 5.", "setting_use": "A place tied to the PC; werewolves, spirits, rival mages and the Technocracy want it. Prime target for place_control effects.", "page": "M20 pp. 319-320"},
+    {"background": "Patron", "points_at": "A concealed benefactor pulling strings, from a shadowy someone (1) to a high-ranking mage or Technocrat (5).", "setting_use": "Ideal for a hidden faction leader in the Cast; the ST knows the agenda; someday the bill comes due.", "page": "M20 pp. 320-321"},
+    {"background": "Rank", "points_at": "Sleeper-world title from sergeant/deacon (1) to general/senator/VP (5).", "setting_use": "Grants Influence = Rank inside its institution (half outside), Resources and Fame at half Rank when acting officially. Ties the PC to a mortal faction with duties.", "page": "M20 p. 321"},
+    {"background": "Requisitions (Technocrat only)", "points_at": "Ability to draw Union gear: each success on a rating roll = 5 Device points.", "setting_use": "Depends on Six Degrees standing; loses dots after lost gear or messes.", "page": "M20 pp. 321-322"},
+    {"background": "Resources", "points_at": "Wealth from working class (1) to the 1% (5) and up to owning governments (10).", "setting_use": "Leverage for Commerce goals; high ratings take upkeep and get noticed. Syndicate, Golden Bull and Hermetic old money are natural ties.", "page": "M20 pp. 322-323"},
+    {"background": "Retainers", "points_at": "One loyal mundane servant per dot (Igor, Moneypenny).", "setting_use": "Cast entries close to the PC and easy to threaten; trained Retainers become Allies.", "page": "M20 p. 323"},
+    {"background": "Sanctum / Laboratory", "points_at": "Private ritual space; costs 2 dots per dot; ritual difficulty -1 (2-3 dots) or -2 (4-5); Arcane equal to rating.", "setting_use": "A place tie; heavy traffic or raids can degrade it; Technocratic labs belong to the Union.", "page": "M20 pp. 323-324"},
+    {"background": "Secret Weapons (Technocrat only)", "points_at": "Q Division prototypes on loan; ST rolls Social + Secret Weapons secretly each mission.", "setting_use": "Ties the agent to a Q Division rep Cast entry.", "page": "M20 p. 325"},
+    {"background": "Spies", "points_at": "Informants from one or two in useful places (1), a handful in a Chantry or vampire clan (4), up to Big Brother (9-10).", "setting_use": "Intelligence + Spies to learn, Manipulation + Spies to spread lies, Perception + Spies to spot threats. Tie dots to specific factions (Spies 3 inside a Construct). Spies can be flipped or fed false data.", "page": "M20 p. 325"},
+    {"background": "Status", "points_at": "Reputation among one's own mages, acknowledged (1) to revered (5).", "setting_use": "Adds dice to Social rolls in one's faction (half among allies); lost by failing to live up to it.", "page": "M20 pp. 325-326"},
+    {"background": "Totem", "points_at": "Bond with a guiding spirit (shamanic characters only).", "setting_use": "A spirit Cast entry with demands; neglect loses dots.", "page": "M20 pp. 326-327"},
+    {"background": "Wonder", "points_at": "An item with Sphere Effects, 1-3 points (1) to 13-15 (5).", "setting_use": "A coveted object rivals may try to steal; Unbelief and Technocratic confiscation threaten it.", "page": "M20 pp. 327-328, 653"}
+  ],
+  "downtime_actions": [
+    {"name": "Work a contact", "pool": "Charisma/Manipulation + Contacts", "difficulty": "varies by information; +2 outside the contact's field", "target": "1+ successes", "all_or_nothing": false, "summary": "Ask contacts for information, small favours or to spread a message. Failure gives flawed data; a botch means a contact sells you out or drops out.", "page": "M20 p. 309"},
+    {"name": "Run spies", "pool": "Intelligence + Spies (learn), Manipulation + Spies (disinformation), Perception + Spies (spot threats)", "difficulty": "6 (ST adjusts)", "target": "1+ successes", "all_or_nothing": false, "summary": "Gather secrets, plant lies or detect a rival's moves. Spies may be compromised or misled.", "page": "M20 p. 325"},
+    {"name": "Pull strings", "pool": "Manipulation + Influence, or Perception + Influence", "difficulty": "6 (ST adjusts)", "target": "1+ successes", "all_or_nothing": false, "summary": "Get arrangements made in a mortal institution or learn what's moving through it.", "page": "M20 p. 316"},
+    {"name": "Recruit casual contacts", "pool": "Social or Mental + Contacts", "difficulty": "higher than usual", "target": "1+ successes", "all_or_nothing": false, "summary": "Establish unreliable casual contacts in a new area.", "page": "M20 p. 309"},
+    {"name": "Research", "pool": "Intelligence + Research (or Streetwise, Etiquette, Computer, Investigation, Esoterica)", "difficulty": "4 common / 6 normal / 8 hard / 9 + threshold for secret or lost", "target": "ST-set successes; extended", "all_or_nothing": false, "summary": "Dig into a subject, faction or lost lore; Library Background supports Mental + Library rolls.", "page": "M20 pp. 317, 403-405"},
+    {"name": "Craftwork", "pool": "Dexterity + Crafts", "difficulty": "varies", "target": "extended; each roll a day, week or month", "all_or_nothing": false, "summary": "Make a mundane item of quality.", "page": "M20 p. 403"},
+    {"name": "Invent a device", "pool": "Intelligence + Crafts or Technology", "difficulty": "8 / 9 / 10", "target": "5 / 10 / 20 successes; each roll an hour or two", "all_or_nothing": false, "summary": "Moderate improvement, significant improvement, or brand-new device on new principles; months of story time for big inventions.", "page": "M20 pp. 463-464"},
+    {"name": "Repair or modify tech", "pool": "Intelligence + Technology (or Crafts, Computer, Science, Hypertech)", "difficulty": "4-8 by job", "target": "2-20 successes by job", "all_or_nothing": false, "summary": "Per the Modification and Repair chart; workshop -1 to -3, improvised +1 to +3.", "page": "M20 p. 463"},
+    {"name": "Craft a Wonder (Talisman / Device)", "pool": "Arete ritual rolls plus mundane extended rolls", "difficulty": "Sphere-based magick difficulty (coincidental or vulgar)", "target": "Per Inventing chart plus the Effect's successes", "all_or_nothing": false, "summary": "Needs Prime 4 + all Spheres in the Effects, Abilities, materials, 5 Quintessence per dot and 1 Quintessence per crafting roll.", "page": "M20 pp. 508, 652-653"},
+    {"name": "Make a Periapt / Matrix", "pool": "Arete (Prime 3 Effect)", "difficulty": "magick difficulty", "target": "ST-set successes", "all_or_nothing": false, "summary": "Store Quintessence (5 per dot); Prime 2 refuels it.", "page": "M20 pp. 510, 521, 652"},
+    {"name": "Refine Tass", "pool": "Arete (Prime 4 Effect)", "difficulty": "magick difficulty", "target": "successes set Quintessence amount", "all_or_nothing": false, "summary": "Solidify Quintessence into portable Tass shaped by its Resonance.", "page": "M20 pp. 510, 521"},
+    {"name": "Harvest a Node", "pool": "Meditation at the Node (no roll for Avatar-rating absorption); Prime 3 to draw Tass", "difficulty": "n/a", "target": "suggested 2 Quintessence per Node dot per week (half Tass)", "all_or_nothing": false, "summary": "Absorb Quintessence and collect Tass; the Node must replenish after it's drained.", "page": "M20 pp. 320, 331"},
+    {"name": "Tap a Wellspring", "pool": "Arete (Prime 4 Effect)", "difficulty": "magick difficulty", "target": "successes set amount", "all_or_nothing": false, "summary": "Draw energy from a concert, protest or crowd event while it lasts.", "page": "M20 pp. 79, 521"},
+    {"name": "Great Work ritual", "pool": "Arete (+ mundane ritual roll to cut difficulty, max -3)", "difficulty": "Sphere-based; +1 per failed roll", "target": "10+ successes; each roll about 5 hours; max rolls = Willpower + Arete", "all_or_nothing": false, "summary": "Can pause with 1 Willpower and resume within 48 hours (Wits + Esoterica/Technology at base difficulty +1 per extra break); one failed resume ruins the work.", "page": "M20 pp. 539-542"},
+    {"name": "Seeking", "pool": "No dice; occasional Willpower rolls", "difficulty": "n/a", "target": "pass each chamber's test", "all_or_nothing": true, "summary": "Required to buy an Arete dot; a solo symbolic quest that can fail and delay the dot.", "page": "M20 pp. 338, 367-368"},
+    {"name": "Learn or raise a Sphere", "pool": "XP (new 10; Affinity current x7; other current x8)", "difficulty": "n/a", "target": "downtime with a compatible teacher", "all_or_nothing": false, "summary": "Study with someone of a similar focus; another sect's teacher takes 2-5 times as long.", "page": "M20 pp. 335-337"},
+    {"name": "Apprenticeship", "pool": "Story-based", "difficulty": "n/a", "target": "n/a", "all_or_nothing": false, "summary": "Serve a master in exchange for teaching; Hermetic tutors expect tuition and unpaid debts get the pupil Branded.", "page": "M20 pp. 141, 337-338"},
+    {"name": "Lie low (shed Paradox)", "pool": "No roll", "difficulty": "n/a", "target": "1 Paradox per week if pool < 5; cold-turkey option 1/month for first 5 then 1/week up to a pool of 10", "all_or_nothing": false, "summary": "Avoid active magick to bleed Paradox off.", "page": "M20 p. 549"},
+    {"name": "Quiet mindscape recovery", "pool": "Perception + Meditation to enter (or Willpower diff 9 into a Demesne); Wits + Enigmas or Perception + Demesne to speed", "difficulty": "Quiet level + 3", "target": "1 day per Paradox point (1 week per point if pool > 10); -1 day per success", "all_or_nothing": false, "summary": "Retreat into a mental quest; emerging clears all non-permanent Paradox.", "page": "M20 p. 559"},
+    {"name": "Shake off a Quiet delusion", "pool": "Willpower (spend 1 point and a turn)", "difficulty": "7 (optional Quiet level + 5)", "target": "3 successes in one roll", "all_or_nothing": true, "summary": "Clear head for the scene and remove 1 Paradox; botch spawns a hobgoblin.", "page": "M20 p. 556"},
+    {"name": "Cure another's Quiet", "pool": "Arete (Mind 4 / Prime 4), extended, plus social/Knowledge rolls", "difficulty": "magick difficulty", "target": "replace each Paradox point with 2-3 of the healer's Quintessence", "all_or_nothing": false, "summary": "Deliberately hard; ST sets particulars.", "page": "M20 p. 557"},
+    {"name": "Heal", "pool": "Rest and Medicine care (or Life 3+ magick)", "difficulty": "n/a", "target": "cumulative recovery times", "all_or_nothing": false, "summary": "Bruised 1 day ... Incapacitated 5 months; good facilities improve times.", "page": "M20 pp. 406-408"},
+    {"name": "Requisition gear (Technocrat)", "pool": "Requisitions rating", "difficulty": "7 (modified by standing and rarity)", "target": "each success = 5 Device points; 3+ = all needed mundane gear", "all_or_nothing": false, "summary": "Failure is refusal; botch earns a chewing-out.", "page": "M20 pp. 303, 321"},
+    {"name": "Borrow a Background", "pool": "Ally / Contact / Mentor / Patron rating (or Social + Ability / Social + Background when asking nicely)", "difficulty": "7", "target": "each success = 1 dot of the borrowed Background", "all_or_nothing": false, "summary": "Temporary; failure damages the relationship, botch gets someone caught.", "page": "M20 p. 303"},
+    {"name": "Build or expand a Chantry", "pool": "Pooled Background points / XP", "difficulty": "n/a", "target": "10-20 / 21-30 / 30-70 / 71-100 / 101+ pool points", "all_or_nothing": false, "summary": "Represents time, money, favours and labour; story-justified.", "page": "M20 p. 309"},
+    {"name": "Maintain a Sanctum", "pool": "No roll", "difficulty": "n/a", "target": "at least monthly", "all_or_nothing": false, "summary": "Re-attune the space; limit traffic or it turns mundane.", "page": "M20 p. 324"},
+    {"name": "Shift a reality zone", "pool": "Story-based (Academics, Belief Systems, Media, Politics useful)", "difficulty": "n/a", "target": "ST judgement", "all_or_nothing": false, "summary": "Win local Sleepers to a paradigm; long-term campaign goal.", "page": "M20 pp. 611, 615-617"}
+  ],
+  "calendar": [
+    {"what": "Verbena sabbat gatherings", "when": "Spring and autumn equinoxes, summer and winter solstices, Imbolc (Feb 2), Beltane (May 1), Lammas (Aug 1), Samhain (Oct 31); many also gather Dec 25 and July 1", "relevance": "Large coven meetings: rituals, judgments, recruitment; good moments for group workings and for rivals to strike.", "page": "M20 p. 162"},
+    {"what": "Taftani bagha (garden) meetings", "when": "Every six months", "relevance": "Traditional gathering of otherwise solitary Weavers.", "page": "M20 p. 219"},
+    {"what": "Wellspring events", "when": "Concerts, festivals, raves, protests, battles, market crashes (ad hoc)", "relevance": "Temporary sources of Quintessence; Ecstatics and others seek them; potential Prime 4 harvest.", "page": "M20 p. 79"},
+    {"what": "Junctures", "when": "Special times (ST-defined, e.g. holy days, celestial events)", "relevance": "Prime 3 can draw Quintessence from them.", "page": "M20 p. 521"},
+    {"what": "Node replenishment", "when": "Weekly yield per dot", "relevance": "Drives harvesting cadence and Node-contest goals.", "page": "M20 p. 320"},
+    {"what": "Paradox bleed-off", "when": "1 point per week below 5", "relevance": "Lets factions' Exposure decay during quiet weeks.", "page": "M20 p. 549"},
+    {"what": "Sanctum re-attunement", "when": "At least monthly", "relevance": "Upkeep task.", "page": "M20 p. 324"},
+    {"what": "Dreamspeaker and neotribal gatherings", "when": "Powwows, block parties, festivals", "relevance": "Community meeting points.", "page": "M20 p. 154"}
+  ],
+  "open_questions": [
+    "All Asset/Method numbers and tier ranges are my estimates from the book's prose; the core gives no faction stats.",
+    "Mapping Paradox to faction Exposure (what counts as +1/+2/+3) and the low/mid/high/max escalation events (including Technocratic sweep thresholds) are invented; the core has no Technocratic 'attention' track.",
+    "Metaplot choice affects factions: did the Avatar Storm happen, are Horizon Realms cut off, is the Technocracy split or Nephandi-infiltrated, did the Hollow Ones join or reject the Council? (pp. 78, 109, 169, 197)",
+    "Node yield per dot per week depends on chronicle tone (1-2, 2, or 5-10).",
+    "Can players buy Backgrounds with XP (optional rule, p. 336)?",
+    "Use Mage 20 or Revised Paradox accrual (p. 550)?",
+    "Which reality zone does the city and each district sit in?",
+    "Whether Marauder Paradox redirection should be modelled as an Exposure transfer onto nearby factions.",
+    "Disparate Alliance potential recruits (Balamob, Thunder Society, Uzoma, Navalon, Nohmen, Red Thorn, Itz'at, Go Kamisori Gama) are named on p. 199 but not detailed; omitted as factions.",
+    "Nephandic sects K'llasshaa, Malfeans, infernal cults, Gatekeepers, Technephandi and Los Sangrientos are left to the Book of the Fallen slice; only mortal-facing fronts were kept here."
+  ]
+}

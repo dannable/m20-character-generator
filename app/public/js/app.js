@@ -35,9 +35,58 @@ function loadQuill() {
   return _quillLoading;
 }
 
+// ── Modal accessibility (UX pass 2026-12) ──
+// Many code paths open #modal-overlay by setting its display directly, so watch
+// the overlay instead of each caller: move focus in, keep Tab inside, close on
+// Escape, and give focus back to whatever opened it.
+const ModalA11y = {
+  _opener: null,
+  _focusables(box) {
+    return [...box.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
+      .filter(el => !el.disabled && el.offsetParent !== null);
+  },
+  init() {
+    const ov = document.getElementById('modal-overlay');
+    if (!ov || this._obs) return;
+    const box = ov.querySelector('.modal-box');
+    let open = false;
+    this._obs = new MutationObserver(() => {
+      const now = ov.style.display !== 'none';
+      if (now === open) return;
+      open = now;
+      if (now) {
+        this._opener = document.activeElement;
+        requestAnimationFrame(() => {
+          const f = this._focusables(box);
+          const first = f.find(el => el.matches('input, select, textarea')) || f.find(el => !el.classList.contains('modal-close')) || f[0];
+          (first || box).focus?.();
+        });
+      } else if (this._opener && document.contains(this._opener)) {
+        this._opener.focus?.();
+        this._opener = null;
+      }
+    });
+    this._obs.observe(ov, { attributes: true, attributeFilter: ['style'] });
+    document.addEventListener('keydown', e => {
+      if (ov.style.display === 'none') return;
+      if (e.key === 'Escape') { e.preventDefault(); App.closeModal(); return; }
+      if (e.key !== 'Tab') return;
+      const f = this._focusables(box);
+      if (!f.length) return;
+      const first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      else if (!box.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+    });
+  },
+};
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => ModalA11y.init());
+else ModalA11y.init();
+
 function toast(msg, type = 'success') {
   const el = document.createElement('div');
   el.className = `toast ${type}`;
+  if (type === 'error') el.setAttribute('role', 'alert');
   el.textContent = msg;
   $('#toast-container').appendChild(el);
   setTimeout(() => {
@@ -153,6 +202,8 @@ function charAffiliationLabel(c) {
     return a ? a.name : (c.affiliation ? c.affiliation.replace(/_/g, ' ') : 'Unaligned sorcerer');
   }
   if (c.character_type === 'mortal') return c.tradition || c.affiliation || 'Mortal';
+  // The Fallen: show the sect, and say which path it belongs to.
+  if (c.affiliation === 'Nephandi') return c.tradition ? `${c.tradition} (Fallen)` : 'Nephandi';
   return c.tradition || c.affiliation || '—';
 }
 
@@ -204,7 +255,17 @@ const FACTION_SUBFACTIONS = {
   Technocracy: () => M20.TECHNOCRACY.map(t => t.name),
   Disparates:  () => M20.DISPARATES.map(t => t.name),
 };
-const FACTION_LABEL = { Traditions: 'The Traditions', Technocracy: 'Technocratic Union', Disparates: 'Disparate Crafts' };
+const FACTION_LABEL = { Traditions: 'The Traditions', Technocracy: 'Technocratic Union', Disparates: 'Disparate Crafts', Nephandi: 'The Fallen' };
+
+// The three groups a Barabbus can have Fallen from (Book of the Fallen pp. 55-57).
+// Mirrors PRIOR_GROUPS in server/nephandi.js, which validates what is sent.
+const NEPHANDI_PRIOR_GROUPS = {
+  Traditions:  M20.TRADITIONS.map(t => t.name),
+  Technocracy: M20.TECHNOCRACY.map(t => t.name),
+  Disparates:  M20.DISPARATES.map(t => t.name),
+};
+// Small object coercion used by the Nephandi blocks (chronicle rules may be absent).
+const objOr = v => (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
 
 // ── Chronicle Welcome Modal ───────────────────────────────────────────────────
 // Shows a read-only summary of chronicle customizations right after joining.
@@ -306,22 +367,92 @@ function showChronicleWelcomeModal(chronicleName, rules) {
 }
 
 // XP cost to raise a trait from currentVal → currentVal+1 (M20 p. 336)
-function xpCost(traitGroup, currentVal, isAffinitySphere = false) {
-  switch (traitGroup) {
-    case 'numen':      return currentVal === 0 ? 7 : currentVal * (isAffinitySphere ? 6 : 7);   // Sorcerer p. 105 (Affinity Path x6)
-    case 'background_sorcerer': return currentVal === 0 ? 3 : currentVal * 3;                   // Sorcerer p. 105: current x3
-    case 'attribute':  return currentVal * 4;
-    case 'ability':    return currentVal === 0 ? 3 : currentVal * 2;
-    case 'background': return currentVal === 0 ? 3 : currentVal * 2;
-    case 'sphere':
-      if (currentVal === 0) return 10;             // new Sphere: flat 10 (M20 p. 336)
-      return isAffinitySphere ? currentVal * 7 : currentVal * 8;
-    case 'arete':      return currentVal * 8;
-    case 'willpower':  return currentVal * 1;
-    case 'resonance':  return currentVal * 2;
-    case 'practice':   return currentVal === 0 ? PRISM.COSTS.practice.xpNew : currentVal;           // Prism of Focus: new 3, raise = current rating
-    default: return null;
+/* ─── Merits & Flaws: where a trait comes from, and what the book says ───────
+   Three books are in play. Core M20 rows carry a bare page number; Hunters
+   Hunted II rows already carry their own string ("HH II p. 45"); the Fallen
+   rows carry a bare number that belongs to Book of the Fallen, not to M20, so
+   printing "M20 p. 117" against Shadow Appeal would be wrong. */
+function mfIsFallen(item)     { return !!(item && item.nephandi); }
+function mfIsInvestment(item) { return !!(item && item.investment); }
+
+function mfPageText(item) {
+  if (!item || item.page == null) return '';
+  if (typeof item.page === 'string') return item.page;     // already book-qualified
+  return (mfIsFallen(item) ? 'BotF p.\u202f' : 'M20 p.\u202f') + item.page;
+}
+
+/* The badges that mark a row out, in the creator and in the Grimoire alike. */
+function mfBadgesHTML(item) {
+  let out = '';
+  if (item.custom || item._custom) out += '<span class="mf-custom-badge" title="User-defined custom entry">CUSTOM</span>';
+  if (mfIsFallen(item)) {
+    out += mfIsInvestment(item)
+      ? '<span class="mf-badge mf-badge-investment" title="An Infernal Investment — Book of the Fallen pp. 121-127">INVESTMENT</span>'
+      : '<span class="mf-badge mf-badge-fallen" title="From M20 Book of the Fallen">FALLEN</span>';
   }
+  return out;
+}
+
+/* ─── The book text ──────────────────────────────────────────────────────────
+   data/fallen-lore.json holds the full passage for all 24 Fallen traits; it is
+   fetched once, on demand, and cached. There is no equivalent for the core
+   books: what the app stores for those is a written summary, not the passage,
+   so the dialog says which it is showing rather than letting the two look alike. */
+const TraitLore = {
+  _cache: null,
+  _pending: null,
+  load() {
+    if (this._cache) return Promise.resolve(this._cache);
+    if (!this._pending) {
+      this._pending = fetch('/data/fallen-lore.json')
+        .then(r => (r.ok ? r.json() : {}))
+        .then(j => (this._cache = j || {}))
+        .catch(() => (this._cache = {}));
+    }
+    return this._pending;
+  },
+  forTrait(id) {
+    return this.load().then(lore => (lore && lore.traits ? lore.traits[id] : null) || null);
+  },
+};
+
+/* Open the reading view for one Merit or Flaw. */
+async function showTraitText(item) {
+  if (!item) return;
+  const page = mfPageText(item);
+  const cost = item.cost != null ? String(item.cost) : '';
+  const meta = [item.category, cost && (cost + (/^\d+$/.test(cost) ? (cost === '1' ? ' pt' : ' pts') : '')), page]
+    .filter(Boolean).map(escHtml).join(' · ');
+
+  App.showModal(item.name, `
+    <div class="trait-text-meta">${mfBadgesHTML(item)}<span>${meta}</span></div>
+    <div class="trait-text-body" id="trait-text-body"><p class="trait-text-loading">Looking it up…</p></div>`);
+  const btn = $('#modal-confirm');
+  if (btn) btn.style.display = 'none';          // nothing to confirm; closeModal puts it back
+
+  const body = $('#trait-text-body');
+  const summary = item.description || '';
+  let full = null;
+  if (mfIsFallen(item)) { try { full = await TraitLore.forTrait(item.id); } catch { full = null; } }
+  if (!body) return;
+
+  if (full && full.length > summary.length) {
+    body.innerHTML = full.split(/\n{2,}/).filter(Boolean)
+      .map(para => `<p>${escHtml(para.trim())}</p>`).join('')
+      + `<p class="trait-text-source">Book of the Fallen${item.page != null ? ', p. ' + escHtml(String(item.page)) : ''}.</p>`;
+  } else if (summary) {
+    body.innerHTML = `<p>${escHtml(summary)}</p>`
+      + `<p class="trait-text-source">This is the app's summary. The full passage is in ${page ? escHtml(page) : 'the source book'}.</p>`;
+  } else {
+    body.innerHTML = `<p class="trait-text-source">Nothing is recorded for this trait${page ? ' beyond ' + escHtml(page) : ''}.</p>`;
+  }
+}
+
+// The cost table lives in js/build-xp.js, which the server needs too (it prices
+// Free Build characters for the sheet and the PDF). One copy, so the Advancement
+// screen and the Free Build meter cannot drift apart.
+function xpCost(traitGroup, currentVal, isAffinitySphere = false) {
+  return BuildXP.cost(traitGroup, currentVal, isAffinitySphere);
 }
 
 /* ─── API ────────────────────────────────────────────────────── */
@@ -594,11 +725,13 @@ const App = {
 
   toggleHamburger(e) {
     e?.stopPropagation();
-    $('#nav-hamburger-menu')?.classList.toggle('open');
+    const open = $('#nav-hamburger-menu')?.classList.toggle('open');
+    $('#btn-hamburger')?.setAttribute('aria-expanded', String(!!open));
   },
 
   closeHamburger() {
     $('#nav-hamburger-menu')?.classList.remove('open');
+    $('#btn-hamburger')?.setAttribute('aria-expanded', 'false');
   },
 
   /* Guest banner at ≤600px is one truncated line; "more" expands it. */
@@ -659,12 +792,13 @@ const App = {
     const btn = $('#btn-theme');
     if (!btn) return;
     if (theme === 'light') {
-      btn.textContent = '☀';
+      btn.textContent = '☀\uFE0E';
       btn.title = 'Switch to dark mode';
     } else {
       btn.textContent = '☽';
       btn.title = 'Switch to light mode';
     }
+    btn.setAttribute('aria-label', btn.title);
   },
 
   _recentShowAll: false,
@@ -787,9 +921,20 @@ const App = {
       <div class="dash-section" id="dash-chronicles-section">
         <div class="dash-section-header">
           <span class="dash-section-title">My Chronicles</span>
-          <button class="btn-ghost btn-sm" onclick="Chronicle.showCreate()">+ New Chronicle</button>
+          <div class="dash-section-actions">
+            <button class="btn-ghost btn-sm" id="btn-new-setting" onclick="SettingUI.showCreate()">+ New Setting</button>
+            <button class="btn-ghost btn-sm" onclick="Chronicle.showCreate()">+ New Chronicle</button>
+          </div>
         </div>
         <div id="dashboard-chronicle-list">
+          <div class="dash-loading-inline">Loading…</div>
+        </div>
+      </div>
+      <div class="dash-section" id="dash-settings-section">
+        <div class="dash-section-header">
+          <span class="dash-section-title">My Settings</span>
+        </div>
+        <div id="dashboard-setting-list">
           <div class="dash-loading-inline">Loading…</div>
         </div>
       </div>` : ''}
@@ -800,6 +945,7 @@ const App = {
       this._loadDashboardRecent(),
       !isGuest ? this._loadDashboardFavorites() : Promise.resolve(),
       !isGuest ? Chronicle.loadDashboard()       : Promise.resolve(),
+      !isGuest ? SettingUI.loadDashboard()       : Promise.resolve(),
       !isGuest ? this._loadDashboardAttention()  : Promise.resolve(),
     ]);
   },
@@ -946,8 +1092,8 @@ const App = {
         <div class="admin-dash-header">
           <h2 class="admin-dash-title">Overview</h2>
           <span class="admin-dash-actions">
-            <button class="btn-secondary" onclick="App.showAdminWizard()">🧙 Wizard Messages</button>
-            <button class="btn-secondary" onclick="App.showAdminUsers()">⚙ User Management →</button>
+            <button class="btn-secondary" onclick="App.showAdminWizard()">✶ Wizard Messages</button>
+            <button class="btn-secondary" onclick="App.showAdminUsers()"><span class="sym">⚙\uFE0E</span> User Management →</button>
           </span>
         </div>
 
@@ -1099,13 +1245,28 @@ const App = {
       return;
     }
     const max = data.max || 200;
+    // 'general' is what every row written before categories existed reports.
+    const CATS = [
+      ['general',   'General',   'Said in both modes'],
+      ['corrupted', 'Corrupted', 'Only in a Nephandi creator or sheet'],
+      ['pure',      'Pure',      'Never in a Nephandi creator or sheet'],
+    ];
+    // No .form-input here: style.css gives select{width:100%}, which inside a
+    // flex row resolves against the whole row and, with flex-shrink 0, left no
+    // space for the textarea at all. .wiz-cat sets width:auto to undo it.
+    const catSelect = (cls, sel) => `<select class="${cls}" aria-label="When Darrell says this">` +
+      CATS.map(([v, label, hint]) => `<option value="${v}" title="${hint}"${v === (sel || 'general') ? ' selected' : ''}>${label}</option>`).join('') +
+      `</select>`;
+    const counts = CATS.map(([v, label]) => `${data.messages.filter(m => (m.category || 'general') === v).length} ${label.toLowerCase()}`).join(' · ');
     const rows = data.messages.map(m => `
-      <div class="wiz-msg ${m.enabled ? '' : 'wiz-msg-off'}" data-id="${m.id}">
+      <div class="wiz-msg wiz-cat-${escHtml(m.category || 'general')} ${m.enabled ? '' : 'wiz-msg-off'}" data-id="${m.id}">
         <label class="wiz-msg-on" title="Show this message"><input type="checkbox" class="wiz-enabled" ${m.enabled ? 'checked' : ''} /></label>
         <textarea class="form-input wiz-text" rows="2" maxlength="${max}" aria-label="Message text">${escHtml(m.text)}</textarea>
         <div class="wiz-msg-actions">
           <button class="btn-primary btn-sm wiz-save" disabled>Save</button>
           <button class="btn-danger btn-sm wiz-del">Delete</button>
+          ${catSelect('wiz-cat', m.category)}
+          <span class="wiz-count" data-for="${m.id}">${m.text.length}/${max}</span>
         </div>
       </div>`).join('');
     content.innerHTML = `
@@ -1114,9 +1275,14 @@ const App = {
         <h2 class="admin-dash-title" style="margin:0">Wizard Darrell <span class="admin-result-count">${data.messages.length} message${data.messages.length === 1 ? '' : 's'}</span></h2>
       </div>
       <p class="settings-hint">Darrell slides in from the bottom-left corner and says one of these at random. Untick a message to keep it without showing it. Users can switch Darrell off entirely in their Settings.</p>
+      <p class="settings-hint"><strong>General</strong> lines are said in both modes. <strong>Corrupted</strong> lines are said only while a Nephandi creator or character sheet is on screen — where Darrell himself is corrupted and his words melt. <strong>Pure</strong> lines are never said there. <span class="admin-result-count">${counts}</span></p>
       <div class="wiz-add">
-        <textarea id="wiz-new" class="form-input" rows="2" maxlength="${max}" placeholder="A new thing for Darrell to say…"></textarea>
-        <button class="btn-primary" id="wiz-add-btn">Add message</button>
+        <textarea id="wiz-new" class="form-input wiz-text" rows="3" maxlength="${max}" placeholder="A new thing for Darrell to say…"></textarea>
+        <div class="wiz-add-foot">
+          ${catSelect('wiz-cat-new', 'general')}
+          <span class="wiz-count" id="wiz-new-count">0/${max}</span>
+          <button class="btn-primary" id="wiz-add-btn">Add message</button>
+        </div>
       </div>
       <div class="wiz-list" id="wiz-list">${rows || '<p class="practice-empty-hint">No messages yet. Darrell will arrive silently.</p>'}</div>`;
 
@@ -1126,15 +1292,26 @@ const App = {
       if (!r.ok) throw new Error(j.error || 'Request failed');
       return j;
     };
+    const newTa = $('#wiz-new'), newCount = $('#wiz-new-count');
+    newTa.addEventListener('input', () => {
+      newCount.textContent = `${newTa.value.length}/${max}`;
+      newCount.classList.toggle('wiz-count-full', newTa.value.length >= max);
+    });
     $('#wiz-add-btn').addEventListener('click', async () => {
       const text = $('#wiz-new').value.trim();
       if (!text) { toast('Write a message first.', 'error'); return; }
-      try { await api('/api/admin/wizard-messages', 'POST', { text }); toast('Message added.'); WizardEgg?.refresh(); await this.showAdminWizard(); }
+      const category = $('.wiz-cat-new')?.value || 'general';
+      try { await api('/api/admin/wizard-messages', 'POST', { text, category }); toast('Message added.'); WizardEgg?.refresh(); await this.showAdminWizard(); }
       catch (e) { toast(e.message, 'error'); }
     });
     $$('#wiz-list .wiz-msg').forEach(row => {
       const id = row.dataset.id, ta = row.querySelector('.wiz-text'), save = row.querySelector('.wiz-save'), orig = ta.value;
-      ta.addEventListener('input', () => { save.disabled = !ta.value.trim() || ta.value.trim() === orig; });
+      const count = row.querySelector('.wiz-count');
+      ta.addEventListener('input', () => {
+        save.disabled = !ta.value.trim() || ta.value.trim() === orig;
+        count.textContent = `${ta.value.length}/${max}`;
+        count.classList.toggle('wiz-count-full', ta.value.length >= max);
+      });
       save.addEventListener('click', async () => {
         try { await api(`/api/admin/wizard-messages/${id}`, 'PUT', { text: ta.value }); toast('Message saved.'); WizardEgg?.refresh(); await this.showAdminWizard(); }
         catch (e) { toast(e.message, 'error'); }
@@ -1142,6 +1319,16 @@ const App = {
       row.querySelector('.wiz-enabled').addEventListener('change', async e => {
         try { await api(`/api/admin/wizard-messages/${id}`, 'PUT', { enabled: e.target.checked }); row.classList.toggle('wiz-msg-off', !e.target.checked); WizardEgg?.refresh(); }
         catch (err) { e.target.checked = !e.target.checked; toast(err.message, 'error'); }
+      });
+      const cat = row.querySelector('.wiz-cat');
+      let catWas = cat.value;
+      cat.addEventListener('change', async e => {
+        try {
+          await api(`/api/admin/wizard-messages/${id}`, 'PUT', { category: e.target.value });
+          row.className = row.className.replace(/wiz-cat-\w+/, `wiz-cat-${e.target.value}`);
+          catWas = e.target.value;
+          WizardEgg?.refresh();
+        } catch (err) { e.target.value = catWas; toast(err.message, 'error'); }
       });
       row.querySelector('.wiz-del').addEventListener('click', () => {
         $('#modal-title').textContent = 'Delete message';
@@ -1413,7 +1600,7 @@ const App = {
         <button class="btn-ghost" onclick="App.editUser(${u.id}, '${safeName}', '${safeEmail}')">✎ Edit username / email</button>
         <button class="btn-ghost" onclick="App.changeRole(${u.id}, '${safeRole}', '${safeName}')" ${isSelf ? 'disabled title="Cannot change your own role"' : ''}>⚑ Change role</button>
         <button class="btn-ghost" onclick="App.toggleUser(${u.id}, ${u.is_active})" ${isSelf ? 'disabled title="Cannot disable your own account"' : ''}>${u.is_active ? '⏸ Disable account' : '▶ Enable account'}</button>
-        <button class="btn-secondary" onclick="App.resetPassword(${u.id}, '${safeName}')">🔑 Reset password</button>
+        <button class="btn-secondary" onclick="App.resetPassword(${u.id}, '${safeName}')">⚷ Reset password</button>
         <button class="btn-danger" onclick="App.deleteUser(${u.id}, '${safeName}')" ${isSelf ? 'disabled title="Cannot delete your own account"' : ''}>✕ Delete user</button>
       </div>`;
     // Only one way out: the footer's Cancel button, relabelled; closeModal() restores both.
@@ -1476,7 +1663,8 @@ const App = {
       <p style="margin-bottom:0.75rem">Set a new password for <strong style="color:var(--gold-mid)">${username}</strong>:</p>
       <div class="form-group">
         <label class="form-label">New Password <span class="form-hint">(min 6 characters)</span></label>
-        <input type="password" id="modal-new-password" class="form-input" minlength="6" placeholder="Enter new password…" />
+        <input type="password" id="modal-new-password" class="form-input" minlength="6" placeholder="Enter new password…"
+               autocomplete="off" data-1p-ignore data-bwignore data-lpignore="true" data-form-type="other" />
       </div>`;
     const btn = $('#modal-confirm');
     btn.textContent = 'Reset Password';
@@ -1724,7 +1912,31 @@ const App = {
     setTimeout(() => document.getElementById('feedback-message')?.focus(), 50);
   },
 
+  // Password managers (1Password, Bitwarden, Chrome) re-scan the document on
+  // every SPA navigation and re-offer to fill or save whenever they can still
+  // see a sign-in form. The auth page is static markup that would otherwise
+  // sit in the DOM for the whole session, so it is parked outside the document
+  // while someone is signed in and put back verbatim on the way out.
+  _authStash: null,
+
+  detachAuth() {
+    const sec = document.getElementById('page-auth');
+    if (!sec || this._authStash) return;
+    const mark = document.createComment('page-auth');
+    sec.replaceWith(mark);
+    this._authStash = { node: sec, mark };
+  },
+
+  restoreAuth() {
+    const stash = this._authStash;
+    if (!stash) return;
+    this._authStash = null;
+    stash.mark.replaceWith(stash.node);
+    Auth.applyProviders();   // re-apply Discord button visibility
+  },
+
   showPage(id) {
+    if (id === 'auth' || !this.currentUser) this.restoreAuth();
     if (id !== 'auth' && !this.currentUser) {
       $$('.page').forEach(p => p.classList.remove('active'));
       $('#page-auth').classList.add('active');
@@ -1732,6 +1944,7 @@ const App = {
     }
     $$('.page').forEach(p => p.classList.remove('active'));
     $(`#page-${id}`).classList.add('active');
+    if (id !== 'auth') this.detachAuth();
     $$('.nav-btn').forEach(b => b.classList.remove('active'));
     if (id === 'dashboard') $('#nav-dashboard').classList.add('active');
     if (id === 'admin')     $('#nav-admin').classList.add('active');
@@ -1932,16 +2145,211 @@ const App = {
     document.querySelectorAll('#page-char-type .char-type-card').forEach(card => {
       card.onclick = () => {
         const t = card.dataset.charType;
-        if (t !== 'mortal' && t !== 'awakened' && t !== 'sorcerer') return;
-        this.newCharacterOfType(t);
+        if (t !== 'mortal' && t !== 'awakened' && t !== 'sorcerer' && t !== 'nephandi') return;
+        // The Fallen path is gated behind a one-time acknowledgement of the
+        // book's own content warnings. That comes first: no point asking how
+        // to build something they may decide not to build at all.
+        if (t === 'nephandi' && !this.currentUser?.nephandi_ack) {
+          this.showNephandiGate(() => this.showBuildModeDialog(t));
+          return;
+        }
+        this.showBuildModeDialog(t);
       };
     });
   },
 
+  // 'nephandi' is a creation path, not a character_type: a Nephandus is an
+  // 'awakened' character whose affiliation is 'Nephandi'. See server/nephandi.js.
   newCharacterOfType(charType) {
     this.currentCharId = null;
-    Creator.init({ charType });
+    if (charType === 'nephandi') Creator.init({ charType: 'awakened', affiliation: 'Nephandi' });
+    else Creator.init({ charType });
     this.showPage('creator');
+  },
+
+  // ── How to build it ─────────────────────────────────────────────────────────
+  // Asked after the kind, because the kind is the bigger decision and because a
+  // Free Build mage still needs Spheres and a Free Build sorcerer still needs
+  // Paths. Guided is preselected; Free Build is the deliberate choice.
+  showBuildModeDialog(kind) {
+    const LABEL = { awakened: 'an Awakened mage', nephandi: 'one of the Fallen', mortal: 'a Mortal', sorcerer: 'a Sorcerer' };
+    this.showModal('How will you build them?', `
+      <p class="settings-hint" style="margin-bottom:1rem">Creating ${escHtml(LABEL[kind] || 'a character')}.</p>
+      <div class="build-mode-grid">
+        <button type="button" class="build-mode-card selected" data-build-mode="guided">
+          <div class="build-mode-name">Guided</div>
+          <div class="build-mode-rules">The seven-step creator</div>
+          <div class="build-mode-desc">Point pools, trait caps and freebie points, step by step, the way the book lays it out. Your Chronicle's rules apply.</div>
+        </button>
+        <button type="button" class="build-mode-card" data-build-mode="free">
+          <div class="build-mode-name">Free Build</div>
+          <div class="build-mode-rules">No budgets, no caps</div>
+          <div class="build-mode-desc">Set anything to anything, in one unrestricted editor. The sheet is priced in experience as you go, so you always know what it is worth.</div>
+        </button>
+      </div>
+      <div id="build-mode-free-opts" hidden>
+        <div class="form-group" style="margin-top:0.9rem">
+          <label class="form-label">Character name</label>
+          <input type="text" id="fbuild-name" class="form-input" maxlength="80" placeholder="Who are they?" />
+        </div>
+        <label class="chron-toggle-label" style="margin-top:0.6rem">
+          <input type="checkbox" id="fbuild-freebies" checked />
+          Spend the usual 15 freebie points first
+        </label>
+        <p class="form-hint" style="margin-top:0.4rem">
+          On: the 15 points — plus anything your Flaws bring in, less what your Merits cost — go to
+          whichever dots they buy the most experience for, and the XP total is what is left to pay.
+          Off: every dot is priced in XP from the first.
+        </p>
+      </div>`, null, 'Begin');
+
+    let mode = 'guided';
+    const opts = $('#build-mode-free-opts');
+    $$('.build-mode-card').forEach(card => {
+      card.onclick = () => {
+        mode = card.dataset.buildMode;
+        $$('.build-mode-card').forEach(c => c.classList.toggle('selected', c === card));
+        opts.hidden = mode !== 'free';
+        if (mode === 'free') setTimeout(() => $('#fbuild-name')?.focus(), 30);
+      };
+    });
+    $('#modal-confirm').onclick = () => {
+      if (mode === 'free') this.startFreeBuild(kind);
+      else { this.closeModal(); this.newCharacterOfType(kind); }
+    };
+  },
+
+  // ── NPCs ────────────────────────────────────────────────────────────────────
+  // A Storyteller's own cast. Always Free Build: an NPC exists to be whatever
+  // the story needs, and making the Storyteller spend freebie points on a
+  // bartender who needs Resources 5 would be a strange way to run a game. They
+  // are exempt from the Chronicle's own allowFreeBuild rule for the same reason.
+  showNpcDialog(chronicleId, chronicleName) {
+    const KINDS = [
+      ['awakened', 'Awakened', 'Spheres, Arete, Resonance'],
+      ['nephandi', 'The Fallen', 'An Awakened Nephandus'],
+      ['mortal',   'Mortal',    'Virtues, Humanity, Numina'],
+      ['sorcerer', 'Sorcerer',  'Linear Paths and rituals'],
+    ];
+    this.showModal('Create an NPC', `
+      <p class="settings-hint" style="margin-bottom:1rem">
+        For <strong>${escHtml(chronicleName || 'this Chronicle')}</strong>. NPCs are built in
+        Free Build — no point pools, no trait caps, no rules checks — and carry the experience
+        they would have cost. They are yours, listed apart from the players' characters.
+      </p>
+      <div class="form-group" style="margin-bottom:0.9rem">
+        <label class="form-label">Name</label>
+        <input type="text" id="fbuild-name" class="form-input" maxlength="80" placeholder="Who are they?" />
+      </div>
+      <div class="form-group" style="margin-bottom:0.9rem">
+        <label class="form-label">What are they?</label>
+        <select id="npc-kind" class="form-input">
+          ${KINDS.map(([v, label, hint]) => `<option value="${v}">${label} — ${escHtml(hint)}</option>`).join('')}
+        </select>
+      </div>
+      <label class="chron-toggle-label">
+        <input type="checkbox" id="fbuild-freebies" />
+        Spend the usual 15 freebie points first
+      </label>
+      <p class="form-hint" style="margin-top:0.4rem">
+        Off by default for an NPC: the experience figure is usually more useful as the plain
+        cost of the sheet, without a starting character's allowance folded into it.
+      </p>`, null, 'Create');
+    $('#modal-confirm').onclick = () => {
+      const kind = $('#npc-kind')?.value || 'awakened';
+      this.startFreeBuild(kind, { npcChronicleId: chronicleId });
+    };
+    setTimeout(() => $('#fbuild-name')?.focus(), 60);
+  },
+
+  // ── Free Build ──────────────────────────────────────────────────────────────
+  // A build mode rather than a fifth kind of character: the dialog asks what the
+  // character IS first, because a Free Build mage still needs Spheres and a Free
+  // Build sorcerer still needs Paths. Everything after that is the ordinary Free
+  // Edit screen, which has never had budgets or caps in it — the only addition
+  // is the running XP price. See js/build-xp.js and server/freebuild.js.
+  async startFreeBuild(kind, opts = {}) {
+    const name     = ($('#fbuild-name')?.value || '').trim() || opts.name || '';
+    const freebies = $('#fbuild-freebies') ? $('#fbuild-freebies').checked : opts.freebies !== false;
+    if (!name) { toast('Give them a name first.', 'error'); return; }
+
+    const charType = kind === 'nephandi' ? 'awakened' : kind;
+    const char = Creator.defaultChar(charType);
+    char.name = name;
+    if (kind === 'nephandi') char.affiliation = 'Nephandi';
+    char.build_mode = 'free';
+    char.build_freebies = freebies ? 1 : 0;
+    char.is_draft = 0;          // Free Build skips the creator, so it is never a draft
+    if (opts.npcChronicleId) { char.is_npc = 1; char.npc_chronicle_id = opts.npcChronicleId; }
+
+    const btn = $('#modal-confirm');
+    if (btn) btn.disabled = true;
+    try {
+      const created = await API.create(char);
+      this.closeModal();
+      this.currentCharId = created.id;
+      FreeEdit.open(created);
+    } catch (err) {
+      if (btn) btn.disabled = false;
+      toast(err.message || 'Could not start the build.', 'error');
+    }
+  },
+
+  // ── Nephandi content gate ───────────────────────────────────────────────────
+  // The Book of the Fallen opens with "Evil is Not a Toy" and devotes a chapter
+  // to depicting abuse, with explicit Storyteller and player responsibilities.
+  // Shown once per account; the acknowledgement is stored in users.nephandi_ack.
+  showNephandiGate(onAccept) {
+    document.getElementById('nephandi-gate')?.remove();
+    const overlay = document.createElement('div');
+    overlay.className = 'feedback-overlay nephandi-gate-overlay';
+    overlay.id = 'nephandi-gate';
+    overlay.innerHTML = `
+      <div class="feedback-box nephandi-gate-box">
+        <div class="feedback-header">
+          <span class="feedback-title">Before you enter the Caul</span>
+          <button class="modal-close nephandi-gate-close" aria-label="Close">✕</button>
+        </div>
+        <div class="feedback-body">
+          <p class="nephandi-gate-lead">The Book of the Fallen opens with a chapter called
+            <em>“Evil is Not a Toy.”</em> Its authors mean it.</p>
+          <p>Nephandi are the predators of the World of Darkness. The source material
+            deals directly with abuse — emotional, physical, sexual, religious and
+            financial — and with cruelty inflicted on people who cannot fight back.
+            It is written as material for antagonists, and it asks Storytellers and
+            players to agree on limits <strong>before</strong> any of it reaches the table.</p>
+          <p>This builder gives you the Traits and the rules. It does not give you a
+            group that has consented to them. That part is yours.</p>
+          <ul class="nephandi-gate-points">
+            <li>Talk to your table first. Agree what is off the table, and how to call a halt.</li>
+            <li>Nothing here is an endorsement of anything a Nephandus does.</li>
+            <li>You can delete a Fallen character at any time, like any other.</li>
+          </ul>
+          <p class="nephandi-gate-cite">Book of the Fallen, pp. 9–11 and Chapter Seven.</p>
+        </div>
+        <div class="feedback-footer">
+          <button class="btn-ghost nephandi-gate-cancel">Not this time</button>
+          <button class="btn-primary nephandi-gate-accept">I understand — continue</button>
+        </div>
+      </div>`;
+    document.body.appendChild(overlay);
+    const close = () => overlay.remove();
+    overlay.querySelector('.nephandi-gate-close').onclick = close;
+    overlay.querySelector('.nephandi-gate-cancel').onclick = close;
+    overlay.onclick = e => { if (e.target === overlay) close(); };
+    overlay.querySelector('.nephandi-gate-accept').onclick = async () => {
+      // Remember the acknowledgement, but never block creation on the request.
+      try {
+        await fetch('/api/settings', {
+          method: 'PUT', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ nephandi_ack: true }),
+        });
+      } catch {}
+      if (this.currentUser) this.currentUser.nephandi_ack = 1;
+      close();
+      onAccept?.();
+    };
+    setTimeout(() => overlay.querySelector('.nephandi-gate-accept')?.focus(), 50);
   },
 
   confirmDelete(id, name) {
@@ -2031,6 +2439,27 @@ const App = {
     }
   },
 
+  // The shared confirm modal. Every other caller sets #modal-title, #modal-body
+  // and #modal-confirm by hand; this is the same sequence in one place.
+  // FreeEdit.stReject has been calling App.showModal since it was written, which
+  // until now threw a TypeError and left a Storyteller unable to reject an edit
+  // with a note.
+  // The signature is the one FreeEdit.stReject already passes: the confirm
+  // handler third, its label fourth.
+  showModal(title, bodyHTML, onConfirm = null, confirmLabel = 'Confirm', confirmClass = 'btn-primary') {
+    $('#modal-title').textContent = title;
+    $('#modal-body').innerHTML = bodyHTML;
+    const btn = $('#modal-confirm');
+    if (btn) {
+      btn.textContent = confirmLabel;
+      btn.className = confirmClass;
+      btn.disabled = false;
+      btn.style.display = '';
+      btn.onclick = onConfirm;   // null leaves it for the caller to assign
+    }
+    $('#modal-overlay').style.display = 'flex';
+  },
+
   closeModal() {
     $('#modal-overlay').style.display = 'none';
     // Reset confirm button and cancel button to neutral state for next use
@@ -2041,7 +2470,7 @@ const App = {
     if (cancelBtn) cancelBtn.textContent = 'Cancel';
     // The admin character/chronicle lists widen the modal, reset to default
     const box = document.querySelector('.modal-box');
-    if (box) box.style.maxWidth = '';
+    if (box) { box.style.maxWidth = ''; box.classList.remove('setting-modal'); }
   },
 };
 
@@ -2055,9 +2484,18 @@ const Auth = {
       const r = await fetch('/api/auth/providers');
       const p = r.ok ? await r.json() : {};
       this.providers = p;
-      $('#discord-login-wrap').style.display    = p.discord ? '' : 'none';
-      $('#discord-register-wrap').style.display = p.discord ? '' : 'none';
+      this.applyProviders();
     } catch {}
+  },
+
+  // Split out of loadProviders so it can run again whenever the auth markup is
+  // re-inserted into the document (see App.restoreAuth).
+  applyProviders() {
+    const on = !!this.providers?.discord;
+    const login = $('#discord-login-wrap');
+    const reg   = $('#discord-register-wrap');
+    if (login) login.style.display = on ? '' : 'none';
+    if (reg)   reg.style.display   = on ? '' : 'none';
   },
 
   // Full-page redirect to Discord; the server brings the user back to /
@@ -2085,6 +2523,7 @@ const Auth = {
   },
 
   showTab(tab) {
+    App.restoreAuth();
     $('#form-login').style.display    = tab === 'login'    ? 'flex' : 'none';
     $('#form-register').style.display = tab === 'register' ? 'flex' : 'none';
     $('#form-forgot').style.display   = 'none';
@@ -2095,6 +2534,7 @@ const Auth = {
   },
 
   showForgot() {
+    App.restoreAuth();
     $('#form-login').style.display    = 'none';
     $('#form-register').style.display = 'none';
     $('#form-forgot').style.display   = 'flex';
@@ -2107,6 +2547,7 @@ const Auth = {
   },
 
   showReset() {
+    App.restoreAuth();
     $('#form-login').style.display    = 'none';
     $('#form-register').style.display = 'none';
     $('#form-forgot').style.display   = 'none';
@@ -2195,6 +2636,7 @@ const Auth = {
         errEl.style.display = 'block';
         return;
       }
+      $('#form-login').reset();
       App.setUser(data);
       App.showDashboard();
     } catch {
@@ -2248,6 +2690,7 @@ const Auth = {
         errEl.style.display = 'block';
         return;
       }
+      $('#form-register').reset();
       App.setUser(data);
       App.showDashboard();
     } catch {
@@ -2300,7 +2743,7 @@ const Grimoire = {
     loading: false,
     castableOnly: false,
     charSpheres: null,
-    mfSearch: '', mfKind: 'all',  // merits-flaws tab filter
+    mfSearch: '', mfKind: 'all', mfSource: 'all',  // merits-flaws tab filters
     bgSearch: '',                 // backgrounds tab filter
   },
 
@@ -2314,6 +2757,7 @@ const Grimoire = {
     this.state.page          = 1;
     this.state.castableOnly  = false;
     this.state.mfSearch      = '';
+    this.state.mfSource      = 'all';
     this.state.mfKind        = 'all';
     this.state.bgSearch      = '';
     // When opened from a character sheet, always land on Rotes
@@ -2419,6 +2863,14 @@ const Grimoire = {
     const kindFilter = this.state.mfKind || 'all';
 
     const _matchSearch = item => !q || item.name.toLowerCase().includes(q) || (item.description || '').toLowerCase().includes(q);
+    const srcFilter = this.state.mfSource || 'all';
+    const _matchSource = item => {
+      if (srcFilter === 'all') return true;
+      if (srcFilter === 'core') return !mfIsFallen(item);
+      if (srcFilter === 'fallen') return mfIsFallen(item) && !mfIsInvestment(item);
+      if (srcFilter === 'investment') return mfIsInvestment(item);
+      return true;
+    };
 
     // ── Custom M&F section (dedicated, with CRUD) ────────────────────────────
     const _buildCustomSection = () => {
@@ -2453,9 +2905,14 @@ const Grimoire = {
       if (kindFilter !== 'all' && kindFilter !== kind) return '';
       const title    = kind === 'merit' ? 'Merits' : 'Flaws';
       // Built-ins only — custom items have their own section above
-      const builtins = (kind === 'merit' ? M20.MERITS : M20.FLAWS)
+      // The Fallen Merits, Flaws and Infernal Investments live in FALLEN, not
+      // in M20, so reading M20.MERITS alone left all 24 of them out of the
+      // Grimoire — they were only ever visible inside a Nephandi creator.
+      const fallen = (typeof FALLEN === 'undefined' || !FALLEN) ? []
+        : (kind === 'merit' ? FALLEN.meritRows() : FALLEN.flawRows());
+      const builtins = [...(kind === 'merit' ? M20.MERITS : M20.FLAWS), ...fallen]
         .map(m => ({ ...m, _builtin: true }))
-        .filter(_matchSearch);
+        .filter(x => _matchSource(x) && _matchSearch(x));
       if (!builtins.length) return '';
 
       const catGroups = CATS.map(cat => {
@@ -2522,6 +2979,12 @@ const Grimoire = {
             <button class="gmf-kind-btn${kindFilter==='merit'?' active':''}" data-kind="merit">Merits</button>
             <button class="gmf-kind-btn${kindFilter==='flaw'?' active':''}" data-kind="flaw">Flaws</button>
           </div>
+          <select class="gmf-source-select" aria-label="Filter by book">
+            <option value="all"${srcFilter==='all'?' selected':''}>All books</option>
+            <option value="core"${srcFilter==='core'?' selected':''}>Core</option>
+            <option value="fallen"${srcFilter==='fallen'?' selected':''}>Book of the Fallen</option>
+            <option value="investment"${srcFilter==='investment'?' selected':''}>Infernal Investments</option>
+          </select>
         </div>
         ${_buildCustomSection()}
         ${_buildChronSection()}
@@ -2540,6 +3003,30 @@ const Grimoire = {
         this._renderMFContent();
       });
     });
+    tc.querySelector('.gmf-source-select')?.addEventListener('change', e => {
+      this.state.mfSource = e.target.value;
+      this._renderMFContent();
+    });
+
+    // "Full text" — delegated from the tab content, which survives every
+    // re-render of the list, and looking the row up again rather than carrying
+    // the whole object through a data attribute.
+    if (!tc.dataset.readDelegated) {
+      tc.dataset.readDelegated = '1';
+      tc.addEventListener('click', e => {
+        const btn = e.target.closest('.gmf-read-btn');
+        if (!btn) return;
+        e.stopPropagation();
+        const id = btn.dataset.id;
+        const fallen = (typeof FALLEN === 'undefined' || !FALLEN) ? []
+          : [...FALLEN.meritRows(), ...FALLEN.flawRows()];
+        const pool = [...M20.MERITS, ...M20.FLAWS, ...fallen,
+          ..._getUserCustomMF().map(x => ({ ...x, custom: true })),
+          ..._getChronicleCustom().flatMap(ch => ch.merits_flaws || [])];
+        const item = pool.find(x => String(x.id) === id);
+        if (item) showTraitText(item);
+      });
+    }
 
     this._attachMFListeners(tc);
   },
@@ -2551,13 +3038,17 @@ const Grimoire = {
     const costStr   = rawCost == null ? '—'
       : /^\d+$/.test(rawCost) ? (rawCost + (rawCost === '1' ? ' pt' : ' pts'))
       : rawCost;
-    const pageRef   = item.page != null
-      ? `<span class="gmf-item-page">${typeof item.page === 'string' ? item.page : 'M20 p. ' + item.page}</span>`
-      : '';
-    const custBadge = isCustom ? `<span class="mf-custom-badge">CUSTOM</span>` : '';
+    // 'M20 p. N' was printed against every built-in, which is wrong for the
+    // Fallen rows: their page numbers belong to Book of the Fallen.
+    const pageText  = mfPageText(item);
+    const pageRef   = pageText ? `<span class="gmf-item-page">${escHtml(pageText)}</span>` : '';
+    const custBadge = mfBadgesHTML(item);
     const repFlag   = item.repeatable ? `<span class="gmf-item-flag">Repeatable</span>` : '';
     const desc      = item.description
       ? `<div class="gmf-item-desc">${escHtml(item.description)}</div>` : '';
+    // Only the Fallen traits have a stored passage; for the rest this opens the
+    // summary with its page citation, and says which of the two it is showing.
+    const readBtn   = `<button type="button" class="btn-ghost btn-sm gmf-read-btn" data-id="${escHtml(String(item.id ?? ''))}" data-kind="${item._kindHint || ''}">Full text</button>`;
     const actions   = isCustom
       ? `<div class="gmf-item-actions">
            <button class="btn-ghost btn-sm gmf-edit-btn" data-id="${item.id}">Edit</button>
@@ -2569,6 +3060,7 @@ const Grimoire = {
       <div class="gmf-item-main">
         <div class="gmf-item-name">${escHtml(item.name)}${custBadge}${repFlag}</div>
         ${pageRef}${desc}
+        <div class="gmf-item-tools">${readBtn}</div>
       </div>
       ${actions}
     </div>`;
@@ -3891,16 +4383,30 @@ const Chronicle = {
             <label class="form-label">Chronicle Name <span style="color:var(--crimson)">*</span></label>
             <input type="text" id="chron-name" class="form-input" value="${escHtml(c?.name || '')}" placeholder="The Shadow Wars…" />
           </div>
-          <div class="chronicle-form-row">
+          ${isEdit ? `<div class="chronicle-form-row">
             <div class="form-group">
               <label class="form-label">Setting</label>
-              <input type="text" id="chron-setting" class="form-input" value="${escHtml(c?.setting || '')}" placeholder="New York City, 1998…" />
+              <input type="text" id="chron-setting" class="form-input" value="${escHtml(c?.setting || '')}" placeholder="New York City" />
             </div>
             <div class="form-group">
               <label class="form-label">Year</label>
               <input type="text" id="chron-year" class="form-input" value="${escHtml(c?.year || '')}" placeholder="1998" />
             </div>
           </div>
+          ${c?.setting_id ? '<p class="form-hint" style="margin-top:-0.4rem">These are the attached setting’s city and year; changing them changes the setting.</p>' : ''}`
+          : `<fieldset class="form-group chron-setting-choice" id="chron-setting-choice">
+            <legend class="form-label">Setting</legend>
+            <label class="setting-radio"><input type="radio" name="chron-setting-mode" value="new" checked> A new setting</label>
+            <div class="chronicle-form-row chron-setting-new">
+              <div class="form-group"><label class="form-label" for="chron-setting">City</label><input type="text" id="chron-setting" class="form-input" placeholder="New York City" /></div>
+              <div class="form-group"><label class="form-label" for="chron-year">Year</label><input type="text" id="chron-year" class="form-input" placeholder="1998" /></div>
+            </div>
+            <label class="setting-check chron-setting-new"><input type="checkbox" id="chron-setting-wizard"> Build the city with the wizard after creating the chronicle</label>
+            <label class="setting-radio" id="chron-setting-existing-opt" hidden><input type="radio" name="chron-setting-mode" value="existing"> One of my settings</label>
+            <select class="form-input chron-setting-existing" id="chron-setting-existing" hidden></select>
+            <label class="setting-radio"><input type="radio" name="chron-setting-mode" value="none"> No setting for now</label>
+            <p class="form-hint">A setting is the city: its factions, people, places and calendar. Several chronicles can share one.</p>
+          </fieldset>`}
           <div class="form-group">
             <label class="form-label">Themes</label>
             <input type="text" id="chron-themes" class="form-input" value="${escHtml(c?.themes || '')}" placeholder="Awakening, Redemption, Hidden Conspiracy…" />
@@ -3946,6 +4452,20 @@ const Chronicle = {
                   <input type="number" id="chron-flaw-cap" class="form-input chron-rules-num" value="${flawCap ?? 7}" min="0" max="99" ${flawCap === null ? 'disabled' : ''}>
                   <span class="chron-rules-hint">Default: 7</span>
                 </div>
+              </div>
+
+              <div class="chron-rules-group">
+                <h4 class="chron-rules-heading">Build Modes <span class="chron-rules-subhead">How players may put a character together</span></h4>
+                <label class="chron-toggle-label">
+                  <input type="checkbox" id="chron-allow-free-build" ${rules.allowFreeBuild === false ? '' : 'checked'}>
+                  Accept Free Build characters
+                </label>
+                <p class="chron-rules-hint" style="margin-top:0.35rem">
+                  A Free Build character is made with no point pools, no trait caps and no rules
+                  checks, and carries the experience it would have cost instead. Untick this and
+                  such a character cannot join or be moved into this Chronicle. Your own NPCs are
+                  always allowed.
+                </p>
               </div>
 
               <div class="chron-rules-group">
@@ -4084,9 +4604,12 @@ const Chronicle = {
       ? new Date(c.next_session + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
       : null;
     const detailRules = (() => { try { return typeof c.rules === 'object' ? c.rules : JSON.parse(c.rules || '{}'); } catch { return {}; } })();
-    const membersHTML = c.members.length === 0
-      ? `<p class="chronicle-empty-state">${isActive ? 'No characters have joined yet. Share your join code!' : 'No characters are assigned.'}</p>`
-      : c.members.map(m => {
+    // NPCs belong to the Storyteller rather than to a player, so they are
+    // listed on their own. This whole endpoint is ST/admin only, so nothing
+    // here is a disclosure decision — only a tidiness one.
+    const pcs  = c.members.filter(m => !m.is_npc);
+    const npcs = c.members.filter(m => m.is_npc);
+    const memberRow = m => {
           const awards   = Array.isArray(m.xp_awards) ? m.xp_awards : [];
           const totalXp  = awards.reduce((s, e) => s + (e.amount || 0), 0);
           const xpTrack  = awards.length > 0
@@ -4113,11 +4636,17 @@ const Chronicle = {
               </div>` : ''}
             </div>
           </div>`;
-        }).join('');
+    };
+    const membersHTML = pcs.length === 0
+      ? `<p class="chronicle-empty-state">${isActive ? 'No characters have joined yet. Share your join code!' : 'No characters are assigned.'}</p>`
+      : pcs.map(memberRow).join('');
+    const npcsHTML = npcs.length === 0
+      ? `<p class="chronicle-empty-state">No NPCs yet. They are built with no budgets or caps, and priced in experience.</p>`
+      : npcs.map(memberRow).join('');
 
     const infoRows = [
-      c.setting && `<div class="chronicle-info-row"><span class="chronicle-info-label">Setting</span><span>${escHtml(c.setting)}</span></div>`,
-      c.year    && `<div class="chronicle-info-row"><span class="chronicle-info-label">Year</span><span>${escHtml(c.year)}</span></div>`,
+      !isST && c.setting && `<div class="chronicle-info-row"><span class="chronicle-info-label">Setting</span><span>${escHtml(c.setting)}</span></div>`,
+      !isST && c.year    && `<div class="chronicle-info-row"><span class="chronicle-info-label">Year</span><span>${escHtml(c.year)}</span></div>`,
       c.themes  && `<div class="chronicle-info-row"><span class="chronicle-info-label">Themes</span><span>${escHtml(c.themes)}</span></div>`,
       date && isActive && `<div class="chronicle-info-row"><span class="chronicle-info-label">Next Session</span><span>${date}</span></div>`,
     ].filter(Boolean).join('');
@@ -4137,6 +4666,7 @@ const Chronicle = {
 
         <div class="chronicle-detail-body">
           <div class="chronicle-detail-main">
+            ${isST ? SettingUI.sectionHTML(c) : ''}
             ${infoRows ? `<div class="chronicle-info-block">${infoRows}</div>` : ''}
             ${c.notes ? `<div class="chron-detail-description">${escHtml(c.notes)}</div>` : ''}
             ${this._rulesDisplayHTML(detailRules)}
@@ -4169,6 +4699,14 @@ const Chronicle = {
             ${isActive && c.members.length > 0 ? `<button class="btn-secondary btn-sm" id="btn-grant-xp">Grant XP</button>` : ''}
           </div>
           <div id="chronicle-member-list">${membersHTML}</div>
+        </div>
+
+        <div class="chronicle-members-block chronicle-members-fullwidth">
+          <div class="chronicle-members-header">
+            <div class="chronicle-info-label">NPCs (${npcs.length})</div>
+            ${isActive ? `<button class="btn-secondary btn-sm" id="btn-create-npc">+ Create NPC</button>` : ''}
+          </div>
+          <div id="chronicle-npc-list">${npcsHTML}</div>
         </div>
 
         <div class="chronicle-update-row">
@@ -4504,6 +5042,22 @@ const Chronicle = {
   // ── Form listeners (create & edit) ───────────────────────────────────────
   _attachFormListeners(c) {
     const isEdit = !!c;
+
+    // ── Setting choice (create only): fill "One of my settings" ──────────────
+    if (!isEdit) {
+      const showFor = () => {
+        const m = document.querySelector('input[name="chron-setting-mode"]:checked')?.value;
+        $$('.chron-setting-new').forEach(el => { el.hidden = m !== 'new'; });
+        const sel = $('#chron-setting-existing'); if (sel) sel.hidden = m !== 'existing';
+      };
+      $$('input[name="chron-setting-mode"]').forEach(r => r.addEventListener('change', showFor));
+      SettingUI._mySettings().then(list => {
+        if (!list.length || !$('#chron-setting-existing')) return;
+        $('#chron-setting-existing').innerHTML = list.map(s => `<option value="${s.id}">${escHtml(s.name)}${s.year ? ` (${escHtml(s.year)})` : ''}${s.chronicles.length ? ` · ${escHtml(s.chronicles.map(x => x.name).join(', '))}` : ''}</option>`).join('');
+        $('#chron-setting-existing-opt').hidden = false;
+        showFor();
+      }).catch(() => {});
+    }
 
     // ── Rules state ───────────────────────────────────────────────────────────
     const existingRules = (() => { try { return typeof c?.rules === 'object' ? c.rules : JSON.parse(c?.rules || '{}'); } catch { return {}; } })();
@@ -4853,6 +5407,8 @@ const Chronicle = {
         customMerits:       rulesState.customMerits.filter(m => m.name),
         customFlaws:        rulesState.customFlaws.filter(f => f.name),
         allowedFactions,
+        // Only stored when switched off, so the default stays "absent = allowed".
+        allowFreeBuild:     document.getElementById('chron-allow-free-build')?.checked === false ? false : undefined,
         ...PrismUI.collectSTRules(),
         ...SorcererUI.collectSTRules(),
       };
@@ -4861,10 +5417,16 @@ const Chronicle = {
     $('#btn-save-chronicle')?.addEventListener('click', async () => {
       const name = $('#chron-name')?.value?.trim();
       if (!name) { toast('Chronicle name is required.', 'error'); return; }
+      const mode = isEdit ? null : document.querySelector('input[name="chron-setting-mode"]:checked')?.value;
+      const city = $('#chron-setting')?.value?.trim() || '', year = $('#chron-year')?.value?.trim() || '';
+      if (mode === 'new' && !city && $('#chron-setting-wizard')?.checked) { toast('Name the city to build it with the wizard.', 'error'); return; }
+      if (mode === 'existing' && !$('#chron-setting-existing')?.value) { toast('Pick one of your settings.', 'error'); return; }
       const body = {
         name,
-        setting:      $('#chron-setting')?.value || '',
-        year:         $('#chron-year')?.value || '',
+        setting:      mode === 'existing' ? '' : city,
+        year:         mode === 'existing' ? '' : year,
+        ...(mode === 'existing' ? { setting_id: +$('#chron-setting-existing').value } : {}),
+        ...(mode === 'new' && city ? { new_setting: { name: city, year } } : {}),
         themes:       $('#chron-themes')?.value || '',
         notes:        $('#chron-notes')?.value || '',
         next_session: $('#chron-next-session')?.value || '',
@@ -4883,7 +5445,9 @@ const Chronicle = {
         if (Array.isArray(data.violations) && data.violations.length) {
           toast(`${data.violations.length} member${data.violations.length === 1 ? '' : 's'} no longer satisfy the rules — see Rule Check.`, 'error');
         }
-        if (isEdit) { this.showDetail(c.id); } else { await App.showDashboard(); }
+        if (isEdit) { this.showDetail(c.id); }
+        else if (mode === 'new' && data.setting_id && $('#chron-setting-wizard')?.checked) { SettingWizard.open(data.setting_id, { from: { id: data.id, name: data.name } }); }
+        else { await App.showDashboard(); }
       } catch { toast('Failed to save chronicle.', 'error'); }
     });
 
@@ -5002,8 +5566,10 @@ const Chronicle = {
     });
 
     // Grant XP to members
+    $('#btn-create-npc')?.addEventListener('click', () => App.showNpcDialog(c.id, c.name));
     $('#btn-grant-xp')?.addEventListener('click', () => this._showGrantXpModal(c));
     SessionUI.attachCard(c);
+    SettingUI.attachSection(c);
     DiscordCard.attach(c);
 
     // Remove members
@@ -5681,7 +6247,11 @@ const Sheet = {
       const spec = specialties[s.id];
       const isAff = isAffinitySphere(char, s.id);
       return `<div class="sheet-trait-row${isAff ? ' affinity-row' : ''}">
-        <span class="sheet-trait-name${isAff ? ' affinity' : ''}">${sphereDisplayName(s, char)}${isAff ? ' ✦' : ''}${spec ? `<em class="sheet-specialty">(${spec})</em>` : ''}</span>
+        <span class="sheet-trait-name${isAff ? ' affinity' : ''}">${sphereDisplayName(s, char)}${isAff ? ' ✦' : ''}${spec ? `<em class="sheet-specialty">(${spec})</em>` : ''}${
+          // Which Qlipha the Art answers to — flavour only (BotF p. 104).
+          char.affiliation === 'Nephandi' && typeof FALLEN !== 'undefined' && FALLEN.qliphaForSphere(s.id)
+            ? `<em class="sheet-qlipha" title="${escHtml(FALLEN.qliphaForSphere(s.id).text)}">${escHtml(FALLEN.qliphaForSphere(s.id).qlipha)}</em>` : ''
+        }</span>
         ${dots(val, 5, 'readonly sphere-dots')}
       </div>`;
     }).join('');
@@ -5689,7 +6259,15 @@ const Sheet = {
     const affiliationGroup = char.affiliation === 'Traditions' ? 'The Traditions'
       : char.affiliation === 'Technocracy' ? 'Technocratic Union'
       : char.affiliation === 'Disparates'  ? 'Disparate Crafts'
+      : char.affiliation === 'Nephandi'    ? 'The Fallen'
       : '';
+    // The Fallen: the sect sits in `tradition`, so the extra identity rows are
+    // how they Fell and — for a Barabbus — what they Fell from.
+    const isFallenSheet = char.affiliation === 'Nephandi';
+    const fallenOrigin = isFallenSheet && typeof FALLEN !== 'undefined'
+      ? FALLEN.originById(char.nephandi_origin) : null;
+    const fallenEssence = isFallenSheet && typeof FALLEN !== 'undefined'
+      ? FALLEN.essenceForM20(char.essence) : null;
 
     // XP tracker (owner view only)
     const xpLog       = Array.isArray(char.xp_log) ? char.xp_log : [];
@@ -5724,11 +6302,27 @@ const Sheet = {
          </div>`
       : '';
 
+    // A Free Build character carries no creation budget anybody could check it
+    // against, so the sheet says so outright and gives the price instead. The
+    // figure is derived from the sheet every time it is drawn, so it cannot go
+    // stale the way a stored total would.
+    const freeBuildHTML = (char.build_mode === 'free' && typeof BuildXP !== 'undefined') ? (() => {
+      const r = BuildXP.compute(char, { freebies: char.build_freebies !== 0 });
+      const bits = r.lines.map(l => `${escHtml(l.label)} ${l.xp}`).join(' · ');
+      return `<div class="sheet-freebuild">
+        <span><strong>Free Build</strong> — built without creation budgets or caps</span>
+        <span><strong>${r.total} XP</strong> at advancement rates${r.mode === 'freebies' ? `, after ${r.freebies.saved} XP of freebies` : ', no freebies'}</span>
+        ${bits ? `<span class="sheet-field-sub">${bits}</span>` : ''}
+      </div>`;
+    })() : '';
+
     content.innerHTML = `
-    <div class="char-sheet">
+    <div class="char-sheet${isFallenSheet ? ' nephandi-skin' : ''}">
       ${pendingEditNotice}
       ${ro ? '' : '<div id="session-join-banner"></div>'}
+      ${ro || char.is_npc || !char.chronicle_id ? '' : '<div id="setting-player-banner"></div>'}
       ${xpTrackerHTML}
+      ${freeBuildHTML}
       ${stPendingEditsHTML}
       ${stXpHTML}
       <div class="sheet-header">
@@ -5756,10 +6350,23 @@ const Sheet = {
           <span class="sheet-field-value">${escHtml(char.tradition || char.affiliation || '—')}</span>
           ${affiliationGroup ? `<span class="sheet-field-sub">${affiliationGroup}</span>` : ''}
         </div>
+        ${isFallenSheet ? `
         <div class="sheet-field">
-          <span class="sheet-field-label">Essence</span>
-          <span class="sheet-field-value">${escHtml(char.essence || '—')}</span>
-        </div>`}
+          <span class="sheet-field-label">The Fall</span>
+          <span class="sheet-field-value">${escHtml(fallenOrigin?.name || '—')}</span>
+          ${char.nephandi_prior_faction ? `<span class="sheet-field-sub">from ${escHtml(char.nephandi_prior_faction)}</span>` : ''}
+        </div>` : ''}
+        <div class="sheet-field">
+          <span class="sheet-field-label">${isFallenSheet ? 'Abyssal Essence' : 'Essence'}</span>
+          <span class="sheet-field-value">${escHtml(fallenEssence?.name || char.essence || '—')}</span>
+          ${fallenEssence ? `<span class="sheet-field-sub">${escHtml(char.essence)}</span>` : ''}
+        </div>
+        ${isFallenSheet && char.pact_rating > 0 ? `
+        <div class="sheet-field">
+          <span class="sheet-field-label">Infernal Pact</span>
+          <span class="sheet-field-value">${escHtml(String(char.pact_rating))}</span>
+          <span class="sheet-field-sub">${escHtml(typeof FALLEN !== 'undefined' ? (FALLEN.pactLevel(char.pact_rating)?.name || '') : '')}</span>
+        </div>` : ''}`}
         <div class="sheet-field">
           <span class="sheet-field-label">Nature / Demeanor</span>
           <span class="sheet-field-value">${escHtml(char.nature || '—')} / ${escHtml(char.demeanor || '—')}</span>
@@ -5961,6 +6568,7 @@ const Sheet = {
     </div>`;
     this.attachSheetListeners();
     if (!ro) SessionUI.sheetBanner(char);
+    if (!ro && typeof SettingPlayer !== 'undefined') SettingPlayer.sheetBanner(char);
   },
 
   // ── Description band (bio fields + freeform text) ────────────────────────────
@@ -7409,6 +8017,10 @@ const Creator = {
   _mortalCreation() { return this.charType === 'sorcerer' ? SORCERER.CREATION : M20.CREATION_MORTAL; },
   _mortalCosts()    { return this.charType === 'sorcerer' ? SORCERER.FREEBIE_COSTS : M20.FREEBIE_COSTS_MORTAL; },
   _charTypeOf(t)    { return (t === 'mortal' || t === 'sorcerer') ? t : 'awakened'; },
+  // The Fallen are a fourth affiliation, not a fourth charType, so this reads the
+  // working character rather than this.charType — which keeps re-editing a saved
+  // Nephandus working, since `affiliation` round-trips through the server.
+  _isNephandi()     { return this.char?.affiliation === 'Nephandi'; },
 
   defaultChar(charType = 'awakened') {
     const base = {
@@ -7448,6 +8060,10 @@ const Creator = {
       virtues: charType === 'mortal' ? { conscience: 1, self_control: 1, courage: 1 } : {},
       humanity: charType === 'mortal' ? 2 : 0,
       numina:   {}, // mortal-only Numina paths { pathId: rating }
+      // Nephandi — only meaningful when affiliation === 'Nephandi', but always
+      // present so the server round-trip is consistent (see server/nephandi.js)
+      nephandi_origin: '', nephandi_prior_affiliation: '', nephandi_prior_faction: '',
+      pact_rating: 0,
     };
     if (charType === 'mortal') {
       base.affiliation = '';   // mortals have no Tradition affiliation
@@ -7468,11 +8084,28 @@ const Creator = {
     this.charType = this._charTypeOf(opts.charType);
     this._lockedBaselines = null;
     this.char = this.defaultChar(this.charType);
+    // The Fallen are Awakened characters with affiliation 'Nephandi'; the sect
+    // goes in `tradition`, so the affiliation has to be seeded before Step 0.
+    if (opts.affiliation === 'Nephandi') {
+      this.char.affiliation = 'Nephandi';
+      this.char.tradition = '';
+      this.char.nephandi_origin = '';
+      this.char.nephandi_prior_affiliation = '';
+      this.char.nephandi_prior_faction = '';
+      this.char.pact_rating = 0;
+    }
     this.editId = null;
     this._renderSidebarSteps();
     this.renderStep();
     this.updateSidebar();
     this.updateFreebieDisplay();
+  },
+
+  // The corrupted skin (css/nephandi.css) is scoped to .nephandi-skin, which
+  // overrides the palette custom properties for its subtree only — no global
+  // token is touched, so every other page keeps the house style.
+  _applySkin() {
+    document.getElementById('page-creator')?.classList.toggle('nephandi-skin', this._isNephandi());
   },
 
   // Render sidebar step list dynamically based on the current charType.
@@ -7487,7 +8120,10 @@ const Creator = {
       </li>`).join('');
     // Update the sidebar ref tag too
     const ref = document.querySelector('.creator-sidebar .sidebar-ref');
-    if (ref) ref.textContent = this.charType === 'mortal' ? 'Hunters Hunted II p. 35' : this.charType === 'sorcerer' ? 'M20 Sorcerer p. 103–105' : 'M20 p. 254–260';
+    if (ref) ref.textContent = this.charType === 'mortal' ? 'Hunters Hunted II p. 35'
+      : this.charType === 'sorcerer' ? 'M20 Sorcerer p. 103–105'
+      : this._isNephandi() ? 'M20 p. 254–260 · Book of the Fallen pp. 55–60, 115–150'
+      : 'M20 p. 254–260';
     // The step-list click handler is bound globally on DOMContentLoaded and uses
     // event delegation on the <ol>, so it still works after this innerHTML swap.
   },
@@ -7612,8 +8248,8 @@ const Creator = {
     const c = this.char || {};
     if (this.charType === 'mortal' || c.character_type === 'mortal') return [];
     if (this.charType === 'sorcerer' || c.character_type === 'sorcerer') return c.affiliation ? [`sorcerer-${c.affiliation}`, 'sorcerer'] : [];
-    if (!c.tradition) return [];
-    return [this.emblemSlug(c.tradition), { Traditions: 'traditions', Technocracy: 'technocracy', Disparates: 'disparates' }[c.affiliation]].filter(Boolean);
+    if (!c.tradition) return c.affiliation === 'Nephandi' ? ['nephandi'] : [];
+    return [this.emblemSlug(c.tradition), { Traditions: 'traditions', Technocracy: 'technocracy', Disparates: 'disparates', Nephandi: 'nephandi' }[c.affiliation]].filter(Boolean);
   },
   updateEmblem() {
     const frame = document.querySelector('.creator-content');
@@ -7666,6 +8302,7 @@ const Creator = {
         <p style="color:var(--text-faint);font-size:0.85rem">In the meantime, you can save a draft and return to the dashboard.</p>
       </div>`;
     }
+    this._applySkin();
     this.attachStepListeners();
     this.updateNav();
     this.updateSidebar();
@@ -7733,10 +8370,18 @@ const Creator = {
     }
     // ── Awakened flow (existing 7-step rules) ────────────────────────────
     if (step === 0) {
+      const fallen = this._isNephandi();
       if (!c.name?.trim())    issues.push('Name not set');
       if (!c.concept?.trim()) issues.push('Concept not set');
-      if (!c.tradition)       issues.push('Tradition / affiliation not set');
-      if (!c.essence)         issues.push('Essence not set');
+      if (fallen) {
+        if (!c.nephandi_origin) issues.push('Origin of the Fall not set');
+        if (!c.tradition)       issues.push('Nephandic sect not set');
+        // Barabbi keep the faction they betrayed; the other two never had one.
+        if (c.nephandi_origin === 'barabbi' && !c.nephandi_prior_faction) {
+          issues.push('Prior faction not set');
+        }
+      } else if (!c.tradition) issues.push('Tradition / affiliation not set');
+      if (!c.essence)         issues.push(fallen ? 'Abyssal Essence not set' : 'Essence not set');
       if (!c.nature)          issues.push('Nature not set');
       if (!c.demeanor)        issues.push('Demeanor not set');
     } else if (step === 1) {
@@ -7803,6 +8448,11 @@ const Creator = {
       const used = Math.max(0, rawSph - bonusSph);
       const rem  = Math.max(0, M20.CREATION.sphereDots - used);
       if (rem > 0) issues.push(`${rem} sphere dot${rem !== 1 ? 's' : ''} unspent`);
+    } else if (step === 6) {
+      // Advisory only — isCharacterComplete() skips the Finishing step, so this
+      // surfaces in the sidebar without blocking finalisation.
+      const bad = this.pactSpendIllegal?.();
+      if (bad) issues.push(`${bad.over} pact point${bad.over !== 1 ? 's' : ''} spent on Arete or Spheres`);
     }
     return issues;
   },
@@ -8382,13 +9032,21 @@ const Creator = {
   renderStep0() {
     const c = this.char;
     const affiliationHtml = this.renderAffiliationSelector();
-    const essenceHtml = M20.ESSENCES.map(e => `
+    // The Fallen know the four Essences under Abyssal names (BotF p. 59). Only the
+    // label changes — the stored value stays the M20 name, so the sheet, the PDF,
+    // Markdown and every rule that reads `essence` work unchanged.
+    const fallen = this._isNephandi();
+    const essenceHtml = M20.ESSENCES.map(e => {
+      const ab = fallen ? FALLEN.essenceForM20(e.name) : null;
+      return `
       <div class="essence-card ${c.essence === e.name ? 'selected' : ''}" data-essence="${e.name}">
-        <div class="essence-name">${e.name}</div>
-        <div class="essence-desc">${e.description}</div>
-        <div class="page-ref" style="margin-top:0.5rem">p. ${e.page}</div>
-        <button type="button" class="trad-expand" aria-expanded="false" aria-label="Show description for ${escHtml(e.name)}">▾</button>
-      </div>`).join('');
+        <div class="essence-name">${ab ? escHtml(ab.name) : e.name}</div>
+        ${ab ? `<div class="essence-alt">${e.name} Essence</div>` : ''}
+        <div class="essence-desc">${ab ? escHtml(ab.description) : e.description}</div>
+        <div class="page-ref" style="margin-top:0.5rem">${ab ? `BotF p. ${ab.page}` : `p. ${e.page}`}</div>
+        <button type="button" class="trad-expand" aria-expanded="false" aria-label="Show description for ${escHtml(ab ? ab.name : e.name)}">▾</button>
+      </div>`;
+    }).join('');
 
     if (!c.customArchetypes) c.customArchetypes = [];
 
@@ -8437,9 +9095,11 @@ const Creator = {
       `<option value="${con}" ${c.concept === con ? 'selected' : ''}>${con || '— choose or type below —'}</option>`).join('');
 
     return `
-    ${this.stepHeader('Step One: Concept & Identity',
+    ${this.stepHeader(fallen ? 'Step One: Concept & the Fall' : 'Step One: Concept & Identity',
       M20.QUOTES.step1,
-      `Choose your <strong>Concept</strong>, <strong>Affiliation</strong>, <strong>Essence</strong>, and <strong>Archetypes</strong>. These define who your mage <em>is</em> before they ever work a single Effect. <span class="page-ref">M20 p. 254–260</span>`)}
+      fallen
+        ? `Choose your <strong>Concept</strong>, how your mage <strong>Fell</strong>, their <strong>sect</strong>, <strong>Abyssal Essence</strong> and <strong>Archetypes</strong>. The Fallen build on the same chassis as any mage. <span class="page-ref">M20 p. 254–260 · BotF pp. 55–60</span>`
+        : `Choose your <strong>Concept</strong>, <strong>Affiliation</strong>, <strong>Essence</strong>, and <strong>Archetypes</strong>. These define who your mage <em>is</em> before they ever work a single Effect. <span class="page-ref">M20 p. 254–260</span>`)}
 
     <div class="form-grid">
       <div class="form-group">
@@ -8495,8 +9155,10 @@ const Creator = {
 
     ${affiliationHtml}
 
-    <div class="ornate-divider">— Essence —</div>
-    <p class="page-ref" style="margin-bottom:0.75rem">Your Avatar's inner nature. M20 p. 255</p>
+    <div class="ornate-divider">— ${fallen ? 'Abyssal Essence' : 'Essence'} —</div>
+    <p class="page-ref" style="margin-bottom:0.75rem">${fallen
+      ? 'The same four Essences, as the Fallen name them. Book of the Fallen p. 59'
+      : "Your Avatar's inner nature. M20 p. 255"}</p>
     <div class="essence-grid" id="essence-grid">
       ${essenceHtml}
     </div>
@@ -8539,8 +9201,79 @@ const Creator = {
     </div>`;
   },
 
+  // ── The Fallen: origin, prior faction and sect (Book of the Fallen) ─────────
+  // Replaces the three-tab affiliation picker for a Nephandus. The Fallen path is
+  // entered from its own card on the character-type page, behind the content
+  // gate, so the other three affiliations are deliberately not offered here —
+  // except as the prior faction a Barabbus Fell from.
+  renderFallenSelector() {
+    const c = this.char;
+    const rules = objOr(c._chronicleRules?.nephandi);
+    const originAllowed = id => !Array.isArray(rules.allowedOrigins) || !rules.allowedOrigins.length || rules.allowedOrigins.includes(id);
+    const sectAllowed   = id => !Array.isArray(rules.allowedSects)   || !rules.allowedSects.length   || rules.allowedSects.includes(id);
+
+    const originHtml = FALLEN.ORIGINS.map(o => {
+      const restricted = !originAllowed(o.id);
+      return `
+      <button type="button" class="fallen-origin-card ${c.nephandi_origin === o.id ? 'selected' : ''} ${restricted ? 'fallen-restricted' : ''}"
+              data-origin="${o.id}" ${restricted ? 'title="Not allowed in this Chronicle"' : ''}>
+        <span class="fallen-origin-name">${escHtml(o.name)}</span>
+        <span class="fallen-origin-summary">${escHtml(o.summary)}</span>
+        <span class="page-ref">BotF p. ${o.page}</span>
+        ${restricted ? '<span class="trad-restricted-notice">Not allowed in this Chronicle</span>' : ''}
+      </button>`;
+    }).join('');
+
+    // Barabbi keep the faction they betrayed, and with it their affinity Sphere.
+    const priorOptions = Object.entries(NEPHANDI_PRIOR_GROUPS).map(([group, names]) => `
+      <optgroup label="${FACTION_LABEL[group] || group}">
+        ${names.map(n => `<option value="${escHtml(n)}" ${c.nephandi_prior_faction === n ? 'selected' : ''}>${escHtml(n)}</option>`).join('')}
+      </optgroup>`).join('');
+    const priorHtml = c.nephandi_origin === 'barabbi' ? `
+      <div class="form-group fallen-prior">
+        <label class="form-label" for="fallen-prior-faction">Fell from <span class="form-hint">(a Barabbus keeps the focus — and the Affinity Sphere — of the faction they betrayed)</span></label>
+        <select id="fallen-prior-faction" class="form-input">
+          <option value="">— choose the faction they betrayed —</option>
+          ${priorOptions}
+        </select>
+      </div>` : '';
+
+    const sectCard = s => {
+      const restricted = !sectAllowed(s.id);
+      return `
+      <div class="tradition-card fallen-sect-card ${c.tradition === s.name ? 'selected' : ''} ${restricted ? 'tradition-card-restricted' : ''}"
+           data-sect="${escHtml(s.name)}">
+        <div class="trad-name">${escHtml(s.name)}</div>
+        <div class="trad-spheres">${escHtml(s.subtitle)}</div>
+        <div class="trad-desc">${escHtml(s.description)}</div>
+        <div class="page-ref" style="margin-top:0.35rem">BotF p. ${s.page}</div>
+        ${restricted ? '<div class="trad-restricted-notice">Not allowed in this Chronicle</div>' : ''}
+        <button type="button" class="trad-expand" aria-expanded="false" aria-label="Show description for ${escHtml(s.name)}">▾</button>
+      </div>`;
+    };
+
+    const groups = FALLEN.sectGroups().map(g => `
+      <div class="fallen-sect-group">
+        <div class="fallen-sect-group-title">${escHtml(g)}</div>
+        <div class="tradition-grid">${FALLEN.sectsInGroup(g).map(sectCard).join('')}</div>
+      </div>`).join('');
+
+    return `
+    <div class="affil-intro" style="margin-bottom:0.75rem">
+      <p style="font-size:0.85rem;color:var(--text-dim);margin:0;flex:1 1 220px">The Fallen walk the same nine Spheres as any mage — read through the Qlippoth. First, how they Fell. <span class="page-ref">BotF pp. 55–58</span></p>
+      <button type="button" class="consult-fates-btn" onclick="Tarot.open()" title="Draw a five-card spread for character inspiration">✦ Consult the Fates</button>
+    </div>
+    <div class="fallen-origin-grid">${originHtml}</div>
+    ${priorHtml}
+    <div class="fallen-sects">
+      <p class="fallen-sects-lead">And which of the Fallen they run with. <span class="page-ref">BotF pp. 68–91</span></p>
+      ${groups}
+    </div>`;
+  },
+
   renderAffiliationSelector() {
     const c = this.char;
+    if (this._isNephandi()) return this.renderFallenSelector();
     const normFac = normalizeAllowedFactions(this.char._chronicleRules?.allowedFactions);
 
     const tabs = [
@@ -8888,32 +9621,47 @@ const Creator = {
 
   // ── Practice select options, with optional paradigm-based optgroups ─────────
   _buildPracticeOptsHTML(suggestedIds = []) {
+    const opt = p => `<option value="${p.id}">${escHtml(p.name)}</option>`;
+    // The Fallen Practices (BotF pp. 139-145). data-prism.js already carries
+    // Maleficia and Infernal Sciences for the Prism focus system, so anything
+    // M20.PRACTICES already names is dropped rather than listed twice.
+    const fallenOpts = (this._isNephandi() && FALLEN)
+      ? `<optgroup label="⛧ Fallen Practices">${
+          FALLEN.practicesNotIn(M20.PRACTICES.map(p => p.name)).map(opt).join('')
+        }</optgroup>`
+      : '';
     if (!suggestedIds.length) {
-      return M20.PRACTICES.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+      return M20.PRACTICES.map(opt).join('') + fallenOpts;
     }
     const suggested = M20.PRACTICES.filter(p => suggestedIds.includes(p.id));
     const others    = M20.PRACTICES.filter(p => !suggestedIds.includes(p.id));
     return `<optgroup label="✦ Suggested Practices">
-        ${suggested.map(p => `<option value="${p.id}">${p.name}</option>`).join('')}
+        ${suggested.map(opt).join('')}
       </optgroup>
       <optgroup label="Other Practices">
-        ${others.map(p => `<option value="${p.id}">${p.name}</option>`).join('')}
-      </optgroup>`;
+        ${others.map(opt).join('')}
+      </optgroup>${fallenOpts}`;
   },
 
   // ── Paradigm select options, with optional practice-based optgroups ──────────
   _buildParadigmOptsHTML(suggestedIds = []) {
+    const opt = p => `<option value="${p.id}">${escHtml(p.name)}</option>`;
+    // Nephandic paradigms and the heresies they grow out of (BotF pp. 127-138).
+    const fallenOpts = (this._isNephandi() && FALLEN)
+      ? `<optgroup label="⛧ Nephandic Paradigms">${FALLEN.PARADIGMS.map(opt).join('')}</optgroup>`
+        + `<optgroup label="⛧ Heresies">${FALLEN.HERESIES.map(opt).join('')}</optgroup>`
+      : '';
     if (!suggestedIds.length) {
-      return M20.PARADIGMS.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+      return M20.PARADIGMS.map(opt).join('') + fallenOpts;
     }
     const suggested = M20.PARADIGMS.filter(p => suggestedIds.includes(p.id));
     const others    = M20.PARADIGMS.filter(p => !suggestedIds.includes(p.id));
     return `<optgroup label="✦ Suggested Paradigms">
-        ${suggested.map(p => `<option value="${p.id}">${p.name}</option>`).join('')}
+        ${suggested.map(opt).join('')}
       </optgroup>
       <optgroup label="Other Paradigms">
-        ${others.map(p => `<option value="${p.id}">${p.name}</option>`).join('')}
-      </optgroup>`;
+        ${others.map(opt).join('')}
+      </optgroup>${fallenOpts}`;
   },
 
   // ── Resonance item HTML builder (used in creator Step 4 and sheet) ──────────
@@ -8971,7 +9719,13 @@ const Creator = {
     const resonanceListHTML = c.resonance.map((r, i) => this._buildResonanceItemHTML(r, i)).join('');
 
     const selectedInstruments = Array.isArray(c.instruments) ? c.instruments : [];
-    const builtinSet = new Set(M20.INSTRUMENTS);
+    // The Fallen add six Malign Instruments (BotF pp. 146-150). They join the
+    // standard list rather than replacing it: a Nephandus still burns candles.
+    const fallenInstruments = (this._isNephandi() && FALLEN)
+      ? FALLEN.INSTRUMENTS.map(i => i.name).filter(n => !M20.INSTRUMENTS.includes(n))
+      : [];
+    const instrumentList = [...M20.INSTRUMENTS, ...fallenInstruments];
+    const builtinSet = new Set(instrumentList);
     const customInstruments = selectedInstruments.filter(i => !builtinSet.has(i));
 
     // Paradigm dropdown — match ALL current practices, use first for paradigm suggestions
@@ -8984,11 +9738,12 @@ const Creator = {
     // Union instrument suggestions across ALL practices
     const suggestedInstruments = new Set(matchedPractices.flatMap(p => p.instruments || []));
 
-    const builtinRows = M20.INSTRUMENTS.map(inst => {
+    const builtinRows = instrumentList.map(inst => {
       const checked = selectedInstruments.includes(inst);
       const safeId  = inst.replace(/[^a-zA-Z0-9]/g, '_');
       const isSuggestedInst = suggestedInstruments.has(inst);
-      return `<label class="instrument-item ${checked ? 'checked' : ''}${isSuggestedInst ? ' suggested-instrument' : ''}" for="inst-${safeId}">
+      const isMalign = fallenInstruments.includes(inst);
+      return `<label class="instrument-item ${checked ? 'checked' : ''}${isSuggestedInst ? ' suggested-instrument' : ''}${isMalign ? ' instrument-item-malign' : ''}" for="inst-${safeId}">
         <input type="checkbox" id="inst-${safeId}" value="${inst}" ${checked ? 'checked' : ''} />
         <span class="inst-text">${inst}${isSuggestedInst ? `<span class="suggested-badge" title="Suggested from ${matchedPractice.name}">✦</span>` : ''}</span>
       </label>`;
@@ -9129,9 +9884,21 @@ const Creator = {
 
     // Determine affinity sphere options from tradition / affiliation
     const isDisparate = c.affiliation === 'Disparates';
-    const trad = [...M20.TRADITIONS, ...M20.TECHNOCRACY].find(t => t.name === c.tradition);
-    const affinitySpheres = isDisparate
-      ? M20.SPHERES.map(s => s.name)   // Disparates may choose any sphere
+    // Nephandic sects grant no Affinity Sphere of their own (the Book of the Fallen
+    // never assigns one). A Barabbus keeps the affinity of the faction they
+    // betrayed; the Caul-Born and Widderslainte, having had none, choose freely —
+    // the same latitude Disparates already get.
+    const isFallen = this._isNephandi();
+    const priorTrad = isFallen
+      ? [...M20.TRADITIONS, ...M20.TECHNOCRACY].find(t => t.name === c.nephandi_prior_faction)
+      : null;
+    const freeAffinity = isDisparate
+      || (isFallen && c.nephandi_origin && c.nephandi_origin !== 'barabbi')
+      || (isFallen && c.nephandi_prior_affiliation === 'Disparates');
+    const trad = isFallen ? priorTrad
+      : [...M20.TRADITIONS, ...M20.TECHNOCRACY].find(t => t.name === c.tradition);
+    const affinitySpheres = freeAffinity
+      ? M20.SPHERES.map(s => s.name)   // Disparates, Caul-Born and Widderslainte may choose any Sphere
       : (trad?.affinitySpheres || []);
 
     // Auto-select affinity sphere if tradition has exactly one option and none set yet
@@ -9156,7 +9923,11 @@ const Creator = {
     let affinitySelectHtml = '';
     if (affinitySpheres.length > 1) {
       const opts = affinitySpheres.map(s => { const sid = s.toLowerCase(); return `<option value="${sid}" ${selectedAffinity === sid ? 'selected' : ''}>${s}</option>`; }).join('');
-      const hint = isDisparate
+      const hint = isFallen && freeAffinity
+        ? `Having never served a faction, ${escHtml(FALLEN.originById(c.nephandi_origin)?.name || 'the Fallen')} may claim any Sphere as their Affinity.`
+        : isFallen
+        ? `A Barabbus keeps the Affinity Sphere of the ${escHtml(c.nephandi_prior_faction)} — corrupted, not replaced.`
+        : isDisparate
         ? 'As a Disparate, you may choose any Sphere as your Affinity Sphere.'
         : 'Your Affinity Sphere receives its first dot free. It costs 7 XP per dot (vs. 8 for other spheres).';
       affinitySelectHtml = `
@@ -9186,6 +9957,11 @@ const Creator = {
       </div>`;
     }
 
+    // Qlippothic Spheres are flavour: the Book of the Fallen is explicit that
+    // "there's no rules-based difference" (p. 103). Sphere names, ratings and
+    // systems are untouched; a Nephandus just sees which Qlipha each answers to.
+    const qlipha = id => (isFallen && FALLEN) ? FALLEN.qliphaForSphere(id) : null;
+
     const sphereCards = M20.SPHERES.map(sphere => {
       const val = c.spheres[sphere.id] || 0;
       const isAffinity = (!!selectedAffinity && sphere.id === selectedAffinity)
@@ -9201,6 +9977,7 @@ const Creator = {
           ${isAffinity ? '<span class="sphere-affinity-badge">Affinity ✦</span>' : ''}
         </div>
         ${sphere.altName ? `<div style="font-size:0.62rem;color:var(--text-faint);margin-bottom:0.3rem">${sphereDisplayName(sphere, c) === sphere.name ? sphere.altName : `${sphere.name} (M20)`}</div>` : ''}
+        ${isFallen && qlipha(sphere.id) ? `<div class="sphere-qlipha" title="${escHtml(qlipha(sphere.id).text)}">under ${escHtml(qlipha(sphere.id).qlipha)}</div>` : ''}
         <div class="sphere-rank-name" id="sphere-rank-${sphere.id}">${val > 0 ? rankName : '<em>Unlearned</em>'}</div>
         <div style="margin:0.5rem 0">${dotsClickable(val, 3, null, 'sphere-dots')}</div>
         <div class="specialty-row" style="display:none">
@@ -9213,9 +9990,11 @@ const Creator = {
     }).join('');
 
     return `
-    ${this.stepHeader('Step Six: Spheres',
+    ${this.stepHeader(isFallen ? 'Step Six: Qlippothic Spheres' : 'Step Six: Spheres',
       M20.QUOTES.step6,
-      `Distribute <strong>${totalDots} dots</strong> among the Spheres. Your <strong>Affinity Sphere</strong> receives its first dot automatically (included in the 6). Maximum 5 dots per Sphere. <span class="page-ref">M20 p. 259, 512–527</span>`)}
+      `Distribute <strong>${totalDots} dots</strong> among the Spheres. Your <strong>Affinity Sphere</strong> receives its first dot automatically (included in the 6). Maximum 5 dots per Sphere.${
+        isFallen ? ' The Fallen work the same nine Arts; only the Qlipha each answers to differs.' : ''
+      } <span class="page-ref">M20 p. 259, 512–527${isFallen ? ' · BotF p. 104' : ''}</span>`)}
 
     ${affinitySelectHtml}
 
@@ -9557,13 +10336,17 @@ const Creator = {
       <div id="fb-spheres" class="fb-group">${sphereSection}</div>
     </details>
 
+    ${this._renderPactSection()}
+
     <!-- ── Merits ── -->
     <details class="fb-details mf-details">
       <summary class="fb-details-summary">
         Merits <span class="fb-details-cost" id="mf-cost-merits"></span>
-        <span class="fb-details-hint">cost freebie points &middot; <span class="page-ref">M20 p. 340 / BoS p. 35</span></span>
+        <span class="fb-details-hint">cost freebie points &middot; <span class="page-ref">M20 p. 340 / BoS p. 35${this._isNephandi() ? ' / BotF p. 117' : ''}</span></span>
       </summary>
-      <div class="fb-section-note">Click a merit to add it; click again to remove. Variable-cost merits show a dropdown — choose your level first, then click the row to activate.</div>
+      <div class="fb-section-note">Click a merit to add it; click again to remove. Variable-cost merits show a dropdown — choose your level first, then click the row to activate.${
+        this._isNephandi() ? ' The Fallen also have four Supernatural Merits of their own and the sixteen Infernal Investments, which the book allows to exceed the usual limits.' : ''
+      }</div>
       <div id="fb-merits" class="mf-list"></div>
     </details>
 
@@ -9571,9 +10354,9 @@ const Creator = {
     <details class="fb-details mf-details">
       <summary class="fb-details-summary">
         Flaws <span class="fb-details-cost" id="mf-cost-flaws"></span>
-        <span class="fb-details-hint">grant bonus freebie points (max +7) &middot; <span class="page-ref">M20 p. 350 / BoS p. 39</span></span>
+        <span class="fb-details-hint">grant bonus freebie points ${this.flawCapRule() === null ? '(uncapped for the Fallen)' : `(max +${this.flawCapRule()})`} &middot; <span class="page-ref">M20 p. 350 / BoS p. 39${this._isNephandi() ? ' / BotF p. 117' : ''}</span></span>
       </summary>
-      <div class="fb-section-note">Taking a flaw grants bonus freebie points equal to its cost (max +7 total). Click to toggle. Variable-cost flaws show a dropdown — select your level before clicking.</div>
+      <div class="fb-section-note">Taking a flaw grants bonus freebie points equal to its cost ${this.flawCapRule() === null ? '— uncapped, because Nephandic Traits may exceed the usual limits (BotF p. 117)' : `(max +${this.flawCapRule()} total)`}. Click to toggle. Variable-cost flaws show a dropdown — select your level before clicking.</div>
       <div id="fb-flaws" class="mf-list"></div>
     </details>
 
@@ -10949,7 +11732,8 @@ const Creator = {
           if (customAdder) customAdder.style.display = '';
           if (customPracInp) customPracInp.focus();
         } else {
-          const preset = M20.PRACTICES.find(p => p.id === val);
+          const preset = M20.PRACTICES.find(p => p.id === val)
+            || (FALLEN && FALLEN.PRACTICES.find(p => p.id === val));
           if (preset) _addPractice(preset.name);
         }
         practiceSelS4.value = ''; // always reset dropdown
@@ -10980,9 +11764,12 @@ const Creator = {
       paradigmSel.addEventListener('change', () => {
         const val = paradigmSel.value;
         if (val && val !== 'custom') {
-          const preset = M20.PARADIGMS.find(p => p.id === val);
+          const fallenPara = FALLEN && [...FALLEN.PARADIGMS, ...FALLEN.HERESIES].find(p => p.id === val);
+          const preset = M20.PARADIGMS.find(p => p.id === val) || fallenPara;
           if (preset) {
-            c.paradigm = `${preset.desc} (M20 p. ${preset.page})`;
+            c.paradigm = fallenPara
+              ? `${preset.name} — ${preset.description} (BotF p. ${preset.page})`
+              : `${preset.desc} (M20 p. ${preset.page})`;
             paradigmArea.value = c.paradigm;
             paradigmArea.focus();
             // Update practice dropdown with suggested practices for this paradigm
@@ -11167,6 +11954,9 @@ const Creator = {
     // affiliation (so browsing other tabs never deselects a prior choice).
     $$('.tradition-card', content).forEach(card => {
       card.addEventListener('click', () => {
+        // Nephandic sect cards reuse .tradition-card for its styling and the ▾
+        // accordion, but carry data-sect and are committed by their own handler.
+        if (card.classList.contains('fallen-sect-card')) return;
         if (card.classList.contains('tradition-card-restricted')) {
           toast('That faction is not allowed in this Chronicle.', 'error');
           return;
@@ -11183,6 +11973,68 @@ const Creator = {
         const trad = [...M20.TRADITIONS, ...M20.TECHNOCRACY, ...M20.DISPARATES].find(t => t.name === c.tradition);
         if (trad?.affinitySpheres?.length === 1) c.affinity_sphere = trad.affinitySpheres[0].toLowerCase();
         else c.affinity_sphere = '';
+      });
+    });
+
+    // ── The Fallen ───────────────────────────────────────────────────────────
+    // Origin cards. Choosing one re-renders Step 0, because only Barabbi get the
+    // prior-faction picker and the Affinity Sphere rule differs by origin.
+    $$('.fallen-origin-card', content).forEach(card => {
+      card.addEventListener('click', () => {
+        if (card.classList.contains('fallen-restricted')) {
+          toast('That origin is not allowed in this Chronicle.', 'error');
+          return;
+        }
+        const id = card.dataset.origin;
+        if (c.nephandi_origin === id) return;
+        c.nephandi_origin = id;
+        if (id !== 'barabbi') {
+          // Caul-Born and Widderslainte never had a faction, so they never
+          // inherit one's Affinity Sphere either.
+          c.nephandi_prior_faction = '';
+          c.nephandi_prior_affiliation = '';
+          c.affinity_sphere = '';
+        }
+        this.renderStep({ scroll: false });
+        this.updateSidebar();
+      });
+    });
+
+    // The faction a Barabbus Fell from still grants their Affinity Sphere.
+    const prior = $('#fallen-prior-faction', content);
+    if (prior) prior.addEventListener('change', () => {
+      c.nephandi_prior_faction = prior.value;
+      const group = Object.entries(NEPHANDI_PRIOR_GROUPS)
+        .find(([, names]) => names.includes(prior.value));
+      c.nephandi_prior_affiliation = group ? group[0] : '';
+      const trad = [...M20.TRADITIONS, ...M20.TECHNOCRACY, ...M20.DISPARATES]
+        .find(t => t.name === prior.value);
+      c.affinity_sphere = trad?.affinitySpheres?.length === 1
+        ? trad.affinitySpheres[0].toLowerCase() : '';
+      this.updateSidebar();
+    });
+
+    // Infernal Pact rating — changes the freebie pool, so the bank must refresh.
+    const pactSel = $('#fallen-pact', content);
+    if (pactSel) pactSel.addEventListener('change', () => {
+      c.pact_rating = parseInt(pactSel.value, 10) || 0;
+      this.renderStep({ scroll: false });
+      this.updateFreebieDisplay();
+      this.updateSidebar();
+    });
+
+    // Sect cards. The sect is stored in `tradition`, like every other
+    // affiliation's sub-faction, so nothing downstream needs a new column.
+    $$('.fallen-sect-card', content).forEach(card => {
+      card.addEventListener('click', e => {
+        if (e.target.closest('.trad-expand')) return;
+        if (card.classList.contains('tradition-card-restricted')) {
+          toast('That sect is not allowed in this Chronicle.', 'error');
+          return;
+        }
+        c.tradition = card.dataset.sect;
+        $$('.fallen-sect-card', content).forEach(s => s.classList.toggle('selected', s.dataset.sect === c.tradition));
+        this.updateSidebar();
       });
     });
 
@@ -12591,17 +13443,76 @@ const Creator = {
   },
 
   // ── Chronicle rules helpers ───────────────────────────────────────────────
+  // ── Infernal Pacts (BotF pp. 120-121) ──────────────────────────────────────
+  // An optional rule, and one the book pointedly does not endorse for player
+  // characters, so it appears only when a chronicle has switched it on. A pact of
+  // level N grants N freebie points which may never buy Arete or Spheres.
+  _renderPactSection() {
+    if (!this._isNephandi() || !FALLEN) return '';
+    const rules = objOr(this.char._chronicleRules?.nephandi);
+    if (rules.allowPacts !== true) return '';
+    const max = rules.maxPactRating === undefined ? FALLEN.PACT_LEVELS.length : rules.maxPactRating;
+    const cur = Math.min(FALLEN.pactFreebies(this.char.pact_rating), max);
+    const illegal = this.pactSpendIllegal();
+    const opts = [{ level: 0, name: 'No pact' }, ...FALLEN.PACT_LEVELS.filter(l => l.level <= max)]
+      .map(l => `<option value="${l.level}" ${cur === l.level ? 'selected' : ''}>${l.level ? `Level ${l.level} — ${escHtml(l.name)} (+${l.level})` : 'No pact'}</option>`).join('');
+    const lvl = FALLEN.pactLevel(cur);
+    return `
+    <details class="fb-details fallen-pact-details"${cur ? ' open' : ''}>
+      <summary class="fb-details-summary">
+        Infernal Pact <span class="fb-details-cost">${cur ? `+${cur}` : ''}</span>
+        <span class="fb-details-hint">grants freebie points, at a price &middot; <span class="page-ref">BotF p. 121</span></span>
+      </summary>
+      <div class="fb-section-note">A pact of level N grants N freebie points in exchange for servitude to a malignant entity. Those points <strong>may not be spent on Arete or Spheres</strong> — that power comes from within, not from a patron.</div>
+      <div class="form-group" style="max-width:32rem">
+        <label for="fallen-pact">Pact rating</label>
+        <select id="fallen-pact" class="form-input">${opts}</select>
+      </div>
+      ${lvl ? `<p class="fallen-pact-desc"><strong>${escHtml(lvl.name)}:</strong> ${escHtml(lvl.text.split('\n\n')[0])}</p>` : ''}
+      ${illegal ? `<p class="fallen-pact-warning">Arete and Spheres account for ${illegal.onMagick} freebie points, but only ${illegal.allowed} may come from outside the pact. Move ${illegal.over} point${illegal.over !== 1 ? 's' : ''} elsewhere.</p>` : ''}
+    </details>`;
+  },
+
   freebiesPool() {
     if (this._mortalLike()) {
       return this.char._chronicleRules?.freebiePoints ?? this._mortalCreation().freebiePoints;
     }
-    return this.char._chronicleRules?.freebiePoints ?? M20.CREATION.freebiePoints;
+    const base = this.char._chronicleRules?.freebiePoints ?? M20.CREATION.freebiePoints;
+    return base + this.pactFreebies();
+  },
+
+  // Infernal Pacts (BotF p. 121): a pact of level N grants N freebie points. The
+  // book bars them from buying Arete or Spheres, which pactSpendIllegal() checks —
+  // the points themselves are fungible, so the restriction is expressed as a cap
+  // on what Arete and Spheres may consume. An optional rule, off unless the
+  // chronicle enables it.
+  pactFreebies() {
+    if (!this._isNephandi() || !FALLEN) return 0;
+    if (objOr(this.char._chronicleRules?.nephandi).allowPacts !== true) return 0;
+    return FALLEN.pactFreebies(this.char.pact_rating);
+  },
+
+  // How many freebies went on Arete and Spheres, and the most they may legally
+  // take — i.e. the pool without the pact's contribution.
+  pactSpendIllegal() {
+    const pact = this.pactFreebies();
+    if (!pact) return null;
+    const onMagick = this.calcFreebieBreakdown().reduce((s, l) =>
+      s + (/^(Arete|Spheres)$/i.test(l.label) ? Math.max(0, l.cost) : 0), 0);
+    const allowed = this.freebiesPool() - pact;
+    return onMagick > allowed
+      ? { onMagick, allowed, over: onMagick - allowed, pact }
+      : null;
   },
 
   flawCapRule() {
     const r = this.char._chronicleRules;
-    if (!r || !('flawCap' in r)) return 7;
-    return r.flawCap; // null means uncapped
+    if (r && 'flawCap' in r) return r.flawCap; // null means uncapped
+    // BotF p. 117: Nephandic Merits and Flaws "can exceed the usual limits on such
+    // Traits", so the 7-point cap lifts for the Fallen unless the chronicle says
+    // otherwise via rules.nephandi.enforceTraitLimits.
+    if (this._isNephandi() && objOr(r?.nephandi).enforceTraitLimits !== 'block') return null;
+    return 7;
   },
 
   meritCapRule() {
@@ -12987,7 +13898,11 @@ const Creator = {
     const isMortal = this.charType === 'mortal' || this.char.character_type === 'mortal';
     const isSorc   = this.charType === 'sorcerer' || this.char.character_type === 'sorcerer';
     const restrict = isSorc && !!(this.char._chronicleRules?.sorcerer?.restrictMerits);
-    const builtins = restrict ? SorcererUI.merits() : [...M20.MERITS.filter(m => (isMortal || isSorc) ? true : !m.mortalOnly), ...(isSorc ? SorcererUI.merits() : [])];
+    // The Fallen add four Supernatural Merits and the sixteen Infernal Investments
+    // (BotF pp. 117-127). Widderslainte aside, these are theirs alone, so they are
+    // offered only on the Fallen path.
+    const fallenMerits = this._isNephandi() && FALLEN ? FALLEN.meritRows() : [];
+    const builtins = restrict ? SorcererUI.merits() : [...M20.MERITS.filter(m => (isMortal || isSorc) ? true : !m.mortalOnly), ...(isSorc ? SorcererUI.merits() : []), ...fallenMerits];
     const chronicleCustoms = (this.char._chronicleRules?.customMerits || [])
       .filter(m => m.name)
       .map(m => ({ id: m.id, name: m.name, cost: m.cost || 1, category: m.category || 'Social', description: m.description || '', custom: true }));
@@ -13001,7 +13916,12 @@ const Creator = {
     const isMortal = this.charType === 'mortal' || this.char.character_type === 'mortal';
     const isSorc   = this.charType === 'sorcerer' || this.char.character_type === 'sorcerer';
     const restrict = isSorc && !!(this.char._chronicleRules?.sorcerer?.restrictMerits);
-    const builtins = restrict ? SorcererUI.flaws() : [...M20.FLAWS.filter(f => (isMortal || isSorc) ? true : !f.mortalOnly), ...(isSorc ? SorcererUI.flaws() : [])];
+    // Widderslainte / Taint of Corruption may be taken before the Fall (BotF
+    // p. 120); the other three Nephandic Flaws may not.
+    const fallenFlaws = !FALLEN ? []
+      : this._isNephandi() ? FALLEN.flawRows()
+      : FALLEN.flawRows().filter(f => f.id === 'neph_widderslainte');
+    const builtins = restrict ? SorcererUI.flaws() : [...M20.FLAWS.filter(f => (isMortal || isSorc) ? true : !f.mortalOnly), ...(isSorc ? SorcererUI.flaws() : []), ...(isMortal || isSorc ? [] : fallenFlaws)];
     const chronicleCustoms = (this.char._chronicleRules?.customFlaws || [])
       .filter(f => f.name)
       .map(f => ({ id: f.id, name: f.name, cost: f.cost || 1, category: f.category || 'Social', description: f.description || '', custom: true }));
@@ -13066,21 +13986,104 @@ const Creator = {
     }
   },
 
+  // ── Merit / Flaw filtering (Step VII) ──────────────────────────────────────
+  // Two lists of a couple of hundred rows each, four collapsed categories deep.
+  // Finding "Ambidextrous" meant opening Physical and reading. The toolbar is
+  // built once per container and left alone afterwards: re-rendering it on every
+  // keystroke would take the focus out of the box being typed into.
+  _mfFilters: null,
+  _mfFilter(kind) {
+    if (!this._mfFilters) this._mfFilters = {};
+    if (!this._mfFilters[kind]) this._mfFilters[kind] = { q: '', source: 'all', taken: false };
+    return this._mfFilters[kind];
+  },
+
+  _mfSources(list) {
+    const out = [['all', 'All books']];
+    if (list.some(i => !mfIsFallen(i) && !i.custom)) out.push(['core', 'Core']);
+    if (list.some(i => mfIsFallen(i) && !mfIsInvestment(i))) out.push(['fallen', 'Book of the Fallen']);
+    if (list.some(i => mfIsInvestment(i))) out.push(['investment', 'Infernal Investments']);
+    if (list.some(i => i.custom)) out.push(['custom', 'Custom']);
+    return out;
+  },
+
+  _mfMatches(item, f) {
+    if (f.source === 'core' && (mfIsFallen(item) || item.custom)) return false;
+    if (f.source === 'fallen' && !(mfIsFallen(item) && !mfIsInvestment(item))) return false;
+    if (f.source === 'investment' && !mfIsInvestment(item)) return false;
+    if (f.source === 'custom' && !item.custom) return false;
+    if (!f.q) return true;
+    const q = f.q.toLowerCase();
+    return item.name.toLowerCase().includes(q)
+        || (item.description || '').toLowerCase().includes(q)
+        || (item.category || '').toLowerCase().includes(q);
+  },
+
+  _ensureMFToolbar(container, kind, list) {
+    if (container.querySelector('.mf-toolbar')) return container.querySelector('.mf-list');
+    const f = this._mfFilter(kind);
+    const sources = this._mfSources(list);
+    const bar = document.createElement('div');
+    bar.className = 'mf-toolbar';
+    bar.innerHTML = `
+      <input type="search" class="form-input mf-search" placeholder="Search ${kind === 'merit' ? 'merits' : 'flaws'}…"
+             aria-label="Search ${kind === 'merit' ? 'merits' : 'flaws'}" value="${escHtml(f.q)}" />
+      ${sources.length > 2 ? `<select class="mf-source" aria-label="Filter by book">
+        ${sources.map(([v, label]) => `<option value="${v}"${v === f.source ? ' selected' : ''}>${escHtml(label)}</option>`).join('')}
+      </select>` : ''}
+      <label class="mf-taken-toggle"><input type="checkbox" class="mf-taken" ${f.taken ? 'checked' : ''}> Taken only</label>
+      <span class="mf-result-count"></span>`;
+    const listEl = document.createElement('div');
+    listEl.className = 'mf-list';
+    container.innerHTML = '';
+    container.appendChild(bar);
+    container.appendChild(listEl);
+
+    const rerender = () => { container.dataset.lastKey = ''; Creator.renderStep6MF(kind); };
+    bar.querySelector('.mf-search').addEventListener('input', e => { f.q = e.target.value; rerender(); });
+    bar.querySelector('.mf-source')?.addEventListener('change', e => { f.source = e.target.value; rerender(); });
+    bar.querySelector('.mf-taken').addEventListener('change', e => { f.taken = e.target.checked; rerender(); });
+    return listEl;
+  },
+
+  // Re-render one of the two lists without touching the other.
+  renderStep6MF(kind) {
+    const el = document.getElementById(kind === 'merit' ? 'fb-merits' : 'fb-flaws');
+    if (!el) return;
+    if (kind === 'merit') this.renderMFCards(el, this.effectiveMerits(), this.char.merits, 'merit');
+    else this.renderMFCards(el, this.effectiveFlaws(), this.char.flaws, 'flaw');
+  },
+
   renderMFCards(container, list, selected, kind) {
-    const key = JSON.stringify(selected);
+    const f = this._mfFilter(kind);
+    // The filters are part of the identity of what is on screen, so a change to
+    // them has to invalidate the cached render the same way a change to the
+    // selection does.
+    const key = JSON.stringify([selected, f]);
     if (container.dataset.lastKey === key) return;
     container.dataset.lastKey = key;
 
+    const body = this._ensureMFToolbar(container, kind, list);
+
     // Preserve which category <details> were open so they survive the re-render
     const openCats = new Set();
-    container.querySelectorAll('details.mf-cat-details[data-cat]').forEach(d => {
+    body.querySelectorAll('details.mf-cat-details[data-cat]').forEach(d => {
       if (d.open) openCats.add(d.dataset.cat);
     });
 
+    const isTaken = item => {
+      const raw = selected[item.id];
+      return item.repeatable ? (Array.isArray(raw) ? raw.length > 0 : raw !== undefined) : raw !== undefined;
+    };
+    const visible = list.filter(item => this._mfMatches(item, f) && (!f.taken || isTaken(item)));
+    const filtering = !!f.q || f.source !== 'all' || f.taken;
+    const countEl = container.querySelector('.mf-result-count');
+    if (countEl) countEl.textContent = filtering ? `${visible.length} of ${list.length}` : `${list.length} available`;
+
     const CATEGORIES = ['Physical', 'Mental', 'Social', 'Supernatural'];
 
-    container.innerHTML = CATEGORIES.map(cat => {
-      const items = list.filter(item => item.category === cat);
+    body.innerHTML = CATEGORIES.map(cat => {
+      const items = visible.filter(item => item.category === cat);
       if (!items.length) return '';
 
       // Count how many in this category are currently taken
@@ -13135,20 +14138,19 @@ const Creator = {
         }
 
         // ── Page reference (inline, muted) ────────────────────────
-        const pageRef = item.page != null
-          ? '<span class="mf-card-page-inline">'
-            + (typeof item.page === 'string' ? item.page : 'p. ' + item.page)
-            + '</span>'
+        const pageText = mfPageText(item);
+        const pageRef = pageText
+          ? '<span class="mf-card-page-inline">' + escHtml(pageText) + '</span>'
           : '';
 
-        // Custom badge
-        const customBadge = item.custom
-          ? '<span class="mf-custom-badge" title="User-defined custom entry">CUSTOM</span>'
-          : '';
+        // Which book it came from, and whether it is an Investment.
+        const customBadge = mfBadgesHTML(item);
 
         // ── Info-tip ? badge ─────────────────────────────────────
+        // Hovering still shows the summary; clicking opens the full entry.
         const safeDesc = (item.description || '').replace(/"/g, '&quot;');
-        const infoTip  = '<span class="info-tip mf-info-tip" data-tip="' + safeDesc + '">?</span>';
+        const infoTip  = '<span class="info-tip mf-info-tip mf-info-clickable" role="button" tabindex="0"'
+          + ' title="Read the full entry" data-tip="' + safeDesc + '">?</span>';
 
         // ── Instance rows (repeatable) ────────────────────────────
         let instancesHtml = '';
@@ -13203,7 +14205,42 @@ const Creator = {
         + '</summary>'
         + '<div class="mf-cat-body">' + itemsHtml + '</div>'
         + '</details>';
-    }).join('');
+    }).join('')
+      || '<p class="mf-no-results">Nothing matches that. '
+         + '<button type="button" class="btn-ghost btn-sm mf-clear-filters">Clear filters</button></p>';
+
+    body.querySelector('.mf-clear-filters')?.addEventListener('click', () => {
+      f.q = ''; f.source = 'all'; f.taken = false;
+      const bar = container.querySelector('.mf-toolbar');
+      if (bar) {
+        bar.querySelector('.mf-search').value = '';
+        if (bar.querySelector('.mf-source')) bar.querySelector('.mf-source').value = 'all';
+        bar.querySelector('.mf-taken').checked = false;
+      }
+      container.dataset.lastKey = '';
+      this.renderStep6MF(kind);
+    });
+
+    // Clicking the ? opens the entry rather than toggling the trait. Delegated
+    // from the container, which outlives every re-render of the cards inside it
+    // — a listener per ? would be lost the next time the list was rebuilt, and
+    // there is already a delegated click handler on this same container for the
+    // cards themselves.
+    if (!container.dataset.tipDelegated) {
+      container.dataset.tipDelegated = '1';
+      const openFromEvent = e => {
+        const tip = e.target.closest('.mf-info-clickable');
+        if (!tip || !container.contains(tip)) return;
+        e.stopPropagation();
+        e.preventDefault();
+        const id = tip.closest('.mf-card')?.dataset.id;
+        const current = kind === 'merit' ? this.effectiveMerits() : this.effectiveFlaws();
+        const item = current.find(x => String(x.id) === id);
+        if (item) showTraitText(item);
+      };
+      container.addEventListener('click', openFromEvent);
+      container.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') openFromEvent(e); });
+    }
   },
 
   maxSphere() {
@@ -13282,6 +14319,15 @@ const FreeEdit = {
     return `<textarea class="fe-textarea" data-fe-field="${field}" rows="${rows}">${escHtml(value || '')}</textarea>`;
   },
 
+  // options: [[value, label], …]; shares the data-fe-field contract with _input.
+  _select(field, value, options, blank = '— none —') {
+    const cur = String(value ?? '');
+    return `<select class="fe-input" data-fe-field="${field}">
+      <option value="">${escHtml(blank)}</option>
+      ${options.map(([v, l]) => `<option value="${escHtml(String(v))}" ${cur === String(v) ? 'selected' : ''}>${escHtml(l)}</option>`).join('')}
+    </select>`;
+  },
+
   _number(field, value, min = 0, max = 20) {
     return `<input class="fe-number" type="number" data-fe-field="${field}" value="${value || 0}" min="${min}" max="${max}">`;
   },
@@ -13324,6 +14370,55 @@ const FreeEdit = {
     $('#fe-back-btn').addEventListener('click', () => this._cancel());
     $('#fe-cancel-btn').addEventListener('click', () => this._cancel());
     $('#fe-save-btn').addEventListener('click', () => this._save());
+  },
+
+  // ── Free Build: the running price ─────────────────────────────────────────
+  // Free Edit has never had a budget in it, which is exactly why Free Build
+  // uses it unchanged. The one thing it lacks is any sense of what the sheet is
+  // worth, so a Free Build character gets this: the whole sheet repriced from
+  // js/build-xp.js on every change. It is derived, never stored — there is no
+  // ledger to fall out of step with the dots.
+  _isFreeBuild() { return this.char?.build_mode === 'free'; },
+
+  _xpMeterHTML() {
+    if (!this._isFreeBuild() || typeof BuildXP === 'undefined') return '';
+    const r = BuildXP.compute(this.char, { freebies: this.char.build_freebies !== 0 });
+    const fb = r.freebies;
+    const rows = r.lines.map(l =>
+      `<div class="fb-xp-row"><span>${escHtml(l.label)}</span><span class="fb-xp-dots">${l.dots} ${l.dots === 1 ? 'dot' : 'dots'}</span><span class="fb-xp-num">${l.xp}</span></div>`
+    ).join('') || `<div class="fb-xp-row fb-xp-empty"><span>Nothing bought yet</span><span class="fb-xp-num">0</span></div>`;
+
+    const freebieBlock = r.mode === 'freebies' ? `
+      <div class="fb-xp-sub">
+        <div class="fb-xp-row"><span>Freebie points</span><span class="fb-xp-num">${fb.base}${fb.flaws ? ` +${fb.flaws}` : ''}${fb.merits ? ` −${fb.merits}` : ''} = ${fb.pool}</span></div>
+        <div class="fb-xp-row"><span>Spent on ${fb.lines.length} ${fb.lines.length === 1 ? 'dot' : 'dots'}</span><span class="fb-xp-num">−${fb.saved} XP</span></div>
+        ${fb.remaining ? `<div class="fb-xp-row fb-xp-note"><span>${fb.remaining} point${fb.remaining === 1 ? '' : 's'} left — nothing left they can pay for outright</span></div>` : ''}
+        ${fb.over ? `<div class="fb-xp-row fb-xp-warn"><span>Merits cost ${fb.over} more than the pool holds</span></div>` : ''}
+      </div>` : `
+      <div class="fb-xp-sub"><div class="fb-xp-row fb-xp-note"><span>Freebie points are switched off for this build</span></div></div>`;
+
+    return `
+      <div class="fb-xp-meter" id="fb-xp-meter">
+        <div class="fb-xp-head">
+          <span class="fb-xp-title">Free Build</span>
+          <span class="fb-xp-total"><strong>${r.total}</strong> XP</span>
+        </div>
+        <div class="fb-xp-body">
+          ${rows}
+          ${r.mode === 'freebies' && fb.saved ? `<div class="fb-xp-row fb-xp-gross"><span>Before freebies</span><span class="fb-xp-num">${r.gross}</span></div>` : ''}
+          ${freebieBlock}
+          ${r.unpriced.length ? `<p class="fb-xp-unpriced">Not priced in XP: ${r.unpriced.map(escHtml).join(', ')} — the app has no advancement rate for them.</p>` : ''}
+          <p class="fb-xp-foot">Counted from a blank sheet at M20 p. 336 rates. No caps or budgets apply to this character.</p>
+        </div>
+      </div>`;
+  },
+
+  _updateXpMeter() {
+    const el = document.getElementById('fb-xp-meter');
+    if (!el) return;
+    const html = this._xpMeterHTML();
+    if (!html) { el.remove(); return; }
+    el.outerHTML = html;
   },
 
   // ── Main render ───────────────────────────────────────────────────────────
@@ -13437,7 +14532,8 @@ const FreeEdit = {
          </div>`;
 
     el.innerHTML = `
-    ${isChronicle ? `<div class="fe-chronicle-notice">✏️ This character is in a Chronicle — changes will go to the Storyteller for approval before taking effect.</div>` : ''}
+    ${this._xpMeterHTML()}
+    ${isChronicle ? `<div class="fe-chronicle-notice">✎ This character is in a Chronicle — changes will go to the Storyteller for approval before taking effect.</div>` : ''}
 
     <!-- Chronicle Membership -->
     <div class="fe-section fe-section-chronicle">
@@ -13457,9 +14553,13 @@ const FreeEdit = {
         <div class="fe-field"><label>Demeanor</label>${this._input('demeanor', c.demeanor, 'Demeanor archetype')}</div>
         ${c.character_type === 'sorcerer' ? SorcererUI.freeEditIdentityHTML(c) : c.character_type === 'mortal' ? '' : `
         <div class="fe-field"><label>Affiliation</label>${this._input('affiliation', c.affiliation, 'Traditions / Technocracy / Disparates')}</div>
-        <div class="fe-field"><label>Tradition / Convention</label>${this._input('tradition', c.tradition, 'Tradition or Convention')}</div>
+        <div class="fe-field"><label>${c.affiliation === 'Nephandi' ? 'Nephandic Sect' : 'Tradition / Convention'}</label>${this._input('tradition', c.tradition, c.affiliation === 'Nephandi' ? 'Nephandic sect' : 'Tradition or Convention')}</div>
         <div class="fe-field"><label>Faction / Order</label>${this._input('faction', c.faction, 'Faction or order')}</div>
         <div class="fe-field"><label>Essence</label>${this._input('essence', c.essence, 'Dynamic / Pattern / Primordial / Questing')}</div>
+        ${c.affiliation === 'Nephandi' && typeof FALLEN !== 'undefined' ? `
+        <div class="fe-field"><label>The Fall</label>${this._select('nephandi_origin', c.nephandi_origin, FALLEN.ORIGINS.map(o => [o.id, o.name]))}</div>
+        <div class="fe-field"><label>Fell from <span class="fe-secondary-badge">Barabbi only</span></label>${this._select('nephandi_prior_faction', c.nephandi_prior_faction, Object.values(NEPHANDI_PRIOR_GROUPS).flat().map(n => [n, n]))}</div>
+        <div class="fe-field"><label>Infernal Pact</label>${this._select('pact_rating', c.pact_rating || 0, FALLEN.PACT_LEVELS.map(l => [l.level, `${l.level} — ${l.name}`]), 'No pact')}</div>` : ''}
         <div class="fe-field"><label>Affinity Sphere</label>${this._input('affinity_sphere', c.affinity_sphere, 'e.g. life, mind, forces')}</div>
         ${hasDualAffiliation(c) ? `<div class="fe-field"><label>Second Affinity Sphere <span class="fe-secondary-badge">Dual Affiliation</span></label>${this._input('affinity_sphere_2', c.affinity_sphere_2, 'e.g. prime, spirit')}</div>` : ''}`}
       </div>
@@ -13891,8 +14991,35 @@ const FreeEdit = {
       }
     });
 
+    // <select> fires 'input' in current browsers but 'change' everywhere, so the
+    // dropdowns added by _select() are bound here rather than relying on 'input'.
+    el.addEventListener('change', e => {
+      const sel = e.target;
+      if (sel.tagName !== 'SELECT' || !sel.dataset.feField) return;
+      const field = sel.dataset.feField;
+      c[field] = field === 'pact_rating' ? (parseInt(sel.value, 10) || 0) : sel.value;
+      // Only a Barabbus has a prior faction; clearing the origin clears it too.
+      if (field === 'nephandi_origin') {
+        if (sel.value !== 'barabbi') { c.nephandi_prior_faction = ''; c.nephandi_prior_affiliation = ''; }
+        this._render();
+      }
+      if (field === 'nephandi_prior_faction') {
+        const group = Object.entries(NEPHANDI_PRIOR_GROUPS).find(([, n]) => n.includes(sel.value));
+        c.nephandi_prior_affiliation = group ? group[0] : '';
+      }
+    });
+
     FreeEditExtras.attach(el, this);
     if (this.char.character_type === 'sorcerer') SorcererUI.attachFreeEdit(el, this);
+
+    // Reprice after every change. These listeners are attached last and the
+    // work is deferred a task, so the handlers above have finished writing to
+    // this.char before the sheet is read back.
+    if (this._isFreeBuild()) {
+      const reprice = () => setTimeout(() => this._updateXpMeter(), 0);
+      ['click', 'input', 'change'].forEach(evt => el.addEventListener(evt, reprice));
+      reprice();
+    }
 
     // Bottom buttons
     $('#fe-cancel-btn-bottom')?.addEventListener('click', () => this._cancel());
@@ -14170,6 +15297,14 @@ const Obsidian = {
       (char.faction || '');
     const affDisplay = char.character_type === 'sorcerer' ? charAffiliationLabel(char) : (trad || aff || '—');
 
+    const freeBuildMd = (char.build_mode === 'free' && typeof BuildXP !== 'undefined')
+      ? BuildXP.compute(char, { freebies: char.build_freebies !== 0 }) : null;
+    const isFallenMd = char.affiliation === 'Nephandi';
+    const fallenOriginMd = isFallenMd && typeof FALLEN !== 'undefined'
+      ? FALLEN.originById(char.nephandi_origin) : null;
+    const fallenEssenceMd = isFallenMd && typeof FALLEN !== 'undefined'
+      ? FALLEN.essenceForM20(char.essence) : null;
+
     // ── YAML frontmatter (Dataview-compatible) ──────────────────────────────
     const fmLines = [
       '---',
@@ -14190,9 +15325,17 @@ const Obsidian = {
       `paradox: ${char.paradox || 0}`,
       char.affinity_sphere && `affinity_sphere: "${char.affinity_sphere}"`,
       hasDualAffiliation(char) && char.affinity_sphere_2 && `affinity_sphere_2: "${char.affinity_sphere_2}"`,
+      // The Fallen (Book of the Fallen). The sect is already in `tradition`.
+      isFallenMd && `nephandi_origin: "${e(fallenOriginMd?.name || char.nephandi_origin)}"`,
+      isFallenMd && char.nephandi_prior_faction && `nephandi_prior_faction: "${e(char.nephandi_prior_faction)}"`,
+      isFallenMd && fallenEssenceMd && `abyssal_essence: "${e(fallenEssenceMd.name)}"`,
+      isFallenMd && char.pact_rating > 0 && `pact_rating: ${char.pact_rating}`,
+      freeBuildMd    && `build_mode: "free"`,
+      freeBuildMd    && `build_xp: ${freeBuildMd.total}`,
+      freeBuildMd    && `build_freebies: ${freeBuildMd.mode === 'freebies'}`,
       char.id        && `character_id: ${char.id}`,
       shareUrl       && `share_url: "${shareUrl}"`,
-      `tags: [mage, m20, character]`,
+      `tags: [mage, m20, character${isFallenMd ? ', nephandi, fallen' : ''}${freeBuildMd ? ', free-build' : ''}]`,
       '---',
     ].filter(Boolean);
     let md = fmLines.join('\n') + '\n\n';
@@ -14202,9 +15345,14 @@ const Obsidian = {
     md += `| Player | Chronicle | Concept |\n`;
     md += `| :----- | :-------- | :------ |\n`;
     md += `| ${e(char.player || '—')} | ${e(char.chronicle || '—')} | ${e(char.concept || '—')} |\n\n`;
-    md += `| Affiliation | Essence | Nature / Demeanor |\n`;
+    md += `| Affiliation | ${isFallenMd ? 'Abyssal Essence' : 'Essence'} | Nature / Demeanor |\n`;
     md += `| :---------- | :------ | :---------------- |\n`;
-    md += `| ${e(affDisplay)} | ${e(char.essence || '—')} | ${e(char.nature || '—')} / ${e(char.demeanor || '—')} |\n\n`;
+    md += `| ${e(affDisplay)} | ${e(fallenEssenceMd ? `${fallenEssenceMd.name} (${char.essence})` : (char.essence || '—'))} | ${e(char.nature || '—')} / ${e(char.demeanor || '—')} |\n\n`;
+    if (isFallenMd) {
+      md += `| The Fall | ${char.nephandi_prior_faction ? 'Fell from' : 'Sect'} | ${char.pact_rating > 0 ? 'Infernal Pact' : 'Path'} |\n`;
+      md += `| :------- | :-------- | :------------ |\n`;
+      md += `| ${e(fallenOriginMd?.name || '—')} | ${e(char.nephandi_prior_faction || char.tradition || '—')} | ${char.pact_rating > 0 ? `${char.pact_rating} — ${e(FALLEN.pactLevel(char.pact_rating)?.name || '')}` : 'The Fallen'} |\n\n`;
+    }
     md += '---\n\n';
 
     // ── Attributes ──────────────────────────────────────────────────────────

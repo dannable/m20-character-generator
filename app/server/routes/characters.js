@@ -5,6 +5,8 @@ const { PRISM, normalizeCharacterFocus } = require('../prism');
 const PrismXp = require('../prism');
 const Sorc = require('../sorcerer');
 const { normalizeCharacterSorcerer } = Sorc;
+const { normalizeCharacterNephandi } = require('../nephandi');
+const { normalizeCharacterFreeBuild } = require('../freebuild');
 const Rules = require('../validate');
 
 const JSON_FIELDS = ['talents','skills','knowledges','backgrounds','spheres',
@@ -67,6 +69,10 @@ const EDITABLE_FIELDS = new Set([
   'numina_style','numina_secondary','casting_attribute','affinity_path','rituals','artifacts',
   // Prism of Focus (see server/prism.js)
   'focus_mode','tenets','paradigm_preset','practice_ratings','practice_specialties',
+  // Nephandi (see server/nephandi.js) — the sect itself lives in `tradition`
+  'nephandi_origin','nephandi_prior_affiliation','nephandi_prior_faction','pact_rating',
+  // Free Build (see server/freebuild.js) — a build mode, not a character type
+  'build_mode','build_freebies',
 ]);
 
 // ── Columns a plain POST / PUT may write ──────────────────────────────────────
@@ -129,6 +135,7 @@ function computeDiff(originalRow, proposed) {
     { key:'wits',          label:'Wits' },          { key:'arete',        label:'Arete' },
     { key:'willpower',     label:'Willpower' },     { key:'quintessence', label:'Quintessence' },
     { key:'paradox',       label:'Paradox' },
+    { key:'pact_rating',   label:'Infernal Pact' },
   ];
   const TEXTS = [
     { key:'name',          label:'Name' },          { key:'player',       label:'Player' },
@@ -138,6 +145,9 @@ function computeDiff(originalRow, proposed) {
     { key:'demeanor',      label:'Demeanor' },       { key:'paradigm',     label:'Paradigm' },
     { key:'practice',      label:'Practice' },       { key:'affinity_sphere', label:'Affinity Sphere' }, { key:'affinity_sphere_2', label:'Second Affinity Sphere' },
     { key:'focus_mode',    label:'Focus Mode' },
+    { key:'nephandi_origin', label:'Nephandic Origin' },
+    { key:'nephandi_prior_affiliation', label:'Prior Allegiance' },
+    { key:'nephandi_prior_faction', label:'Prior Faction' },
   ];
   const OBJ_TRAITS = [
     { key:'talents',     label:'Talent' },  { key:'skills',      label:'Skill' },
@@ -347,20 +357,41 @@ router.get('/:id', (req, res) => {
 router.post('/', (req, res) => {
   try {
     if (!req.body.name || !req.body.name.trim()) return res.status(400).json({ error: 'Character name is required' });
-    const { join_code, chronicle_id: _cid, _join_code: _jc, override: _ov, ...bodyRest } = req.body;
+    const { join_code, chronicle_id: _cid, _join_code: _jc, override: _ov,
+            is_npc: wantsNpc, npc_chronicle_id: npcChronicleId, ...bodyRest } = req.body;
     normalizeCharacterFocus(bodyRest, null);
     normalizeCharacterSorcerer(bodyRest, null);
+    normalizeCharacterNephandi(bodyRest, null);
+    normalizeCharacterFreeBuild(bodyRest);
     // Resolve the chronicle up front so the creation rules can be checked before the insert
     let joinChronicleId = null;
     if (join_code && req.session.role !== 'guest') {
       const chron = db.prepare('SELECT id FROM chronicles WHERE join_code = ?').get(join_code.trim().toUpperCase());
       if (chron) joinChronicleId = chron.id;
     }
+    // An NPC belongs to one chronicle and may only be made by that chronicle's
+    // Storyteller. is_npc is deliberately NOT in WRITABLE_FIELDS: it is set here
+    // or not at all, so a player cannot label their own character one.
+    let isNpc = 0;
+    if (wantsNpc) {
+      const cid = parseInt(npcChronicleId, 10);
+      if (!cid) return res.status(400).json({ error: 'An NPC needs a chronicle' });
+      if (!isChronicleST(req, cid) && req.session.role !== 'admin') {
+        return res.status(403).json({ error: 'Only the Storyteller of that Chronicle may create its NPCs' });
+      }
+      isNpc = 1;
+      joinChronicleId = cid;
+      bodyRest.is_npc = 1;   // so the rules check sees it (NPCs are exempt from allowFreeBuild)
+    }
+    // Free Build is exempt from budgets and caps but NOT from the Chronicle's
+    // admission rules — validate-character.js draws that line, so the check
+    // runs for every character and a barred Free Build is still refused here.
     const check = Rules.check(bodyRest, joinChronicleId, { creation: true });
     const rejected = Rules.gate(req, check, { characterName: req.body.name, isDraft: !!bodyRest.is_draft, canOverride: req.session.role === 'admin' || (joinChronicleId && isChronicleST(req, joinChronicleId)) });
     if (rejected) return res.status(400).json(rejected);
     const data = pickFields(serializeCharacter(bodyRest), WRITABLE_FIELDS);
     data.user_id = req.session.userId;
+    data.is_npc = isNpc;
     const cols = Object.keys(data).join(', ');
     const placeholders = Object.keys(data).map(k => `@${k}`).join(', ');
     const result = db.prepare(`INSERT INTO characters (${cols}) VALUES (${placeholders})`).run(data);
@@ -399,8 +430,11 @@ router.put('/:id', (req, res) => {
 
     normalizeCharacterFocus(rest, existing);
     normalizeCharacterSorcerer(rest, existing);
+    normalizeCharacterNephandi(rest, existing);
+    normalizeCharacterFreeBuild(rest);
     const willBeDraft = rest.is_draft !== undefined ? !!rest.is_draft : !!existing.is_draft;
-    const check = Rules.check({ ...parseCharacter(existing), ...rest }, targetChronicleId, { creation: !!existing.is_draft });
+    const mergedRow = { ...parseCharacter(existing), ...rest };
+    const check = Rules.check(mergedRow, targetChronicleId, { creation: !!existing.is_draft });
     const rejected = Rules.gate(req, check, { characterName: existing.name, isDraft: willBeDraft, canOverride: isAdmin || (targetChronicleId && isChronicleST(req, targetChronicleId)) });
     if (rejected) return res.status(400).json(rejected);
     if (chronicleChange !== null) {
@@ -488,7 +522,10 @@ router.post('/:id/edit-request', (req, res) => {
     if (!proposed || !proposed.name) return res.status(400).json({ error: 'proposed character data required' });
     normalizeCharacterFocus(proposed, existing);
     normalizeCharacterSorcerer(proposed, existing);
-    const check = Rules.check({ ...parseCharacter(existing), ...proposed }, existing.chronicle_id, { creation: false });
+    normalizeCharacterNephandi(proposed, existing);
+    normalizeCharacterFreeBuild(proposed);
+    const mergedProposed = { ...parseCharacter(existing), ...proposed };
+    const check = Rules.check(mergedProposed, existing.chronicle_id, { creation: false });
     const rejected = Rules.gate(req, check, { characterName: existing.name, isDraft: false, canOverride: req.session.role === 'admin' || isChronicleST(req, existing.chronicle_id) });
     if (rejected) return res.status(400).json(rejected);
 
