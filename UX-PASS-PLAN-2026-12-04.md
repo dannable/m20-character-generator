@@ -191,3 +191,39 @@ Site-wide and low risk; it improves every page at once.
 
 ### Ongoing: merge duplicate components
 Tabs, chips, badges and buttons become one base component each, and the old class names become aliases. Each phase does this for the pages it touches, rather than in one large refactor.
+
+#### Components (done, 2026-12-04)
+The "Components" section near the top of `style.css` (after the tokens and
+links) holds one base per family. Older per-feature class names are listed in
+the base selectors as aliases, so markup and tests did not change; their own
+rules keep only margins and layout.
+
+- **Badge** `.badge`: a read-only label in the label font, small caps, pill
+  shape. Size `.badge--sm`. Tones `.badge--gold`, `--purple`/`--info`,
+  `--success`, `--warning`, `--danger`; neutral is the default. The tone
+  rules are shared with chips and the calendar's `.chip-*` labels.
+- **Chip** `.chip`: a pill you press. Selected: `.is-on` or
+  `[aria-pressed="true"]` (old: `.setting-chip.active`, `.roll-chip.on`).
+  Tones `.chip--gold`, `.chip--purple`. 44px on touch screens.
+- **Tabs** `.tabs` > `.tab`: underline tabs; selected is `.is-active` or
+  `[aria-selected="true"]`. `.tabs--seg` joins them into a segmented control
+  (sign-in); `.tab--pill` gives each tab its own outline (small filters).
+- **Buttons**: `.btn-primary` (the one main action), `.btn-secondary`,
+  `.btn-ghost` (also plain `.btn`), `.btn-success`, `.btn-danger`
+  (destructive only), `.btn-link`, size `.btn-sm`, `.is-active`; one shared
+  disabled look. Row tools: `.btn-remove` (small ×) and `.btn-add` (dashed
+  "+ Add" row).
+
+To add a variant: use the base class plus a modifier in new markup
+(`class="badge badge--gold"`). If a new tone or size is needed, add one
+modifier rule in the Components section with the foundation tokens, not a new
+one-off rule further down. To fold an old one-off class in, add it to the base
+and tone selector lists and delete its duplicated declarations.
+
+Left separate on purpose: `.priority-chip` (a draggable row, not a chip),
+`.setting-cal-chip` layout (calendar cells), `.card-chronicle-badge` and
+`.sheet-xp-pill` (two-part blocks; they take only the gold tone),
+`.nav-btn` (header), `.focus-mode-btn` (option cards), `.consult-fates-btn`,
+`.btn-discord` (brand colour), and small icon controls (`.qp-btn`,
+`.char-fav-btn`, `.archetype-nd-btn`, `.member-menu-btn`, `.rte-btn`,
+`.like-btn`), `.mf-badge-fallen`/`-investment` (their own solid colours).
