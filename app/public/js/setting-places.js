@@ -97,8 +97,7 @@ Object.assign(SettingUI, {
       ${this._revealHTML('place', p?.id)}
       <label class="setting-block">Secret notes<textarea class="form-input" id="spl-notes" rows="2">${escHtml(v.notes)}</textarea></label>
       ${p && !ro ? `<div class="setting-modal-extra">
-        ${this._d.factions.some(f => f.id !== p.controller_id && !f.archived) ? '<button class="btn-ghost btn-sm" id="spl-seize">+ Seize goal for…</button>' : ''}
-        <button class="btn-danger btn-sm" id="spl-delete">Delete place</button></div>` : ''}`,
+        ${this._d.factions.some(f => f.id !== p.controller_id && !f.archived) ? '<button class="btn-ghost btn-sm" id="spl-seize">+ Seize goal for…</button>' : ''}</div>` : ''}`,
       ro ? null : async () => {
         const body = { name: $('#spl-name').value, line: $('#spl-line').value, kind: $('#spl-kind').value, rating: +$('#spl-rating').value,
           asset: $('#spl-asset').value, controller_id: $('#spl-holder').value || null,
@@ -112,6 +111,7 @@ Object.assign(SettingUI, {
         } catch (err) { toast(err.message, 'error'); $('#modal-confirm').disabled = false; }
       }, p ? 'Save' : 'Add', 'btn-primary');
     if (ro) $('#modal-confirm').style.display = 'none';
+    if (p && !ro) this._modalDelete('spl-delete', 'Delete');
     this._wireReveal();
     const fillKinds = () => {
       const types = this._placeTypes($('#spl-line').value);

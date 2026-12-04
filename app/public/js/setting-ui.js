@@ -19,6 +19,7 @@ const SettingUI = {
   // (App.closeModal removes it again)
   _modal(title, html, onConfirm, label, cls, width) {
     App.showModal(title, html, onConfirm, label, cls);
+    $('.modal-footer .setting-modal-delete')?.remove();
     const box = document.querySelector('.modal-box');
     if (box) { box.classList.add('setting-modal'); if (width) box.style.maxWidth = width; }
   },
@@ -154,7 +155,7 @@ const SettingUI = {
     }
     if (!sid) { toast('This chronicle has no setting yet.', 'error'); return; }
     if (this._c?.id !== sid) this._cal = { month: null, day: null };
-    this._c = { id: sid }; this._from = from; this._view = null;
+    this._c = { id: sid }; this._from = from; this._view = null; this._titleEditing = false;
     if (opts.tab) this._tab = opts.tab;
     App.showPage('chronicle');
     Router.set(`/settings/${sid}${this._tab ? `?tab=${this._tab}` : ''}`, { view: 'setting', id: sid });
@@ -183,14 +184,13 @@ const SettingUI = {
     else body = { factions: () => this._factionsHTML(), goals: () => this._goalsHTML(), cast: () => this._castHTML(), places: () => this._placesHTML(), relations: () => this._relationsHTML(),
       calendar: () => this._calendarHTML(), turns: () => this._turnsHTML(), players: () => this._playersHTML(), tables: () => this._tablesHTML(), reference: () => this._referenceHTML() }[this._tab]();
     const st = d.setting, from = this._from;
+    const backLabel = this._view ? 'Back' : from ? 'Chronicle' : 'Home';
+    const backTitle = this._view ? 'Back to the list' : from ? `Back to ${from.name}` : 'Back to the home page';
     $('#chronicle-content').innerHTML = `
-      <div class="chronicle-page setting-page">
+      <div class="chronicle-page setting-page setting-ws">
         <div class="session-top setting-top">
-          <button class="btn-ghost" id="setting-back">← ${escHtml(this._view ? 'Back' : from ? from.name : 'Home')}</button>
-          <div class="setting-title-fields">
-            <label class="setting-title-field">City <input class="form-input setting-city-input" id="setting-name" value="${escHtml(st.name)}" maxlength="120" aria-label="City"></label>
-            <label class="setting-title-field">Year <input class="form-input setting-year-input" id="setting-year" value="${escHtml(st.year)}" maxlength="40" placeholder="1999" aria-label="Year"></label>
-          </div>
+          <button class="btn-ghost" id="setting-back" title="${escHtml(backTitle)}" aria-label="${escHtml(backTitle)}">← ${escHtml(backLabel)}</button>
+          <div class="setting-title" id="setting-title">${this._titleHTML()}</div>
           ${!d.factions.length ? '<button class="btn-primary btn-sm" id="setting-wizard">City wizard</button>' : ''}
           <span class="setting-era">${d.chronicles.length ? 'Played in ' + d.chronicles.map(c => escHtml(c.name)).join(', ') : 'Not attached to a chronicle yet'}</span>
         </div>
@@ -214,17 +214,7 @@ const SettingUI = {
       if (this._from) Chronicle.showDetail(this._from.id); else App.showDashboard();
     });
     $('#setting-wizard')?.addEventListener('click', () => SettingWizard.open(this._c.id, { from: this._from }));
-    const saveField = (id, key) => $(id)?.addEventListener('change', async e => {
-      const v = e.target.value.trim();
-      if (key === 'name' && !v) { e.target.value = this._d.setting.name; toast('The setting needs a name.', 'error'); return; }
-      try {
-        const s = await this._api('PUT', `/api/living-settings/${this._c.id}`, { [key]: v });
-        this._d.setting = { ...this._d.setting, name: s.name, year: s.year }; this._c = this._d.setting;
-        toast('Saved', 'success');
-      } catch (err) { toast(err.message, 'error'); }
-    });
-    saveField('#setting-name', 'name');
-    saveField('#setting-year', 'year');
+    this._wireTitle();
     $$('.setting-tab').forEach(b => b.addEventListener('click', () => {
       if (b.dataset.tab !== 'turns' && this._turn?.status !== 'draft') this._turn = null;
       this._view = null; this._tab = b.dataset.tab; Router.set(`/settings/${this._c.id}?tab=${this._tab}`, { view: 'setting', id: this._c.id }); this._render();
@@ -234,6 +224,61 @@ const SettingUI = {
     if (this._view?.kind === 'goal') return this._wireGoalEditor();
     ({ factions: () => this._wireFactions(), goals: () => this._wireGoals(), cast: () => this._wireCast(), places: () => this._wirePlaces(), relations: () => this._wireRelations(),
       calendar: () => this._wireCalendar(), turns: () => this._wireTurns(), players: () => this._wirePlayers(), tables: () => this._wireTables(), reference: () => {} })[this._tab]();
+  },
+
+  // ── The city and year: read-only text with ✎; inline inputs while editing ──
+  _titleHTML() {
+    const st = this._d.setting;
+    if (this._titleEditing) return `<div class="setting-title-fields">
+        <label class="setting-title-field">City <input class="form-input setting-city-input" id="setting-name" value="${escHtml(st.name)}" maxlength="120" aria-label="City"></label>
+        <label class="setting-title-field">Year <input class="form-input setting-year-input" id="setting-year" value="${escHtml(st.year)}" maxlength="40" placeholder="1999" aria-label="Year"></label>
+        <button class="btn-secondary btn-sm setting-title-done" id="setting-title-done">Done</button>
+      </div>`;
+    return `<h2 class="setting-title-text"><span class="setting-city-text" id="setting-name-text">${escHtml(st.name)}</span>${st.year ? ` <span class="setting-year-text" id="setting-year-text">${escHtml(st.year)}</span>` : ''}</h2>
+      <button class="btn-ghost btn-sm setting-title-edit" id="setting-title-edit" title="Edit the city and year" aria-label="Edit the city and year">✎</button>`;
+  },
+  _wireTitle() {
+    const host = $('#setting-title'); if (!host) return;
+    const redraw = focus => { host.innerHTML = this._titleHTML(); this._wireTitle(); if (focus) $(focus)?.focus(); };
+    $('#setting-title-edit')?.addEventListener('click', () => { this._titleEditing = true; redraw('#setting-name'); $('#setting-name')?.select(); });
+    if (!this._titleEditing) return;
+    const saveField = (id, key) => $(id)?.addEventListener('change', e => {
+      const v = e.target.value.trim();
+      if (key === 'name' && !v) { e.target.value = this._d.setting.name; toast('The setting needs a name.', 'error'); return; }
+      this._titleSaving = (async () => {
+        try {
+          const s = await this._api('PUT', `/api/living-settings/${this._c.id}`, { [key]: v });
+          this._d.setting = { ...this._d.setting, name: s.name, year: s.year }; this._c = this._d.setting;
+          toast('Saved', 'success');
+        } catch (err) { toast(err.message, 'error'); }
+      })();
+    });
+    saveField('#setting-name', 'name');
+    saveField('#setting-year', 'year');
+    const done = async () => { await this._titleSaving; this._titleEditing = false; redraw('#setting-title-edit'); };
+    $('#setting-title-done')?.addEventListener('click', done);
+    $$('#setting-name, #setting-year').forEach(el => el.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); el.blur(); done(); }
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this._titleEditing = false; redraw('#setting-title-edit'); }
+    }));
+  },
+
+  // Sourcebook reference in an editor: folded away, open by default on wide screens
+  _refDetails(summary, html) {
+    const open = window.matchMedia?.('(min-width: 901px)').matches;
+    return `<details class="setting-ref-details"${open ? ' open' : ''}><summary>${escHtml(summary)}</summary>${html}</details>`;
+  },
+  // A cast or place modal's Delete sits in the modal's footer, apart from Save
+  // and Cancel. It is taken out again when the modal closes.
+  _modalDelete(id, label) {
+    const foot = $('.modal-footer'); if (!foot) return null;
+    foot.querySelector('.setting-modal-delete')?.remove();
+    foot.insertAdjacentHTML('afterbegin', `<button class="btn-danger setting-modal-delete" id="${id}">${escHtml(label)}</button>`);
+    if (!this._modalObs) {
+      this._modalObs = new MutationObserver(() => { if ($('#modal-overlay')?.style.display === 'none') $('.modal-footer .setting-modal-delete')?.remove(); });
+      this._modalObs.observe($('#modal-overlay'), { attributes: true, attributeFilter: ['style'] });
+    }
+    return $('#' + id);
   },
 
   // ── Shared bits ────────────────────────────────────────────────────────────
@@ -300,7 +345,7 @@ const SettingUI = {
       <div class="setting-toolbar">
         <div class="setting-chips">
           <button class="setting-chip${!F.line ? ' active' : ''}" data-line="">All</button>
-          ${SettingData.LINE_ORDER.map(l => `<button class="setting-chip${F.line === l ? ' active' : ''}" data-line="${l}">${this._lineLabel(l)}</button>`).join('')}
+          ${SettingData.LINE_ORDER.filter(l => F.line === l || all.some(f => f.line === l && (F.archived || !f.archived))).map(l => `<button class="setting-chip${F.line === l ? ' active' : ''}" data-line="${l}">${this._lineLabel(l)}</button>`).join('')}
         </div>
         <input type="search" class="form-input setting-search" id="setting-fq" placeholder="Search factions" value="${escHtml(F.q)}">
         <label class="setting-check"><input type="checkbox" id="setting-farch"${F.archived ? ' checked' : ''}> Show archived</label>
@@ -352,50 +397,76 @@ const SettingUI = {
   },
 
   // ── Template picker ────────────────────────────────────────────────────────
+  // The city wizard's card browser: a tab per game line (the lines already in
+  // the city first, the rest behind "More lines"), cards grouped under their
+  // parent faction, and the picked card's sourcebook entry beside it.
   async _templatePicker() {
-    this._modal('Add a faction from the sourcebooks', '<div class="chronicle-loading">Loading templates…</div>', null, 'Add faction', 'btn-primary', 'min(960px, 100% - 24px)');
+    this._modal('Add a faction from the sourcebooks', '<div class="chronicle-loading">Loading templates…</div>', null, 'Add faction', 'btn-primary', 'min(1100px, 100% - 24px)');
     $('#modal-confirm').disabled = true;
     let data;
     try { data = await SettingData.loadTemplates(); }
     catch (err) { $('#modal-body').innerHTML = `<p class="error-msg">${escHtml(err.message)}</p>`; return; }
-    const st = { line: this._filter.line || '', q: '', pick: null };
+    const W = SettingWizard;
+    const withTpl = SettingData.LINE_ORDER.filter(l => data.factions.some(t => t.line === l));
+    const inPlay = withTpl.filter(l => this._d.factions.some(f => !f.archived && f.line === l));
+    const st = { line: (this._filter.line && withTpl.includes(this._filter.line)) ? this._filter.line : (inPlay[0] || withTpl[0]), q: '', pick: null,
+      more: !inPlay.length || (this._filter.line && !inPlay.includes(this._filter.line)) };
     const byId = Object.fromEntries(data.factions.map(t => [t.id, t]));
     const have = new Set(this._d.factions.map(f => f.template_id).filter(Boolean));
-    const list = () => {
-      const q = st.q.trim().toLowerCase();
-      const rows = data.factions.filter(t => (!st.line || t.line === st.line) &&
-        (!q || (t.name + ' ' + t.kind + ' ' + (byId[t.parent]?.name || '')).toLowerCase().includes(q)));
-      return rows.length ? rows.slice(0, 400).map(t => `<button class="setting-tpl-row${st.pick === t.id ? ' active' : ''}" data-tid="${escHtml(t.id)}">
-          ${this._glyph(t.line)} <span class="setting-tpl-name">${escHtml(t.name)}</span>
-          <span class="setting-kind">${escHtml(t.kind)}${t.parent && byId[t.parent] ? ' · ' + escHtml(byId[t.parent].name) : ''}</span>
-          ${have.has(t.id) ? '<span class="setting-have" title="Already in this chronicle">✓</span>' : ''}
-        </button>`).join('') : '<p class="chronicle-empty-state">No templates match.</p>';
-    };
-    const preview = () => {
-      const t = byId[st.pick];
-      if (!t) return '<p class="chronicle-empty-state">Pick a template to see what it brings.</p>';
-      return this._templateRefHTML(t, true);
+    const haveTag = '<span class="wizard-tag wizard-tag-have">in the city</span>';
+    const panes = withTpl.map(l => { const gs = W._groups(l); return `<div class="wizard-pane" data-line="${l}"${l === st.line ? '' : ' hidden'}>
+        <h4 class="wizard-pane-h">${this._glyph(l)} ${escHtml(this._lineLabel(l))}</h4>
+        ${gs.map(g => `<section class="wizard-group">
+          <h5 class="wizard-group-h">${g.head ? escHtml(g.head.name) + ' and its parts' : gs.length > 1 ? 'Standing alone' : ''}</h5>
+          <div class="wizard-cards">${g.members.map(([t, d]) => W._cardHTML(t, d, l, false, have.has(t.id) ? haveTag : '')).join('')}</div>
+        </section>`).join('')}
+      </div>`; }).join('');
+    const tabs = () => {
+      const lines = st.more ? [...inPlay, ...withTpl.filter(l => !inPlay.includes(l))] : inPlay;
+      return `${lines.map(l => `<button class="setting-tab${l === st.line && !st.q ? ' active' : ''}${inPlay.includes(l) ? '' : ' setting-tpl-other'}" role="tab" aria-selected="${l === st.line && !st.q}" data-tline="${l}">${this._glyph(l)} ${escHtml(this._lineLabel(l))}</button>`).join('')}
+        ${st.more || !inPlay.length ? '' : `<button class="setting-tab setting-tpl-more" id="tpl-more" title="Game lines not yet in this city">More lines…</button>`}`;
     };
     $('#modal-body').innerHTML = `
-      <div class="setting-tpl">
+      <div class="setting-tpl setting-tpl-cards">
         <div class="setting-tpl-left">
-          <select class="form-input" id="tpl-line"><option value="">All game lines</option>
-            ${SettingData.LINE_ORDER.map(l => `<option value="${l}"${st.line === l ? ' selected' : ''}>${this._lineLabel(l)}</option>`).join('')}</select>
-          <input type="search" class="form-input" id="tpl-q" placeholder="Search: Tremere, Pentex, sept, police…">
-          <div class="setting-tpl-list" id="tpl-list">${list()}</div>
+          <div class="wizard-browse-bar">
+            <div class="setting-tabs wizard-linetabs" role="tablist" aria-label="Game lines" id="tpl-tabs">${tabs()}</div>
+            <input type="search" class="form-input setting-search" id="tpl-q" placeholder="Search every line" aria-label="Search the sourcebooks">
+          </div>
+          <div class="wizard-panes setting-tpl-list" id="tpl-list">${panes}</div>
+          <p class="setting-hint" id="tpl-none" hidden>No templates match.</p>
         </div>
-        <div class="setting-tpl-preview" id="tpl-preview">${preview()}</div>
+        <div class="setting-tpl-preview" id="tpl-preview"><p class="chronicle-empty-state">Pick a faction to see what it brings.</p></div>
       </div>`;
-    const wireRows = () => $$('.setting-tpl-row').forEach(b => b.addEventListener('click', () => {
-      st.pick = b.dataset.tid;
-      $$('.setting-tpl-row').forEach(x => x.classList.toggle('active', x === b));
-      $('#tpl-preview').innerHTML = preview(); $('#tpl-preview').scrollTop = 0;
+    const list = $('#tpl-list');
+    const filter = () => {
+      const q = st.q.trim().toLowerCase();
+      list.classList.toggle('searching', !!q);
+      let any = false;
+      $$('.wizard-pane', list).forEach(p => {
+        let n = 0;
+        $$('.wizard-card', p).forEach(c => { const hit = !q || c.dataset.search.includes(q) || c.dataset.tid === q; c.hidden = !hit; if (hit) n++; });
+        $$('.wizard-group', p).forEach(g => { g.hidden = !$$('.wizard-card', g).some(c => !c.hidden); });
+        p.hidden = q ? !n : p.dataset.line !== st.line;
+        if (!p.hidden && n) any = true;
+      });
+      $('#tpl-none').hidden = any;
+      $('#tpl-tabs').innerHTML = tabs(); wireTabs();
+    };
+    const wireTabs = () => {
+      $$('[data-tline]').forEach(b => b.addEventListener('click', () => { st.line = b.dataset.tline; st.q = ''; $('#tpl-q').value = ''; filter(); list.scrollTop = 0; }));
+      $('#tpl-more')?.addEventListener('click', () => { st.more = true; filter(); });
+    };
+    $$('.wizard-card', list).forEach(c => c.addEventListener('click', () => {
+      st.pick = c.dataset.tid;
+      $$('.wizard-card', list).forEach(x => { const on = x === c; x.classList.toggle('picked', on); x.setAttribute('aria-pressed', String(on)); });
+      const pv = $('#tpl-preview');
+      pv.innerHTML = this._templateRefHTML(byId[st.pick], true); pv.scrollTop = 0;
       $('#modal-confirm').disabled = false;
+      if (window.matchMedia('(max-width: 900px)').matches) pv.scrollIntoView({ block: 'start', behavior: 'smooth' });
     }));
-    const relist = () => { $('#tpl-list').innerHTML = list(); wireRows(); };
-    $('#tpl-line').addEventListener('change', e => { st.line = e.target.value; relist(); });
-    $('#tpl-q').addEventListener('input', e => { st.q = e.target.value; relist(); });
-    wireRows();
+    $('#tpl-q').addEventListener('input', e => { st.q = e.target.value; filter(); });
+    wireTabs();
     $('#modal-confirm').onclick = async () => {
       const t = byId[st.pick]; if (!t) return;
       $('#modal-confirm').disabled = true;
@@ -408,7 +479,6 @@ const SettingUI = {
       } catch (err) { toast(err.message, 'error'); $('#modal-confirm').disabled = false; }
     };
   },
-
   // Body for a new faction built from a template. If the chronicle already has
   // the template's parent (by template id), link it.
   _fromTemplate(t) {
@@ -539,7 +609,7 @@ const SettingUI = {
             <textarea class="form-input" id="sf-notes" rows="3">${escHtml(f.notes)}</textarea></label>
           ${v.id ? `<label class="setting-check"><input type="checkbox" id="sf-archived"${f.archived ? ' checked' : ''}> Archived (destroyed, dissolved or left the city)</label>` : ''}
 
-          ${ro ? '' : `<div class="setting-editor-actions">
+          ${ro ? '' : `<div class="setting-editor-actions setting-editor-bar">
             <button class="btn-primary" id="sf-save">${v.id ? 'Save' : 'Create faction'}</button>
             <button class="btn-ghost" id="sf-cancel">Cancel</button>
             ${v.id ? '<button class="btn-danger" id="sf-delete">Delete</button>' : ''}
@@ -558,7 +628,7 @@ const SettingUI = {
           <div class="setting-side-block"><div class="chronicle-info-label">Relations</div>
             ${rels.map(r => { const o = this._faction(r.faction_a === v.id ? r.faction_b : r.faction_a);
               return `<div class="setting-side-row"><span>${escHtml(o?.name || '?')}</span><span class="${this._relClass(r.value)}">${this._signed(r.value)} ${SettingData.RELATION[r.value]}</span></div>`; }).join('') || '<p class="setting-hint">None set. Use the Relations tab.</p>'}</div>` : ''}
-          ${tpl ? `<div class="setting-side-block">${this._templateRefHTML(tpl, true)}</div>`
+          ${tpl ? `<div class="setting-side-block">${this._refDetails(`Sourcebook: ${tpl.name}`, this._templateRefHTML(tpl, true))}</div>`
             : f.template_id ? '<p class="setting-hint">Loading the sourcebook reference…</p>' : ''}
         </aside>
       </div>`;
@@ -719,7 +789,6 @@ const SettingUI = {
       <label class="setting-block">Player-facing text <small class="setting-hint">Players see name, role, this text and the faction (if they know it).</small><textarea class="form-input" id="sk-public" rows="2">${escHtml(v.public_text)}</textarea></label>
       ${this._revealHTML('cast', k?.id)}
       <label class="setting-block">Secret notes<textarea class="form-input" id="sk-notes" rows="3">${escHtml(v.notes)}</textarea></label>
-      ${k && !ro ? '<div class="setting-modal-extra"><button class="btn-danger btn-sm" id="sk-delete">Delete cast member</button></div>' : ''}
       ${k?.character_id ? '<div class="setting-modal-extra"><button class="btn-ghost btn-sm" id="sk-open-sheet">Open NPC sheet</button></div>' : ''}`,
       ro ? null : async () => {
         const body = { name: $('#sk-name').value, line: $('#sk-line').value, faction_id: $('#sk-faction').value || null,
@@ -733,6 +802,7 @@ const SettingUI = {
         } catch (err) { toast(err.message, 'error'); $('#modal-confirm').disabled = false; }
       }, k ? 'Save' : 'Add', 'btn-primary');
     if (ro) $('#modal-confirm').style.display = 'none';
+    if (k && !ro) this._modalDelete('sk-delete', 'Delete');
     const fillRoles = () => { $('#sk-roles').innerHTML = this._roleSuggestions(+$('#sk-faction').value).map(r => `<option value="${escHtml(r)}">`).join(''); };
     fillRoles();
     this._wireReveal();
@@ -757,24 +827,51 @@ const SettingUI = {
   _relationsHTML() {
     const F = this._filter;
     const fs = this._d.factions.filter(f => !f.archived && (!F.relLine || f.line === F.relLine));
+    const used = new Set(this._d.factions.filter(f => !f.archived).map(f => f.line));
     const chips = `<div class="setting-chips">
       <button class="setting-chip${!F.relLine ? ' active' : ''}" data-rline="">All</button>
-      ${SettingData.LINE_ORDER.map(l => `<button class="setting-chip${F.relLine === l ? ' active' : ''}" data-rline="${l}">${this._lineLabel(l)}</button>`).join('')}</div>`;
+      ${SettingData.LINE_ORDER.filter(l => used.has(l) || F.relLine === l).map(l => `<button class="setting-chip${F.relLine === l ? ' active' : ''}" data-rline="${l}">${this._lineLabel(l)}</button>`).join('')}</div>`;
     if (fs.length < 2) return `<div class="setting-toolbar">${chips}</div><div class="chronicle-empty-state setting-empty">Relations need at least two factions${F.relLine ? ' in this game line' : ''}.</div>`;
+    return `<div class="setting-toolbar">${chips}<span class="setting-hint setting-rel-hint-mx">Click a cell to set how two factions stand. Relations are mutual.</span>
+        <span class="setting-hint setting-rel-hint-seen">Pick a faction to see how it stands with every other. Tap a name to see it from there.</span></div>
+      <div class="setting-rel-matrix" id="rel-matrix">${this._relMatrixHTML(fs)}</div>
+      <div class="setting-rel-seen" id="rel-seen">${this._relSeenHTML(fs)}</div>
+      <div id="rel-notable">${this._relNotableHTML(fs)}</div>`;
+  },
+  _relMatrixHTML(fs) {
     const cell = (a, b) => {
       if (a.id === b.id) return '<td class="setting-mx-self"></td>';
       const r = this._relValue(a.id, b.id), v = r?.value || 0;
       return `<td><button class="setting-mx-cell ${this._relClass(v)}${r?.note ? ' has-note' : ''}" data-a="${a.id}" data-b="${b.id}"
         title="${escHtml(a.name)} ↔ ${escHtml(b.name)}: ${SettingData.RELATION[v]}${r?.note ? ' — ' + escHtml(r.note) : ''}">${v ? this._signed(v) : '·'}</button></td>`;
     };
-    const notable = this._d.relations.filter(r => fs.some(f => f.id === r.faction_a) && fs.some(f => f.id === r.faction_b))
-      .sort((x, y) => Math.abs(y.value) - Math.abs(x.value));
-    return `<div class="setting-toolbar">${chips}<span class="setting-hint">Click a cell to set how two factions stand. Relations are mutual.</span></div>
-      <div class="setting-mx-wrap"><table class="setting-mx">
+    return `<div class="setting-mx-wrap"><table class="setting-mx">
         <thead><tr><th></th>${fs.map((f, i) => `<th title="${escHtml(f.name)}"><span>${i + 1}</span></th>`).join('')}</tr></thead>
         <tbody>${fs.map((a, i) => `<tr><th class="setting-mx-name" title="${escHtml(a.name)}">${i + 1}. ${this._glyph(a.line)} ${escHtml(a.name)}</th>${fs.map(b => cell(a, b)).join('')}</tr>`).join('')}</tbody>
-      </table></div>
-      <div class="ornate-divider">— Notable relations —</div>
+      </table></div>`;
+  },
+  // Phones: the city wizard's "seen from" list. One faction, and how it stands
+  // with each of the others; a name makes that faction the one seen from.
+  _relSeenHTML(fs) {
+    if (!fs.some(f => f.id === this._relFocus)) this._relFocus = fs[0]?.id ?? null;
+    const me = this._faction(this._relFocus); if (!me) return '';
+    const others = fs.filter(f => f.id !== me.id).map(f => ({ f, r: this._relValue(me.id, f.id) || { value: 0, note: '' } }))
+      .sort((x, y) => (Math.abs(y.r.value) - Math.abs(x.r.value)) || (y.r.value - x.r.value) || (!!y.r.note - !!x.r.note));
+    const ro = this._ro();
+    return `<div class="wizard-focus">
+        <label class="form-label" for="rel-focus">Seen from</label>
+        <select class="form-input" id="rel-focus">${fs.map(f => `<option value="${f.id}"${f.id === me.id ? ' selected' : ''}>${escHtml(f.name)}</option>`).join('')}</select>
+      </div>
+      <div class="wizard-rels">${others.map(({ f, r }) => `<div class="wizard-rel" data-other="${f.id}">
+        <button type="button" class="wizard-rel-name" data-goto="${f.id}" title="See it from ${escHtml(f.name)}">${this._glyph(f.line)} ${escHtml(f.name)}</button>
+        <select class="form-input wizard-rel-v ${this._relClass(r.value)}" data-relv aria-label="${escHtml(me.name)} and ${escHtml(f.name)}"${ro ? ' disabled' : ''}>${[3, 2, 1, 0, -1, -2, -3].map(n => `<option value="${n}"${n === r.value ? ' selected' : ''}>${this._signed(n)} ${SettingData.RELATION[n]}</option>`).join('')}</select>
+        <input class="form-input wizard-rel-note" data-reln value="${escHtml(r.note || '')}" placeholder="Why?" maxlength="2000" aria-label="Why, ${escHtml(f.name)}"${ro ? ' disabled' : ''}>
+      </div>`).join('')}</div>`;
+  },
+  _relNotableHTML(fs) {
+    const notable = this._d.relations.filter(r => fs.some(f => f.id === r.faction_a) && fs.some(f => f.id === r.faction_b))
+      .sort((x, y) => Math.abs(y.value) - Math.abs(x.value));
+    return `<div class="ornate-divider">— Notable relations —</div>
       ${notable.length ? `<div class="setting-rel-list">${notable.map(r => `<button class="setting-rel-row" data-a="${r.faction_a}" data-b="${r.faction_b}">
         <span>${escHtml(this._faction(r.faction_a)?.name)} ↔ ${escHtml(this._faction(r.faction_b)?.name)}</span>
         <span class="${this._relClass(r.value)}">${this._signed(r.value)} ${SettingData.RELATION[r.value]}</span>
@@ -783,7 +880,42 @@ const SettingUI = {
   },
   _wireRelations() {
     $$('.setting-chip[data-rline]').forEach(b => b.addEventListener('click', () => { this._filter.relLine = b.dataset.rline; this._render(); }));
+    this._wireRelCells();
+    this._wireRelSeen();
+  },
+  _wireRelCells() {
     $$('.setting-mx-cell, .setting-rel-row').forEach(b => b.addEventListener('click', () => this._editRelation(+b.dataset.a, +b.dataset.b)));
+  },
+  _relShown() { const F = this._filter; return this._d.factions.filter(f => !f.archived && (!F.relLine || f.line === F.relLine)); },
+  _wireRelSeen() {
+    const host = $('#rel-seen'); if (!host) return;
+    const focus = id => {
+      this._relFocus = id; host.innerHTML = this._relSeenHTML(this._relShown()); this._wireRelSeen();
+      $('#rel-focus')?.focus();
+    };
+    $('#rel-focus')?.addEventListener('change', e => focus(+e.target.value));
+    const me = this._relFocus;
+    $$('.wizard-rel', host).forEach(row => {
+      const other = +row.dataset.other, v = $('[data-relv]', row), n = $('[data-reln]', row);
+      $('[data-goto]', row).addEventListener('click', () => focus(other));
+      const save = async () => {
+        try {
+          const r = await this._api('PUT', `${this._base()}/relations`, { a: me, b: other, value: +v.value, note: n.value });
+          this._d.relations = this._d.relations.filter(x => !(x.faction_a === r.faction_a && x.faction_b === r.faction_b));
+          if (r.value || r.note.trim()) this._d.relations.push({ ...r, setting_id: this._c.id });
+          v.className = `form-input wizard-rel-v ${this._relClass(+v.value)}`;
+          // The matrix and the notable list follow; the list being edited keeps its order
+          const fs = this._relShown();
+          $('#rel-matrix').innerHTML = this._relMatrixHTML(fs);
+          $('#rel-notable').innerHTML = this._relNotableHTML(fs);
+          this._wireRelCells();
+          const c = $('.setting-tab[data-tab="relations"] .setting-count'); if (c) c.textContent = this._d.relations.length;
+          toast('Saved', 'success');
+        } catch (err) { toast(err.message, 'error'); }
+      };
+      v.addEventListener('change', save);
+      n.addEventListener('change', save);
+    });
   },
   _editRelation(a, b) {
     const fa = this._faction(a), fb = this._faction(b), r = this._relValue(a, b), ro = this._ro();

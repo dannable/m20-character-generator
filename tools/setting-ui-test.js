@@ -31,6 +31,8 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
         const r = await fetch(u, { method: m, headers: { 'Content-Type': 'application/json' }, body: b ? JSON.stringify(b) : undefined });
         return { s: r.status, b: await r.json().catch(() => ({})) };
       }, [m, u, b]);
+      // On phones the advance buttons sit in the Today bar's Advance… menu
+      const adv = async k => { if (await page.isVisible('#setting-adv-toggle')) await page.click('#setting-adv-toggle'); await page.click(`[data-adv="${k}"]`); };
       const shot = async n => { if (shots) { fs.mkdirSync(shots, { recursive: true }); await page.screenshot({ path: path.join(shots, `${label}-${n}.png`), fullPage: true }); } };
 
       await page.goto(base + '/');
@@ -43,16 +45,16 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       await page.evaluate(id => Chronicle.showDetail(id), cid); await page.waitForTimeout(600);
       ok(!!(await page.$('#btn-open-setting')), `${label}: Open setting in the chronicle's Setting section`);
       await page.click('#btn-open-setting'); await page.waitForSelector('.setting-page');
-      ok((await page.inputValue('#setting-year')) === '1999' && (await page.inputValue('#setting-name')) === 'Chicago', `${label}: the header shows the city and year`);
+      ok((await page.textContent('#setting-year-text')) === '1999' && (await page.textContent('#setting-name-text')) === 'Chicago', `${label}: the header shows the city and year`);
       ok(!!(await page.$('.setting-empty')), `${label}: empty state`);
       await shot('1-empty');
 
       // From a sourcebook: the Camarilla, then Clan Tremere (auto-linked under it)
       for (const [q, name] of [['camarilla', 'Camarilla'], ['tremere', 'Tremere']]) /* q is both the search text and the template id */ {
         if (await page.$('.setting-editor')) { await page.click('#setting-back'); await page.waitForSelector('#btn-faction-template'); }
-        await page.click('#btn-faction-template'); await page.waitForSelector('.setting-tpl-row');
+        await page.click('#btn-faction-template'); await page.waitForSelector('.wizard-pane:not([hidden]) .wizard-card');
         await page.fill('#tpl-q', q); await page.waitForTimeout(150);
-        await page.click(`.setting-tpl-row[data-tid="${q}"]`);
+        await page.click(`.wizard-card[data-tid="${q}"]`);
         await page.waitForSelector('#tpl-preview .setting-ref');
         if (name === 'Camarilla') await shot('2-template-picker');
         await page.click('#modal-confirm'); await page.waitForSelector('.setting-editor');
@@ -97,10 +99,17 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       await shot('5-cast');
 
       // Relations: set Camarilla <-> Tremere to +2 via the matrix
-      await page.click('.setting-tab[data-tab="relations"]'); await page.waitForSelector('.setting-mx-cell');
-      await page.click('.setting-mx-cell'); await page.waitForSelector('#sr-value');
-      await page.selectOption('#sr-value', '2'); await page.fill('#sr-note', 'The Tremere are the Prince\'s favourites.');
-      await page.click('#modal-confirm'); await page.waitForTimeout(500);
+      // (on phones, the "seen from" list in place of the matrix)
+      await page.click('.setting-tab[data-tab="relations"]'); await page.waitForSelector('.setting-mx-cell', { state: 'attached' });
+      if (label === 'mobile') {
+        ok(!(await page.isVisible('.setting-mx')), `${label}: no matrix on a phone`);
+        await page.selectOption('#rel-seen [data-relv]', '2'); await page.waitForTimeout(400);
+        await page.fill('#rel-seen [data-reln]', 'The Tremere are the Prince\'s favourites.'); await page.dispatchEvent('#rel-seen [data-reln]', 'change'); await page.waitForTimeout(500);
+      } else {
+        await page.click('.setting-mx-cell'); await page.waitForSelector('#sr-value');
+        await page.selectOption('#sr-value', '2'); await page.fill('#sr-note', 'The Tremere are the Prince\'s favourites.');
+        await page.click('#modal-confirm'); await page.waitForTimeout(500);
+      }
       const rels = (await api('GET', `/api/chronicles/${cid}/setting`)).b.relations;
       ok(rels.length === 1 && rels[0].value === 2, `${label}: relation saved from the matrix`);
       ok(!!(await page.$('.setting-rel-row')), `${label}: notable relations list`);
@@ -143,7 +152,7 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       await page.click('#cal-goto-today'); await page.waitForTimeout(150);
       // Advance a week
       // (Since phase 3 an advance is a turn to review; with no goals it is empty)
-      await page.click('[data-adv="d7"]'); await page.waitForSelector('#turn-commit');
+      await adv('d7'); await page.waitForSelector('#turn-commit');
       await page.click('#turn-commit'); await page.waitForTimeout(500);
       ok((await api('GET', `/api/chronicles/${cid}/setting`)).b.calendar.now === '1999-10-19', `${label}: +1 week advances today`);
       await page.click('.setting-tab[data-tab="calendar"]'); await page.waitForSelector('.setting-today-date');
@@ -184,7 +193,7 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       await shot('11-goals');
 
       // Advance a month: a draft turn with four weekly rolls
-      await page.click('[data-adv="m1"]'); await page.waitForSelector('.setting-turn');
+      await adv('m1'); await page.waitForSelector('.setting-turn');
       let entries = await page.$$('.setting-entry');
       ok(entries.length === 4, `${label}: advancing a month drafts four rolls (${entries.length})`);
       ok((await page.$$('.setting-entry .setting-dice i')).length > 0, `${label}: dice are shown`);
@@ -216,7 +225,7 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       d2 = (await api('GET', `/api/chronicles/${cid}/setting`)).b;
       ok(d2.calendar.now === '1999-10-19' && d2.goals[0].progress === 0 && d2.goals[0].next_roll === '1999-10-26', `${label}: undo restores the date and the goal`);
       // A draft can be discarded
-      await page.click('[data-adv="d7"]'); await page.waitForSelector('#turn-discard');
+      await adv('d7'); await page.waitForSelector('#turn-discard');
       await page.click('#turn-discard'); await page.waitForSelector('#modal-confirm'); await page.click('#modal-confirm'); await page.waitForTimeout(500);
       ok(!(await api('GET', `/api/chronicles/${cid}/setting`)).b.turns.some(t => t.status === 'draft'), `${label}: discard a draft`);
       // The deadline shows on the calendar
@@ -268,7 +277,7 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
 
       // A botch in review: draw, choose, ignore, write your own
       await page.click('.setting-tab[data-tab="goals"]'); await page.waitForSelector('#btn-goal-new');
-      await page.click('[data-adv="d7"]'); await page.waitForSelector('.setting-turn');
+      await adv('d7'); await page.waitForSelector('.setting-turn');
       await page.check('[data-act="ov-botch"]'); await page.waitForSelector('.setting-consequence.table-botch');
       ok(/Botch/.test(await page.textContent('.setting-consequence')), `${label}: a botch draws a consequence`);
       await page.click('[data-act="draw-choose"]'); await page.waitForSelector('.setting-choose-item');
