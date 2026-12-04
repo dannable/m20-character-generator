@@ -1,0 +1,91 @@
+// Real URLs for the single-page app (UX pass 2026-12, phase 2).
+//
+// Every page used to live at "/", so a refresh always landed on the dashboard
+// and nothing could be bookmarked. App.showPage() now pushes a path built by
+// Router.pathFor(); the views that share #page-chronicle (chronicle, session,
+// setting, wizard, the player's views) call Router.set() to name themselves.
+// On load and on back/forward, Router.go() turns a path back into a view.
+//
+//   /                              dashboard
+//   /characters                    my characters (roster)
+//   /new                           pick a character type
+//   /c/:id                         sheet
+//   /c/:id/advance                 XP advancement
+//   /c/:id/edit                    free edit
+//   /c/:id/build[?step=n]          the creator, editing a draft
+//   /chronicles/new                new chronicle
+//   /chronicles/:id                chronicle
+//   /chronicles/:id/sessions/:sid  a session (Storyteller)
+//   /chronicles/:id/play           the running session (player)
+//   /chronicles/:id/setting?char=  the setting, as a player sees it
+//   /settings/:id[?tab=]           living setting workspace
+//   /settings/:id/wizard           the city wizard
+//   /account  /admin  /about  /grimoire
+//   /s/:token                      shared sheet (handled before login)
+const Router = {
+  pathFor(state) {
+    const id = state.charId;
+    switch (state.page) {
+      case 'dashboard':  return '/';
+      case 'roster':     return '/characters';
+      case 'char-type':  return '/new';
+      case 'sheet':      return id ? `/c/${id}` : null;
+      case 'advancement': return id ? `/c/${id}/advance` : null;
+      case 'free-edit':  return id ? `/c/${id}/edit` : null;
+      case 'creator':    return id ? `/c/${id}/build${state.step ? `?step=${state.step}` : ''}` : `/new${state.step ? `?step=${state.step}` : ''}`;
+      case 'settings':   return '/account';
+      case 'admin':      return '/admin';
+      case 'about':      return '/about';
+      case 'grimoire':   return '/grimoire';
+      default:           return null;   // 'chronicle' views name themselves via set()
+    }
+  },
+
+  // A view inside #page-chronicle names the history entry showPage() just made.
+  set(path, state = {}) {
+    if (App._popping) return;
+    const full = { page: 'chronicle', ...state };
+    if (location.pathname + location.search !== path || JSON.stringify(history.state) !== JSON.stringify(full)) {
+      history.replaceState(full, '', path);
+    }
+  },
+
+  // Turn a path into a view. Returns false if the path is not ours.
+  async go(path) {
+    const u = new URL(path, location.origin);
+    const p = u.pathname.replace(/\/+$/, '') || '/';
+    const q = u.searchParams;
+    let m;
+    if (p === '/')               return App.showDashboard(), true;
+    if (p === '/characters')     return App.showRoster(), true;
+    if (p === '/new')            return App.startNewCharacter(), true;
+    if (p === '/account')        return Settings.show(), true;
+    if (p === '/admin')          return App.currentUser?.role === 'admin' ? App.showAdmin() : App.showDashboard(), true;
+    if (p === '/about')          return App.showAbout(), true;
+    if (p === '/grimoire')       return App.showGrimoire(), true;
+    if ((m = p.match(/^\/c\/(\d+)$/)))         return await App.viewCharacter(+m[1]), true;
+    if ((m = p.match(/^\/c\/(\d+)\/advance$/))) return await App.openAdvancement(+m[1]), true;
+    if ((m = p.match(/^\/c\/(\d+)\/edit$/)))    return await App.editCharacter(+m[1]), true;
+    if ((m = p.match(/^\/c\/(\d+)\/build$/))) {
+      await App.editCharacter(+m[1]);
+      const step = +q.get('step');
+      if (step && $('#page-creator')?.classList.contains('active') && Creator.step !== step) { Creator.step = step; Creator.renderStep(); }
+      return true;
+    }
+    if (p === '/chronicles/new')                return Chronicle.showCreate(), true;
+    if ((m = p.match(/^\/chronicles\/(\d+)$/)))  return await Chronicle.showDetail(+m[1]), true;
+    if ((m = p.match(/^\/chronicles\/(\d+)\/sessions\/(\d+)$/))) {
+      try {
+        const r = await fetch(`/api/chronicles/${m[1]}`);
+        if (!r.ok) throw new Error();
+        await SessionUI.open(await r.json(), +m[2]);
+      } catch { await Chronicle.showDetail(+m[1]); }
+      return true;
+    }
+    if ((m = p.match(/^\/chronicles\/(\d+)\/play$/)))    return await SessionUI.openPlayer(+m[1]), true;
+    if ((m = p.match(/^\/chronicles\/(\d+)\/setting$/))) return await SettingPlayer.open(+m[1], +q.get('char') || null), true;
+    if ((m = p.match(/^\/settings\/(\d+)$/)))         return await SettingUI.open(+m[1], { from: null, tab: q.get('tab') || undefined }), true;
+    if ((m = p.match(/^\/settings\/(\d+)\/wizard$/))) return await SettingWizard.open(+m[1]), true;
+    return false;
+  },
+};

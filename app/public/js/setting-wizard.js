@@ -55,6 +55,7 @@ const SettingWizard = {
   async open(sid, opts = {}) {
     this._sid = sid; this._from = opts.from || null;
     App.showPage('chronicle');
+    Router.set(`/settings/${sid}/wizard`, { view: 'wizard', id: sid });
     $('#chronicle-content').innerHTML = '<div class="chronicle-loading">Loading…</div>';
     try {
       const [s, w] = await Promise.all([
