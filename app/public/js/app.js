@@ -4822,6 +4822,7 @@ const Chronicle = {
           </div>
           <div class="chronicle-detail-sidebar">
             ${isST ? SessionUI.cardHTML(c) : ''}
+            ${isST && isActive ? DiscordCard.html() : ''}
             ${isActive ? `
             <div class="chronicle-join-block">
               <div class="chronicle-info-label">Join Code</div>
@@ -5717,6 +5718,7 @@ const Chronicle = {
     $('#btn-grant-xp')?.addEventListener('click', () => this._showGrantXpModal(c));
     SessionUI.attachCard(c);
     SettingUI.attachSection(c);
+    DiscordCard.attach(c);
 
     // Remove members
     $$('.chronicle-remove-member').forEach(btn => {
