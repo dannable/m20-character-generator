@@ -183,6 +183,7 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       await shot('8-built');
 
       // ── The workspace header: city and year ──
+      await st.click('#setting-title-edit'); await st.waitForSelector('#setting-name');
       await st.fill('#setting-name', `New Chicago ${label}`); await st.dispatchEvent('#setting-name', 'change');
       await st.fill('#setting-year', '2001'); await st.dispatchEvent('#setting-year', 'change'); await st.waitForTimeout(300);
       const s2 = (await api('GET', `/api/living-settings/${sid}`)).b;
@@ -210,7 +211,7 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       ok(!(await st.$('.chronicle-detail-sidebar #btn-open-setting')), `${label}: Open setting has left the sidebar`);
       await shot('10-chronicle');
       await st.click('#btn-open-setting'); await st.waitForSelector('.setting-page');
-      ok(/By Night/.test(await st.textContent('#setting-back')) && /Played in By Night/.test(await st.textContent('.setting-era')), `${label}: opened from the chronicle, back goes to it`);
+      ok(/Chronicle/.test(await st.textContent('#setting-back')) && /By Night/.test(await st.getAttribute('#setting-back', 'title')) && /Played in By Night/.test(await st.textContent('.setting-era')), `${label}: opened from the chronicle, back goes to it`);
       await st.click('#setting-back'); await st.waitForSelector('#chronicle-setting-section');
 
       // ── Detach, then create a new setting from the chronicle (no wizard) ──

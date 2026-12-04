@@ -16,29 +16,35 @@ Object.assign(SettingUI, {
   _inAstroRange(iso) { const y = +iso.slice(0, 4); return y >= SettingAstro.MIN_YEAR && y <= SettingAstro.MAX_YEAR; },
 
   // ── The "today" bar (top of every setting tab) ─────────────────────────────
+  // The Today bar. On phones it folds to one line: the date, the moon, and an
+  // Advance… menu (or Review turn while a drafted turn waits).
   _todayBarHTML() {
     const cal = this._d.calendar, ro = this._ro();
     if (!cal.now) {
       return `<div class="setting-today setting-today-unset">
-        <span>The calendar isn't set yet. Set the in-game date to track time, the moon and coming events.</span>
+        <span><span class="setting-today-long">The calendar isn't set yet. Set the in-game date to track time, the moon and coming events.</span><span class="setting-today-short">No in-game date yet.</span></span>
         ${ro ? '' : '<button class="btn-primary btn-sm" id="cal-set-today">Set the date</button>'}
       </div>`;
     }
     const moon = this._inAstroRange(cal.now) ? this._moonFor(cal.now) : null;
+    const draft = this._draftTurn();
     return `<div class="setting-today">
       <div class="setting-today-date">
         <span class="chronicle-info-label">Today in game</span>
-        <strong>${escHtml(this._date(cal.now))}</strong>
-        ${moon ? `<span class="setting-today-moon" title="${escHtml(moon.auspice.moon)} moon: the ${escHtml(moon.auspice.auspice)}'s moon (W20 p. 145)">${moon.glyph} ${escHtml(moon.name)}</span>` : ''}
+        <strong><span class="setting-today-long">${escHtml(this._date(cal.now))}</span><span class="setting-today-short">${escHtml(this._date(cal.now, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }))}</span></strong>
+        ${moon ? `<span class="setting-today-moon" title="${escHtml(moon.auspice.moon)} moon: the ${escHtml(moon.auspice.auspice)}'s moon (W20 p. 145)">${moon.glyph}<span class="setting-today-moon-name"> ${escHtml(moon.name)}</span></span>` : ''}
       </div>
-      ${ro ? '' : this._draftTurn() ? `<div class="setting-today-actions">
-        <span class="setting-hint">A turn to ${escHtml(this._shortDate(this._draftTurn().to_date))} is waiting.</span>
-        <button class="btn-primary btn-sm" data-review-turn="${this._draftTurn().id}">Review turn</button></div>` : `<div class="setting-today-actions">
-        <span class="setting-hint">Advance</span>
-        <button class="btn-ghost btn-sm" data-adv="d1">+1 day</button>
-        <button class="btn-ghost btn-sm" data-adv="d7">+1 week</button>
-        <button class="btn-ghost btn-sm" data-adv="m1">+1 month</button>
-        <button class="btn-ghost btn-sm" id="cal-set-today">Set date…</button>
+      ${ro ? '' : draft ? `<div class="setting-today-actions">
+        <span class="setting-hint">A turn to ${escHtml(this._shortDate(draft.to_date))} is waiting.</span>
+        <button class="btn-primary btn-sm" data-review-turn="${draft.id}">Review turn</button></div>` : `<div class="setting-today-actions setting-adv">
+        <span class="setting-hint setting-adv-label">Advance</span>
+        <button class="btn-secondary btn-sm setting-adv-toggle" id="setting-adv-toggle" aria-expanded="false" aria-controls="setting-adv-menu">Advance…</button>
+        <div class="setting-adv-menu" id="setting-adv-menu">
+          <button class="btn-ghost btn-sm" data-adv="d1">+1 day</button>
+          <button class="btn-ghost btn-sm" data-adv="d7">+1 week</button>
+          <button class="btn-ghost btn-sm" data-adv="m1">+1 month</button>
+          <button class="btn-ghost btn-sm" id="cal-set-today">Set date…</button>
+        </div>
       </div>`}
     </div>`;
   },
@@ -49,6 +55,20 @@ Object.assign(SettingUI, {
       this._advanceTo(to);
     }));
     $('#cal-set-today')?.addEventListener('click', () => this._setTodayDialog());
+    // The phone menu: the toggle opens it; Escape, a pick or a tap outside closes it
+    const tog = $('#setting-adv-toggle'), menu = $('#setting-adv-menu');
+    if (this._advOutside) document.removeEventListener('pointerdown', this._advOutside, true);
+    if (tog && menu) {
+      const set = open => {
+        menu.classList.toggle('open', open); tog.setAttribute('aria-expanded', String(open));
+        if (open) menu.querySelector('button')?.focus();
+      };
+      this._advOutside = e => { if (menu.classList.contains('open') && !e.target.closest('.setting-adv')) set(false); };
+      document.addEventListener('pointerdown', this._advOutside, true);
+      tog.addEventListener('click', () => set(!menu.classList.contains('open')));
+      menu.addEventListener('click', e => { if (e.target.closest('button')) set(false); });
+      menu.parentElement.addEventListener('keydown', e => { if (e.key === 'Escape' && menu.classList.contains('open')) { e.stopPropagation(); set(false); tog.focus(); } });
+    }
     this._wireReviewButtons();
   },
   async _setToday(iso) {
