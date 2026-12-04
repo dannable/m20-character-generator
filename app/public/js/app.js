@@ -6658,8 +6658,17 @@ const Sheet = {
             ${meritsHTML ? `<div class="sheet-group-title" style="margin-top:0.5rem">Merits${editLink('fe-mf')}</div>${meritsHTML}` : ''}
             ${flawsHTML ? `<div class="sheet-group-title" style="margin-top:0.5rem">Flaws${editLink('fe-mf')}</div>${flawsHTML}` : ''}
             ${!meritsHTML && !flawsHTML && !ro && !char.is_draft ? `<div class="sheet-group-title" style="margin-top:0.5rem">Merits &amp; Flaws${editLink('fe-mf', '✎ Add')}</div><div class="sheet-empty-hint">None yet. Use Edit to add Merits or Flaws.</div>` : ''}
+          </div>
+          <div class="sheet-group core-stats-group">
+            <div class="sheet-group-title">Core Statistics</div>
+            ${(char.character_type === 'mortal' || char.character_type === 'sorcerer') ? '' : this.coreStatBox('Arete', char.arete || 1, 10)}
+            ${this.willpowerBox(char.willpower || (char.character_type === 'mortal' ? 1 : 5), char.willpower_spent || 0)}
+            ${char.character_type === 'mortal' ? '' : char.character_type === 'sorcerer' ? (SorcererUI.canStoreQuintessence(char) ? this.qpControls(char.quintessence || 0, 0, { hideParadox: true, note: `Stored by ${escHtml(SorcererUI.canStoreQuintessence(char))}` }) : '') : this.qpControls(char.quintessence || 0, char.paradox || 0)}
+          </div>
+          <div class="sheet-group">
+            ${this.healthTrack(char)}
             ${char.character_type === 'sorcerer' ? SorcererUI.sheetFocusHTML(char, editLink) : char.character_type === 'mortal' ? '' : `
-            <div class="sheet-group-title" style="margin-top:0.5rem">Magical Focus${editLink('fe-focus-section')}</div>
+            <div class="sheet-group-title" style="margin-top:1rem">Magical Focus${editLink('fe-focus-section')}</div>
             <div class="sheet-focus-row">
               ${char.focus_mode === 'prism' ? PrismUI.sheetFocusHTML(char) : `
               <div class="sheet-focus-item">
@@ -6681,15 +6690,6 @@ const Sheet = {
                 ${!ro ? `<button class="sheet-res-add-btn" id="sheet-add-resonance">＋ Add</button>` : ''}
               </div>
             </div>`}
-          </div>
-          <div class="sheet-group core-stats-group">
-            <div class="sheet-group-title">Core Statistics</div>
-            ${(char.character_type === 'mortal' || char.character_type === 'sorcerer') ? '' : this.coreStatBox('Arete', char.arete || 1, 10)}
-            ${this.willpowerBox(char.willpower || (char.character_type === 'mortal' ? 1 : 5), char.willpower_spent || 0)}
-            ${char.character_type === 'mortal' ? '' : char.character_type === 'sorcerer' ? (SorcererUI.canStoreQuintessence(char) ? this.qpControls(char.quintessence || 0, 0, { hideParadox: true, note: `Stored by ${escHtml(SorcererUI.canStoreQuintessence(char))}` }) : '') : this.qpControls(char.quintessence || 0, char.paradox || 0)}
-          </div>
-          <div class="sheet-group">
-            ${this.healthTrack(char)}
           </div>
         </div>
       </div>
@@ -16031,6 +16031,7 @@ const Advancement = {
 
   show(char) {
     this.char = JSON.parse(JSON.stringify(char)); // deep copy
+    if (this._bgFor !== char.id) { this._bgShown = new Set(); this._bgFor = char.id; }
     App.showPage('advancement');
     this._render();
     // Prism spends depend on the chronicle's focus rules; load them if the sheet did not carry them
@@ -16244,11 +16245,11 @@ const Advancement = {
       { label:'Social',   keys:[['charisma','Charisma'],['manipulation','Manipulation'],['appearance','Appearance']] },
       { label:'Mental',   keys:[['perception','Perception'],['intelligence','Intelligence'],['wits','Wits']] },
     ];
-    const rows = groups.map(g => `
+    const rows = groups.map(g => `<div class="adv-group">
       <div class="adv-group-label">${g.label}</div>
       ${g.keys.map(([k,l]) => this._advRow('attribute', null, k, l, char[k] || 1, 5, rem)).join('')}
-    `).join('');
-    return `<div class="adv-section"><h3 class="adv-section-title">Attributes</h3>${rows}</div>`;
+    </div>`).join('');
+    return `<div class="adv-section"><h3 class="adv-section-title">Attributes</h3><div class="adv-groups">${rows}</div></div>`;
   },
 
   _abilSection(char, rem) {
@@ -16279,9 +16280,9 @@ const Advancement = {
             ${learnable.map(a => `<option value="${a.id}">${escHtml(a.name)}</option>`).join('')}
           </select>
         </div>` : '';
-      return `<div class="adv-group-label">${g.label}</div>${prim}${sec}${cust}${learn}`;
+      return `<div class="adv-group"><div class="adv-group-label">${g.label}</div>${prim}${sec}${cust}${learn}</div>`;
     }).join('');
-    return `<div class="adv-section"><h3 class="adv-section-title">Abilities</h3>${rows}</div>`;
+    return `<div class="adv-section"><h3 class="adv-section-title">Abilities</h3><div class="adv-groups">${rows}</div></div>`;
   },
 
   _bgRows(char, rem, allowBg) {
@@ -16292,11 +16293,19 @@ const Advancement = {
     }
     const bgs  = filteredBackgrounds(char.affiliation || 'Traditions');
     const dict = char.backgrounds || {};
-    return bgs.map(bg => {
-      const val  = dict[bg.id] || 0;
-      const name = bgDisplayName(bg, char.affiliation);
-      return this._advRow('background', 'backgrounds', bg.id, name, val, 5, rem);
-    }).join('');
+    // Backgrounds the character has, plus any picked from the list; the
+    // thirty-odd others wait behind "Learn a new Background".
+    this._bgShown = this._bgShown || new Set();
+    const shown = bgs.filter(bg => (dict[bg.id] || 0) > 0 || this._bgShown.has(bg.id));
+    const rest  = bgs.filter(bg => !shown.includes(bg));
+    const newCost = xpCost('background', 0);
+    return shown.map(bg => this._advRow('background', 'backgrounds', bg.id, bgDisplayName(bg, char.affiliation), dict[bg.id] || 0, 5, rem)).join('')
+      + (rest.length ? `<div class="adv-trait-row adv-learn-row">
+          <select class="adv-bg-learn" aria-label="Learn a new Background">
+            <option value="">＋ Learn a new Background… (${newCost} XP)</option>
+            ${rest.map(bg => `<option value="${bg.id}">${escHtml(bgDisplayName(bg, char.affiliation))}</option>`).join('')}
+          </select>
+        </div>` : '');
   },
 
   _sphereSection(char, rem) {
@@ -16368,6 +16377,12 @@ const Advancement = {
     }
 
     // Learn-new-ability dropdowns
+    document.querySelectorAll('.adv-bg-learn').forEach(sel => sel.addEventListener('change', () => {
+      if (!sel.value) return;
+      (this._bgShown = this._bgShown || new Set()).add(sel.value);
+      this._render();
+      document.querySelector(`.adv-trait-row [data-key="${sel.value}"], .adv-raise-btn[data-key="${sel.value}"]`)?.focus();
+    }));
     document.querySelectorAll('.adv-learn-select').forEach(sel => {
       sel.addEventListener('change', () => {
         const id = sel.value; if (!id) return;

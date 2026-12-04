@@ -195,10 +195,15 @@ const SettingUI = {
           <span class="setting-era">${d.chronicles.length ? 'Played in ' + d.chronicles.map(c => escHtml(c.name)).join(', ') : 'Not attached to a chronicle yet'}</span>
         </div>
         ${this._todayBarHTML()}
-        <div class="setting-tabs" role="tablist">
-          ${tabs.map(([k, label, n]) => `<button class="setting-tab${this._tab === k && !this._view ? ' active' : ''}" data-tab="${k}" role="tab">${label}${n !== '' ? ` <span class="setting-count">${n}</span>` : ''}</button>`).join('')}
+        <div class="setting-shell">
+          <nav class="setting-tabs" role="tablist" aria-label="Setting">
+            ${[['The city', ['factions', 'goals', 'cast', 'places', 'relations']], ['Time', ['calendar', 'turns']], ['The table', ['players', 'tables', 'reference']]].map(([h, keys]) => `
+            <div class="setting-tab-group" role="presentation"><span class="setting-tab-group-h" aria-hidden="true">${h}</span>
+              ${tabs.filter(t => keys.includes(t[0])).map(([k, label, n]) => `<button class="setting-tab${this._tab === k && !this._view ? ' active' : ''}" data-tab="${k}" role="tab" aria-selected="${this._tab === k && !this._view}">${label}${n !== '' ? ` <span class="setting-count">${n}</span>` : ''}</button>`).join('')}
+            </div>`).join('')}
+          </nav>
+          <div id="setting-body">${body}</div>
         </div>
-        <div id="setting-body">${body}</div>
       </div>`;
     this._wire();
   },
