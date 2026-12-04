@@ -35,9 +35,58 @@ function loadQuill() {
   return _quillLoading;
 }
 
+// ── Modal accessibility (UX pass 2026-12) ──
+// Many code paths open #modal-overlay by setting its display directly, so watch
+// the overlay instead of each caller: move focus in, keep Tab inside, close on
+// Escape, and give focus back to whatever opened it.
+const ModalA11y = {
+  _opener: null,
+  _focusables(box) {
+    return [...box.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
+      .filter(el => !el.disabled && el.offsetParent !== null);
+  },
+  init() {
+    const ov = document.getElementById('modal-overlay');
+    if (!ov || this._obs) return;
+    const box = ov.querySelector('.modal-box');
+    let open = false;
+    this._obs = new MutationObserver(() => {
+      const now = ov.style.display !== 'none';
+      if (now === open) return;
+      open = now;
+      if (now) {
+        this._opener = document.activeElement;
+        requestAnimationFrame(() => {
+          const f = this._focusables(box);
+          const first = f.find(el => el.matches('input, select, textarea')) || f.find(el => !el.classList.contains('modal-close')) || f[0];
+          (first || box).focus?.();
+        });
+      } else if (this._opener && document.contains(this._opener)) {
+        this._opener.focus?.();
+        this._opener = null;
+      }
+    });
+    this._obs.observe(ov, { attributes: true, attributeFilter: ['style'] });
+    document.addEventListener('keydown', e => {
+      if (ov.style.display === 'none') return;
+      if (e.key === 'Escape') { e.preventDefault(); App.closeModal(); return; }
+      if (e.key !== 'Tab') return;
+      const f = this._focusables(box);
+      if (!f.length) return;
+      const first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      else if (!box.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+    });
+  },
+};
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => ModalA11y.init());
+else ModalA11y.init();
+
 function toast(msg, type = 'success') {
   const el = document.createElement('div');
   el.className = `toast ${type}`;
+  if (type === 'error') el.setAttribute('role', 'alert');
   el.textContent = msg;
   $('#toast-container').appendChild(el);
   setTimeout(() => {
@@ -676,11 +725,13 @@ const App = {
 
   toggleHamburger(e) {
     e?.stopPropagation();
-    $('#nav-hamburger-menu')?.classList.toggle('open');
+    const open = $('#nav-hamburger-menu')?.classList.toggle('open');
+    $('#btn-hamburger')?.setAttribute('aria-expanded', String(!!open));
   },
 
   closeHamburger() {
     $('#nav-hamburger-menu')?.classList.remove('open');
+    $('#btn-hamburger')?.setAttribute('aria-expanded', 'false');
   },
 
   /* Guest banner at ≤600px is one truncated line; "more" expands it. */
@@ -741,12 +792,13 @@ const App = {
     const btn = $('#btn-theme');
     if (!btn) return;
     if (theme === 'light') {
-      btn.textContent = '☀';
+      btn.textContent = '☀\uFE0E';
       btn.title = 'Switch to dark mode';
     } else {
       btn.textContent = '☽';
       btn.title = 'Switch to light mode';
     }
+    btn.setAttribute('aria-label', btn.title);
   },
 
   _recentShowAll: false,
@@ -1040,8 +1092,8 @@ const App = {
         <div class="admin-dash-header">
           <h2 class="admin-dash-title">Overview</h2>
           <span class="admin-dash-actions">
-            <button class="btn-secondary" onclick="App.showAdminWizard()">🧙 Wizard Messages</button>
-            <button class="btn-secondary" onclick="App.showAdminUsers()">⚙ User Management →</button>
+            <button class="btn-secondary" onclick="App.showAdminWizard()">✶ Wizard Messages</button>
+            <button class="btn-secondary" onclick="App.showAdminUsers()"><span class="sym">⚙\uFE0E</span> User Management →</button>
           </span>
         </div>
 
@@ -1548,7 +1600,7 @@ const App = {
         <button class="btn-ghost" onclick="App.editUser(${u.id}, '${safeName}', '${safeEmail}')">✎ Edit username / email</button>
         <button class="btn-ghost" onclick="App.changeRole(${u.id}, '${safeRole}', '${safeName}')" ${isSelf ? 'disabled title="Cannot change your own role"' : ''}>⚑ Change role</button>
         <button class="btn-ghost" onclick="App.toggleUser(${u.id}, ${u.is_active})" ${isSelf ? 'disabled title="Cannot disable your own account"' : ''}>${u.is_active ? '⏸ Disable account' : '▶ Enable account'}</button>
-        <button class="btn-secondary" onclick="App.resetPassword(${u.id}, '${safeName}')">🔑 Reset password</button>
+        <button class="btn-secondary" onclick="App.resetPassword(${u.id}, '${safeName}')">⚷ Reset password</button>
         <button class="btn-danger" onclick="App.deleteUser(${u.id}, '${safeName}')" ${isSelf ? 'disabled title="Cannot delete your own account"' : ''}>✕ Delete user</button>
       </div>`;
     // Only one way out: the footer's Cancel button, relabelled; closeModal() restores both.
@@ -14479,7 +14531,7 @@ const FreeEdit = {
 
     el.innerHTML = `
     ${this._xpMeterHTML()}
-    ${isChronicle ? `<div class="fe-chronicle-notice">✏️ This character is in a Chronicle — changes will go to the Storyteller for approval before taking effect.</div>` : ''}
+    ${isChronicle ? `<div class="fe-chronicle-notice">✎ This character is in a Chronicle — changes will go to the Storyteller for approval before taking effect.</div>` : ''}
 
     <!-- Chronicle Membership -->
     <div class="fe-section fe-section-chronicle">
