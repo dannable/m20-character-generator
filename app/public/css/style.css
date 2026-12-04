@@ -299,7 +299,7 @@ a:hover { color: var(--gold-bright); }
 .chronicle-join-badge, .chronicle-inactive-badge, .note-unread-badge, .st-note-new-badge,
 .st-note-read-badge, .chron-xp-pill, .chron-dr-pill, .adv-locked-badge,
 .chron-bg-xp-badge, .member-xp-pending-badge, .chron-cc-kind-badge, .chron-live-badge,
-.prism-badge, .prism-member-badge, .session-badge, .setting-badge {
+.prism-badge, .prism-member-badge, .session-badge, .setting-badge, .setting-effect-chip {
   display: inline-flex; align-items: center; gap: .25rem;
   font-family: var(--font-label); font-variant-caps: small-caps; font-weight: 600;
   font-size: .78rem; letter-spacing: .03em; text-transform: none; line-height: 1.4;
@@ -314,15 +314,15 @@ a:hover { color: var(--gold-bright); }
 .prism-badge, .prism-member-badge, .setting-badge {
   font-size: .68rem; padding: 0 .4rem;
 }
-/* Tones. Neutral is the default above. */
-.badge--gold,
+/* Tones, shared by badges and chips. Neutral is the default. */
+.badge--gold, .chip--gold, .dash-attn-chip-xp, .chip-obs, .chip-festival,
 .sphere-affinity-badge, .adv-affinity-badge, .sheet-resonance-flavor-badge, .freebie-table .cost-badge,
 .admin-badge-awakened, .mf-custom-badge, .note-unread-badge, .sheet-xp-pill, .chron-xp-pill,
 .member-xp-pending-badge, .chron-cc-kind-merit, .prism-badge.assoc, .badge-revealed, .badge-pc,
 .card-chronicle-badge {
   color: var(--gold-mid); background: var(--gold-faint); border-color: var(--gold-dim);
 }
-.badge--purple, .badge--info,
+.badge--purple, .badge--info, .chip--purple, .dash-attn-chip-pending, .chip-event, .chip-faction,
 .fb-cost-badge, .admin-badge, .custom-badge, .secondary-badge, .chron-cc-kind-flaw {
   color: var(--purple-bright); background: var(--purple-faint); border-color: var(--purple-dim);
 }
@@ -335,9 +335,25 @@ a:hover { color: var(--gold-bright); }
 .badge-complication, .prism-badge.limited, .prism-member-badge.mismatch {
   color: var(--warning); background: var(--warning-bg); border-color: color-mix(in srgb, var(--warning) 45%, transparent);
 }
-.badge--danger,
+.badge--danger, .chip-deadline, .chip-session,
 .badge-risk, .badge-botch, .badge-setback, .badge-schism, .badge-exposure {
   color: var(--danger); background: var(--danger-bg); border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+}
+
+/* ─── Chip: a small pill you press (filter, toggle, quick action) ── */
+.chip, .setting-chip, .roll-chip, .dash-attn-chip {
+  display: inline-flex; align-items: center; gap: .35rem;
+  font-family: var(--font-label); font-variant-caps: small-caps; font-weight: 600;
+  font-size: .8rem; letter-spacing: .03em; text-transform: none; line-height: 1.3;
+  padding: .2rem .7rem;
+  color: var(--text-mid); background: var(--bg-raised);
+  border: 1px solid var(--border-bright); border-radius: var(--radius-pill);
+  cursor: pointer; transition: background .15s, border-color .15s, color .15s;
+}
+.chip:hover, .setting-chip:hover, .roll-chip:hover, .dash-attn-chip:hover { border-color: var(--gold-mid); }
+/* Selected */
+.chip.is-on, .chip[aria-pressed="true"], .setting-chip.active, .roll-chip.on {
+  color: var(--gold-bright); background: var(--gold-faint); border-color: var(--gold-mid);
 }
 
 /* ─── Header ─────────────────────────────────────────────────── */
@@ -3534,38 +3550,6 @@ details[open] > .fb-details-summary::before { transform: rotate(90deg); }
   flex-wrap: wrap;
   gap: 0.5rem;
   flex: 1;
-}
-.dash-attn-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  border-radius: 20px;
-  padding: 0.25rem 0.75rem;
-  font-size: 0.77rem;
-  cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
-  border: 1px solid transparent;
-  background: none;
-  font-family: var(--font-body);
-  color: var(--text-mid);
-}
-.dash-attn-chip-xp {
-  background: rgba(180, 140, 30, 0.12);
-  border-color: rgba(180, 140, 30, 0.35);
-  color: var(--gold-bright);
-}
-.dash-attn-chip-xp:hover {
-  background: rgba(180, 140, 30, 0.22);
-  border-color: rgba(180, 140, 30, 0.55);
-}
-.dash-attn-chip-pending {
-  background: rgba(120, 80, 180, 0.1);
-  border-color: rgba(120, 80, 180, 0.3);
-  color: #a080d8;
-}
-.dash-attn-chip-pending:hover {
-  background: rgba(120, 80, 180, 0.2);
-  border-color: rgba(120, 80, 180, 0.5);
 }
 .dash-attn-chip-icon { font-size: 0.72rem; flex-shrink: 0; }
 
@@ -10411,10 +10395,8 @@ html[data-theme="light"] .creator-content.has-emblem .creator-emblem::before { o
 .roll-row { display: flex; gap: .6rem; flex-wrap: wrap; }
 .roll-group-title { font-size: .65rem; letter-spacing: .1em; text-transform: uppercase; color: var(--text-faint); margin-bottom: .25rem; }
 .roll-chips { display: flex; flex-wrap: wrap; gap: .35rem; }
-.roll-chip { font-family: inherit; background: var(--bg-card); border: 1px solid var(--border-bright); color: var(--text-mid); border-radius: 999px;
-  padding: .3rem .7rem; cursor: pointer; font: inherit; font-size: .82rem; min-height: 2rem; }
+.roll-chip { min-height: 2rem; }
 .roll-chip b { color: var(--gold-bright); margin-left: .2rem; }
-.roll-chip.on { background: var(--gold-faint); border-color: var(--gold-mid); color: var(--text-bright); }
 .roll-toggles { display: flex; flex-wrap: wrap; gap: .4rem 1rem; font-size: .82rem; color: var(--text-mid); }
 .roll-toggles label { display: inline-flex; align-items: center; gap: .3rem; }
 .roll-summary { font-size: .85rem; color: var(--text-mid); }
@@ -10662,8 +10644,6 @@ html[data-theme="light"] .mf-badge-investment { color: #f6f0fb; background: #4a1
 .setting-search { max-width: 220px; }
 .setting-select { width: auto; max-width: 220px; }
 .setting-chips { display: flex; flex-wrap: wrap; gap: .3rem; }
-.setting-chip { font-family: inherit; background: var(--bg-raised); border: 1px solid var(--border-bright); color: var(--text-mid); border-radius: 999px; padding: .2rem .7rem; font-size: .8rem; cursor: pointer; }
-.setting-chip.active { background: var(--gold-faint); border-color: var(--gold-mid); color: var(--gold-bright); }
 .setting-check { display: inline-flex; align-items: center; gap: .35rem; font-size: .85rem; color: var(--text-mid); }
 .setting-empty p { margin: .3rem 0; }
 .setting-hint { color: var(--text-faint); font-size: .78rem; display: block; margin-top: .15rem; }
@@ -10823,12 +10803,8 @@ html[data-theme="light"] { --setting-red-bg: #f3d5d2; --setting-red-text: #7a1c1
 .setting-cal-more { font-size: .65rem; color: var(--text-faint); }
 .setting-cal-dots { display: none; gap: 2px; justify-content: center; }
 .setting-cal-dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--gold-mid); }
-.chip-obs { background: var(--gold-faint); color: var(--gold-bright); }
-.chip-event { background: var(--purple-faint); color: var(--purple-bright); }
-.chip-faction { background: var(--purple-faint); color: var(--purple-bright); border-left: 2px solid var(--purple-mid); }
-.chip-festival { background: var(--gold-faint); color: var(--gold-bright); border-left: 2px solid var(--gold-mid); }
-.chip-deadline { background: var(--setting-red-bg); color: var(--setting-red-text); }
-.chip-session { background: var(--setting-red-bg); color: var(--setting-red-text); font-weight: 600; }
+.chip-faction, .chip-festival { border-left: 2px solid; }
+.chip-session { font-weight: 600; }
 
 .setting-cal-panel { background: var(--bg-card); border: 1px solid var(--border-dim); border-radius: var(--radius-sm); padding: .8rem .9rem; margin-top: .8rem; }
 .setting-cal-panel-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; margin-bottom: .3rem; }
@@ -10999,7 +10975,6 @@ details.setting-table-group > summary::-webkit-details-marker { display: none; }
 .setting-entry-line .setting-kind { margin-left: 0; }
 .setting-entry-text { color: var(--text-mid); font-size: .9rem; }
 .setting-entry-effects { display: flex; flex-wrap: wrap; gap: .25rem; }
-.setting-effect-chip { font-size: .74rem; color: var(--text-mid); background: var(--bg-raised); border: 1px solid var(--border-dim); border-radius: 999px; padding: .05rem .5rem; }
 .setting-weight { color: var(--gold-text-muted); font-size: .7rem; letter-spacing: .05em; }
 .setting-effects-doc { display: grid; grid-template-columns: max-content 1fr; gap: .25rem .9rem; font-size: .88rem; }
 .setting-effects-doc dt { color: var(--gold-bright); }
@@ -11140,7 +11115,7 @@ select.form-input.setting-num { width: 4.2rem; min-width: 0; padding: .2rem .35r
 .wizard-lines legend { margin-bottom: .6rem; }
 .wizard-lines .setting-chips { gap: .55rem; }
 .wizard-lines .setting-hint { margin-top: .6rem; }
-.wizard-line { cursor: pointer; padding: .35rem .85rem; font-size: .85rem; text-transform: none; letter-spacing: normal; font-family: var(--font-body); }
+.wizard-line { padding: .3rem .7rem; }
 .wizard-line input { margin-right: .25rem; }
 
 /* 2. Who holds power */
@@ -11212,7 +11187,6 @@ select.form-input.setting-num { width: 4.2rem; min-width: 0; padding: .2rem .35r
 .wizard-place-types { max-height: 15rem; overflow-y: auto; padding: .1rem .1rem .3rem; border-bottom: 1px solid var(--border-dim); }
 .wizard-ptype-line { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: .5rem; align-items: baseline; padding: .35rem 0; }
 .wizard-ptype-line[hidden], .wizard-place-types [data-ptype][hidden] { display: none; }
-.wizard-place-types .setting-chip { font-family: var(--font-body); font-size: .82rem; }
 .wizard-ptype-h { font-family: var(--font-heading); font-size: .82rem; color: var(--text-dim); }
 .wizard-places-h { margin-top: 1rem; }
 .wizard-places { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); gap: .6rem; }
@@ -11339,7 +11313,7 @@ html[data-theme="light"] .health-box.dmg-bashing { color: #2e5a8a; border-color:
   .qp-btn { width: 36px; height: 36px; position: relative; font-size: 1.1rem; }
   .qp-btn::before { content: ''; position: absolute; inset: -4px; }
   .member-menu-btn { min-width: 44px; min-height: 44px; }
-  .setting-chip, .roll-chip, .wizard-line { min-height: 44px; display: inline-flex; align-items: center; }
+  .chip, .setting-chip, .roll-chip, .dash-attn-chip { min-height: 44px; }
   .dash-compact-fav::before { content: ''; position: absolute; inset: -12px; }
   summary { min-height: 44px; }
   input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; }
