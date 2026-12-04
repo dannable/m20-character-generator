@@ -10592,6 +10592,7 @@ details.setting-table-group > summary::-webkit-details-marker { display: none; }
 .setting-entry-line .setting-kind { margin-left: 0; }
 .setting-entry-text { color: var(--text-mid); font-size: .9rem; }
 .setting-entry-effects { display: flex; flex-wrap: wrap; gap: .25rem; }
+.setting-effect-chip { white-space: normal; max-width: 100%; }  /* a badge that holds a sentence */
 .setting-weight { color: var(--gold-text-muted); font-size: .7rem; letter-spacing: .05em; }
 .setting-effects-doc { display: grid; grid-template-columns: max-content 1fr; gap: .25rem .9rem; font-size: .88rem; }
 .setting-effects-doc dt { color: var(--gold-bright); }
