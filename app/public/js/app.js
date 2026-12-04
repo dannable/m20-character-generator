@@ -6169,31 +6169,57 @@ const Sheet = {
     const left  = $('#sheet-toolbar-left');
     const right = $('#sheet-toolbar-right');
     if (!left || !right) return;
+    this._toolbarMode = mode;
+    // Phones: the toolbar sticks just under the (sticky) site header.
+    const setBarTop = () => {
+      const hdr = document.getElementById('app-header');
+      const h = hdr && getComputedStyle(hdr).position === 'sticky' ? hdr.offsetHeight : 0;
+      document.documentElement.style.setProperty('--sheet-bar-top', h + 'px');
+    };
+    setBarTop();
+    if (!this._barTopBound) { this._barTopBound = true; window.addEventListener('resize', debounce(setBarTop, 150)); }
+
+    // Overflow (⋯) menu: the less frequent actions, with Delete set apart at the bottom.
+    const menuItem = (act, label, extra = '') =>
+      `<button type="button" role="menuitem" class="sheet-menu-item${extra}" data-sheet-act="${act}" tabindex="-1">${label}</button>`;
+    const overflow = (items, danger = '') => `
+      <div class="sheet-more">
+        <button type="button" class="btn-ghost sheet-more-btn" id="sheet-more-btn"
+          aria-haspopup="menu" aria-expanded="false" aria-controls="sheet-more-menu"
+          aria-label="More actions" title="More actions"><span class="sym" aria-hidden="true">⋯</span><span class="sheet-more-text">More</span></button>
+        <div class="sheet-more-menu" id="sheet-more-menu" role="menu" aria-label="More actions" hidden>
+          ${items}
+          ${danger ? `<div class="sheet-menu-sep" role="separator"></div>${danger}` : ''}
+        </div>
+      </div>`;
+    const back = (onclick, label, short = 'Back') =>
+      `<button class="btn-ghost sheet-back-btn" onclick="${onclick}" aria-label="${label}"><span aria-hidden="true">←</span> <span class="sheet-back-text">${label}</span><span class="sheet-back-short" aria-hidden="true">${short}</span></button>`;
 
     if (mode === 'owner') {
-      left.innerHTML = `<button class="btn-ghost" onclick="App.showRoster()">← Back to Roster</button>`;
+      left.innerHTML = back('App.showRoster()', 'Back to Roster');
       const isGuest = App.currentUser?.role === 'guest';
       const hasPendingEdit = !!Sheet.char?.pending_edit;
+      const xp = this._xpRemaining(Sheet.char);
       right.innerHTML = `
-        <button class="btn-secondary" onclick="Sheet.editCharacter()"
-          ${hasPendingEdit ? 'disabled title="A character edit is pending Storyteller approval"' : ''}>Edit Character</button>
-        <button class="btn-secondary" onclick="Sheet.exportPDF()">Export PDF</button>
-        <button class="btn-secondary" onclick="Obsidian.exportChar(Sheet.char)">Export to Obsidian</button>
-        ${isGuest ? '' : `<button class="btn-secondary" onclick="Sheet.shareSheet()">Share Sheet</button>`}
-        <button class="btn-danger" onclick="Sheet.deleteCharacter()">Delete</button>
+        <button class="btn-primary sheet-adv-btn" id="sheet-adv-btn" onclick="Advancement.show(Sheet.char)"
+          aria-label="Advancement, ${xp} XP remaining"><span class="sheet-adv-label">Advancement</span> <span class="sheet-adv-xp" aria-hidden="true">XP <span id="sheet-adv-xp-val">${xp}</span></span></button>
+        <button class="btn-secondary sheet-edit-btn" onclick="Sheet.editCharacter()"
+          ${hasPendingEdit ? 'disabled title="A character edit is pending Storyteller approval"' : ''}>Edit</button>
+        ${isGuest ? '' : `<button class="btn-secondary sheet-share-btn" onclick="Sheet.shareSheet()">Share</button>`}
+        ${overflow(
+          (isGuest ? '' : menuItem('share', 'Share', ' sheet-menu-narrow-only'))
+            + menuItem('pdf', 'Download PDF sheet') + menuItem('obsidian', 'Export to Obsidian') + menuItem('print', 'Print'),
+          menuItem('delete', 'Delete character', ' sheet-menu-danger'))}
       `;
     } else if (mode === 'storyteller') {
-      left.innerHTML = `<button class="btn-ghost" onclick="Chronicle.showDetail(${opts.chronicleId})">← Back to Chronicle</button>`;
-      right.innerHTML = `
-        <button class="btn-secondary" onclick="Sheet.exportPDF()">Export PDF</button>
-        <button class="btn-secondary" onclick="Obsidian.exportChar(Sheet.char)">Export to Obsidian</button>
-      `;
+      left.innerHTML = back(`Chronicle.showDetail(${Number(opts.chronicleId) || 0})`, 'Back to Chronicle');
+      right.innerHTML = overflow(
+        menuItem('pdf', 'Download PDF sheet') + menuItem('obsidian', 'Export to Obsidian') + menuItem('print', 'Print'));
     } else if (mode === 'shared') {
       const { likeCount = 0, userLiked = false } = opts;
-      const backBtn = App.currentUser
-        ? `<button class="btn-ghost" onclick="App.showRoster()">← My Characters</button>`
-        : `<button class="btn-ghost" onclick="window.location.href='/'">← Sign In</button>`;
-      left.innerHTML = backBtn;
+      left.innerHTML = App.currentUser
+        ? back('App.showRoster()', 'My Characters')
+        : back(`window.location.href='/'`, 'Sign In', 'Sign in');
 
       const countLabel = likeCount === 1 ? '1 like' : `${likeCount} likes`;
       const likeBtn = App.currentUser
@@ -6205,8 +6231,66 @@ const Sheet = {
       right.innerHTML = `
         <span class="like-count" id="sheet-like-count">${countLabel}</span>
         ${likeBtn}
+        <button class="btn-ghost sheet-print-btn" onclick="window.print()">Print</button>
       `;
     }
+    this._attachToolbarMenu();
+  },
+
+  _xpRemaining(char) {
+    if (!char) return 0;
+    const log = Array.isArray(char.xp_log) ? char.xp_log : [];
+    const spent = log.filter(e => e.type === 'spend').reduce((s, e) => s + (e.cost || 0), 0);
+    return (char.xp_earned || 0) - spent;
+  },
+
+  // The ⋯ menu: a menu button (Enter/Space/ArrowDown opens, Escape closes and
+  // returns focus, arrows move between items, Tab or a click outside closes).
+  _attachToolbarMenu() {
+    const btn  = $('#sheet-more-btn');
+    const menu = $('#sheet-more-menu');
+    if (!btn || !menu) return;
+    const items = () => [...menu.querySelectorAll('[role="menuitem"]')].filter(i => i.offsetParent !== null);
+    const close = (refocus) => {
+      if (menu.hidden) return;
+      menu.hidden = true;
+      btn.setAttribute('aria-expanded', 'false');
+      document.removeEventListener('pointerdown', onOutside, true);
+      if (refocus) btn.focus();
+    };
+    const open = (focusIdx = 0) => {
+      menu.hidden = false;
+      btn.setAttribute('aria-expanded', 'true');
+      document.addEventListener('pointerdown', onOutside, true);
+      const list = items();
+      list[(focusIdx + list.length) % list.length]?.focus();
+    };
+    const onOutside = (e) => { if (!e.target.closest('.sheet-more')) close(false); };
+    btn.addEventListener('click', () => (menu.hidden ? open(0) : close(true)));
+    btn.addEventListener('keydown', e => {
+      if (e.key === 'ArrowDown') { e.preventDefault(); open(0); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); open(-1); }
+    });
+    menu.addEventListener('keydown', e => {
+      const list = items(); const i = list.indexOf(document.activeElement);
+      if (e.key === 'Escape') { e.preventDefault(); close(true); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); list[(i + 1) % list.length].focus(); }
+      else if (e.key === 'ArrowUp')   { e.preventDefault(); list[(i - 1 + list.length) % list.length].focus(); }
+      else if (e.key === 'Home') { e.preventDefault(); list[0].focus(); }
+      else if (e.key === 'End')  { e.preventDefault(); list[list.length - 1].focus(); }
+      else if (e.key === 'Tab') close(false);
+    });
+    menu.addEventListener('click', e => {
+      const it = e.target.closest('[data-sheet-act]');
+      if (!it) return;
+      close(true);
+      const act = it.dataset.sheetAct;
+      if (act === 'pdf') this.exportPDF();
+      else if (act === 'obsidian') Obsidian.exportChar(this.char);
+      else if (act === 'print') window.print();
+      else if (act === 'share') this.shareSheet();
+      else if (act === 'delete') this.deleteCharacter();
+    });
   },
 
   // ── Share sheet — generate link and show copy modal ──────────────────────────
@@ -6319,9 +6403,13 @@ const Sheet = {
       : ` <button type="button" class="sheet-edit-link" data-fe-section="${section}" title="Edit in Free Edit">${label}</button>`;
 
     // Resonance display (read-only for shared, editable for owner)
-    const resonances = Array.isArray(char.resonance) && char.resonance.length > 0
-      ? char.resonance : [{ description: '', flavor: '', rating: 1 }];
-    const resonanceSheetHTML = resonances.map((res, idx) => {
+    // No phantom row when there is none: the owner gets "＋ Add", others a dash.
+    // A stored blank row (the creator's default) counts as none.
+    if (Array.isArray(char.resonance)) {
+      char.resonance = char.resonance.filter(r => r && (String(r.description || '').trim() || r.flavor || (r.rating || 1) > 1));
+    }
+    const resonances = Array.isArray(char.resonance) ? char.resonance : [];
+    const resonanceSheetHTML = (ro && !resonances.length) ? '<span class="sheet-focus-value">—</span>' : resonances.map((res, idx) => {
       const r = res.rating || 1;
       const dotSpans = Array.from({length: 5}, (_, i) =>
         `<span class="dot ${i < r ? 'filled' : ''} ${ro ? 'readonly' : 'sheet-res-dot'}" `
@@ -6434,7 +6522,6 @@ const Sheet = {
           <span class="sheet-xp-sub">remaining</span>
         </span>
         <span class="sheet-xp-sub">${xpEarned} earned · ${xpSpentAmt} spent</span>
-        <button class="btn-ghost btn-sm sheet-xp-adv-btn" onclick="Advancement.show(Sheet.char)">Advancement →</button>
       </div>` : '';
 
     // Storyteller: XP activity panel + pending edits panel
@@ -6691,7 +6778,7 @@ const Sheet = {
               <div class="sheet-focus-item sheet-focus-resonance">
                 <span class="sheet-focus-label">Resonance</span>
                 <div class="sheet-resonance-list" id="sheet-resonance-list">${resonanceSheetHTML}</div>
-                ${!ro ? `<button class="sheet-res-add-btn" id="sheet-add-resonance">＋ Add</button>` : ''}
+                ${!ro ? `<button type="button" class="sheet-res-add-btn${resonances.length ? '' : ' sheet-res-add-empty'}" id="sheet-add-resonance">＋ Add</button>` : ''}
               </div>
             </div>`}
           </div>
@@ -6722,6 +6809,14 @@ const Sheet = {
   },
 
   // ── Description band (bio fields + freeform text) ────────────────────────────
+  // Band title with an optional "＋ Add" button on the right. Empty optional
+  // bands collapse to just this line (owner view); read-only views drop them.
+  _bandTitle(label, addBtns = '') {
+    return addBtns
+      ? `<div class="sheet-band-title sheet-band-title-row"><span>${label}</span><span class="sheet-band-adds">${addBtns}</span></div>`
+      : `<div class="sheet-band-title">${label}</div>`;
+  },
+
   descriptionSection(char, ro) {
     const BIO_FIELDS = [
       { key: 'age',       label: 'Age' },
@@ -6733,37 +6828,54 @@ const Sheet = {
       { key: 'weight',    label: 'Weight' },
       { key: 'ethnicity', label: 'Ethnicity' },
     ];
+    const filled = v => String(v || '').trim() !== '';
+    const motiv = char.motivation || '';
+    const desc  = char.description || '';
+    const bioFilled = BIO_FIELDS.filter(f => filled(char[f.key]));
+    const anyFilled = bioFilled.length || filled(motiv) || filled(desc);
+    const allFilled = bioFilled.length === BIO_FIELDS.length && filled(motiv) && filled(desc);
+
+    if (ro) {
+      if (!anyFilled) return '';
+      const cells = bioFilled.map(f => `<div class="sheet-bio-cell">
+        <span class="sheet-bio-label">${f.label}</span>
+        <span class="sheet-bio-value">${escHtml(char[f.key])}</span>
+      </div>`).join('');
+      return `
+      <div class="sheet-band sheet-description-band">
+        ${this._bandTitle('Description')}
+        <div class="sheet-description-body">
+          ${cells ? `<div class="sheet-bio-grid">${cells}</div>` : ''}
+          ${filled(motiv) ? `<div class="sheet-motivation"><span class="sheet-bio-label">Motivation</span><p class="sheet-desc-text">${escHtml(motiv).replace(/\n/g, '<br>')}</p></div>` : ''}
+          ${filled(desc) ? `<p class="sheet-desc-text">${escHtml(desc).replace(/\n/g, '<br>')}</p>` : ''}
+        </div>
+      </div>`;
+    }
+
+    // Owner: filled fields stay editable in place; empty ones wait behind "＋ Add".
+    const opt = (isFilled) => `sheet-opt${isFilled ? '' : ' is-empty'}`;
     const bioCells = BIO_FIELDS.map(f => {
       const v = escHtml(char[f.key] || '');
-      return `<div class="sheet-bio-cell">
-        <label class="sheet-bio-label">${f.label}</label>
-        ${ro
-          ? `<span class="sheet-bio-value">${v || '—'}</span>`
-          : `<input type="text" class="sheet-bio-input" data-bio-key="${f.key}" value="${v}" maxlength="80" />`}
+      return `<div class="sheet-bio-cell ${opt(filled(char[f.key]))}">
+        <label class="sheet-bio-label" for="sheet-bio-${f.key}">${f.label}</label>
+        <input type="text" class="sheet-bio-input" id="sheet-bio-${f.key}" data-bio-key="${f.key}" value="${v}" maxlength="80" />
       </div>`;
     }).join('');
-
-    const motiv = char.motivation || '';
-    const motivBody = ro
-      ? (motiv ? `<div class="sheet-motivation"><span class="sheet-bio-label">Motivation</span><p class="sheet-desc-text">${escHtml(motiv).replace(/\n/g, '<br>')}</p></div>` : '')
-      : `<div class="sheet-motivation"><label class="sheet-bio-label" for="sheet-motiv-input">Motivation</label>
-          <textarea class="sheet-desc-input" id="sheet-motiv-input" rows="3" maxlength="1000"
-            placeholder="What drives your character?">${escHtml(motiv)}</textarea></div>`;
-    const desc = char.description || '';
-    const descBody = ro
-      ? (desc
-          ? `<p class="sheet-desc-text">${escHtml(desc).replace(/\n/g, '<br>')}</p>`
-          : `<p class="sheet-desc-empty">No description.</p>`)
-      : `<textarea class="sheet-desc-input" id="sheet-desc-input" rows="5"
-            placeholder="Describe your character's appearance, history, and personality…">${escHtml(desc)}</textarea>`;
+    const addBtn = allFilled ? '' : `<button type="button" class="sheet-band-add" data-sheet-reveal>${anyFilled ? '＋ Add details' : '＋ Add'}</button>`;
 
     return `
-      <div class="sheet-band sheet-description-band">
-        <div class="sheet-band-title">Description</div>
+      <div class="sheet-band sheet-description-band sheet-optional${anyFilled ? '' : ' sheet-band-collapsed'}">
+        ${this._bandTitle('Description', addBtn)}
         <div class="sheet-description-body">
-          <div class="sheet-bio-grid">${bioCells}</div>
-          ${motivBody}
-          ${descBody}
+          <div class="sheet-bio-grid ${opt(bioFilled.length)}">${bioCells}</div>
+          <div class="sheet-motivation ${opt(filled(motiv))}"><label class="sheet-bio-label" for="sheet-motiv-input">Motivation</label>
+            <textarea class="sheet-desc-input" id="sheet-motiv-input" rows="3" maxlength="1000"
+              placeholder="What drives your character?">${escHtml(motiv)}</textarea></div>
+          <div class="sheet-desc-wrap ${opt(filled(desc))}">
+            <label class="sheet-bio-label" for="sheet-desc-input">Appearance &amp; history</label>
+            <textarea class="sheet-desc-input" id="sheet-desc-input" rows="5"
+              placeholder="Describe your character's appearance, history, and personality…">${escHtml(desc)}</textarea>
+          </div>
         </div>
       </div>`;
   },
@@ -6771,6 +6883,7 @@ const Sheet = {
   // ── Combat band (weapons table) ──────────────────────────────────────────────
   combatSection(char, ro) {
     const weapons = Array.isArray(char.weapons) ? char.weapons : [];
+    if (ro && !weapons.length) return '';
     const COLS = [
       { key: 'name',   label: 'Weapon/Attack', width: '28%' },
       { key: 'diff',   label: 'Diff.',         width: '10%' },
@@ -6779,38 +6892,40 @@ const Sheet = {
       { key: 'rate',   label: 'Rate',          width: '12%' },
       { key: 'clip',   label: 'Clip',          width: '12%' },
     ];
+    const addBtn = `<button type="button" class="sheet-band-add sheet-combat-add" id="sheet-combat-add">＋ Add Weapon</button>`;
+
+    // Owner with no weapons: one line, title + Add.
+    if (!weapons.length) {
+      return `
+      <div class="sheet-band sheet-combat-band sheet-optional sheet-band-collapsed">
+        ${this._bandTitle('Combat', addBtn)}
+      </div>`;
+    }
 
     const headerHTML = COLS.map(c => `<th style="width:${c.width}">${c.label}</th>`).join('')
-      + (ro ? '' : '<th class="sheet-combat-act-col"></th>');
+      + (ro ? '' : '<th class="sheet-combat-act-col"><span class="sheet-sr">Remove</span></th>');
 
     const rowHTML = (w, idx) => {
       const cells = COLS.map(c => {
         const val = escHtml(w[c.key] || '');
         if (ro) return `<td data-label="${c.label}">${val || '—'}</td>`;
         return `<td data-label="${c.label}"><input type="text" class="sheet-combat-input"
-          data-row="${idx}" data-key="${c.key}" value="${val}" maxlength="60" /></td>`;
+          data-row="${idx}" data-key="${c.key}" value="${val}" maxlength="60" aria-label="${c.label}" /></td>`;
       }).join('');
       const actCell = ro ? '' : `<td class="sheet-combat-act-col">
-        <button class="sheet-combat-remove" data-row="${idx}" title="Remove">✕</button>
+        <button class="sheet-combat-remove" data-row="${idx}" title="Remove" aria-label="Remove weapon">✕</button>
       </td>`;
       return `<tr data-row="${idx}">${cells}${actCell}</tr>`;
     };
 
-    const rowsHTML = weapons.length
-      ? weapons.map(rowHTML).join('')
-      : `<tr class="sheet-combat-empty-row"><td colspan="${COLS.length + (ro ? 0 : 1)}">
-          ${ro ? 'No weapons or attacks recorded.' : 'No weapons yet — click below to add one.'}
-        </td></tr>`;
-
     return `
       <div class="sheet-band sheet-combat-band">
-        <div class="sheet-band-title">Combat</div>
+        ${this._bandTitle('Combat', ro ? '' : addBtn)}
         <div class="sheet-combat-body">
           <table class="sheet-combat-table" id="sheet-combat-table">
             <thead><tr>${headerHTML}</tr></thead>
-            <tbody id="sheet-combat-tbody">${rowsHTML}</tbody>
+            <tbody id="sheet-combat-tbody">${weapons.map(rowHTML).join('')}</tbody>
           </table>
-          ${ro ? '' : `<button class="btn-ghost sheet-combat-add" id="sheet-combat-add">＋ Add Weapon</button>`}
         </div>
       </div>`;
   },
@@ -6818,6 +6933,7 @@ const Sheet = {
   // ── Gear & Equipment band ────────────────────────────────────────────────────
   gearSection(char, ro) {
     const gear = Array.isArray(char.gear) ? char.gear : [];
+    if (ro && !gear.length) return '';
 
     const itemHTML = (g, idx) => {
       const name = escHtml(g.name || '');
@@ -6831,27 +6947,22 @@ const Sheet = {
       return `<div class="sheet-gear-item" data-row="${idx}">
         <div class="sheet-gear-row">
           <input type="text" class="sheet-gear-name-input" data-row="${idx}" data-key="name"
-            value="${name}" placeholder="Item name…" maxlength="80" />
-          <button class="sheet-gear-remove" data-row="${idx}" title="Remove">✕</button>
+            value="${name}" placeholder="Item name…" maxlength="80" aria-label="Item name" />
+          <button class="sheet-gear-remove" data-row="${idx}" title="Remove" aria-label="Remove item">✕</button>
         </div>
-        <textarea class="sheet-gear-desc-input" data-row="${idx}" data-key="description"
-          rows="2" placeholder="Notes, stats, quantity…" maxlength="600">${desc}</textarea>
+        <textarea class="sheet-gear-desc-input${desc ? '' : ' is-blank'}" data-row="${idx}" data-key="description"
+          rows="2" placeholder="Notes, stats, quantity…" maxlength="600" aria-label="Item notes">${desc}</textarea>
       </div>`;
     };
 
-    const itemsHTML = gear.length
-      ? gear.map(itemHTML).join('')
-      : `<div class="sheet-gear-empty">${ro ? 'No gear recorded.' : 'No gear yet — click below to add an item.'}</div>`;
+    const addBtns = ro ? '' : `<button type="button" class="sheet-band-add sheet-gear-add" id="sheet-gear-add">＋ Add Item</button>
+      <button type="button" class="sheet-band-add sheet-gear-add" id="sheet-gear-add-wonder">＋ Add Wonder…</button>`;
 
     return `
-      <div class="sheet-band sheet-gear-band">
-        <div class="sheet-band-title">Gear &amp; Equipment</div>
+      <div class="sheet-band sheet-gear-band${gear.length ? '' : ' sheet-optional sheet-band-collapsed'}">
+        ${this._bandTitle('Gear &amp; Equipment', addBtns)}
         <div class="sheet-gear-body">
-          <div class="sheet-gear-list" id="sheet-gear-list">${itemsHTML}</div>
-          ${ro ? '' : `<div class="sheet-gear-actions">
-            <button class="btn-ghost sheet-gear-add" id="sheet-gear-add">＋ Add Item</button>
-            <button class="btn-ghost sheet-gear-add" id="sheet-gear-add-wonder">＋ Add Wonder…</button>
-          </div>`}
+          <div class="sheet-gear-list" id="sheet-gear-list">${gear.map(itemHTML).join('')}</div>
         </div>
       </div>`;
   },
@@ -7646,6 +7757,8 @@ const Sheet = {
       this.char.resonance.push({ description: '', flavor: '', rating: 1 });
       _rebuildSheetResList();
       this.saveSheetState();
+      $('#sheet-add-resonance')?.classList.remove('sheet-res-add-empty');
+      sheetResList?.querySelector('.sheet-resonance-item:last-child .sheet-res-name-input')?.focus();
     });
 
     // ── Rote picker ───────────────────────────────────────────────────────────────
@@ -7711,6 +7824,19 @@ const Sheet = {
       });
     });
 
+    // "＋ Add" on an optional band shows its hidden empty fields and focuses the first.
+    $$('[data-sheet-reveal]').forEach(btn => btn.addEventListener('click', () => {
+      const band = btn.closest('.sheet-band');
+      if (!band) return;
+      const first = band.querySelector('.sheet-opt.is-empty input, .sheet-opt.is-empty textarea');
+      band.classList.add('sheet-revealed');
+      band.classList.remove('sheet-band-collapsed');
+      btn.hidden = true;
+      this._autosize(band.querySelectorAll('textarea'));
+      first?.focus();
+    }));
+    this._autosize($$('.sheet-description-band textarea'));
+
     const motivInp = $('#sheet-motiv-input');
     if (motivInp) {
       motivInp.addEventListener('blur', () => {
@@ -7744,6 +7870,16 @@ const Sheet = {
 
   // ── Combat helpers ──────────────────────────────────────────────────────────
   _attachCombatListeners() {
+    this._attachAddButton('#sheet-combat-add', () => {
+      if (!Array.isArray(this.char.weapons)) this.char.weapons = [];
+      this.char.weapons.push({ name: '', diff: '', damage: '', range: '', rate: '', clip: '' });
+      this._rerenderCombat();
+      this.saveWeapons();
+      // Focus the freshly added row's name input
+      const last = this.char.weapons.length - 1;
+      const inp = document.querySelector(`.sheet-combat-input[data-row="${last}"][data-key="name"]`);
+      inp?.focus();
+    });
     const tbody = $('#sheet-combat-tbody');
     if (!tbody) return;
 
@@ -7767,18 +7903,12 @@ const Sheet = {
       this.char.weapons.splice(idx, 1);
       this._rerenderCombat();
       this.saveWeapons();
+      (document.querySelector('.sheet-combat-input') || $('#sheet-combat-add'))?.focus();
     });
+  },
 
-    $('#sheet-combat-add')?.addEventListener('click', () => {
-      if (!Array.isArray(this.char.weapons)) this.char.weapons = [];
-      this.char.weapons.push({ name: '', diff: '', damage: '', range: '', rate: '', clip: '' });
-      this._rerenderCombat();
-      this.saveWeapons();
-      // Focus the freshly added row's name input
-      const last = this.char.weapons.length - 1;
-      const inp = document.querySelector(`.sheet-combat-input[data-row="${last}"][data-key="name"]`);
-      inp?.focus();
-    });
+  _attachAddButton(sel, fn) {
+    $(sel)?.addEventListener('click', fn);
   },
 
   _rerenderCombat() {
@@ -7791,8 +7921,19 @@ const Sheet = {
 
   // ── Gear helpers ────────────────────────────────────────────────────────────
   _attachGearListeners() {
+    this._attachAddButton('#sheet-gear-add', () => {
+      if (!Array.isArray(this.char.gear)) this.char.gear = [];
+      this.char.gear.push({ name: '', description: '' });
+      this._rerenderGear();
+      this.saveGear();
+      const last = this.char.gear.length - 1;
+      const inp = document.querySelector(`.sheet-gear-name-input[data-row="${last}"]`);
+      inp?.focus();
+    });
+    this._attachAddButton('#sheet-gear-add-wonder', () => this._openGearWonderPicker());
     const list = $('#sheet-gear-list');
     if (!list) return;
+    this._autosize(list.querySelectorAll('textarea'));
 
     const handleEdit = (inp) => {
       const idx = parseInt(inp.dataset.row);
@@ -7821,19 +7962,35 @@ const Sheet = {
       this.char.gear.splice(idx, 1);
       this._rerenderGear();
       this.saveGear();
+      (document.querySelector('.sheet-gear-name-input') || $('#sheet-gear-add'))?.focus();
     });
+  },
 
-    $('#sheet-gear-add')?.addEventListener('click', () => {
-      if (!Array.isArray(this.char.gear)) this.char.gear = [];
-      this.char.gear.push({ name: '', description: '' });
-      this._rerenderGear();
-      this.saveGear();
-      const last = this.char.gear.length - 1;
-      const inp = document.querySelector(`.sheet-gear-name-input[data-row="${last}"]`);
-      inp?.focus();
+  // Grow textareas to fit their text so filled fields read like text. Each one
+  // also gets a plain-text twin that only print shows, so long text prints whole
+  // whatever the paper width.
+  _autosize(els) {
+    const fit = ta => {
+      if (!ta.offsetParent) return;
+      ta.style.height = 'auto';
+      ta.style.height = (ta.scrollHeight + 2) + 'px';
+    };
+    els.forEach(ta => {
+      fit(ta);
+      document.fonts?.ready.then(() => fit(ta));
+      if (ta._sheetAutosize) return;
+      ta._sheetAutosize = true;
+      const twin = document.createElement('div');
+      twin.className = 'sheet-print-text';
+      twin.setAttribute('aria-hidden', 'true');
+      twin.textContent = ta.value;
+      ta.after(twin);
+      ta.addEventListener('input', () => {
+        ta.classList.toggle('is-blank', !ta.value.trim());
+        twin.textContent = ta.value;
+        fit(ta);
+      });
     });
-
-    $('#sheet-gear-add-wonder')?.addEventListener('click', () => this._openGearWonderPicker());
   },
 
   // ── Wonder-as-gear picker ─────────────────────────────────────────────────
@@ -16752,6 +16909,10 @@ const Advancement = {
     const areteRow = noArete ? '' : this._advRow('arete', null, 'arete', 'Arete', char.arete || 1, areteMax, rem) + areteNote;
     const wpRow    = this._advRow('willpower', null, 'willpower', 'Willpower', char.willpower || 5, 10, rem);
 
+    // A stored blank row (the creator's default) counts as none.
+    if (Array.isArray(char.resonance)) {
+      char.resonance = char.resonance.filter(r => r && (String(r.description || '').trim() || r.flavor || (r.rating || 1) > 1));
+    }
     const resonances = Array.isArray(char.resonance) ? char.resonance : [];
     const resRows = resonances.map((r, idx) => {
       if (!r.description) return '';

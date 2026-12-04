@@ -53,6 +53,21 @@ const KNOWLEDGES = [
   {id:'occult',name:'Occult'},{id:'politics',name:'Politics'},
   {id:'science',name:'Science'},
 ];
+// Display name for an ability id that is not one of the eleven printed in a
+// column: the secondary abilities (Animal Kinship, Hypertech …) live in the
+// shared client catalogue; anything else is a camelCase / snake_case id that
+// we humanise rather than print raw.
+const ABILITY_NAMES = Object.fromEntries(
+  ['TALENTS','SKILLS','KNOWLEDGES','SECONDARY_TALENTS','SECONDARY_SKILLS','SECONDARY_KNOWLEDGES']
+    .flatMap(k => M20DATA[k] || []).map(a => [a.id, a.name]));
+function abilityName(id) {
+  if (ABILITY_NAMES[id]) return ABILITY_NAMES[id];
+  return String(id)
+    .replace(/[_-]+/g, ' ')
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/\b\w/g, ch => ch.toUpperCase())
+    .trim();
+}
 const SPHERES = [
   {id:'correspondence',name:'Correspondence'},{id:'entropy',name:'Entropy'},
   {id:'forces',name:'Forces'},{id:'life',name:'Life'},
@@ -363,7 +378,7 @@ async function buildCharacterPDF(c) {
     });
     Object.entries(sect).forEach(([id, val]) => {
       if (base.find(a => a.id === id)) return;
-      const name  = custNames[id] || id;
+      const name  = custNames[id] || abilityName(id);
       const spec  = (c.specialties || {})[id];
       const label = spec ? `${name} (${spec})` : name;
       yy = TR(col, yy, CW, label, val || 0);
