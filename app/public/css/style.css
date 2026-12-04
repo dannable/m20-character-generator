@@ -12208,3 +12208,15 @@ html[data-theme="light"] .btn-primary:disabled { background: var(--bg-surface); 
 /* Keep hidden step text inside the phone step strip's scroll box */
 #step-list .step-item { position: relative; }
 /* (end 4D) */
+
+/* ═══════════════════════════════════════════════════════════════
+   Storyteller tools on phones (UX pass 2026-12, phase 5)
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── 5A Living setting workspace ─────────────────────────────── */
+/* (end 5A) */
+
+
+
+/* ── 5B Chronicle page ────────────────────────────────────────── */
+/* (end 5B) */
