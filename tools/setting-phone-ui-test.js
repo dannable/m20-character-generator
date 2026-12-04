@@ -140,6 +140,14 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
     await ph.fill('#tpl-q', 'tremere'); await ph.waitForTimeout(150);
     await ph.click('.wizard-card[data-tid="tremere"]'); await ph.waitForSelector('#tpl-preview .setting-ref');
     ok(await ph.$eval('.wizard-card[data-tid="tremere"]', c => c.classList.contains('picked')), 'phone: the picked card is marked');
+    ok(await ph.$eval('.setting-tpl-left', e => getComputedStyle(e).display === 'none') && await ph.isVisible('#tpl-back'),
+      'phone: the preview takes the list\'s place, with a way back');
+    ok(await ph.evaluate(() => document.activeElement?.id === 'tpl-back'), 'phone: focus moves to the way back');
+    await ph.click('#tpl-back'); await ph.waitForTimeout(100);
+    ok(await ph.isVisible('.wizard-card[data-tid="tremere"]') && !(await ph.isVisible('#tpl-preview')), 'phone: back shows the list again, at the picked card');
+    ok(await ph.$eval('.wizard-card[data-tid="tremere"]', c => { const r = c.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && document.activeElement === c; }),
+      'phone: the picked card is on screen and focused');
+    ok(!(await ph.$eval('#modal-confirm', b => b.disabled)), 'phone: the pick is kept after going back');
     await ph.click('#modal-confirm'); await ph.waitForSelector('#sf-save');
     ok((await ph.api('GET', S)).b.factions.some(f => f.template_id === 'tremere'), 'phone: Add faction creates it and opens the editor');
     await ph.click('#sf-cancel'); await ph.waitForSelector('.setting-faction-row');
@@ -150,6 +158,14 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       const p = w === 390 ? ph : await page({ width: w, height: h }, `${w}`);
       if (p !== ph) { await p.goto(base + '/'); await p.api('POST', '/api/auth/login', { username: 'st', password: 'pw-phone-test' }); }
       await p.goto(`${base}/settings/${s.id}?tab=factions`); await p.waitForSelector('.setting-faction-row');
+      if (w === 768) {
+        const m = await p.evaluate(() => {
+          const h = s => document.querySelector(s).getBoundingClientRect();
+          const tabs = [...document.querySelectorAll('.setting-shell > .setting-tabs .setting-tab')].map(t => Math.round(t.getBoundingClientRect().top));
+          return { today: Math.round(h('.setting-today').height), rows: new Set(tabs).size, panel: Math.round(h('.setting-shell > :not(.setting-tabs)').top + scrollY) };
+        });
+        ok(m.today <= 70 && m.rows === 1 && m.panel < 420, `768px: compact setting header (Today ${m.today}px, ${m.rows} tab row(s), content at ${m.panel}px)`);
+      }
       for (const theme of ['dark', 'light']) {
         await p.evaluate(t => App.applyTheme(t), theme);
         const bad = [];
