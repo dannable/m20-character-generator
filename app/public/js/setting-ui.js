@@ -461,9 +461,20 @@ const SettingUI = {
       st.pick = c.dataset.tid;
       $$('.wizard-card', list).forEach(x => { const on = x === c; x.classList.toggle('picked', on); x.setAttribute('aria-pressed', String(on)); });
       const pv = $('#tpl-preview');
-      pv.innerHTML = this._templateRefHTML(byId[st.pick], true); pv.scrollTop = 0;
+      pv.innerHTML = `<button type="button" class="btn-ghost btn-sm setting-tpl-back" id="tpl-back">← All factions</button>${this._templateRefHTML(byId[st.pick], true)}`;
+      pv.scrollTop = 0;
       $('#modal-confirm').disabled = false;
-      if (window.matchMedia('(max-width: 900px)').matches) pv.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      // One column: the preview takes the list's place, with a way back to the same spot
+      if (window.matchMedia('(max-width: 900px)').matches) {
+        $('.setting-tpl-cards').classList.add('showing-preview');
+        pv.scrollIntoView({ block: 'start' });
+        $('#tpl-back').focus({ preventScroll: true });
+      }
+      $('#tpl-back').addEventListener('click', () => {
+        $('.setting-tpl-cards').classList.remove('showing-preview');
+        c.scrollIntoView({ block: 'center' });
+        c.focus({ preventScroll: true });
+      });
     }));
     $('#tpl-q').addEventListener('input', e => { st.q = e.target.value; filter(); });
     wireTabs();

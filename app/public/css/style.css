@@ -11602,6 +11602,28 @@ html[data-theme="light"] .health-box.dmg-bashing { color: #2e5a8a; border-color:
   .setting-ws .setting-today-moon { flex: none; }
   .setting-ws .setting-today .setting-today-actions { flex: none; flex-wrap: nowrap; }
   .setting-ws .setting-today-unset > span { min-width: 0; font-size: .88rem; }
+  .setting-ws .setting-title-field:first-child { flex: 1 1 9rem; min-width: 0; }
+  .setting-ws .setting-title-field .setting-year-input { width: 5rem; }
+  .setting-ws .setting-shell > .setting-tabs { margin: .5rem 0 .6rem; }
+}
+/* Tablets: one compact header row, a one-line Today bar and one row of tabs */
+@media (min-width: 601px) and (max-width: 1199px) {
+  #app-main:has(.setting-ws) { padding-top: 1rem; }
+  .chronicle-content-wrap:has(> .setting-ws) { padding-top: .5rem; }
+  .setting-ws .setting-today { flex-wrap: nowrap; padding-top: .45rem; padding-bottom: .45rem; margin-top: .6rem; }
+  .setting-ws .setting-today .chronicle-info-label, .setting-ws .setting-today-moon-name,
+  .setting-ws .setting-today .setting-today-actions .setting-hint { display: none; }
+  .setting-ws .setting-today-date { flex-wrap: nowrap; min-width: 0; }
+  .setting-ws .setting-today-date strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .setting-ws .setting-today .setting-today-actions { flex: none; flex-wrap: nowrap; }
+  .setting-ws .setting-shell > .setting-tabs { margin: .6rem 0 .75rem; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, #000 90%, transparent); mask-image: linear-gradient(90deg, #000 90%, transparent); }
+  .setting-ws .setting-shell > .setting-tabs::-webkit-scrollbar { display: none; }
+  .setting-ws .setting-shell .setting-tab { white-space: nowrap; flex: none; }
+}
+/* Up to 900px the Advance buttons fold into an Advance… menu */
+@media (max-width: 900px) {
+  .setting-ws .setting-today { position: relative; }
   .setting-ws .setting-adv-toggle { display: inline-flex; }
   .setting-ws .setting-adv-menu { display: none; position: absolute; right: .3rem; top: calc(100% + .3rem); z-index: var(--z-drawer);
     flex-direction: column; gap: .1rem; min-width: 11rem; padding: .3rem; background: var(--bg-raised);
@@ -11609,9 +11631,6 @@ html[data-theme="light"] .health-box.dmg-bashing { color: #2e5a8a; border-color:
   .setting-ws .setting-adv-menu.open { display: flex; }
   .setting-ws .setting-adv-menu button { justify-content: flex-start; text-align: left; min-height: 44px; width: 100%; border-color: transparent; }
   .setting-ws .setting-adv-menu button:hover, .setting-ws .setting-adv-menu button:focus-visible { border-color: var(--gold-dim); }
-  .setting-ws .setting-title-field:first-child { flex: 1 1 9rem; min-width: 0; }
-  .setting-ws .setting-title-field .setting-year-input { width: 5rem; }
-  .setting-ws .setting-shell > .setting-tabs { margin: .5rem 0 .6rem; }
 }
 @media (pointer: coarse) {
   .setting-title-edit, .setting-ws #setting-back, .setting-adv-toggle { min-height: 44px; min-width: 44px; }
@@ -11669,9 +11688,13 @@ html[data-theme="light"] .health-box.dmg-bashing { color: #2e5a8a; border-color:
   .modal-box.setting-modal .setting-tpl-cards .setting-tpl-preview { position: sticky; top: 0; max-height: calc(100dvh - 190px); overflow-y: auto; }
 }
 .wizard-tag-have { color: var(--success); border-color: var(--success); background: transparent; }
+.setting-tpl-back { display: none; }
 @media (max-width: 900px) {
+  /* One column: the list, or the picked faction's preview with a way back */
   .setting-tpl-cards { grid-template-columns: minmax(0, 1fr); }
-  .modal-box.setting-modal .setting-tpl-cards .setting-tpl-list { max-height: 50vh; overflow-y: auto; }
+  .setting-tpl-cards:not(.showing-preview) .setting-tpl-preview,
+  .setting-tpl-cards.showing-preview .setting-tpl-left { display: none; }
+  .setting-tpl-cards.showing-preview .setting-tpl-back { display: inline-flex; margin-bottom: .6rem; }
 }
 @media (max-width: 600px) {
   .setting-tpl-cards .wizard-browse-bar .setting-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
