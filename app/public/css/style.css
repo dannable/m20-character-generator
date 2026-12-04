@@ -308,7 +308,7 @@ a:hover { color: var(--gold-bright); }
   font-size: .68rem; padding: 0 .4rem;
 }
 /* Tones, shared by badges and chips. Neutral is the default. */
-.badge--gold, .chip--gold, .dash-attn-chip-xp, .chip-obs, .chip-festival,
+.badge--gold, .chip--gold, .dash-attn-chip-xp, .chip-obs, .chip-festival, .chip-session,
 .sphere-affinity-badge, .adv-affinity-badge, .sheet-resonance-flavor-badge,
 .admin-badge-awakened, .mf-custom-badge, .note-unread-badge, .sheet-xp-pill, .chron-xp-pill,
 .member-xp-pending-badge, .chron-cc-kind-merit, .prism-badge.assoc, .badge-revealed, .badge-pc,
@@ -324,11 +324,11 @@ a:hover { color: var(--gold-bright); }
 .badge-ok, .badge-windfall, .badge-triumph {
   color: var(--success); background: var(--success-bg); border-color: color-mix(in srgb, var(--success) 45%, transparent);
 }
-.badge--warning,
+.badge--warning, .chip-deadline,
 .badge-complication, .prism-badge.limited, .prism-member-badge.mismatch {
   color: var(--warning); background: var(--warning-bg); border-color: color-mix(in srgb, var(--warning) 45%, transparent);
 }
-.badge--danger, .chip-deadline, .chip-session,
+.badge--danger,
 .badge-risk, .badge-botch, .badge-setback, .badge-schism, .badge-exposure {
   color: var(--danger); background: var(--danger-bg); border-color: color-mix(in srgb, var(--danger) 45%, transparent);
 }
