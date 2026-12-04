@@ -11766,6 +11766,109 @@ html[data-theme="light"] .health-box.dmg-bashing { color: #2e5a8a; border-color:
    ═══════════════════════════════════════════════════════════════ */
 
 /* ── 4A Creator ───────────────────────────────────────────────── */
+/* Step titles: "Step IV · Advantages", the number always matches the sidebar */
+.step-title-num { color: var(--gold-text-muted); font-size: 0.72em; letter-spacing: 0.08em; }
+.step-title-sep { color: var(--gold-text-muted); }
+
+/* Phone stepper: "3 / 7" progress counter (the bar only exists ≤900px) */
+.step-progress { display: none; }
+@media (max-width: 900px) {
+  .step-progress {
+    display: flex; align-items: baseline; gap: 0.15rem; flex: 0 0 auto;
+    font-family: var(--font-label); font-variant-numeric: tabular-nums;
+    font-size: 0.85rem; color: var(--text-dim); white-space: nowrap; padding: 0 0.15rem;
+  }
+  .step-progress-cur { color: var(--gold-mid); font-weight: 700; font-size: 1rem; }
+  .step-progress-sep { opacity: 0.7; }
+}
+
+/* Alerts above the step: what's missing, finalize checklist, restore */
+.cr-alerts { display: flex; flex-direction: column; gap: 0.75rem; margin: 2rem 2rem -0.5rem; position: relative; z-index: 2; }
+.cr-alerts[hidden] { display: none; }
+.cr-missing, .cr-restore, .cr-ready {
+  border-radius: var(--radius-md);
+  padding: 0.85rem 1rem;
+  scroll-margin-top: calc(var(--nav-h) + 1rem);
+}
+@media (max-width: 900px) {
+  .cr-missing, .cr-restore, .cr-ready { scroll-margin-top: calc(var(--nav-h) + var(--stepper-h, 56px) + 0.75rem); }
+}
+.cr-missing { background: var(--warning-bg); border: 1px solid var(--warning); border-left-width: 4px; }
+.cr-missing:focus { outline: none; }
+.cr-missing:focus-visible { box-shadow: var(--focus-ring); }
+.cr-missing-title {
+  font-family: var(--font-heading); font-size: 1rem; letter-spacing: 0.04em;
+  color: var(--warning); margin: 0 0 0.4rem;
+}
+.cr-missing-list { margin: 0 0 0.5rem 1.2rem; padding: 0; color: var(--text-bright); font-size: 0.95rem; }
+.cr-missing-list li { margin: 0.15rem 0; }
+.cr-missing-sub { margin: 0 0 0.6rem; font-size: 0.85rem; color: var(--text-mid); }
+.cr-missing-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.cr-missing-group + .cr-missing-group { margin-top: 0.35rem; }
+.cr-missing-goto {
+  background: none; border: none; padding: 0.15rem 0; cursor: pointer;
+  font-family: var(--font-label); font-variant-caps: small-caps; font-weight: 600; font-size: 0.95rem;
+  color: var(--gold-mid); text-decoration: underline; text-underline-offset: 3px;
+}
+.cr-missing-goto:hover { color: var(--gold-bright); }
+.cr-missing-goto:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--radius-sm); }
+.cr-ready {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem;
+  background: var(--success-bg); border: 1px solid var(--success); color: var(--text-bright); font-size: 0.92rem;
+}
+.cr-ready:focus { outline: none; }
+.cr-ready-mark { color: var(--success); font-weight: 700; }
+.cr-ready .btn-sm { margin-left: auto; }
+.cr-restore {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem;
+  background: var(--info-bg); border: 1px solid var(--purple-dim); color: var(--text-bright); font-size: 0.92rem;
+}
+.cr-restore-text { flex: 1 1 18rem; }
+.cr-restore-actions { display: flex; gap: 0.5rem; }
+@media (max-width: 600px) { .cr-alerts { margin: 14px 14px 0; } }
+@media (pointer: coarse) {
+  .cr-missing-actions button, .cr-restore-actions button, .cr-ready .btn-sm, .cr-missing-goto { min-height: 44px; }
+}
+
+/* Finalize checklist: one compact line per step */
+.cr-finalize-list .cr-missing-group { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.6rem; }
+.cr-finalize-list .cr-missing-list { list-style: none; margin: 0; display: inline; font-size: 0.9rem; }
+.cr-finalize-list .cr-missing-list li { display: inline; margin: 0; }
+.cr-finalize-list .cr-missing-list li + li::before { content: ' · '; color: var(--text-dim); }
+/* The light theme's gold gradient outranks the shared disabled look */
+html[data-theme="light"] .btn-primary:disabled { background: var(--bg-surface); color: var(--text-faint); border-color: var(--border-dim); }
+
+/* Search box on long pick-lists */
+.cr-search { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 0.75rem; }
+.cr-search-input { flex: 1 1 auto; max-width: 22rem; min-width: 0; }
+.cr-search-count { font-size: 0.82rem; color: var(--text-dim); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cr-search-hidden { display: none !important; }
+.cr-search-empty { color: var(--text-dim); font-style: italic; font-size: 0.9rem; margin: 0.25rem 0 0.75rem; }
+@media (pointer: coarse) { .cr-search-input { min-height: 44px; } }
+
+/* Finalize dialog: what's still missing, and the server's reason on refusal */
+.fin-missing {
+  background: var(--warning-bg); border: 1px solid var(--warning); border-radius: var(--radius-sm);
+  padding: 0.6rem 0.8rem; margin-bottom: 1rem; color: var(--text-bright); font-size: 0.88rem;
+}
+.fin-missing .fin-section-label { color: var(--warning); margin-top: 0; }
+.fin-missing-step { font-weight: 600; color: var(--text-mid); margin-top: 0.3rem; }
+.fin-missing ul { margin: 0.1rem 0 0 1.2rem; padding: 0; }
+.fin-error {
+  margin-top: 0.8rem; padding: 0.6rem 0.8rem; border-radius: var(--radius-sm);
+  background: var(--danger-bg); border: 1px solid var(--danger); color: var(--text-bright); font-size: 0.9rem;
+}
+.fin-error[hidden] { display: none; }
+
+/* Leave-without-saving dialog */
+.cr-leave-alt { margin-top: 0.75rem; }
+
+/* Character summary on every Finishing step */
+.summary-subhead {
+  margin: 0.8rem 0 0.4rem; font-family: var(--font-label); font-variant-caps: small-caps; font-weight: 600;
+  font-size: 0.9rem; letter-spacing: 0.04em; color: var(--text-dim);
+}
+.summary-empty { color: var(--text-dim); font-size: 0.85rem; margin: 0; }
 /* (end 4A) */
 
 

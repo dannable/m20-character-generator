@@ -2011,6 +2011,8 @@ const App = {
   },
 
   showPage(id) {
+    // Leaving the creator with unsaved changes asks first (Creator.guardLeave).
+    if (id !== 'creator' && id !== 'auth' && Creator.guardLeave(() => this.showPage(id))) return;
     if (id === 'auth' || !this.currentUser) this.restoreAuth();
     if (id !== 'auth' && !this.currentUser) {
       $$('.page').forEach(p => p.classList.remove('active'));
@@ -8127,6 +8129,8 @@ const Creator = {
   char: null,    // working character data
   editId: null,  // set if editing existing
   charType: 'awakened', // 'awakened' (Mage M20) | 'mortal' (Hunters Hunted II)
+  // The server requires a name; a draft saved without one is stored under this.
+  UNNAMED: 'Unnamed character',
 
   STEPS_AWAKENED: [
     { id: 'concept',    label: 'Concept & Identity', renderer: 'renderStep0' },
@@ -8153,6 +8157,8 @@ const Creator = {
     { id: 'numina',      label: 'Numina',                renderer: 'renderStep4Sorcerer' },
     { id: 'finishing',   label: 'Finishing Touches',     renderer: 'renderStep5Sorcerer' },
   ],
+
+  _roman(n) { return ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][n - 1] || String(n); },
 
   // Active step list for the current charType. Use everywhere instead of STEPS_*.
   _steps() {
@@ -8228,6 +8234,8 @@ const Creator = {
   },
 
   init(opts = {}) {
+    this._bindOnce();
+    this._baseline = null; this._missingFor = null; this._restoreOffer = null;
     this.step = 0;
     this.charType = this._charTypeOf(opts.charType);
     this._lockedBaselines = null;
@@ -8247,6 +8255,9 @@ const Creator = {
     this.renderStep();
     this.updateSidebar();
     this.updateFreebieDisplay();
+    this._baseline = this._snap();
+    this._checkRestore();
+    this._renderAlerts();
   },
 
   // The corrupted skin (css/nephandi.css) is scoped to .nephandi-skin, which
@@ -8260,12 +8271,18 @@ const Creator = {
   _renderSidebarSteps() {
     const ol = document.getElementById('step-list');
     if (!ol) return;
-    const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
     ol.innerHTML = this._steps().map((s, i) => `
       <li class="step-item" data-step="${i}">
-        <span class="step-num">${ROMAN[i] || (i + 1)}</span>
+        <span class="step-num">${this._roman(i + 1)}</span>
         <span class="step-label">${s.label}</span>
       </li>`).join('');
+    // "3 / 7" counter for the phone stepper bar (hidden on desktop by CSS).
+    if (!document.getElementById('step-progress')) {
+      const prog = document.createElement('div');
+      prog.id = 'step-progress';
+      prog.className = 'step-progress';
+      ol.insertAdjacentElement('afterend', prog);
+    }
     // Update the sidebar ref tag too
     const ref = document.querySelector('.creator-sidebar .sidebar-ref');
     if (ref) ref.textContent = this.charType === 'mortal' ? 'Hunters Hunted II p. 35'
@@ -8277,6 +8294,8 @@ const Creator = {
   },
 
   loadCharacter(char) {
+    this._bindOnce();
+    this._baseline = null; this._missingFor = null; this._restoreOffer = null;
     this.step = 0;
     this.charType = this._charTypeOf(char.character_type);
     this._lockedBaselines = null;
@@ -8303,6 +8322,8 @@ const Creator = {
     // Ensure c.backgrounds.wonder stays in sync with the wonders array
     this._syncWonderBackground();
     this.editId = char.id;
+    // A draft saved before it had a name carries a placeholder; show it blank.
+    if (this.char.is_draft && this.char.name === this.UNNAMED) this.char.name = '';
     if (!this.char.custom_ability_names) this.char.custom_ability_names = {};
     PrismUI.ensure(this.char);
     // Ensure numina is always a plain object (server returns parsed JSON; arrays/null would break dot writes)
@@ -8340,6 +8361,9 @@ const Creator = {
       this._legacyPoolSnapshot = null;
     }
     this.updateFreebieDisplay();
+    this._baseline = this._snap();
+    this._checkRestore();
+    this._renderAlerts();
   },
 
   // Computes the allocation pool sizes needed to cover all current trait values
@@ -8431,6 +8455,9 @@ const Creator = {
     // Replace the element with a fresh clone to clear any stacked event listeners
     // from previous renders — otherwise delegated handlers accumulate and fire
     // multiple times, causing toggles to cancel each other out.
+    // Renderers may fill in defaults on the character; that is not an edit, so
+    // a clean character stays clean across the render.
+    const wasClean = this._baseline != null && !this.isDirty();
     const old = $('#step-content');
     const content = old.cloneNode(false);
     old.parentNode.replaceChild(content, old);
@@ -8454,6 +8481,10 @@ const Creator = {
     this.attachStepListeners();
     this.updateNav();
     this.updateSidebar();
+    if (this._missingFor !== this.step) this._missingFor = null;
+    this._renderAlerts();
+    if (wasClean) this._baseline = this._snap();
+    else this._autosave();
   },
 
   updateNav() {
@@ -8461,12 +8492,19 @@ const Creator = {
     const next = $('#btn-next');
     const save = $('#btn-save');
     back.style.visibility = this.step > 0 ? 'visible' : 'hidden';
-    next.textContent = this.step === this._steps().length - 1 ? 'Finalize Character ✓' : 'Next →';
+    const onLast = this.step === this._steps().length - 1;
+    const complete = this.isCharacterComplete();
+    next.textContent = onLast ? 'Finalize Character' : 'Next →';
+    // Finalize waits for every required item; the checklist above the step
+    // says what is still missing.
+    next.disabled = onLast && !complete;
+    next.title = next.disabled ? 'Finish the steps listed at the top of this page first' : '';
     if (save) {
-      const complete = this.isCharacterComplete();
-      save.textContent = complete ? 'Finalize' : 'Save Draft';
-      save.className   = complete ? 'btn-secondary' : 'btn-ghost';
-      save.onclick     = complete ? () => this.showFinalizeModal() : () => this.saveDraft();
+      // On the last step Next already finalizes, so this stays Save Draft there.
+      const fin = complete && !onLast;
+      save.textContent = fin ? 'Finalize' : 'Save Draft';
+      save.className   = fin ? 'btn-secondary' : 'btn-ghost';
+      save.onclick     = fin ? () => this.showFinalizeModal() : () => this.saveDraft();
     }
   },
 
@@ -8478,74 +8516,71 @@ const Creator = {
     // ── Mortal flow validation (5 steps) ──────────────────────────────────
     if (this.charType === 'mortal') {
       if (step === 0) {
-        if (!c.name?.trim())    issues.push('Name not set');
-        if (!c.concept?.trim()) issues.push('Concept not set');
-        if (!c.nature)          issues.push('Nature not set');
-        if (!c.demeanor)        issues.push('Demeanor not set');
+        if (!c.name?.trim())    issues.push('Enter a name');
+        if (!c.concept?.trim()) issues.push('Choose or write a Concept');
+        if (!c.nature)          issues.push('Choose a Nature');
+        if (!c.demeanor)        issues.push('Choose a Demeanor');
       } else if (step === 1) {
         const pri = c.attr_priority || ['Physical','Social','Mental'];
         const pools = M20.CREATION_MORTAL.attrPoints;
         const ranks = ['primary','secondary','tertiary'];
         const groups = { Physical:['strength','dexterity','stamina'], Social:['charisma','manipulation','appearance'], Mental:['perception','intelligence','wits'] };
-        let rem = 0;
         pri.forEach((cat, i) => {
           const used = groups[cat].reduce((s, id) => s + Math.max(0, (c[id] || 1) - 1), 0);
-          rem += Math.max(0, pools[ranks[i]] - used);
+          const rem = Math.max(0, pools[ranks[i]] - used);
+          if (rem > 0) issues.push(`${rem} Attribute point${rem !== 1 ? 's' : ''} left in ${cat}`);
         });
-        if (rem > 0) issues.push(`${rem} attribute point${rem !== 1 ? 's' : ''} unspent`);
       } else if (step === 2) {
         const pri = c.ability_priority || ['Talents','Skills','Knowledges'];
         const pools = M20.CREATION_MORTAL.abilityPoints;
         const ranks = ['primary','secondary','tertiary'];
         const keyMap = { Talents: 'talents', Skills: 'skills', Knowledges: 'knowledges' };
-        let rem = 0;
         pri.forEach((cat, i) => {
           const used = Object.values(c[keyMap[cat]] || {}).reduce((s, v) => s + (v || 0), 0);
-          rem += Math.max(0, pools[ranks[i]] - used);
+          const rem = Math.max(0, pools[ranks[i]] - used);
+          if (rem > 0) issues.push(`${rem} Ability point${rem !== 1 ? 's' : ''} left in ${cat}`);
         });
-        if (rem > 0) issues.push(`${rem} ability point${rem !== 1 ? 's' : ''} unspent`);
       } else if (step === 3) {
         const bgs = M20.BACKGROUNDS.filter(b => M20.BACKGROUNDS_MORTAL_IDS.includes(b.id));
         const used = bgs.reduce((s, b) => s + (c.backgrounds?.[b.id] || 0), 0);
         const remBg = Math.max(0, M20.CREATION_MORTAL.backgroundDots - used);
-        if (remBg > 0) issues.push(`${remBg} background point${remBg !== 1 ? 's' : ''} unspent`);
+        if (remBg > 0) issues.push(`${remBg} Background dot${remBg !== 1 ? 's' : ''} left to spend`);
         const v = c.virtues || { conscience: 1, self_control: 1, courage: 1 };
         const virtueExtra = (v.conscience - 1) + (v.self_control - 1) + (v.courage - 1);
         const remV = Math.max(0, M20.CREATION_MORTAL.virtuePoints - virtueExtra);
-        if (remV > 0) issues.push(`${remV} virtue dot${remV !== 1 ? 's' : ''} unspent`);
+        if (remV > 0) issues.push(`${remV} Virtue dot${remV !== 1 ? 's' : ''} left to spend`);
       }
       return issues;
     }
     // ── Awakened flow (existing 7-step rules) ────────────────────────────
     if (step === 0) {
       const fallen = this._isNephandi();
-      if (!c.name?.trim())    issues.push('Name not set');
-      if (!c.concept?.trim()) issues.push('Concept not set');
+      if (!c.name?.trim())    issues.push('Enter a name');
+      if (!c.concept?.trim()) issues.push('Choose or write a Concept');
       if (fallen) {
-        if (!c.nephandi_origin) issues.push('Origin of the Fall not set');
-        if (!c.tradition)       issues.push('Nephandic sect not set');
+        if (!c.nephandi_origin) issues.push('Choose how your mage Fell');
+        if (!c.tradition)       issues.push('Choose a Nephandic sect');
         // Barabbi keep the faction they betrayed; the other two never had one.
         if (c.nephandi_origin === 'barabbi' && !c.nephandi_prior_faction) {
-          issues.push('Prior faction not set');
+          issues.push('Choose the faction they betrayed');
         }
-      } else if (!c.tradition) issues.push('Tradition / affiliation not set');
-      if (!c.essence)         issues.push(fallen ? 'Abyssal Essence not set' : 'Essence not set');
-      if (!c.nature)          issues.push('Nature not set');
-      if (!c.demeanor)        issues.push('Demeanor not set');
+      } else if (!c.tradition) issues.push('Choose an Affiliation and Tradition');
+      if (!c.essence)         issues.push(fallen ? 'Choose an Abyssal Essence' : 'Choose an Essence');
+      if (!c.nature)          issues.push('Choose a Nature');
+      if (!c.demeanor)        issues.push('Choose a Demeanor');
     } else if (step === 1) {
       const pri   = c.attr_priority || ['Physical', 'Social', 'Mental'];
       const alloc = M20.CREATION.attrPoints;
       const ranks = ['primary', 'secondary', 'tertiary'];
       const lb1   = this._lockedBaselines;
-      let rem = 0;
       pri.forEach((cat, i) => {
         const attrs   = M20.ATTRIBUTES[cat.toLowerCase()] || [];
         const rawUsed = attrs.reduce((s, a) => s + Math.max(0, (c[a.id] || 1) - 1), 0);
         const bonus   = attrs.reduce((s, a) => s + (lb1?.bonusAttrs?.[a.id] || 0), 0);
         const used    = Math.max(0, rawUsed - bonus);
-        rem += Math.max(0, alloc[ranks[i]] - used);
+        const rem     = Math.max(0, alloc[ranks[i]] - used);
+        if (rem > 0) issues.push(`${rem} Attribute point${rem !== 1 ? 's' : ''} left in ${cat}`);
       });
-      if (rem > 0) issues.push(`${rem} attribute point${rem !== 1 ? 's' : ''} unspent`);
     } else if (step === 2) {
       const pri     = c.ability_priority || ['Talents', 'Skills', 'Knowledges'];
       const alloc   = M20.CREATION.abilityPoints;
@@ -8554,7 +8589,6 @@ const Creator = {
       const secMap  = { Talents: M20.SECONDARY_TALENTS, Skills: M20.SECONDARY_SKILLS, Knowledges: M20.SECONDARY_KNOWLEDGES };
       const ranks   = ['primary', 'secondary', 'tertiary'];
       const lb2     = this._lockedBaselines;
-      let rem = 0;
       pri.forEach((cat, i) => {
         const key    = keyMap[cat];
         const data   = dataMap[cat] || [];
@@ -8568,9 +8602,9 @@ const Creator = {
         const allIds = [...data.map(a => a.id), ...secAll.filter(a => c[key]?.[a.id] !== undefined).map(a => a.id), ...custIds, ...chronAbils2.map(a => a.id)];
         const bonus  = allIds.reduce((s, id) => s + (lb2?.bonusAbilities?.[id] || 0), 0);
         const used   = Math.max(0, rawUsed - bonus);
-        rem += Math.max(0, alloc[ranks[i]] - used);
+        const rem    = Math.max(0, alloc[ranks[i]] - used);
+        if (rem > 0) issues.push(`${rem} Ability point${rem !== 1 ? 's' : ''} left in ${cat}`);
       });
-      if (rem > 0) issues.push(`${rem} ability point${rem !== 1 ? 's' : ''} unspent`);
     } else if (step === 3) {
       const aff  = c.affiliation || 'Traditions';
       const chronBgsSidebar = (c._chronicleRules?.customBackgrounds || []).filter(bg => bg.name)
@@ -8581,13 +8615,13 @@ const Creator = {
       const bonus   = allBgsSidebar.reduce((s, bg) => s + (lb3?.bonusBgs?.[bg.id] || 0), 0);
       const used    = Math.max(0, rawUsed - bonus);
       const rem  = Math.max(0, M20.CREATION.backgroundDots - used);
-      if (rem > 0) issues.push(`${rem} background point${rem !== 1 ? 's' : ''} unspent`);
+      if (rem > 0) issues.push(`${rem} Background dot${rem !== 1 ? 's' : ''} left to spend`);
     } else if (step === 4) {
       if (PrismUI.isPrism(c)) {
         issues.push(...PrismUI.issues(c).errors);
       } else {
-        if (!c.paradigm?.trim()) issues.push('Paradigm not set');
-        if (!(c.practices?.length)) issues.push('Practice not set');
+        if (!c.paradigm?.trim()) issues.push('Choose a Paradigm');
+        if (!(c.practices?.length)) issues.push('Choose at least one Practice');
       }
     } else if (step === 5) {
       const lb5 = this._lockedBaselines;
@@ -8595,7 +8629,7 @@ const Creator = {
       const bonusSph = M20.SPHERES.reduce((s, sph) => s + (lb5?.bonusSpheres?.[sph.id] || 0), 0);
       const used = Math.max(0, rawSph - bonusSph);
       const rem  = Math.max(0, M20.CREATION.sphereDots - used);
-      if (rem > 0) issues.push(`${rem} sphere dot${rem !== 1 ? 's' : ''} unspent`);
+      if (rem > 0) issues.push(`${rem} Sphere dot${rem !== 1 ? 's' : ''} left to spend`);
     } else if (step === 6) {
       // Advisory only — isCharacterComplete() skips the Finishing step, so this
       // surfaces in the sidebar without blocking finalisation.
@@ -8614,6 +8648,282 @@ const Creator = {
     return true;
   },
 
+  // Everything still missing before the character can be finalized, grouped by
+  // step: [{ step, label, issues }]. The Finishing step is advisory only.
+  missingByStep() {
+    const steps = this._steps();
+    const out = [];
+    for (let s = 0; s < steps.length - 1; s++) {
+      const issues = this.getStepIncomplete(s);
+      if (issues.length) out.push({ step: s, label: steps[s].label, issues });
+    }
+    return out;
+  },
+
+  /* ── Alerts above the step: what's missing, finalize checklist, restore ── */
+  // #creator-alerts sits outside #step-content, so it survives the re-render a
+  // dot click causes and can be refreshed live while the user fixes things.
+  _alertsEl() {
+    let el = document.getElementById('creator-alerts');
+    if (!el) {
+      const content = document.getElementById('step-content');
+      if (!content) return null;
+      el = document.createElement('div');
+      el.id = 'creator-alerts';
+      el.className = 'cr-alerts';
+      content.parentNode.insertBefore(el, content);
+    }
+    return el;
+  },
+
+  _renderAlerts() {
+    const host = this._alertsEl();
+    if (!host) return;
+    const parts = [];
+    if (this._restoreOffer) {
+      const r = this._restoreOffer;
+      const when = new Date(r.savedAt);
+      const whenTxt = isNaN(when) ? 'earlier' : when.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+      parts.push(`
+        <div class="cr-restore" role="region" aria-label="Unsaved changes found">
+          <div class="cr-restore-text"><strong>Unsaved changes found.</strong> This device kept a copy of ${r.char?.name?.trim() ? `<em>${escHtml(r.char.name.trim())}</em>` : 'this character'} from ${escHtml(whenTxt)} that was never saved.</div>
+          <div class="cr-restore-actions">
+            <button type="button" class="btn-primary cr-restore-yes">Restore</button>
+            <button type="button" class="btn-ghost cr-restore-no">Discard</button>
+          </div>
+        </div>`);
+    }
+    const last = this._steps().length - 1;
+    if (this.step === last) {
+      const missing = this.missingByStep();
+      parts.push(missing.length ? `
+        <div class="cr-missing cr-finalize-list" role="region" aria-labelledby="cr-fin-title">
+          <h3 class="cr-missing-title" id="cr-fin-title">Before you can finalize</h3>
+          <p class="cr-missing-sub">Finalizing locks in creation. Finish these first, or save a draft and come back.</p>
+          ${missing.map(m => `
+            <div class="cr-missing-group">
+              <button type="button" class="cr-missing-goto" data-goto-step="${m.step}">Step ${this._roman(m.step + 1)} · ${m.label}</button>
+              <ul class="cr-missing-list">${m.issues.map(i => `<li>${escHtml(i)}</li>`).join('')}</ul>
+            </div>`).join('')}
+        </div>` : `
+        <div class="cr-ready" role="status"><span class="cr-ready-mark" aria-hidden="true">✓</span> Every step is complete. Spend any freebies you want, then finalize.</div>`);
+    } else if (this._missingFor === this.step) {
+      const issues = this.getStepIncomplete(this.step);
+      const n = this._roman(this.step + 1);
+      parts.push(issues.length ? `
+        <div class="cr-missing" role="region" aria-labelledby="cr-missing-title" tabindex="-1">
+          <h3 class="cr-missing-title" id="cr-missing-title">Step ${n} isn't finished</h3>
+          <ul class="cr-missing-list">${issues.map(i => `<li>${escHtml(i)}</li>`).join('')}</ul>
+          <p class="cr-missing-sub">You can carry on and come back later; drafts save as they are.</p>
+          <div class="cr-missing-actions">
+            <button type="button" class="btn-primary cr-missing-continue">Continue anyway →</button>
+            <button type="button" class="btn-ghost cr-missing-dismiss">Keep editing</button>
+          </div>
+        </div>` : `
+        <div class="cr-ready" role="status" tabindex="-1"><span class="cr-ready-mark" aria-hidden="true">✓</span> Step ${n} is complete.
+          <button type="button" class="btn-secondary btn-sm cr-missing-continue">Next step →</button></div>`);
+    }
+    // Unchanged content is left alone so a live refresh never steals focus.
+    const html = parts.join('');
+    if (host._html !== html) { host.innerHTML = html; host._html = html; }
+    host.hidden = parts.length === 0;
+    if (!host._bound) {
+      host._bound = true;
+      host.addEventListener('click', e => {
+        if (e.target.closest('.cr-missing-continue')) { this._advance(); return; }
+        if (e.target.closest('.cr-missing-dismiss')) { this._missingFor = null; this._renderAlerts(); return; }
+        const go = e.target.closest('[data-goto-step]');
+        if (go) { this.goToStep(parseInt(go.dataset.gotoStep, 10)); return; }
+        if (e.target.closest('.cr-restore-yes')) { this._applyRestore(); return; }
+        if (e.target.closest('.cr-restore-no')) { this._discardRestore(); return; }
+      });
+    }
+  },
+
+  /* ── Search box for long pick-lists (archetypes, instruments, backgrounds) ── */
+  // Filters rows in place (no re-render, so typing keeps focus); the query is
+  // remembered per list so a dot click that re-renders the step keeps it.
+  _listSearchHTML(key, target, items, label) {
+    const q = (this._listQuery || {})[key] || '';
+    return `<div class="cr-search" data-search-key="${key}" data-search-target="${target}" data-search-items="${items}">
+      <input type="search" class="form-input cr-search-input" placeholder="Search ${label}…" aria-label="Search ${label}" value="${escHtml(q)}" autocomplete="off" spellcheck="false">
+      <span class="cr-search-count" aria-live="polite"></span>
+    </div>`;
+  },
+  _attachListSearch(content) {
+    content.querySelectorAll('.cr-search').forEach(box => {
+      const inp = box.querySelector('.cr-search-input');
+      const count = box.querySelector('.cr-search-count');
+      const apply = () => {
+        if (!this._listQuery) this._listQuery = {};
+        this._listQuery[box.dataset.searchKey] = inp.value;
+        const host = content.querySelector(box.dataset.searchTarget);
+        if (!host) return;
+        const q = inp.value.trim().toLowerCase();
+        const rows = [...host.querySelectorAll(box.dataset.searchItems)];
+        let shown = 0;
+        rows.forEach(r => {
+          const tips = [r, ...r.querySelectorAll('[data-tip]')].map(e => e.dataset?.tip || '').join(' ');
+          const hit = !q || `${r.textContent} ${tips}`.toLowerCase().includes(q);
+          r.classList.toggle('cr-search-hidden', !hit);
+          if (hit) shown++;
+        });
+        count.textContent = q ? `${shown} of ${rows.length}` : '';
+        let empty = host.nextElementSibling?.classList.contains('cr-search-empty') ? host.nextElementSibling : null;
+        if (q && !shown) {
+          if (!empty) { empty = document.createElement('p'); empty.className = 'cr-search-empty'; host.insertAdjacentElement('afterend', empty); }
+          empty.textContent = `Nothing matches “${inp.value.trim()}”.`;
+        } else if (empty) empty.remove();
+      };
+      inp.addEventListener('input', apply);
+      inp.addEventListener('keydown', e => { if (e.key === 'Escape' && inp.value) { e.stopPropagation(); inp.value = ''; apply(); } });
+      apply();
+    });
+  },
+
+  // Jump to a step (sidebar, finalize checklist) with a history entry.
+  goToStep(s) {
+    if (isNaN(s) || s === this.step) return;
+    const steps = this._steps();
+    if (this.step === steps.length - 1) this._lockedBaselines = null;
+    this.step = Math.max(0, Math.min(s, steps.length - 1));
+    if (this.step === steps.length - 1) this._lockBaselines();
+    this.renderStep();
+    const stepState = { page: 'creator', step: this.step };
+    if (this.editId) stepState.charId = this.editId;
+    history.pushState(stepState, '', typeof Router !== 'undefined' && Router.pathFor ? (Router.pathFor(stepState) ?? location.pathname) : location.pathname);
+  },
+
+  /* ── Unsaved changes: snapshot, local autosave, leave guard ────────────── */
+  // Transient keys (_chronicleRules etc.) are not the user's edits.
+  _snap() {
+    try { return JSON.stringify(this.char, (k, v) => (k && k[0] === '_' && k !== '_join_code') ? undefined : v); }
+    catch { return ''; }
+  },
+  isDirty() { return !!this.char && this._baseline != null && this._snap() !== this._baseline; },
+  _markClean() { this._baseline = this._snap(); this._clearAutosave(); },
+
+  _autosaveKey(id = this.editId) {
+    const uid = App.currentUser?.id || 'anon';
+    const who = id ? `id-${id}` : `new-${this.charType}${this._isNephandi() ? '-nephandi' : ''}`;
+    return `chantry-creator-autosave-${uid}-${who}`;
+  },
+  _autosave() {
+    if (!this.char || this._baseline == null) return;
+    try {
+      if (this.isDirty()) {
+        localStorage.setItem(this._autosaveKey(), JSON.stringify({
+          v: 1, savedAt: new Date().toISOString(), step: this.step, charType: this.charType, editId: this.editId || null,
+          char: JSON.parse(this._snap()),
+        }));
+      } else {
+        localStorage.removeItem(this._autosaveKey());
+      }
+    } catch { /* storage full or blocked: the guard still warns */ }
+  },
+  _clearAutosave() {
+    try {
+      localStorage.removeItem(this._autosaveKey());
+      // A new character that has just been saved for the first time also
+      // leaves a "new" copy behind.
+      if (this.editId) localStorage.removeItem(this._autosaveKey(null));
+    } catch {}
+  },
+  _checkRestore() {
+    this._restoreOffer = null;
+    try {
+      const raw = localStorage.getItem(this._autosaveKey());
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      if (!saved || !saved.char || saved.charType !== this.charType) return;
+      const savedSnap = JSON.stringify(saved.char);
+      if (savedSnap === this._baseline) { localStorage.removeItem(this._autosaveKey()); return; }
+      this._restoreOffer = saved;
+    } catch {}
+  },
+  _applyRestore() {
+    const r = this._restoreOffer;
+    this._restoreOffer = null;
+    if (!r) return;
+    const keep = {};
+    Object.keys(this.char).forEach(k => { if (k[0] === '_' && k !== '_join_code') keep[k] = this.char[k]; });
+    this.char = { ...this.defaultChar(this.charType), ...r.char, ...keep };
+    PrismUI.ensure(this.char);
+    this._lockedBaselines = null;
+    this.step = Math.max(0, Math.min(r.step || 0, this._steps().length - 1));
+    if (this.step === this._steps().length - 1) this._lockBaselines();
+    this._renderSidebarSteps();
+    this.renderStep();
+    this.updateFreebieDisplay();
+    this._autosave();
+    toast('Unsaved changes restored. Save a draft to keep them.');
+  },
+  _discardRestore() {
+    this._restoreOffer = null;
+    try { localStorage.removeItem(this._autosaveKey()); } catch {}
+    this._renderAlerts();
+  },
+
+  // Called by App.showPage before it leaves the creator. Returns true when it
+  // has taken over (asked the user); `proceed` finishes the navigation.
+  guardLeave(proceed) {
+    if (this._leaving || !document.getElementById('page-creator')?.classList.contains('active') || !this.isDirty()) return false;
+    this._autosave();
+    // A browser Back has already moved the URL: put the creator's entry back
+    // so "Stay" leaves the address bar where the user still is.
+    if (App._popping) {
+      const st = { page: 'creator', step: this.step };
+      if (this.editId) st.charId = this.editId;
+      history.pushState(st, '', (typeof Router !== 'undefined' && Router.pathFor?.(st)) || location.pathname);
+    }
+    const go = () => {
+      App.closeModal();
+      this._leaving = true;
+      try { proceed(); } finally { this._leaving = false; }
+    };
+    App.showModal('Leave without saving?', `
+      <p>You have changes to ${this.char.name?.trim() ? `<strong>${escHtml(this.char.name.trim())}</strong>` : 'this character'} that aren't saved yet.</p>
+      <p class="settings-hint">If you leave now, a copy stays on this device and you'll be offered it the next time you open this character.</p>
+      <div class="cr-leave-alt"><button type="button" class="btn-ghost" id="cr-leave-discard">Leave without saving</button></div>`,
+      async () => {
+        const btn = document.getElementById('modal-confirm');
+        if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+        const ok = await this.saveDraft();
+        if (ok) go();
+        else if (btn) { btn.disabled = false; btn.textContent = 'Save draft and leave'; }
+      }, 'Save draft and leave', 'btn-primary');
+    const cancel = document.querySelector('#modal-overlay .modal-footer .btn-ghost');
+    if (cancel) { cancel.textContent = 'Stay'; setTimeout(() => cancel.focus(), 60); }   // the safe choice first
+    document.getElementById('cr-leave-discard')?.addEventListener('click', go);
+    return true;
+  },
+
+  // One-time page-level wiring: edit tracking for autosave + live alerts, and
+  // the browser-level unsaved-changes prompt.
+  _bindOnce() {
+    if (this._bound) return;
+    this._bound = true;
+    const page = document.getElementById('page-creator');
+    let t = null;
+    const onEdit = () => {
+      clearTimeout(t);
+      t = setTimeout(() => {
+        if (!page.classList.contains('active')) return;
+        this._autosave();
+        this.updateNav();
+        this.updateSidebar();
+        if (this._missingFor === this.step || this.step === this._steps().length - 1) this._renderAlerts();
+      }, 350);
+    };
+    ['input', 'change', 'click'].forEach(ev => page?.addEventListener(ev, onEdit));
+    window.addEventListener('beforeunload', e => {
+      if (!page?.classList.contains('active') || !this.isDirty()) return;
+      this._autosave();
+      e.preventDefault();
+      e.returnValue = '';
+    });
+  },
+
   updateSidebar() {
     $$('.step-item').forEach(el => {
       const s      = parseInt(el.dataset.step);
@@ -8623,7 +8933,14 @@ const Creator = {
       const issues = this.getStepIncomplete(s);
       el.classList.toggle('step-incomplete', issues.length > 0 && !active);
       el.title = issues.length > 0 && !active ? issues.join('\n') : '';
+      if (active) el.setAttribute('aria-current', 'step'); else el.removeAttribute('aria-current');
     });
+    const prog = document.getElementById('step-progress');
+    if (prog) {
+      const n = this._steps().length;
+      prog.innerHTML = `<span class="step-progress-cur">${this.step + 1}</span><span class="step-progress-sep" aria-hidden="true">/</span><span>${n}</span>`;
+      prog.setAttribute('aria-label', `Step ${this.step + 1} of ${n}`);
+    }
     // Phone stepper (≤900px) scrolls horizontally: centre the active step.
     const ol = document.getElementById('step-list');
     const cur = ol?.querySelector('.step-item.active');
@@ -8779,8 +9096,27 @@ const Creator = {
     }
   },
 
+  // Next on an incomplete step first shows what's missing (once per visit);
+  // "Continue anyway" or a second Next goes on. Nothing is ever blocked —
+  // drafts may be saved incomplete.
   nextStep() {
     const steps = this._steps();
+    if (this.step < steps.length - 1 && this._missingFor !== this.step && this.getStepIncomplete(this.step).length) {
+      this._missingFor = this.step;
+      this._renderAlerts();
+      const panel = document.querySelector('#creator-alerts .cr-missing');
+      if (panel) {
+        panel.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+        panel.focus({ preventScroll: true });
+      }
+      return;
+    }
+    this._advance();
+  },
+
+  _advance() {
+    const steps = this._steps();
+    this._missingFor = null;
     if (this.step < steps.length - 1) {
       this.step++;
       // Lock creation baselines on entering the final (Finishing) step.
@@ -9060,6 +9396,7 @@ const Creator = {
     const spent     = this.freebieSpent();
     const remaining = pool - spent;
     const breakdown = this.calcFreebieBreakdown();
+    const missing   = this.missingByStep();
 
     const rowsHtml = breakdown.length
       ? breakdown.map(l => `
@@ -9075,14 +9412,24 @@ const Creator = {
         ? `<div class="fin-remaining fin-remaining-over">${-remaining} point${-remaining !== 1 ? 's' : ''} over budget!</div>`
         : `<div class="fin-remaining fin-remaining-ok">All ${pool} freebie points spent.</div>`;
 
+    const missingHtml = missing.length ? `
+          <div class="fin-missing" role="alert">
+            <div class="fin-section-label">Still missing</div>
+            ${missing.map(m => `<div class="fin-missing-step">Step ${this._roman(m.step + 1)} · ${m.label}</div>
+              <ul>${m.issues.map(i => `<li>${escHtml(i)}</li>`).join('')}</ul>`).join('')}
+          </div>` : '';
+    const blocked = missing.length > 0 || remaining < 0;
+    const why = missing.length ? 'Finish the missing items before finalizing' : 'Resolve the freebie point overspend before finalizing';
+
     const overlay = document.createElement('div');
     overlay.className = 'fin-overlay';
     overlay.innerHTML = `
-      <div class="fin-box">
+      <div class="fin-box" role="dialog" aria-modal="true" aria-labelledby="fin-title">
         <div class="fin-header">
-          <div class="fin-title">Finalize Character</div>
+          <div class="fin-title" id="fin-title">Finalize Character</div>
         </div>
         <div class="fin-body">
+          ${missingHtml}
           <div class="fin-section-label">Freebie Points Summary</div>
           <div class="fin-rows">${rowsHtml}</div>
           <div class="fin-total">
@@ -9093,28 +9440,56 @@ const Creator = {
           <div class="fin-warning">
             ⚠ Once finalized, freebie points can no longer be adjusted. Any unspent points will be lost. This cannot be undone.
           </div>
+          <div class="fin-error" role="alert" hidden></div>
         </div>
         <div class="fin-footer">
           <button class="btn-ghost fin-cancel-btn">Go Back</button>
-          <button class="btn-primary fin-confirm-btn" ${remaining < 0 ? 'disabled title="Resolve the freebie point overspend before finalizing"' : ''}>Confirm &amp; Finalize</button>
+          <button class="btn-primary fin-confirm-btn" ${blocked ? `disabled title="${why}"` : ''}>Confirm &amp; Finalize</button>
         </div>
       </div>`;
     document.body.appendChild(overlay);
-    const close = () => overlay.remove();
+    const opener = document.activeElement;
+    const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey, true); opener?.focus?.(); };
+    const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+    document.addEventListener('keydown', onKey, true);
     overlay.querySelector('.fin-cancel-btn').addEventListener('click', close);
-    overlay.querySelector('.fin-confirm-btn').addEventListener('click', () => {
-      if (remaining < 0) { toast('You are over budget on freebie points — remove some purchases first.', 'error'); return; }
-      close();
-      this.saveCharacter();
+    const confirmBtn = overlay.querySelector('.fin-confirm-btn');
+    (blocked ? overlay.querySelector('.fin-cancel-btn') : confirmBtn).focus();
+    confirmBtn.addEventListener('click', async () => {
+      if (blocked) return;
+      const errBox = overlay.querySelector('.fin-error');
+      errBox.hidden = true;
+      confirmBtn.disabled = true;
+      confirmBtn.textContent = 'Finalizing…';
+      const res = await this.saveCharacter({ quiet: true });
+      if (res.ok || res.handled) { close(); return; }
+      // Keep the dialog open and say what the server said.
+      errBox.textContent = res.error;
+      errBox.hidden = false;
+      confirmBtn.disabled = false;
+      confirmBtn.innerHTML = 'Confirm &amp; Finalize';
     });
   },
 
+  // The server's own reason for a refused save, not a generic message.
+  _serverError(err, fallback) {
+    if (err?.body?.error) return String(err.body.error);
+    if (err instanceof TypeError) return 'Could not reach the server. Check your connection and try again.';
+    const txt = String(err?.message || '').trim();
+    if (txt && txt.length < 300 && !/^\s*</.test(txt)) return txt;
+    return fallback;
+  },
+
+  // A draft may be saved incomplete, even without a name: the server needs one,
+  // so a blank name is stored as UNNAMED (and shown blank again on load).
+  // Returns true when saved.
   async saveDraft() {
-    if (!this.char.name.trim()) { toast('Enter a name first.', 'error'); return; }
     this.char.is_draft = 1;
-    const payload = ('_join_code' in this.char)
+    const base = ('_join_code' in this.char)
       ? { ...this.char, join_code: this.char._join_code }
-      : this.char;
+      : { ...this.char };
+    if (!String(base.name || '').trim()) base.name = this.UNNAMED;
+    const payload = base;
     try {
       let saved;
       if (this.editId) {
@@ -9126,11 +9501,18 @@ const Creator = {
         App.currentCharId = saved.id;
         toast('Draft saved as new character.');
       }
+      this._markClean();
       RulesUI.afterSave(saved, this);
-    } catch (err) { if (!RulesUI.onRejected(err, this)) toast('Save failed.', 'error'); }
+      return true;
+    } catch (err) {
+      if (!RulesUI.onRejected(err, this)) toast(`Draft not saved: ${this._serverError(err, 'the server refused it.')}`, 'error');
+      return false;
+    }
   },
 
-  async saveCharacter() {
+  // Returns { ok } on success, { handled } when the rules panel already
+  // explained a refusal, or { error } with the server's message.
+  async saveCharacter(opts = {}) {
     this.char.is_draft = 0;
     // Persist the creation baselines so that future XP spending doesn't
     // retroactively inflate the freebie calculation. Once locked, the
@@ -9151,6 +9533,7 @@ const Creator = {
         char = await API.create(payload);
         toast('Character created. The Awakening is complete.');
       }
+      this._markClean();
       App.currentCharId = char.id;
       Sheet.sharedToken = null;
       Sheet.render(char);
@@ -9158,20 +9541,85 @@ const Creator = {
       App.showPage('sheet');
       App.trackRecentView(char.id);
       RulesUI.afterSave(char, null);
+      return { ok: true };
     } catch (err) {
-      if (RulesUI.onRejected(err, this)) { this.char.is_draft = 1; return; }
-      toast('Failed to save character.', 'error');
+      this.char.is_draft = 1;
+      if (RulesUI.onRejected(err, this)) return { handled: true };
+      const error = this._serverError(err, 'The server refused to finalize this character.');
+      if (!opts.quiet) toast(`Not finalized: ${error}`, 'error');
+      return { error };
     }
   },
 
   /* ─── Helpers ──────────────────────────────────────────────── */
+  // `title` is the step's name only: the "Step IV" number is derived from the
+  // current position so it always matches the sidebar, whichever step list
+  // (Mage, Mortal, Sorcerer) is active.
   stepHeader(title, quote, instructions) {
     return `
     <div class="step-header">
-      <h2 class="step-title">${title}</h2>
+      <h2 class="step-title"><span class="step-title-num">Step ${this._roman(this.step + 1)}</span><span class="step-title-sep" aria-hidden="true"> · </span>${title}</h2>
       <p class="step-quote">${quote}</p>
       ${instructions ? `<div class="step-instructions">${instructions}</div>` : ''}
     </div>`;
+  },
+
+  // Finishing-step building blocks shared by the Mortal and Sorcerer flows so
+  // they look and read like the Mage one.
+  _fbDetails({ title, costId, hint = '', note = '', body = '', open = false }) {
+    return `
+      <details class="fb-details"${open ? ' open' : ''}>
+        <summary class="fb-details-summary">
+          ${title} <span class="fb-details-cost" id="${costId}"></span>
+          ${hint ? `<span class="fb-details-hint">${hint}</span>` : ''}
+        </summary>
+        ${note ? `<div class="fb-section-note">${note}</div>` : ''}
+        ${body}
+      </details>`;
+  },
+  _fbBankHTML(pool, remaining) {
+    return `
+      <div class="fb-bank" id="fb-bank">
+        <div class="fb-bank-inner">
+          <div class="fb-bank-label">Freebie Points</div>
+          <div class="fb-bank-bar" id="fb-bar">${Array.from({ length: pool }, (_, i) => `<span class="fb-pip ${i < remaining ? 'available' : 'spent'}"></span>`).join('')}</div>
+          <div class="fb-bank-numbers">
+            <span id="fb-remaining" class="${remaining < 0 ? 'fb-over' : ''}">${remaining}</span>
+            <span class="fb-bank-of">of ${pool} remaining</span>
+          </div>
+        </div>
+      </div>`;
+  },
+  _mfDetailsHTML(opts = {}) {
+    const cap = this.flawCapRule() || 7;
+    return `
+      <details class="fb-details mf-details">
+        <summary class="fb-details-summary">
+          Merits <span class="fb-details-cost" id="mf-cost-merits"></span>
+          <span class="fb-details-hint">cost freebie points${opts.meritRef ? ` &middot; <span class="page-ref">${opts.meritRef}</span>` : ''}</span>
+        </summary>
+        <div class="fb-section-note">Click a Merit to add it; click again to remove. Variable-cost Merits show a dropdown — choose your level first, then click the row to activate.${opts.meritNote ? ' ' + opts.meritNote : ''}</div>
+        <div id="fb-merits" class="mf-list"></div>
+      </details>
+      <details class="fb-details mf-details">
+        <summary class="fb-details-summary">
+          Flaws <span class="fb-details-cost" id="mf-cost-flaws"></span>
+          <span class="fb-details-hint">grant bonus freebie points (max +${cap})${opts.flawRef ? ` &middot; <span class="page-ref">${opts.flawRef}</span>` : ''}</span>
+        </summary>
+        <div class="fb-section-note">Taking a Flaw grants bonus freebie points equal to its cost (max +${cap} total). Click to toggle. Variable-cost Flaws show a dropdown — select your level before clicking.</div>
+        <div id="fb-flaws" class="mf-list"></div>
+      </details>`;
+  },
+  _finishingNotesHTML() {
+    return `
+      <div class="summary-section" style="margin-top:1.5rem">
+        <div class="summary-section-title">Character Description &amp; Notes</div>
+        <p class="step-instructions" style="margin:0 0 0.75rem">Gender, pronouns, motivation and description live on Step I, and on your sheet afterwards.</p>
+        <div class="form-group">
+          <label for="f-notes">Storyteller Notes / Additional Details</label>
+          <textarea id="f-notes" rows="3" placeholder="Goals, connections, hooks, special notes...">${escHtml(this.char.notes || '')}</textarea>
+        </div>
+      </div>`;
   },
 
   /* ══════════════════════════════════════════════════════════════
@@ -9243,7 +9691,7 @@ const Creator = {
       `<option value="${con}" ${c.concept === con ? 'selected' : ''}>${con || '— choose or type below —'}</option>`).join('');
 
     return `
-    ${this.stepHeader(fallen ? 'Step One: Concept & the Fall' : 'Step One: Concept & Identity',
+    ${this.stepHeader(fallen ? 'Concept &amp; the Fall' : 'Concept &amp; Identity',
       M20.QUOTES.step1,
       fallen
         ? `Choose your <strong>Concept</strong>, how your mage <strong>Fell</strong>, their <strong>sect</strong>, <strong>Abyssal Essence</strong> and <strong>Archetypes</strong>. The Fallen build on the same chassis as any mage. <span class="page-ref">M20 p. 254–260 · BotF pp. 55–60</span>`
@@ -9328,6 +9776,7 @@ const Creator = {
         </span>
       </span>
     </div>
+    ${this._listSearchHTML('archetypes', '#archetype-grid', '.archetype-card, .archetype-list-row', 'archetypes')}
     <div class="${archView === 'list' ? 'archetype-list' : 'archetype-grid'}" id="archetype-grid">
       ${archetypeCards}
     </div>
@@ -9545,7 +9994,7 @@ const Creator = {
     }).join('');
 
     return `
-    ${this.stepHeader('Step Two: Attributes',
+    ${this.stepHeader('Attributes',
       M20.QUOTES.step2,
       `Rank your three Attribute categories as <strong>Primary (7 pts)</strong>, <strong>Secondary (5 pts)</strong>, and <strong>Tertiary (3 pts)</strong>. All attributes begin at 1. Distribute the bonus points within each category. Maximum 5 dots per attribute. <span class="page-ref">M20 p. 258</span>`)}
     ${priorityHtml}
@@ -9687,7 +10136,7 @@ const Creator = {
     }).join('');
 
     return `
-    ${this.stepHeader('Step Three: Abilities',
+    ${this.stepHeader('Abilities',
       M20.QUOTES.step3,
       `Rank Talents, Skills, and Knowledges as <strong>Primary (13 pts)</strong>, <strong>Secondary (9 pts)</strong>, and <strong>Tertiary (5 pts)</strong>. Maximum <strong>3 dots</strong> in any Ability at character creation. Secondary Abilities are optional and cost <strong>3 freebie pts/dot</strong> — add them below each group. <span class="page-ref">M20 p. 259, 275</span>`)}
     ${priorityHtml}
@@ -9740,7 +10189,7 @@ const Creator = {
     }).join('');
 
     return `
-    ${this.stepHeader('Step Four: Advantages — Backgrounds',
+    ${this.stepHeader('Advantages',
       M20.QUOTES.step4,
       `Distribute <strong>7 dots</strong> among the Backgrounds below. Each dot represents one level of a background. Backgrounds marked <em>[2× cost]</em> cost two dots per rating during character creation. <span class="page-ref">M20 p. 259, 301–328</span>`)}
 
@@ -9753,6 +10202,7 @@ const Creator = {
         </span>
       </div>
       ${bonusBgHtml}
+      ${this._listSearchHTML('backgrounds', '#bg-rows', '.attr-row', 'backgrounds')}
       <div id="bg-rows">${bgRows}</div>
     </div>
 
@@ -9985,7 +10435,7 @@ const Creator = {
       : `Define your mage's <strong>Paradigm</strong> (what they believe about the nature of reality), <strong>Practice</strong> (how they work their magic), and <strong>Instruments</strong> (the tools and foci they use). <span class="page-ref">M20 p. 259</span>`;
 
     return `
-    ${this.stepHeader('Step Five: Focus & Practice',
+    ${this.stepHeader('Focus &amp; Practice',
       M20.QUOTES.step5,
       stepInstr)}
 
@@ -10005,6 +10455,7 @@ const Creator = {
         <span class="inst-hint">${selectedInstruments.length >= 7 ? ' ✓' : ' (~7 recommended)'}</span>
       </div>
     </div>
+    ${this._listSearchHTML('instruments', '#instrument-list', '.instrument-item', 'instruments')}
     <div class="instrument-list" id="instrument-list">${instrumentRows}</div>
     <div class="instrument-custom-adder">
       <input type="text" id="f-custom-instrument" placeholder="Add a custom instrument\u2026" />
@@ -10138,7 +10589,7 @@ const Creator = {
     }).join('');
 
     return `
-    ${this.stepHeader(isFallen ? 'Step Six: Qlippothic Spheres' : 'Step Six: Spheres',
+    ${this.stepHeader(isFallen ? 'Qlippothic Spheres' : 'Spheres',
       M20.QUOTES.step6,
       `Distribute <strong>${totalDots} dots</strong> among the Spheres. Your <strong>Affinity Sphere</strong> receives its first dot automatically (included in the 6). Maximum 5 dots per Sphere.${
         isFallen ? ' The Fallen work the same nine Arts; only the Qlipha each answers to differs.' : ''
@@ -10407,7 +10858,7 @@ const Creator = {
     const remaining = this.freebiesPool() - total;
 
     return `
-    ${this.stepHeader('Step Seven: Finishing Touches',
+    ${this.stepHeader('Finishing Touches',
       M20.QUOTES.step7,
       `Spend your <strong>${this.freebiesPool()} Freebie Points</strong> to push traits beyond creation allocations, or raise core stats. Click dots in any section below — the bank updates live. <span class="page-ref">M20 p. 259</span>`)}
 
@@ -10526,6 +10977,41 @@ const Creator = {
 
   renderSummary() {
     const c = this.char;
+    const row = (label, val) => `<div class="summary-row"><span class="summary-row-label">${label}</span><span class="summary-row-value">${val}</span></div>`;
+    const subhead = t => `<div class="summary-subhead">${t}</div>`;
+    const notableAttrs = () => ['strength','dexterity','stamina','charisma','manipulation','appearance','perception','intelligence','wits']
+      .filter(id => (c[id] || 1) > 1)
+      .map(id => row(id.charAt(0).toUpperCase() + id.slice(1), c[id])).join('') || '<p class="summary-empty">All Attributes at 1</p>';
+    if (this._mortalLike()) {
+      const sorc = this.charType === 'sorcerer';
+      const aff = sorc ? SorcererUI.affiliation(c) : null;
+      const bgs = Object.entries(c.backgrounds || {}).filter(([, v]) => v > 0)
+        .map(([id, v]) => row(escHtml(((sorc ? SorcererUI.backgrounds(c) : M20.BACKGROUNDS).find(b => b.id === id) || {}).name || id), v)).join('') || '<p class="summary-empty">No Backgrounds</p>';
+      const v = c.virtues || {};
+      const numina = sorc
+        ? (SorcererUI.numinaIds(c).map(id => { const n = SORCERER.numenById(id); return row(escHtml(n ? n.name : ((c.numina[id] || {}).custom_name || id)), SorcererUI.rating(c, id)); }).join('') || '<p class="summary-empty">No Numina chosen</p>')
+        : '';
+      return `
+      <div class="form-grid">
+        <div>
+          ${row('Name', escHtml(c.name || '—'))}
+          ${row('Concept', escHtml(c.concept || '—'))}
+          ${sorc ? row('Affiliation', escHtml(aff ? aff.name : (c.affiliation || '—'))) + row('Essence', escHtml(c.essence || '—')) : ''}
+          ${row('Nature / Demeanor', `${escHtml(c.nature || '—')} / ${escHtml(c.demeanor || '—')}`)}
+          ${subhead('Notable Attributes')}
+          ${notableAttrs()}
+        </div>
+        <div>
+          ${subhead('Backgrounds')}
+          ${bgs}
+          ${sorc ? subhead(escHtml(SorcererUI.styleLabel(c))) + numina : subhead('Virtues') + row('Conscience', v.conscience || 1) + row('Self-Control', v.self_control || 1) + row('Courage', v.courage || 1)}
+          <div style="margin-top:0.8rem">
+            ${sorc ? '' : row('Humanity', c.humanity || 0)}
+            ${row('Willpower', c.willpower || 1)}
+          </div>
+        </div>
+      </div>`;
+    }
     const topAttrs = ['strength','dexterity','stamina','charisma','manipulation','appearance','perception','intelligence','wits']
       .map(id => ({ id, name: id.charAt(0).toUpperCase() + id.slice(1), val: c[id] || 1 }))
       .filter(a => a.val > 1)
@@ -10722,10 +11208,10 @@ const Creator = {
 
     const sorc = this.charType === 'sorcerer';
     return `
-      ${sorc ? this.stepHeader('Step I — Concept &amp; Affiliation',
+      ${sorc ? this.stepHeader('Concept &amp; Affiliation',
         '"Hedge wizards and psychics dwell on the edges of those shadows and of human society."',
         'Choose your sorcerer\'s concept, the society that taught them, their Nature, Demeanor and Essence. <span class="page-ref">Sorcerer p. 103</span>')
-      : this.stepHeader('Step I — Concept',
+      : this.stepHeader('Concept',
         '"It takes uncommon strength of will to fight monsters alone in the night."',
         'Choose your hunter\'s concept, motivation, and the two masks they wear: Nature (inner self) and Demeanor (outward face).')}
 
@@ -10796,6 +11282,7 @@ const Creator = {
           </span>
         </span>
       </div>
+      ${this._listSearchHTML('archetypes', '#archetype-grid', '.archetype-card, .archetype-list-row', 'archetypes')}
       <div class="${archView === 'list' ? 'archetype-list' : 'archetype-grid'}" id="archetype-grid">
         ${archetypeCards}
       </div>
@@ -10876,7 +11363,7 @@ const Creator = {
     };
 
     return `
-      ${this.stepHeader('Step II — Attributes',
+      ${this.stepHeader('Attributes',
         '"All character creation begins with raw acumen — the body, the mind, the spirit."',
         `Distribute <strong>6 / 4 / 3</strong> dots across Physical, Social, and Mental. Each Attribute starts at 1 (free). Drag the tiers below to choose your priority. Hover the <strong>?</strong> for the Attribute's meaning; the line beneath each name is the flavor for the dots you have.`)}
 
@@ -10998,7 +11485,7 @@ const Creator = {
     };
 
     return `
-      ${this.stepHeader('Step III — Abilities',
+      ${this.stepHeader('Abilities',
         '"Skills are the tools of the hunt — without them you are prey, however brave."',
         `Distribute <strong>${pools.primary} / ${pools.secondary} / ${pools.tertiary}</strong> dots across Talents, Skills, and Knowledges. No Ability may exceed <strong>3</strong> at creation; the fourth and fifth dots can only be bought with freebies in the final step. Hover the <strong>?</strong> for the Ability's meaning; the line beneath the name shows the flavor for the dots you have. Need an ability not on the list? Use the secondary or custom-ability adders at the bottom of each column.`)}
 
@@ -11067,7 +11554,7 @@ const Creator = {
     };
 
     return `
-      ${this.stepHeader('Step IV — Advantages &amp; Virtues',
+      ${this.stepHeader('Advantages &amp; Virtues',
         '"What sets a hunter apart from prey is not strength of arm, but strength of soul."',
         `<strong>5</strong> Background dots and <strong>7</strong> Virtue dots. Each Virtue starts at 1 (free) — distribute the remaining 7 across Conscience, Self-Control, and Courage. Humanity and Willpower are derived from these in the final step.`)}
 
@@ -11077,7 +11564,8 @@ const Creator = {
           ${this._mortalPoolCounter('Background', bgUsed, bgPool, M20.FREEBIE_COSTS_MORTAL.background.cost)}
         </div>
         <p class="step-note">Mortal-appropriate Backgrounds only. Mage and Vampire-specific ones (Avatar, Wonder, Chantry, etc.) are not available; Armory, Base of Operations and Guide will arrive in a later update.</p>
-        <div class="mortal-bg-grid">
+        ${this._listSearchHTML('backgrounds', '#mortal-bg-grid', '.mortal-trait-row', 'backgrounds')}
+        <div class="mortal-bg-grid" id="mortal-bg-grid">
           ${bgs.map(bgRow).join('')}
         </div>
       </div>
@@ -11272,106 +11760,41 @@ const Creator = {
       `${M20.FREEBIE_COSTS_MORTAL.willpower.cost} pt/dot`, 'willpower', null, '', 99,
       `Base: Courage (${c.virtues.courage})`, lb.willpower || 1);
 
-    // Freebie bank — same DOM ids as Awakened so updateFreebieBank() finds it.
-    const pipsHtml = Array.from({length: pool}, (_, i) =>
-      `<span class="fb-pip ${i < remaining ? 'available' : 'spent'}"></span>`).join('');
-
+    // Same structure as the Mage Finishing step: freebie bank, collapsible
+    // sections with their cost and rule, Merits & Flaws, notes, summary.
+    const K = M20.FREEBIE_COSTS_MORTAL;
+    const fbd = this._fbDetails.bind(this);
     return `
-      ${this.stepHeader('Step V — Finishing Touches',
+      ${this.stepHeader('Finishing Touches',
         '"Now the steel is forged — only the temper remains."',
-        `Spend your <strong>${pool} Freebie Points</strong> to push traits beyond their creation allocations, raise Humanity or Willpower above their derived values, or pick up Merits and Flaws. Click any dot to spend; click a filled dot to refund. <span class="page-ref">HH II p. 35, 41</span>`)}
+        `Spend your <strong>${pool} Freebie Points</strong> to push traits beyond their creation allocations, raise Humanity or Willpower above their derived values, or pick up Merits and Flaws. Click dots in any section below — the bank updates live. <span class="page-ref">HH II p. 35, 41</span>`)}
 
-      <!-- Freebie bank -->
-      <div class="fb-bank" id="fb-bank">
-        <div class="fb-bank-inner">
-          <div class="fb-bank-label">Freebie Points</div>
-          <div class="fb-bank-bar" id="fb-bar">${pipsHtml}</div>
-          <div class="fb-bank-numbers">
-            <span id="fb-remaining" class="${remaining < 0 ? 'fb-over' : ''}">${remaining} of ${pool} remaining</span>
-          </div>
-        </div>
-      </div>
+      ${this._fbBankHTML(pool, remaining)}
 
-      <!-- Attributes -->
-      <details class="fb-section" id="fb-attrs">
-        <summary class="fb-section-summary">
-          <span class="fb-section-title">Attributes</span>
-          <span class="fb-section-cost" id="fb-cost-attrs"></span>
-          <span class="fb-section-caret"></span>
-        </summary>
-        <div class="fb-cols-3">${attrSection}</div>
-      </details>
-
-      <!-- Abilities -->
-      <details class="fb-section" id="fb-abilities">
-        <summary class="fb-section-summary">
-          <span class="fb-section-title">Abilities</span>
-          <span class="fb-section-cost" id="fb-cost-abilities"></span>
-          <span class="fb-section-caret"></span>
-        </summary>
-        <div class="fb-cols-3">${abilSection}</div>
-      </details>
-
-      <!-- Backgrounds -->
-      <details class="fb-section" id="fb-bgs">
-        <summary class="fb-section-summary">
-          <span class="fb-section-title">Backgrounds</span>
-          <span class="fb-section-cost" id="fb-cost-bgs"></span>
-          <span class="fb-section-caret"></span>
-        </summary>
-        <div class="fb-group">${bgRows}</div>
-      </details>
-
-      <!-- Virtues -->
-      <details class="fb-section" id="fb-virtues">
-        <summary class="fb-section-summary">
-          <span class="fb-section-title">Virtues</span>
-          <span class="fb-section-cost" id="fb-cost-virtues"></span>
-          <span class="fb-section-caret"></span>
-        </summary>
-        <div class="fb-group">${virtueRows}</div>
-      </details>
-
-      <!-- Core Stats: Humanity + Willpower -->
-      <details class="fb-section" id="fb-corestats">
-        <summary class="fb-section-summary">
-          <span class="fb-section-title">Humanity &amp; Willpower</span>
-          <span class="fb-section-cost" id="fb-cost-corestats"></span>
-          <span class="fb-section-caret"></span>
-        </summary>
-        <div class="fb-group">${humanityRow}${willpowerRow}</div>
-      </details>
-
-      <!-- Numina (Hunters Hunted II, Ch. 4) -->
-      <details class="fb-section" id="fb-numina-section">
-        <summary class="fb-section-summary">
-          <span class="fb-section-title">Numina</span>
-          <span class="fb-section-cost" id="fb-cost-numina"></span>
-          <span class="fb-section-caret"></span>
-        </summary>
-        <div class="fb-section-note">Mystical and psychic powers — <strong>${M20.FREEBIE_COSTS_MORTAL.numina.cost} pts/dot</strong>. True Faith is capped at 1 dot at creation. Rarely does a mortal possess more than a single class (Hedge Magic, Psychic Numina, or True Faith); Storyteller approval required to mix. <span class="page-ref">HH II Ch. 4</span></div>
-        <div id="fb-numina">${this._renderMortalNuminaSection()}</div>
-      </details>
-
-      <!-- Merits & Flaws -->
-      <details class="fb-section" id="fb-merits-section">
-        <summary class="fb-section-summary">
-          <span class="fb-section-title">Merits</span>
-          <span class="fb-section-cost" id="mf-cost-merits"></span>
-          <span class="fb-section-caret"></span>
-        </summary>
-        <div class="fb-section-note">Click a Merit to add it; click again to remove. Variable-cost Merits show a dropdown — choose your level first, then click the row to activate.</div>
-        <div id="fb-merits" class="mf-list"></div>
-      </details>
-      <details class="fb-section" id="fb-flaws-section">
-        <summary class="fb-section-summary">
-          <span class="fb-section-title">Flaws (bonus, max ${this.flawCapRule() || 7})</span>
-          <span class="fb-section-cost" id="mf-cost-flaws"></span>
-          <span class="fb-section-caret"></span>
-        </summary>
-        <div class="fb-section-note">Taking a Flaw grants bonus freebie points equal to its cost (max +${this.flawCapRule() || 7} total). Variable-cost Flaws show a dropdown — select your level before clicking.</div>
-        <div id="fb-flaws" class="mf-list"></div>
-      </details>`;
+      ${fbd({ title: 'Humanity &amp; Willpower', costId: 'fb-cost-corestats', open: true,
+        hint: `Humanity ${K.humanity.cost} pts/dot · Willpower ${K.willpower.cost} pt/dot · <span class="page-ref">HH II p. 35</span>`,
+        note: 'Both start at the value your Virtues give them and can only be raised here.',
+        body: `<div class="fb-group" id="fb-corestats">${humanityRow}${willpowerRow}</div>` })}
+      ${fbd({ title: 'Attributes', costId: 'fb-cost-attrs', hint: `${K.attribute.cost} pts/dot over allocation`,
+        note: 'Gold dots = covered by creation allocation. Purple dots = freebie cost.',
+        body: `<div class="fb-cols-3" id="fb-attrs">${attrSection}</div>` })}
+      ${fbd({ title: 'Abilities', costId: 'fb-cost-abilities', hint: `${K.ability.cost} pts/dot over allocation`,
+        note: 'Gold dots = covered by creation allocation. Purple dots = freebie cost.',
+        body: `<div class="fb-cols-3" id="fb-abilities">${abilSection}</div>` })}
+      ${fbd({ title: 'Backgrounds', costId: 'fb-cost-bgs', hint: `${K.background.cost} pt/dot over the ${M20.CREATION_MORTAL.backgroundDots}-dot allocation`,
+        body: `<div class="fb-group" id="fb-bgs">${bgRows}</div>` })}
+      ${fbd({ title: 'Virtues', costId: 'fb-cost-virtues', hint: `${K.virtue.cost} pts/dot`,
+        note: 'Raising a Virtue here does not raise Humanity or Willpower; buy those separately.',
+        body: `<div class="fb-group" id="fb-virtues">${virtueRows}</div>` })}
+      ${fbd({ title: 'Numina', costId: 'fb-cost-numina', hint: `${K.numina.cost} pts/dot · <span class="page-ref">HH II Ch. 4</span>`,
+        note: `Mystical and psychic powers. True Faith is capped at 1 dot at creation. Rarely does a mortal possess more than a single class (Hedge Magic, Psychic Numina, or True Faith); Storyteller approval required to mix.`,
+        body: `<div id="fb-numina">${this._renderMortalNuminaSection()}</div>` })}
+      ${this._mfDetailsHTML()}
+      ${this._finishingNotesHTML()}
+      <div class="summary-section">
+        <div class="summary-section-title">Character Summary</div>
+        ${this.renderSummary()}
+      </div>`;
   },
 
   /* ── Mortal freebie cost calculation ───────────────────────── */
@@ -11647,6 +12070,7 @@ const Creator = {
     const content = $('#step-content');
     const c = this.char;
 
+    this._attachListSearch(content);
     // Mortal-flow listeners (no-op when the matching DOM isn't in the current step)
     this._attachMortalListeners(content);
     if (this.charType === 'sorcerer') { SorcererUI.attachStep0(content, this); SorcererUI.attachBackgrounds(content, this); SorcererUI.attachNumina(content, this); }
