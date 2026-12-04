@@ -51,7 +51,7 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
     await pl.goto(base + '/'); await pl.waitForSelector('#dash-playing-section');
     ok(/not in anyone else's chronicle/i.test(await pl.textContent('#dashboard-playing-list')), 'Chronicles I play in explains itself when empty');
     await pl.click('#btn-join-chronicle'); await pl.waitForSelector('#join-code');
-    ok(await pl.evaluate(() => document.activeElement?.id) === 'join-code', 'the join dialog puts focus on the code');
+    ok(await pl.waitForFunction(() => document.activeElement?.id === 'join-code', null, { timeout: 3000 }).then(() => true, () => false), 'the join dialog puts focus on the code');
     ok(await pl.isDisabled('#modal-confirm'), 'Join waits for a valid code');
     await pl.fill('#join-code', 'zzzzz'); await pl.waitForTimeout(700);
     ok(/No open chronicle/.test(await pl.textContent('#join-found')), 'an unknown code says so');
