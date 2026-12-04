@@ -205,15 +205,15 @@ Object.assign(SettingUI, {
           <label class="setting-block">Player-facing text <small class="setting-hint">What a rumour of this goal sounds like. Players who know more see the title; tracking adds the clock.</small><textarea class="form-input" id="sg-public" rows="2">${escHtml(g.public_text)}</textarea></label>
           ${this._revealHTML('goal', v.id)}
 
-          ${ro ? '' : `<div class="setting-editor-actions">
+          ${ro ? '' : `<div class="setting-editor-actions setting-editor-bar">
             <button class="btn-primary" id="sg-save">${v.id ? 'Save' : 'Create goal'}</button>
             <button class="btn-ghost" id="sg-cancel">Cancel</button>
             ${v.id ? '<button class="btn-danger" id="sg-delete">Delete</button>' : ''}</div>`}
         </div>
         <aside class="setting-editor-side">
           ${v.id ? this._goalHistoryHTML(v.id) : ''}
-          ${tpl && ideas.length ? `<div class="setting-side-block"><div class="chronicle-info-label">${escHtml(tpl.name)}: goal ideas</div>
-            <ul class="setting-idea-list">${ideas.map(x => `<li><strong>${escHtml(x.title)}</strong> <span class="setting-kind">${escHtml(x.scope)}</span><br>${escHtml(x.description)}</li>`).join('')}</ul></div>` : ''}
+          ${tpl && ideas.length ? `<div class="setting-side-block">${this._refDetails(`${tpl.name}: goal ideas`,
+            `<ul class="setting-idea-list">${ideas.map(x => `<li><strong>${escHtml(x.title)}</strong> <span class="setting-kind">${escHtml(x.scope)}</span><br>${escHtml(x.description)}</li>`).join('')}</ul>`)}</div>` : ''}
         </aside>
       </div>`;
   },

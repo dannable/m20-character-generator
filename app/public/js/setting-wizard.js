@@ -312,20 +312,23 @@ const SettingWizard = {
         <button class="btn-secondary btn-sm" id="wz-cadd">Add</button>
       </div>`;
   },
+  // One sourcebook faction as a card: name, type tags, summary. Also used by
+  // the workspace's "+ From a sourcebook" picker (SettingUI._templatePicker).
+  _cardHTML(t, depth, line, picked, tags = '') {
+    const parent = depth > 1 ? this._tpl(t.parent) : null;
+    const sum = t.summary || '';
+    return `<button type="button" class="wizard-card${picked ? ' picked' : ''}" data-tid="${t.id}" aria-pressed="${picked}"
+        data-search="${escHtml((t.name + ' ' + (t.kind || '') + ' ' + sum).toLowerCase())}">
+      <span class="wizard-card-top"><span class="wizard-card-check" aria-hidden="true"></span><strong class="wizard-card-name">${escHtml(t.name)}</strong></span>
+      <span class="wizard-card-tags">${t.kind ? `<span class="wizard-tag">${escHtml(this._kindLabel(t.kind))}</span>` : ''}${(this.CORE[line] || []).includes(t.id) ? '<span class="wizard-tag wizard-tag-core">usual core</span>' : ''}${tags}${parent ? `<span class="wizard-card-under">under ${escHtml(parent.name)}</span>` : ''}</span>
+      <span class="wizard-card-sum">${escHtml(sum)}</span>
+    </button>`;
+  },
   _factionsHTML() {
     const w = this._w;
     const chosen = new Set(w.factions.map(f => f.template_id).filter(Boolean));
     if (!w.city.lines.includes(this._fline)) this._fline = w.city.lines[0];
-    const card = (t, depth, head, line) => {
-      const parent = depth > 1 ? this._tpl(t.parent) : null;
-      const sum = t.summary || '';
-      return `<button type="button" class="wizard-card${chosen.has(t.id) ? ' picked' : ''}" data-tid="${t.id}" aria-pressed="${chosen.has(t.id)}"
-          data-search="${escHtml((t.name + ' ' + (t.kind || '') + ' ' + sum).toLowerCase())}">
-        <span class="wizard-card-top"><span class="wizard-card-check" aria-hidden="true"></span><strong class="wizard-card-name">${escHtml(t.name)}</strong></span>
-        <span class="wizard-card-tags">${t.kind ? `<span class="wizard-tag">${escHtml(this._kindLabel(t.kind))}</span>` : ''}${(this.CORE[line] || []).includes(t.id) ? '<span class="wizard-tag wizard-tag-core">usual core</span>' : ''}${parent ? `<span class="wizard-card-under">under ${escHtml(parent.name)}</span>` : ''}</span>
-        <span class="wizard-card-sum">${escHtml(sum)}</span>
-      </button>`;
-    };
+    const card = (t, depth, head, line) => this._cardHTML(t, depth, line, chosen.has(t.id));
     const panes = w.city.lines.map(l => {
       const groups = this._groups(l);
       const total = groups.reduce((s, g) => s + g.members.length, 0);
