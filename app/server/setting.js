@@ -4,6 +4,7 @@
 
 const Astro   = require('../public/js/setting-astro');
 const Engine  = require('../public/js/setting-engine');
+const Web     = require('./setting-web');
 
 const LINES   = ['mage', 'vampire', 'werewolf', 'changeling', 'wraith', 'hunter', 'mortal'];
 const ASSETS  = ['might', 'wealth', 'influence', 'intel', 'mystique'];
@@ -63,6 +64,7 @@ function sanitizeFaction(body = {}, existing = null) {
   if (has(body, 'pc_standing') || !existing) out.pc_standing = int(body.pc_standing, -3, 3, cur.pc_standing || 0);
   for (const k of ['description', 'public_text', 'notes']) if (has(body, k)) out[k] = text(body[k], LIMITS.text);
   if (has(body, 'archived')) out.archived = body.archived ? 1 : 0;
+  if (has(body, 'tags')) out.tags = JSON.stringify(Web.sanitizeTags(body.tags));
   // Ids (parent_id, leader_cast_id) are checked against the database by the route
   if (has(body, 'parent_id')) out.parent_id = body.parent_id == null || body.parent_id === '' ? null : int(body.parent_id, 1, 2 ** 31, null);
   if (has(body, 'leader_cast_id')) out.leader_cast_id = body.leader_cast_id == null || body.leader_cast_id === '' ? null : int(body.leader_cast_id, 1, 2 ** 31, null);
@@ -82,6 +84,7 @@ function sanitizeCast(body = {}, existing = null) {
   if (has(body, 'status') || !existing) out.status = CAST_STATUS.includes(body.status) ? body.status : (cur.status || 'active');
   if (has(body, 'disposition') || !existing) out.disposition = int(body.disposition, -3, 3, cur.disposition || 0);
   for (const k of ['stats', 'public_text', 'notes']) if (has(body, k)) out[k] = text(body[k], LIMITS.text);
+  if (has(body, 'tags')) out.tags = JSON.stringify(Web.sanitizeTags(body.tags));
   if (has(body, 'faction_id')) out.faction_id = body.faction_id == null || body.faction_id === '' ? null : int(body.faction_id, 1, 2 ** 31, null);
   if (has(body, 'character_id')) out.character_id = body.character_id == null || body.character_id === '' ? null : int(body.character_id, 1, 2 ** 31, null);
   return { ok: true, value: out };
@@ -105,6 +108,7 @@ function sanitizePlace(body = {}, existing = null) {
   if (has(body, 'rating') || !existing) out.rating = int(body.rating, 1, 5, cur.rating || 1);
   if (has(body, 'asset')) out.asset = ASSETS.includes(body.asset) ? body.asset : '';
   for (const k of ['description', 'public_text', 'notes']) if (has(body, k)) out[k] = text(body[k], LIMITS.text);
+  if (has(body, 'tags')) out.tags = JSON.stringify(Web.sanitizeTags(body.tags));
   if (has(body, 'controller_id')) out.controller_id = body.controller_id == null || body.controller_id === '' ? null : int(body.controller_id, 1, 2 ** 31, null);
   if (has(body, 'contested')) {
     const ids = [...new Set((Array.isArray(body.contested) ? body.contested : []).map(x => int(x, 1, 2 ** 31, 0)).filter(Boolean))];
@@ -122,7 +126,7 @@ function sanitizePlace(body = {}, existing = null) {
 function placeOut(row) {
   let c = [];
   try { c = JSON.parse(row.contested || '[]'); } catch {}
-  return { ...row, contested: Array.isArray(c) ? c : [] };
+  return { ...row, contested: Array.isArray(c) ? c : [], tags: Web.tagsOut(row.tags) };
 }
 
 function relationKey(a, b) {
@@ -135,8 +139,9 @@ const sanitizeRelationValue = v => int(v, -3, 3, 0);
 // Parse JSON columns for the API response
 function factionOut(row) {
   const parse = s => { try { return JSON.parse(s || '{}'); } catch { return {}; } };
-  return { ...row, assets: sanitizeAssets(parse(row.assets)), methods: sanitizeMethods(parse(row.methods)) };
+  return { ...row, assets: sanitizeAssets(parse(row.assets)), methods: sanitizeMethods(parse(row.methods)), tags: Web.tagsOut(row.tags) };
 }
+const castOut = row => row && ({ ...row, tags: Web.tagsOut(row.tags) });
 
 // ── Calendar (phase 2) ───────────────────────────────────────────────────────
 // A date is '' (unset) or a real YYYY-MM-DD. Returns undefined when invalid.
@@ -310,7 +315,7 @@ module.exports = {
   sanitizeSetting, settingOut, SETTING_LIMITS,
   LINES, ASSETS, METHODS, CAST_STATUS, LIMITS,
   maxStability, sanitizeAssets, sanitizeMethods, sanitizeFaction, sanitizeCast,
-  relationKey, sanitizeRelationValue, factionOut, MAX_CONTESTED, sanitizePlace, placeOut,
+  relationKey, sanitizeRelationValue, factionOut, castOut, MAX_CONTESTED, sanitizePlace, placeOut,
   EVENT_KINDS, EVENT_REPEAT, sanitizeDate, sanitizeCalendarRules, sanitizeCalendar, sanitizeEvent, calendarOut,
   sanitizeGoal, goalOut,
 };
