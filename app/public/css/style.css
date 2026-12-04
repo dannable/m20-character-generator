@@ -11781,4 +11781,13 @@ html[data-theme="light"] .health-box.dmg-bashing { color: #2e5a8a; border-color:
 
 
 /* ── 4D Keyboard and screen readers: dots, tracks, steps ──────── */
+/* Visually hidden, still read by screen readers (js/a11y.js adds "incomplete" to steps) */
+.sr-only {
+  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+/* Dot groups and the willpower track take focus as one control */
+.dots[role="slider"], .sheet-resonance-dots[role="slider"], .resonance-dots-wrap[role="slider"],
+.wp-track-grid[role="slider"] { border-radius: 4px; }
+/* (the global :focus-visible ring covers them: they all carry tabindex) */
 /* (end 4D) */
