@@ -11776,6 +11776,147 @@ html[data-theme="light"] .health-box.dmg-bashing { color: #2e5a8a; border-color:
 
 
 /* ── 4C Free Edit, Grimoire, Advancement on phones ────────────── */
+
+/* Advancement on phones: a two-row grid per trait. The name has the top row
+   to itself; dots sit under it on the left, cost / Raise / undo on the right,
+   so a long name or a ten-dot track never pushes the button off the row. */
+@media (max-width: 600px) {
+  /* #app-main already gives the page its gutter; don't add a second one */
+  .adv-page { padding-left: 0; padding-right: 0; }
+  .adv-page .adv-section { padding: 0.85rem 0.7rem; }
+  .adv-trait-row.adv-dot-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    grid-template-areas: "name name name name" "dots cost btn undo";
+    align-items: center;
+    column-gap: 0;
+    row-gap: 0.3rem;
+    padding: 0.45rem 0;
+  }
+  .adv-dot-row > .adv-trait-name { grid-area: name; overflow-wrap: anywhere; }
+  .adv-dot-row > .dots { grid-area: dots; justify-self: start; display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+  .adv-dot-row > .adv-cost,
+  .adv-dot-row > .adv-at-max { grid-area: cost; min-width: 0; margin-left: 0.6rem; white-space: nowrap; }
+  .adv-dot-row > .adv-raise-btn { grid-area: btn; margin-left: 0.6rem; min-width: 4.5rem; }
+  .adv-dot-row > .adv-undo-inline-btn { grid-area: undo; margin-left: 0.4rem; min-width: 40px; min-height: 40px; }
+  .adv-dot-row > .adv-block-note { grid-column: 1 / -1; }
+  /* Ten-dot tracks (Arete, Willpower): smaller read-only pips so they share
+     the row with the button instead of wrapping under it */
+  .adv-dot-row > .dots:has(.dot:nth-child(6)) { gap: 3px; }
+  .adv-dot-row > .dots:has(.dot:nth-child(6)) .dot { width: 14px; height: 14px; }
+}
+
+/* Sheet: "Open in Grimoire →" beside the Spheres band title */
+.sheet-band-title--link { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.sheet-grimoire-link {
+  background: none; border: 0; padding: 0.1rem 0; cursor: pointer;
+  font-family: var(--font-label); font-size: 0.85rem; letter-spacing: 0.02em; text-transform: none;
+  color: var(--purple-bright);
+}
+.sheet-grimoire-link:hover { color: var(--gold-bright); text-decoration: underline; }
+.sheet-grimoire-link:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--radius-sm); }
+@media (pointer: coarse) { .sheet-grimoire-link { min-height: 44px; } }
+@media print { .sheet-grimoire-link { display: none; } }
+
+/* Grimoire opened for a character */
+.grimoire-char-banner {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.6rem 1rem;
+  background: var(--purple-faint); border: 1px solid var(--purple-dim, var(--border));
+  border-radius: var(--radius-sm); padding: 0.6rem 1rem; margin-bottom: 0.6rem;
+}
+.grimoire-char-banner-text { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+.grimoire-char-banner-lead { color: var(--text-bright); font-size: 0.95rem; }
+.grimoire-char-banner-lead strong { color: var(--gold-bright); font-weight: 600; }
+.grimoire-char-spheres { display: flex; flex-wrap: wrap; gap: 0.25rem 0.9rem; font-family: var(--font-label); font-size: 0.85rem; color: var(--text-dim); }
+.grimoire-char-sphere { white-space: nowrap; }
+.grimoire-char-banner-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+/* Results count + page size */
+.grimoire-stats { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; scroll-margin-top: 7rem; }
+.grimoire-stats-count { font-size: 0.82rem; color: var(--text-dim); }
+.grimoire-page-size { display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; margin: 0; font-family: var(--font-label); font-size: 0.82rem; color: var(--text-dim); }
+.grimoire-page-size .grimoire-select { width: auto; min-width: 4.5rem; padding: 0.2rem 1.8rem 0.2rem 0.5rem; background-position: right 0.6rem center; }
+.grimoire-page-gap { color: var(--text-faint); padding: 0 0.25rem; }
+
+/* Desktop: search, three selects, Castable and Clear on one row */
+@media (min-width: 1024px) {
+  .grimoire-filter-bar { flex-wrap: nowrap; gap: 0.6rem; }
+  .grimoire-search-input { flex: 1 1 14rem; min-width: 10rem; }
+  .grimoire-filter-bar .grimoire-select { flex: 0 1 12rem; min-width: 0; width: auto; text-overflow: ellipsis; }
+  .grimoire-castable-label, .grimoire-clear-btn { flex: 0 0 auto; white-space: nowrap; }
+}
+@media (max-width: 600px) {
+  .grimoire-char-banner { padding: 0.6rem 0.7rem; }
+  .grimoire-char-banner-actions { width: 100%; }
+  .grimoire-char-banner-actions .btn-sm { flex: 1 1 0; }
+  .grimoire-page-size .grimoire-select { width: auto; flex: 0 0 auto; min-height: 40px; font-size: 16px; }
+}
+
+/* ── Free Edit: dropdown + Custom… ── */
+.fe-choice { display: flex; flex-direction: column; gap: 0.4rem; min-width: 0; }
+.fe-choice .fe-choice-custom[hidden] { display: none; }
+.fe-choice.is-custom .fe-choice-select { color: var(--text-dim); }
+
+/* ── Free Edit: section jump list ── */
+/* The toolbar was sticky at top:0, under the sticky app header; park it below */
+@media (min-width: 601px) { #page-free-edit .fe-toolbar { top: var(--fe-head-h, 0px); } }
+.fe-jump {
+  position: sticky; top: var(--fe-stick-top, 0px); z-index: 19;
+  margin: -0.5rem 0 1rem;
+  background: var(--bg-void);
+  border-bottom: 1px solid var(--border);
+  padding: 0.4rem 0;
+}
+.fe-jump-title { display: none; }
+.fe-jump-list {
+  list-style: none; margin: 0; padding: 0 0.1rem;
+  display: flex; gap: 0.35rem; overflow-x: auto; scrollbar-width: none;
+  -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;
+}
+.fe-jump-list::-webkit-scrollbar { display: none; }
+.fe-jump-list li { flex: 0 0 auto; }
+.fe-jump-link {
+  font-family: var(--font-label); font-size: 0.9rem; line-height: 1.2; white-space: nowrap;
+  color: var(--text-dim); background: transparent;
+  border: 1px solid var(--border); border-radius: var(--radius-pill);
+  padding: 0.3rem 0.75rem; cursor: pointer;
+}
+.fe-jump-link:hover { color: var(--text-bright); border-color: var(--gold-dim); }
+.fe-jump-link:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.fe-jump-link.active { color: var(--gold-bright); border-color: var(--gold-mid); background: var(--gold-faint); }
+.fe-jump-target { scroll-margin-top: calc(var(--fe-stick-top, 0px) + 3.75rem); }
+.fe-jump-target:focus { outline: none; }
+@media (pointer: coarse) { .fe-jump-link { min-height: 44px; } }
+
+/* Wide screens: a sticky column beside the form instead of a strip */
+@media (min-width: 1200px) {
+  #free-edit-content.fe-has-jump {
+    max-width: calc(960px + 13rem);
+    display: grid; grid-template-columns: 11rem minmax(0, 1fr); column-gap: 2rem; align-items: start;
+  }
+  #free-edit-content.fe-has-jump > :not(.fe-jump) { grid-column: 2; }
+  #free-edit-content.fe-has-jump > .fe-jump {
+    grid-column: 1; grid-row: 1 / span 40;
+    top: calc(var(--fe-stick-top, 0px) + 1rem);
+    margin: 0; padding: 0; border: 0; background: none;
+  }
+  .fe-jump-title {
+    display: block; font-family: var(--font-heading); font-size: 0.7rem; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--gold-text-muted); margin: 0 0 0.5rem 0.75rem;
+  }
+  .fe-jump-list { flex-direction: column; gap: 0.1rem; overflow: visible; padding: 0; }
+  .fe-jump-link {
+    width: 100%; text-align: left; white-space: normal;
+    border: 0; border-left: 2px solid transparent; border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    padding: 0.35rem 0.75rem;
+  }
+  .fe-jump-link:hover { background: var(--bg-hover); }
+  .fe-jump-link.active { border-left-color: var(--gold-mid); background: var(--gold-faint); }
+  .fe-jump-target { scroll-margin-top: calc(var(--fe-stick-top, 0px) + 1rem); }
+}
+@media (max-width: 600px) {
+  .fe-jump { margin: -0.75rem -0.25rem 0.9rem; padding: 0.35rem 0.25rem; }
+}
 /* (end 4C) */
 
 
