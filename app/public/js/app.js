@@ -769,7 +769,7 @@ const App = {
     });
   },
   initHeaderNav() {
-    this._navMq = window.matchMedia('(max-width: 600px)');
+    this._navMq = window.matchMedia('(max-width: 900px)');
     const onChange = () => this.layoutHeaderNav();
     if (this._navMq.addEventListener) this._navMq.addEventListener('change', onChange);
     else this._navMq.addListener(onChange);
@@ -885,12 +885,11 @@ const App = {
         </button>` : ''}
       </nav>
 
-      <!-- ── Pinned favorites ── -->
+      <!-- ── Pinned favorites (hidden until something is pinned) ── -->
       ${!isGuest ? `
-      <div class="dash-section" id="dash-pinned-section">
+      <div class="dash-section" id="dash-pinned-section" hidden>
         <div class="dash-section-header">
           <span class="dash-section-title"><span class="dash-title-star">★</span> Pinned</span>
-          <span class="dash-section-hint">Click ★ on any character to pin it here</span>
         </div>
         <div class="dash-pinned-rail" id="dash-pinned-rail">
           <div class="dash-loading-inline">Loading…</div>
@@ -900,8 +899,8 @@ const App = {
       <!-- ── Recent characters ── -->
       <div class="dash-section">
         <div class="dash-section-header">
-          <span class="dash-section-title">Recent</span>
-          <div style="display:flex;gap:0.5rem;align-items:center">
+          <span class="dash-section-title">Recent characters${!isGuest ? ' <span class="dash-section-hint">★ pins one to the top</span>' : ''}</span>
+          <div class="dash-section-actions">
             ${isAdmin ? `
               <button id="btn-recent-mine" class="btn-sm ${this._recentShowAll ? 'btn-ghost' : 'btn-secondary'}"
                 onclick="App._recentShowAll=false;App._loadDashboardRecent()">Mine</button>
@@ -918,11 +917,21 @@ const App = {
 
       <!-- ── Chronicles ── -->
       ${!isGuest ? `
+      <div class="dash-section" id="dash-playing-section">
+        <div class="dash-section-header">
+          <span class="dash-section-title">Chronicles I play in</span>
+          <div class="dash-section-actions">
+            <button class="btn-ghost btn-sm" id="btn-join-chronicle" onclick="App.showJoinChronicle()">Join with a code</button>
+          </div>
+        </div>
+        <div id="dashboard-playing-list">
+          <div class="dash-loading-inline">Loading…</div>
+        </div>
+      </div>
       <div class="dash-section" id="dash-chronicles-section">
         <div class="dash-section-header">
-          <span class="dash-section-title">My Chronicles</span>
+          <span class="dash-section-title">Chronicles I run</span>
           <div class="dash-section-actions">
-            <button class="btn-ghost btn-sm" id="btn-new-setting" onclick="SettingUI.showCreate()">+ New Setting</button>
             <button class="btn-ghost btn-sm" onclick="Chronicle.showCreate()">+ New Chronicle</button>
           </div>
         </div>
@@ -932,7 +941,10 @@ const App = {
       </div>
       <div class="dash-section" id="dash-settings-section">
         <div class="dash-section-header">
-          <span class="dash-section-title">My Settings</span>
+          <span class="dash-section-title">Living settings</span>
+          <div class="dash-section-actions">
+            <button class="btn-ghost btn-sm" id="btn-new-setting" onclick="SettingUI.showCreate()">+ New Setting</button>
+          </div>
         </div>
         <div id="dashboard-setting-list">
           <div class="dash-loading-inline">Loading…</div>
@@ -945,6 +957,7 @@ const App = {
       this._loadDashboardRecent(),
       !isGuest ? this._loadDashboardFavorites() : Promise.resolve(),
       !isGuest ? Chronicle.loadDashboard()       : Promise.resolve(),
+      !isGuest ? Chronicle.loadPlaying()         : Promise.resolve(),
       !isGuest ? SettingUI.loadDashboard()       : Promise.resolve(),
       !isGuest ? this._loadDashboardAttention()  : Promise.resolve(),
     ]);
@@ -965,8 +978,7 @@ const App = {
       if (this._recentShowAll && this.currentUser?.role === 'admin') {
         url = '/api/characters/recent/all';
       } else {
-        const viewed = this.getRecentViewed();
-        url = viewed.length ? `/api/characters/recent?ids=${viewed.join(',')}` : '/api/characters/recent';
+        url = '/api/characters/recent?limit=8';
       }
       const r = await fetch(url);
       if (!r.ok) throw new Error();
@@ -991,17 +1003,16 @@ const App = {
     const rail = $('#dash-pinned-rail');
     if (!rail) return;
     const favIds = this.getFavorites();
-    if (!favIds.length) {
-      rail.innerHTML = `<div class="dash-pinned-empty">No pinned characters yet — click ★ on a card to pin it here.</div>`;
-      return;
-    }
+    const section = $('#dash-pinned-section');
+    if (section) section.hidden = !favIds.length;
+    if (!favIds.length) { rail.innerHTML = ''; return; }
     try {
       const r = await fetch(`/api/characters/recent?ids=${favIds.slice(0, 8).join(',')}`);
       if (!r.ok) throw new Error();
       const chars = await r.json();
       if (!chars.length) {
         localStorage.setItem('sanctum_favorites', '[]');
-        rail.innerHTML = `<div class="dash-pinned-empty">No pinned characters yet.</div>`;
+        if (section) section.hidden = true;
         return;
       }
       const byId = Object.fromEntries(chars.map(c => [c.id, c]));
@@ -1765,7 +1776,71 @@ const App = {
   async logout() {
     try { await fetch('/api/auth/logout', { method: 'POST' }); } catch {}
     this.clearUser();
+    history.replaceState(null, '', '/');
     this.showPage('auth');
+  },
+
+  // ── Join a chronicle with the code the Storyteller shared ─────────────────
+  async showJoinChronicle() {
+    let mine = [];
+    try {
+      const all = await API.get();
+      mine = (Array.isArray(all) ? all : []).filter(c => c.user_id === this.currentUser?.id && !c.is_draft);
+    } catch {}
+    this.showModal('Join a chronicle', `
+      <div class="form-group">
+        <label for="join-code">Join code</label>
+        <input type="text" id="join-code" class="form-input join-code-input" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. MLSAM" />
+        <p class="form-hint" id="join-found" aria-live="polite">Your Storyteller can find it on the chronicle page.</p>
+      </div>
+      <div class="form-group">
+        <label for="join-char">Character</label>
+        ${mine.length ? `<select id="join-char" class="form-input">${mine.map(c =>
+          `<option value="${c.id}">${escHtml(c.name)}${c.chronicle_id ? ` (now in ${escHtml(c.linked_chronicle_name || 'another chronicle')})` : ''}</option>`).join('')}</select>`
+          : `<p class="form-hint">You have no finished characters yet. Create one first; you can enter the code at the end of the creator.</p>`}
+      </div>`, null, 'Join', 'btn-primary');
+    const btn = $('#modal-confirm');
+    btn.disabled = true;
+    let found = null, timer = null;
+    const code = $('#join-code'), hint = $('#join-found');
+    code.addEventListener('input', () => {
+      code.value = code.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      found = null; btn.disabled = true;
+      clearTimeout(timer);
+      if (code.value.length < 4) { hint.textContent = 'Your Storyteller can find it on the chronicle page.'; return; }
+      timer = setTimeout(async () => {
+        try {
+          const r = await fetch(`/api/chronicles/join/${encodeURIComponent(code.value)}`);
+          if (!r.ok) throw new Error();
+          found = await r.json();
+          hint.textContent = `Found: ${found.name}`;
+          hint.classList.add('form-hint-ok');
+          btn.disabled = !mine.length;
+        } catch { hint.textContent = 'No open chronicle has that code.'; hint.classList.remove('form-hint-ok'); }
+      }, 300);
+    });
+    btn.onclick = async () => {
+      if (!found) return;
+      const id = +$('#join-char').value;
+      btn.disabled = true;
+      try {
+        await API.update(id, { join_code: found.join_code });
+        this.closeModal();
+        toast(`Joined ${found.name}.`);
+        this.showDashboard();
+      } catch (e) {
+        btn.disabled = false;
+        const why = (e.body?.violations?.errors || []).map(v => v.message).join(' ');
+        const msg = [e.body?.error, why].filter(Boolean).join(': ') || 'Could not join that chronicle.';
+        toast(msg, 'error');
+      }
+    };
+  },
+
+  // After signing in: back to the page the address asked for, else the dashboard
+  async goHome() {
+    const here = location.pathname + location.search;
+    if (location.pathname === '/' || !(await Router.go(here))) this.showDashboard();
   },
 
   // ── Shared sheet view — accessible without login ─────────────────────────────
@@ -1959,12 +2034,16 @@ const App = {
         state.step = Creator.step || 0;
       }
       if (id === 'free-edit' && FreeEdit.char?.id) state.charId = FreeEdit.char.id;
+      if (id === 'advancement' && Advancement.char?.id) state.charId = Advancement.char.id;
+      // Each page has its own URL (router.js); views inside #page-chronicle
+      // rename this entry with Router.set() once they know what they show.
+      const path = Router.pathFor(state) ?? location.pathname + location.search;
       // Use replaceState on the very first navigation so there is no blank
       // "before the app" entry in the stack — subsequent navigations push normally.
       if (history.state === null) {
-        history.replaceState(state, '', location.pathname);
+        history.replaceState(state, '', path);
       } else {
-        history.pushState(state, '', location.pathname);
+        history.pushState(state, '', path);
       }
     }
   },
@@ -1984,6 +2063,8 @@ const App = {
     const empty = $('#roster-empty');
     try {
       const chars = await API.get();
+      this._roster = chars;
+      $('#roster-toolbar').hidden = chars.length < 2;
       if (chars.length === 0) {
         grid.innerHTML = '';
         grid.style.display = 'none';
@@ -1991,11 +2072,40 @@ const App = {
       } else {
         empty.style.display = 'none';
         grid.style.display = 'grid';
-        grid.innerHTML = chars.map(c => this.renderCard(c)).join('');
+        // Chronicle filter: the chronicles these characters are in
+        const chrons = [...new Map(chars.filter(c => c.chronicle_id).map(c => [c.chronicle_id, c.linked_chronicle_name])).entries()]
+          .sort((a, b) => String(a[1]).localeCompare(String(b[1])));
+        const sel = $('#roster-chron'), keep = sel.value;
+        sel.innerHTML = `<option value="">All chronicles</option><option value="none">Not in a chronicle</option>`
+          + chrons.map(([id, n]) => `<option value="${id}">${escHtml(n || 'Chronicle ' + id)}</option>`).join('');
+        sel.value = [...sel.options].some(o => o.value === keep) ? keep : '';
+        if (!this._rosterWired) {
+          this._rosterWired = true;
+          ['roster-q', 'roster-chron', 'roster-sort'].forEach(id => $('#' + id).addEventListener('input', () => this._renderRoster()));
+        }
+        this._renderRoster();
       }
     } catch (err) {
       toast('Failed to load characters', 'error');
     }
+  },
+
+  // Filter, sort and draw the roster from the cached list
+  _renderRoster() {
+    const grid = $('#roster-grid'), chars = this._roster || [];
+    const q = $('#roster-q').value.trim().toLowerCase(), ch = $('#roster-chron').value, sort = $('#roster-sort').value;
+    let list = chars.filter(c => {
+      if (ch === 'none' && c.chronicle_id) return false;
+      if (ch && ch !== 'none' && String(c.chronicle_id) !== ch) return false;
+      if (!q) return true;
+      return [c.name, c.concept, charAffiliationLabel(c), c.essence, c.linked_chronicle_name].some(v => String(v || '').toLowerCase().includes(q));
+    });
+    const by = { name: (a, b) => a.name.localeCompare(b.name), arete: (a, b) => (b.arete || 1) - (a.arete || 1) || a.name.localeCompare(b.name),
+                 updated: (a, b) => String(b.updated_at).localeCompare(String(a.updated_at)) };
+    list = list.sort(by[sort] || by.updated);
+    grid.innerHTML = list.map(c => this.renderCard(c)).join('');
+    $('#roster-none').hidden = !!list.length;
+    $('#roster-count').textContent = list.length === chars.length ? `${chars.length} characters` : `${list.length} of ${chars.length}`;
   },
 
   renderCard(c, showOwner = false, hideDanger = false) {
@@ -2040,7 +2150,7 @@ const App = {
         <div class="card-actions" onclick="event.stopPropagation()">
           <button class="char-fav-btn${isFav ? ' char-fav-active' : ''}" data-id="${c.id}"
             title="${isFav ? 'Unpin' : 'Pin to dashboard'}" onclick="event.stopPropagation();App._cardToggleFav(this,${c.id})">★</button>
-          <button class="btn-secondary btn-sm" onclick="App.viewCharacter(${c.id})">View Sheet</button>
+          <button class="btn-secondary btn-sm" onclick="App.viewCharacter(${c.id})">Open</button>
           <button class="btn-ghost btn-sm" onclick="App.editCharacter(${c.id})">Edit</button>
           ${hideDanger ? '' : `<button class="btn-danger btn-sm" onclick="App.confirmDelete(${c.id}, '${c.name.replace(/'/g,"\\'")}')">Delete</button>`}
         </div>
@@ -2638,7 +2748,7 @@ const Auth = {
       }
       $('#form-login').reset();
       App.setUser(data);
-      App.showDashboard();
+      App.goHome();
     } catch {
       errEl.textContent = 'Could not connect to server. Please try again.';
       errEl.style.display = 'block';
@@ -2656,7 +2766,7 @@ const Auth = {
         return;
       }
       App.setUser(data);
-      App.showDashboard();
+      App.goHome();
     } catch {
       toast('Could not connect to server. Please try again.', 'error');
     } finally {
@@ -2692,7 +2802,7 @@ const Auth = {
       }
       $('#form-register').reset();
       App.setUser(data);
-      App.showDashboard();
+      App.goHome();
     } catch {
       errEl.textContent = 'Could not connect to server. Please try again.';
       errEl.style.display = 'block';
@@ -4316,14 +4426,50 @@ const Chronicle = {
             ? `<span class="chronicle-join-badge" title="Join code">${c.join_code}</span>`
             : `<span class="chronicle-inactive-label">Inactive</span>`}
           <span class="chronicle-member-count">${c.member_count} member${c.member_count !== 1 ? 's' : ''}</span>
-          ${date && isActive ? `<span class="chronicle-next-session">Next: ${date}</span>` : ''}
+          ${c.live_session_id ? `<span class="chron-live-badge"><span class="session-live-dot" aria-hidden="true"></span>Session ${c.live_session_number} live</span>`
+            : date && isActive ? `<span class="chronicle-next-session">Next: ${date}</span>` : ''}
         </div>
       </div>`;
+  },
+
+  // ── Dashboard: chronicles the user plays in ──────────────────────────────
+  async loadPlaying() {
+    const list = $('#dashboard-playing-list');
+    if (!list) return;
+    try {
+      const r = await fetch('/api/chronicles/playing');
+      if (!r.ok) throw new Error();
+      const rows = await r.json();
+      this._playing = rows;
+      // Storytellers who play nowhere see what they run first
+      const sec = $('#dash-playing-section'), run = $('#dash-chronicles-section');
+      if (sec && run) (rows.length ? run.before(sec) : run.after(sec));
+      if (!rows.length) {
+        list.innerHTML = `<p class="chronicle-empty-state">You are not in anyone else's chronicle yet. Has your Storyteller given you a join code?
+          <button class="btn-link" onclick="App.showJoinChronicle()">Join with a code</button></p>`;
+        return;
+      }
+      list.innerHTML = `<div class="chronicle-card-grid">${rows.map(c => `
+        <div class="chronicle-card chronicle-card-playing${c.is_active === 0 ? ' chronicle-card-inactive' : ''}">
+          <div class="chronicle-card-name">${escHtml(c.name)}</div>
+          <div class="chronicle-card-meta">
+            ${c.storyteller ? `<span>Storyteller: ${escHtml(c.storyteller)}</span>` : ''}
+            ${c.setting ? `<span>${escHtml(c.setting)}</span>` : ''}${c.year ? `<span>${escHtml(c.year)}</span>` : ''}
+          </div>
+          <div class="chronicle-card-chars">${c.my_characters.map(ch =>
+            `<button class="chronicle-card-char" onclick="App.viewCharacter(${ch.id})">${escHtml(ch.name)}</button>`).join('')}</div>
+          <div class="chronicle-card-actions">
+            ${c.live_session_id ? `<button class="btn-primary btn-sm" onclick="SessionUI.openPlayer(${c.id})"><span class="session-live-dot" aria-hidden="true"></span>Join session ${c.live_session_number}</button>` : ''}
+            ${c.setting_id ? `<button class="btn-secondary btn-sm" onclick="SettingPlayer.open(${c.id}, ${c.my_characters[0]?.id ?? 'null'})">The setting</button>` : ''}
+          </div>
+        </div>`).join('')}</div>`;
+    } catch { list.innerHTML = ''; }
   },
 
   // ── Show create form ─────────────────────────────────────────────────────
   showCreate() {
     App.showPage('chronicle');
+    Router.set('/chronicles/new', { view: 'chronicle-new' });
     $('#chronicle-content').innerHTML = this._formHTML(null);
     this._attachFormListeners(null);
   },
@@ -4331,6 +4477,7 @@ const Chronicle = {
   // ── Show detail / edit for existing chronicle ────────────────────────────
   async showDetail(id) {
     App.showPage('chronicle');
+    Router.set(`/chronicles/${id}`, { view: 'chronicle', id });
     $('#chronicle-content').innerHTML = `<div class="chronicle-loading">Loading…</div>`;
     try {
       const [r, nr] = await Promise.all([
@@ -4653,6 +4800,7 @@ const Chronicle = {
 
     return `
       <div class="chronicle-page">
+        <nav class="page-breadcrumb" aria-label="Breadcrumb"><button class="btn-link" onclick="App.showDashboard()">← Home</button></nav>
         <div class="chronicle-page-header">
           <h2 class="section-title" style="margin:0">
             ${escHtml(c.name)}
@@ -15615,7 +15763,7 @@ const Settings = {
 
     return `
       <div class="settings-page">
-        <h2 class="section-title">Settings</h2>
+        <h2 class="section-title">Account</h2>
 
         <!-- Account Overview -->
         <div class="settings-section">
@@ -15634,6 +15782,16 @@ const Settings = {
             Signed in as <strong style="color:var(--text-mid)">${escHtml(data.username)}</strong>
             &nbsp;·&nbsp; ${escHtml(data.email)}
           </p>
+        </div>
+
+        <!-- Appearance -->
+        <div class="settings-section">
+          <h3 class="settings-section-title">Appearance</h3>
+          <p class="settings-hint">Dark is the Chantry by candlelight; Parchment is the printed page.</p>
+          <div class="settings-theme-choice" role="radiogroup" aria-label="Theme">
+            ${[['dark', 'Dark'], ['light', 'Parchment']].map(([v, l]) => `<button class="settings-theme-opt" role="radio" data-theme-opt="${v}"
+              aria-checked="${(document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark') === v}">${l}</button>`).join('')}
+          </div>
         </div>
 
         <!-- Timezone -->
@@ -15735,6 +15893,12 @@ const Settings = {
   },
 
   _attachListeners(data) {
+    $$('[data-theme-opt]').forEach(b => b.addEventListener('click', () => {
+      const t = b.dataset.themeOpt;
+      App.applyTheme(t);
+      UiPrefs.set('theme', t);
+      $$('[data-theme-opt]').forEach(x => x.setAttribute('aria-checked', String(x === b)));
+    }));
     $('#btn-link-discord')?.addEventListener('click', () => { window.location.href = '/api/auth/discord/start?mode=link'; });
     $('#btn-unlink-discord')?.addEventListener('click', async () => {
       try {
@@ -16487,18 +16651,18 @@ window.addEventListener('DOMContentLoaded', async () => {
       // Push history so the back button can return to the previous step
       const stepState = { page: 'creator', step: s };
       if (Creator.editId) stepState.charId = Creator.editId;
-      history.pushState(stepState, '', location.pathname);
+      history.pushState(stepState, '', Router.pathFor(stepState));
     }
   });
 
   // Browser back/forward navigation
   window.addEventListener('popstate', async (e) => {
     const state = e.state;
-    if (!state || !App.currentUser) return;
+    if (!App.currentUser) return;
     App._popping = true;
     try {
-      if (state.page === 'sheet' && state.charId) {
-        await App.viewCharacter(state.charId);
+      if (!state || !['creator', 'shared'].includes(state.page)) {
+        if (!(await Router.go(location.pathname + location.search))) await App.showDashboard();
       } else if (state.page === 'creator') {
         const targetStep = state.step ?? 0;
         // Re-load the character only if it's not already in memory or it's a different one
@@ -16561,7 +16725,8 @@ window.addEventListener('DOMContentLoaded', async () => {
     if (r.ok) {
       const user = await r.json();
       App.setUser(user);
-      if (discordCode === 'linked') await Settings.show(); else App.showDashboard();
+      if (discordCode === 'linked') await Settings.show();
+      else if (location.pathname === '/' || !(await Router.go(location.pathname + location.search))) App.showDashboard();
     } else {
       App.showPage('auth');
       if (discordCode) Auth.showTab('login');

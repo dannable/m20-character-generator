@@ -55,6 +55,7 @@ const SessionUI = {
   async open(c, sid) {
     this._c = c; this._sid = sid;
     App.showPage('chronicle');
+    Router.set(`/chronicles/${c.id}/sessions/${sid}`, { view: 'session', id: c.id, sid: +sid });
     $('#chronicle-content').innerHTML = '<div class="chronicle-loading">Loading…</div>';
     try {
       this._data = await this._api('GET', `${this._base()}/${sid}`);
@@ -410,6 +411,7 @@ class RollPanel {
 Object.assign(SessionUI, {
   async openPlayer(chronicleId, back) {
     App.showPage('chronicle');
+    Router.set(`/chronicles/${chronicleId}/play`, { view: 'play', id: chronicleId });
     $('#chronicle-content').innerHTML = '<div class="chronicle-loading">Loading…</div>';
     let d;
     try { d = await this._api('GET', `/api/chronicles/${chronicleId}/session`); }

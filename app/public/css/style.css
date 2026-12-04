@@ -11583,3 +11583,88 @@ html[data-theme="light"] .health-box.dmg-bashing { color: #2e5a8a; border-color:
   .adv-trait-row { flex-wrap: wrap; row-gap: 0.25rem; }
   .adv-trait-name { flex: 1 1 100%; }
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   Navigation (UX pass 2026-12, phase 2)
+   ═══════════════════════════════════════════════════════════════ */
+
+/* Header: one row on tablets too; primary nav moves into the menu ≤900px */
+@media (max-width: 900px) {
+  .header-inner { flex-direction: row; flex-wrap: nowrap; gap: 0.5rem; }
+  .header-title { min-width: 0; }
+  .header-nav { flex-wrap: nowrap; gap: 0.3rem; flex-shrink: 0; }
+}
+.hamburger-primary .user-info { display: flex; align-items: center; gap: 0.4rem; }
+
+/* Dashboard */
+.dash-section-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.dash-section-title .dash-section-hint { margin-left: 0.6rem; font-family: var(--font-body); text-transform: none; letter-spacing: 0; font-size: 0.8rem; color: var(--text-faint); font-style: italic; }
+@media (max-width: 600px) { .dash-section-title .dash-section-hint { display: block; margin: 0.15rem 0 0; } }
+.btn-link { background: none; border: none; padding: 0 0.2rem; color: var(--gold-mid); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.btn-link:hover { color: var(--gold-bright); }
+.chron-live-badge { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--success); font-size: 0.8rem; }
+.chronicle-card-playing { cursor: default; display: flex; flex-direction: column; gap: 0.55rem; }
+.chronicle-card-chars { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.chronicle-card-char {
+  font-family: var(--font-body); font-size: 0.85rem; color: var(--text-mid);
+  background: var(--bg-raised); border: 1px solid var(--border-bright); border-radius: var(--radius-pill);
+  padding: 0.15rem 0.7rem; cursor: pointer;
+}
+.chronicle-card-char:hover { border-color: var(--gold-dim); color: var(--text-bright); }
+.chronicle-card-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: auto; }
+.chronicle-card-actions .session-live-dot { margin-right: 0.15rem; }
+.setting-dash-resume { color: var(--gold-mid); font-size: 0.85rem; }
+@media (pointer: coarse) { .chronicle-card-char { min-height: 40px; } }
+
+/* Join dialog */
+.join-code-input { font-family: var(--font-heading); letter-spacing: 0.3em; font-size: 1.1rem; text-transform: uppercase; }
+.form-hint-ok { color: var(--success); }
+
+/* Account › Appearance */
+.settings-theme-choice { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.settings-theme-opt {
+  min-width: 8rem; min-height: 44px; padding: 0.5rem 1rem; cursor: pointer;
+  font-family: var(--font-body); font-size: 0.95rem;
+  background: var(--bg-raised); color: var(--text-mid);
+  border: 1px solid var(--border-bright); border-radius: var(--radius-md);
+}
+.settings-theme-opt[aria-checked="true"] { border-color: var(--gold-mid); color: var(--gold-bright); background: var(--gold-faint); }
+
+/* Page header: title and flavour on the left, actions on the right (all pages) */
+.page-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; text-align: left; }
+.page-header .section-title, .page-header .section-flavor { text-align: left; margin-left: 0; }
+.page-header-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+/* My Characters toolbar */
+.roster-toolbar { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin: 0 0 1.25rem; }
+.roster-toolbar .form-input { margin: 0; width: auto; }
+#roster-q { flex: 1 1 18rem; min-width: 0; }
+#roster-chron, #roster-sort { flex: 0 1 13rem; }
+.roster-count { color: var(--text-faint); font-size: 0.85rem; margin-left: auto; }
+@media (max-width: 600px) {
+  #roster-chron, #roster-sort { flex: 1 1 40%; }
+  .roster-count { flex: 1 1 100%; margin: 0; }
+}
+.card-actions .btn-sm { white-space: nowrap; }
+
+/* Signed-out page: what the Chantry is, beside the sign-in card */
+.auth-layout { display: grid; grid-template-columns: 1fr; gap: 2rem; max-width: 1100px; margin: 0 auto; align-items: center; }
+.auth-layout .auth-container { margin: 2rem auto; width: 100%; }
+.auth-intro { padding: 2rem 0 0; text-align: center; max-width: 440px; margin: 0 auto; }
+.auth-intro-title { font-family: var(--font-heading); color: var(--gold-bright); font-size: 1.5rem; margin: 0 0 0.5rem; }
+.auth-intro-lede { color: var(--text-mid); font-size: 1.05rem; margin: 0; }
+.auth-intro-list { display: none; }
+@media (min-width: 1024px) {
+  .auth-layout { grid-template-columns: minmax(0, 1fr) 440px; gap: 4rem; padding: 0 1.5rem; }
+  .auth-intro { text-align: left; max-width: 34rem; margin: 0; padding: 0; }
+  .auth-intro-title { font-size: 1.9rem; }
+  .auth-intro-lede { font-size: 1.15rem; margin-bottom: 1.75rem; }
+  .auth-intro-list { display: grid; gap: 1.1rem; list-style: none; padding: 0; margin: 0; }
+  .auth-intro-list li { display: grid; grid-template-columns: 2rem 1fr; gap: 0.75rem; color: var(--text-dim); line-height: 1.5; }
+  .auth-intro-list strong { color: var(--text-bright); font-weight: 600; }
+  .auth-intro-glyph { color: var(--gold-mid); font-size: 1.3rem; text-align: center; font-family: 'Segoe UI Symbol', 'Apple Symbols', 'DejaVu Sans', var(--font-body); font-variant-emoji: text; }
+}
+@media (max-width: 600px) { .auth-intro { padding: 1.25rem 0.5rem 0; } .auth-intro-title { font-size: 1.25rem; } .auth-layout .auth-container { margin-top: 1rem; } }
+.page-breadcrumb { margin: 0 0 0.75rem; font-size: 0.95rem; }
+.page-breadcrumb .btn-link { text-decoration: none; padding: 0.4rem 0; }
+.page-breadcrumb .btn-link:hover { text-decoration: underline; }

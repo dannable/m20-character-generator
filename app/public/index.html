@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Chantry" />
-  <link rel="stylesheet" href="/css/style.css?v=101.1" />
+  <link rel="stylesheet" href="/css/style.css?v=102d" />
 <link rel="stylesheet" href="/css/nephandi.css?v=5" />
   <!-- Quill (Storyteller notes editor) is injected by loadQuill() in app.js the first time a note form opens -->
   <script>
@@ -69,7 +69,7 @@
             <span class="nav-icon" aria-hidden="true">✉︎</span> Send Feedback
           </button>
           <button class="nav-btn hamburger-item" id="nav-settings" onclick="Settings.show(); App.closeHamburger()" style="display:none;">
-            <span class="nav-icon" aria-hidden="true">⚙︎</span> Settings
+            <span class="nav-icon" aria-hidden="true">⚙︎</span> Account
           </button>
           <div class="hamburger-divider"></div>
           <button class="nav-btn hamburger-item" id="nav-logout" onclick="App.logout()" style="display:none;">
@@ -94,6 +94,17 @@
 
   <!-- ─── AUTH PAGE ─────────────────────────────────────────────── -->
   <section id="page-auth" class="page active">
+    <div class="auth-layout">
+    <div class="auth-intro">
+      <h2 class="auth-intro-title">A Chantry for your chronicle</h2>
+      <p class="auth-intro-lede">Characters, sheets and chronicles for <em>Mage: The Ascension</em> 20th Anniversary and the World of Darkness.</p>
+      <ul class="auth-intro-list">
+        <li><span class="auth-intro-glyph" aria-hidden="true">✦</span><div><strong>Build a character step by step</strong> with the M20 rules and page references: Traditions, Technocracy, Disparates, Sorcerers and the Fallen.</div></li>
+        <li><span class="auth-intro-glyph" aria-hidden="true">☽</span><div><strong>Play from a living sheet.</strong> Track health, Willpower, Quintessence and Paradox, spend XP with your Storyteller's approval, and print a PDF.</div></li>
+        <li><span class="auth-intro-glyph" aria-hidden="true">⚝</span><div><strong>Run a chronicle.</strong> Invite players with a join code and roll dice together at the table.</div></li>
+        <li><span class="auth-intro-glyph" aria-hidden="true">♜</span><div><strong>Keep a living city.</strong> Factions, people, places and a calendar that moves on between sessions.</div></li>
+      </ul>
+    </div>
     <div class="auth-container">
       <div class="auth-sigil">☽✦☾</div>
       <h2 class="auth-title">The Awakening Awaits</h2>
@@ -207,6 +218,7 @@
         <button type="submit" class="btn-primary auth-submit">Begin the Awakening</button>
       </form>
     </div>
+    </div>
   </section>
 
   <!-- ─── DASHBOARD PAGE ────────────────────────────────────────── -->
@@ -226,10 +238,26 @@
 
   <!-- ─── CHARACTER ROSTER PAGE ─────────────────────────────────── -->
   <section id="page-roster" class="page">
-    <div class="roster-header">
-      <h2 class="section-title">The Awakened</h2>
-      <p class="section-flavor">"Every mage has a story. Every story begins with a choice." — M20 p. 254</p>
+    <div class="roster-header page-header">
+      <div class="page-header-text">
+        <h2 class="section-title">My Characters</h2>
+        <p class="section-flavor">"Every mage has a story. Every story begins with a choice." — M20 p. 254</p>
+      </div>
+      <div class="page-header-actions">
+        <button class="btn-primary" onclick="App.startNewCharacter()">+ New Character</button>
+      </div>
     </div>
+    <div class="roster-toolbar" id="roster-toolbar" hidden>
+      <input type="search" id="roster-q" class="form-input" placeholder="Search by name, concept or tradition" aria-label="Search characters" />
+      <select id="roster-chron" class="form-input" aria-label="Chronicle"></select>
+      <select id="roster-sort" class="form-input" aria-label="Sort">
+        <option value="updated">Recently updated</option>
+        <option value="name">Name</option>
+        <option value="arete">Arete</option>
+      </select>
+      <span class="roster-count" id="roster-count" aria-live="polite"></span>
+    </div>
+    <p class="chronicle-empty-state" id="roster-none" hidden>No characters match.</p>
     <div id="roster-grid" class="roster-grid">
       <!-- Character cards injected by JS -->
     </div>
@@ -486,12 +514,13 @@
 <script src="/js/build-xp.js?v=1"></script>
 <script src="/js/validate-character.js?v=4"></script>
 <script src="/js/tarot.js?v=5"></script>
-<script src="/js/app.js?v=99.1"></script>
-<script src="/js/session-ui.js?v=3.1"></script>
+<script src="/js/router.js?v=1"></script>
+<script src="/js/app.js?v=101d"></script>
+<script src="/js/session-ui.js?v=4d"></script>
 <script src="/js/data-setting.js?v=2"></script>
 <script src="/js/setting-astro.js?v=1"></script>
 <script src="/js/setting-engine.js?v=2"></script>
-<script src="/js/setting-ui.js?v=7"></script>
+<script src="/js/setting-ui.js?v=8"></script>
 <script src="/js/setting-calendar.js?v=5"></script>
 <script src="/js/setting-goals.js?v=6"></script>
 <script src="/js/setting-tables.js?v=3"></script>
@@ -499,9 +528,9 @@
 <script src="/js/setting-downtime.js?v=2"></script>
 <script src="/js/setting-players-ui.js?v=3"></script>
 <script src="/js/setting-places.js?v=1"></script>
-<script src="/js/setting-player.js?v=3"></script>
+<script src="/js/setting-player.js?v=4"></script>
 <script src="/js/setting-wizard-web.js?v=1"></script>
-<script src="/js/setting-wizard.js?v=2"></script>
+<script src="/js/setting-wizard.js?v=3"></script>
 <script src="/js/prism-ui.js?v=5"></script>
 <script src="/js/free-edit-extras.js?v=1"></script>
 <script src="/js/sorcerer-ui.js?v=4"></script>

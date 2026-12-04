@@ -208,11 +208,11 @@ router.post('/:id/view', (req, res) => {
   } catch { res.json({ ok: false }); }
 });
 
-// GET /recent — last 3 characters for the current user, ordered by last viewed
+// GET /recent[?limit=n] — the current user's last-viewed characters (3 by default, at most 12)
 router.get('/recent', (req, res) => {
   try {
     if (req.query.ids) {
-      const ids = req.query.ids.split(',').map(Number).filter(n => n > 0).slice(0, 5);
+      const ids = req.query.ids.split(',').map(Number).filter(n => n > 0).slice(0, 12);
       if (!ids.length) return res.json([]);
       const placeholders = ids.map(() => '?').join(',');
       const rows = db.prepare(
@@ -226,8 +226,8 @@ router.get('/recent', (req, res) => {
     const rows = db.prepare(
       `SELECT ${SUMMARY_COLS}, ${CHRON_COLS} FROM characters ${CHRON_JOIN}
        WHERE characters.user_id = ?
-       ORDER BY COALESCE(characters.last_viewed_at, characters.updated_at) DESC LIMIT 3`
-    ).all(req.session.userId);
+       ORDER BY COALESCE(characters.last_viewed_at, characters.updated_at) DESC LIMIT ?`
+    ).all(req.session.userId, Math.min(Math.max(parseInt(req.query.limit) || 3, 1), 12));
     res.json(rows);
   } catch (err) { console.error(err); res.status(500).json({ error: 'Internal server error' }); }
 });
