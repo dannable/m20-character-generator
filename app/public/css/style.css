@@ -282,6 +282,64 @@ h1, h2, h3, h4 { font-family: var(--font-heading); color: var(--text-bright); li
 a { color: var(--gold-mid); text-decoration: none; }
 a:hover { color: var(--gold-bright); }
 
+/* ═══════════════════════════════════════════════════════════════
+   Components (UX pass 2026-12)
+   One base class per family; the older per-feature class names are
+   listed in the base selectors as aliases, so markup and tests keep
+   working. Per-feature rules further down hold only real differences
+   (margins, layout). To add a variant, add a modifier here, not a new
+   one-off rule. Tones use the foundation tokens, so light mode follows.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ─── Badge: a small read-only label (status, cost, kind) ──────── */
+.badge,
+.card-draft-badge, .sphere-affinity-badge, .adv-affinity-badge, .sheet-resonance-flavor-badge,
+.freebie-table .cost-badge, .fb-cost-badge, .admin-badge, .admin-badge-awakened,
+.custom-badge, .secondary-badge, .fe-secondary-badge, .mf-badge, .mf-custom-badge,
+.chronicle-join-badge, .chronicle-inactive-badge, .note-unread-badge, .st-note-new-badge,
+.st-note-read-badge, .chron-xp-pill, .chron-dr-pill, .adv-locked-badge,
+.chron-bg-xp-badge, .member-xp-pending-badge, .chron-cc-kind-badge, .chron-live-badge,
+.prism-badge, .prism-member-badge, .session-badge, .setting-badge {
+  display: inline-flex; align-items: center; gap: .25rem;
+  font-family: var(--font-label); font-variant-caps: small-caps; font-weight: 600;
+  font-size: .78rem; letter-spacing: .03em; text-transform: none; line-height: 1.4;
+  padding: .05rem .5rem;
+  color: var(--text-dim); background: transparent;
+  border: 1px solid var(--border-bright); border-radius: var(--radius-pill);
+  white-space: nowrap; vertical-align: middle;
+}
+/* Small: inline beside a trait name or in a dense row */
+.badge--sm,
+.card-draft-badge, .adv-affinity-badge, .custom-badge, .secondary-badge, .fe-secondary-badge,
+.prism-badge, .prism-member-badge, .setting-badge {
+  font-size: .68rem; padding: 0 .4rem;
+}
+/* Tones. Neutral is the default above. */
+.badge--gold,
+.sphere-affinity-badge, .adv-affinity-badge, .sheet-resonance-flavor-badge, .freebie-table .cost-badge,
+.admin-badge-awakened, .mf-custom-badge, .note-unread-badge, .sheet-xp-pill, .chron-xp-pill,
+.member-xp-pending-badge, .chron-cc-kind-merit, .prism-badge.assoc, .badge-revealed, .badge-pc,
+.card-chronicle-badge {
+  color: var(--gold-mid); background: var(--gold-faint); border-color: var(--gold-dim);
+}
+.badge--purple, .badge--info,
+.fb-cost-badge, .admin-badge, .custom-badge, .secondary-badge, .chron-cc-kind-flaw {
+  color: var(--purple-bright); background: var(--purple-faint); border-color: var(--purple-dim);
+}
+.badge--success,
+.session-badge-live, .st-note-read-badge, .chron-bg-xp-on, .chron-live-badge, .chron-dr-bonus,
+.badge-ok, .badge-windfall, .badge-triumph {
+  color: var(--success); background: var(--success-bg); border-color: color-mix(in srgb, var(--success) 45%, transparent);
+}
+.badge--warning,
+.badge-complication, .prism-badge.limited, .prism-member-badge.mismatch {
+  color: var(--warning); background: var(--warning-bg); border-color: color-mix(in srgb, var(--warning) 45%, transparent);
+}
+.badge--danger,
+.badge-risk, .badge-botch, .badge-setback, .badge-schism, .badge-exposure {
+  color: var(--danger); background: var(--danger-bg); border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+}
+
 /* ─── Header ─────────────────────────────────────────────────── */
 #app-header {
   background: linear-gradient(180deg, rgba(13,13,20,0.98) 0%, rgba(10,10,16,0.95) 100%);
@@ -454,23 +512,7 @@ a:hover { color: var(--gold-bright); }
   margin-bottom: 0.2rem;
 }
 
-.card-draft-badge {
-  display: inline-block;
-  font-family: var(--font-body);
-  font-size: 0.62rem;
-  font-style: normal;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--bg-base);
-  background: var(--text-dim);
-  border-radius: 3px;
-  padding: 0.1em 0.45em;
-  vertical-align: middle;
-  margin-left: 0.4em;
-  position: relative;
-  top: -2px;
-}
+.card-draft-badge { font-style: normal; margin-left: 0.4em; }
 
 .card-concept {
   font-style: italic;
@@ -1398,16 +1440,6 @@ select option { background: var(--bg-deep); color: var(--text-bright); }
 
 .sphere-card.affinity .sphere-name { color: var(--gold-bright); }
 
-.sphere-affinity-badge {
-  font-family: var(--font-label); font-variant-caps: small-caps; font-weight: 600;
-  font-size: 0.78rem;
-  background: var(--gold-faint);
-  border: 1px solid var(--gold-dim);
-  color: var(--gold-mid);
-  padding: 0.15rem 0.4rem;
-  border-radius: 20px;
-  letter-spacing: .03em;
-}
 
 .sphere-rank-name {
   font-size: 0.75rem;
@@ -1779,16 +1811,6 @@ select option { background: var(--bg-deep); color: var(--text-bright); }
   min-width: 4rem;
 }
 
-.sheet-resonance-flavor-badge {
-  font-family: var(--font-label); font-variant-caps: small-caps; font-weight: 600;
-  font-size: 0.78rem;
-  letter-spacing: .03em;
-  text-transform: none;
-  color: var(--gold-mid);
-  border: 1px solid var(--gold-faint);
-  border-radius: 3px;
-  padding: 0.05rem 0.35rem;
-}
 
 .sheet-resonance-dots {
   display: flex;
@@ -1880,16 +1902,6 @@ select option { background: var(--bg-deep); color: var(--text-bright); }
 
 .freebie-table tr:hover td { background: var(--bg-hover); }
 
-.freebie-table .cost-badge {
-  display: inline-block;
-  background: var(--gold-faint);
-  border: 1px solid var(--gold-dim);
-  color: var(--gold-mid);
-  font-family: var(--font-heading);
-  font-size: 0.75rem;
-  padding: 0.1rem 0.5rem;
-  border-radius: 20px;
-}
 
 /* ─── Summary Blocks ─────────────────────────────────────────── */
 .summary-section {
@@ -2643,17 +2655,6 @@ select option { background: var(--bg-deep); color: var(--text-bright); }
 
 .fb-row-cost { text-align: right; min-width: 60px; }
 
-.fb-cost-badge {
-  display: inline-block;
-  background: var(--purple-faint);
-  border: 1px solid var(--purple-mid);
-  color: var(--purple-bright);
-  font-family: var(--font-label); font-variant-caps: small-caps; font-weight: 600;
-  font-size: 0.94rem;
-  padding: 0.15rem 0.5rem;
-  border-radius: 20px;
-  white-space: nowrap;
-}
 
 .fb-cost-free {
   font-size: 0.72rem;
@@ -3470,17 +3471,6 @@ details[open] > .fb-details-summary::before { transform: rotate(90deg); }
   letter-spacing: 0.05em;
 }
 
-.admin-badge {
-  background: var(--purple-faint);
-  border: 1px solid var(--purple-dim);
-  color: var(--purple-bright);
-  font-family: var(--font-label); font-variant-caps: small-caps; font-weight: 600;
-  font-size: 0.78rem;
-  letter-spacing: .03em;
-  text-transform: none;
-  padding: 0.15rem 0.5rem;
-  border-radius: var(--radius-sm);
-}
 
 /* ─── Dashboard Page (redesigned) ──────────────────────────────── */
 
@@ -4190,17 +4180,6 @@ details[open] > .fb-details-summary::before { transform: rotate(90deg); }
 .admin-td-email { font-size: 0.8rem; color: var(--text-dim); }
 .admin-td-date  { font-size: 0.8rem; color: var(--text-dim); }
 .admin-role-user { color: var(--text-dim); font-size: 0.8rem; }
-.admin-badge-awakened {
-  background: rgba(232,201,106,0.08);
-  border: 1px solid var(--gold-dim);
-  color: var(--gold-mid);
-  font-family: var(--font-label); font-variant-caps: small-caps; font-weight: 600;
-  font-size: 0.78rem;
-  letter-spacing: .03em;
-  text-transform: none;
-  padding: 0.15rem 0.5rem;
-  border-radius: var(--radius-sm);
-}
 .admin-zero { color: var(--text-faint); }
 .admin-char-btn { min-width: 2rem; }
 
@@ -4740,18 +4719,6 @@ details[open] > .fb-details-summary::before { transform: rotate(90deg); }
 }
 
 /* Custom badge on custom archetype cards */
-.custom-badge {
-  font-size: 0.58rem;
-  background: var(--purple-faint);
-  color: var(--purple-mid);
-  border: 1px solid var(--purple-dim);
-  border-radius: 3px;
-  padding: 0 0.28rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  vertical-align: middle;
-}
 
 /* Custom archetype creation form */
 .custom-archetype-adder {
@@ -5038,20 +5005,7 @@ details[open] > .mf-cat-summary::before { transform: rotate(90deg); }
   background: rgba(42, 26, 64, 0.25);
 }
 
-.secondary-badge {
-  display: inline-block;
-  font-size: 0.58rem;
-  font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--purple-mid);
-  border: 1px solid var(--purple-dim);
-  border-radius: 3px;
-  padding: 0 0.3em;
-  margin-left: 0.4em;
-  vertical-align: middle;
-  line-height: 1.5;
-}
+.secondary-badge { margin-left: 0.4em; }
 
 .secondary-ability-adder {
   padding: 0.4rem 0.5rem;
@@ -5637,19 +5591,6 @@ html[data-theme="light"] .g-mode-btn:hover { border-color: var(--gold-dim); }
 .gmf-action-btn.delete:hover { color: var(--red-dim, #c55); border-color: rgba(180,60,60,0.4); }
 
 /* CUSTOM badge — also used on creator MF cards */
-.mf-custom-badge {
-  display: inline-block;
-  font-size: 0.81rem;
-  font-family: var(--font-label); font-variant-caps: small-caps; font-weight: 600;
-  letter-spacing: .03em;
-  color: var(--gold-mid);
-  background: rgba(138,110,47,0.18);
-  border: 1px solid rgba(138,110,47,0.35);
-  border-radius: 3px;
-  padding: 0 0.35rem;
-  line-height: 1.65;
-  vertical-align: middle;
-}
 
 /* GMF inline form */
 .gmf-form {
@@ -6221,12 +6162,7 @@ html[data-theme="light"] .g-mode-btn:hover { border-color: var(--gold-dim); }
   display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap;
   font-size: 0.72rem; color: var(--text-faint);
 }
-.chronicle-join-badge {
-  font-family: var(--font-ui); letter-spacing: 0.15em;
-  background: var(--bg-deep); border: 1px solid var(--border-dim);
-  border-radius: var(--radius-sm); padding: 0.1rem 0.45rem;
-  color: var(--gold-text-muted); font-size: 0.68rem;
-}
+.chronicle-join-badge { letter-spacing: 0.15em; font-variant-numeric: tabular-nums; color: var(--gold-text-muted); }
 .chronicle-member-count { color: var(--text-faint); }
 .chronicle-next-session { color: var(--purple-bright); font-size: 0.7rem; }
 
@@ -6355,9 +6291,8 @@ html[data-theme="light"] .g-mode-btn:hover { border-color: var(--gold-dim); }
 
 .card-chronicle-badge {
   display: flex; align-items: center; gap: 0.3rem;
-  background: rgba(180,140,60,0.12);
-  border: 1px solid rgba(180,140,60,0.25);
-  border-radius: 4px;
+  border-width: 1px; border-style: solid;
+  border-radius: var(--radius-sm);
   padding: 0.18rem 0.45rem;
   flex-shrink: 0;
   max-width: 48%;
@@ -6423,12 +6358,7 @@ html[data-theme="light"] .g-mode-btn:hover { border-color: var(--gold-dim); }
   color: var(--text-mid); font-weight: 600;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.note-unread-badge {
-  background: #8b3030; color: #f5d0d0;
-  font-size: 0.65rem; font-weight: 700; letter-spacing: 0.04em;
-  padding: 0.1rem 0.45rem; border-radius: 20px;
-  white-space: nowrap; flex-shrink: 0;
-}
+.note-unread-badge { flex-shrink: 0; }
 .note-card-actions { display: flex; gap: 0.35rem; flex-shrink: 0; }
 .note-card-preview {
   padding: 0 0.75rem 0.5rem;
@@ -6569,22 +6499,13 @@ html[data-theme="light"] .g-mode-btn:hover { border-color: var(--gold-dim); }
   color: var(--text-mid); font-weight: 600;
   flex-grow: 1;
 }
+/* A badge that is also a button: solid gold so it reads as the action */
 .st-note-new-badge {
-  background: var(--gold-mid); color: #1a1008;
-  font-size: 0.62rem; font-weight: 800; letter-spacing: 0.07em;
-  padding: 0.1rem 0.45rem; border-radius: 20px;
-  flex-shrink: 0;
-  border: none; cursor: pointer;
-  transition: opacity 0.15s;
+  background: var(--gold-mid); color: var(--bg-void); border-color: var(--gold-mid);
+  flex-shrink: 0; cursor: pointer; transition: opacity 0.15s;
 }
 .st-note-new-badge:hover { opacity: 0.8; }
-.st-note-read-badge {
-  background: rgba(60,120,60,0.18); color: #7ecb7e;
-  border: 1px solid rgba(60,120,60,0.3);
-  font-size: 0.62rem; font-weight: 700; letter-spacing: 0.05em;
-  padding: 0.1rem 0.45rem; border-radius: 20px;
-  flex-shrink: 0;
-}
+.st-note-read-badge { flex-shrink: 0; }
 .st-note-meta {
   font-size: 0.72rem; color: var(--text-faint);
   flex-shrink: 0;
@@ -6598,15 +6519,7 @@ html[data-theme="light"] .g-mode-btn:hover { border-color: var(--gold-dim); }
 }
 
 /* ── Chronicle inactive notice banner ────────────────────────────────────── */
-.chronicle-inactive-badge {
-  display: inline-block;
-  font-size: 0.65rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
-  color: var(--text-faint);
-  background: rgba(var(--ink-rgb),0.07);
-  border: 1px solid rgba(var(--ink-rgb),0.15);
-  padding: 0.15rem 0.55rem; border-radius: 20px;
-  vertical-align: middle; margin-left: 0.6rem;
-}
+.chronicle-inactive-badge { margin-left: 0.6rem; }
 .chronicle-inactive-notice {
   background: rgba(120,90,30,0.12);
   border: 1px solid rgba(180,140,60,0.2);
@@ -6789,15 +6702,7 @@ html[data-theme="light"] .g-mode-btn:hover { border-color: var(--gold-dim); }
   border-bottom: 1px solid rgba(var(--ink-rgb),0.07);
   flex-wrap: wrap;
 }
-.sheet-xp-pill {
-  display: flex;
-  align-items: baseline;
-  gap: 0.4rem;
-  background: rgba(180,140,60,0.12);
-  border: 1px solid rgba(180,140,60,0.25);
-  border-radius: 20px;
-  padding: 0.2rem 0.7rem;
-}
+.sheet-xp-pill { display: flex; align-items: baseline; gap: 0.4rem; padding: 0.2rem 0.7rem; border-width: 1px; border-style: solid; border-radius: var(--radius-pill); }
 .sheet-xp-label {
   font-size: 0.7rem;
   font-weight: 700;
@@ -7130,11 +7035,7 @@ html[data-theme="light"] .g-mode-btn:hover { border-color: var(--gold-dim); }
   color: var(--text-faint);
   margin-left: 0.25rem;
 }
-.adv-affinity-badge {
-  font-size: 0.68rem;
-  color: var(--gold-mid);
-  margin-left: 0.3rem;
-}
+.adv-affinity-badge { margin-left: 0.3rem; }
 
 /* ── Background XP control ───────────────────────────────────────────────── */
 .adv-bg-control {
@@ -7157,19 +7058,7 @@ html[data-theme="light"] .g-mode-btn:hover { border-color: var(--gold-dim); }
   color: var(--text-faint);
   margin: 0;
 }
-.adv-locked-badge {
-  font-size: 0.65rem;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--text-faint);
-  background: rgba(var(--ink-rgb),0.07);
-  border: 1px solid rgba(var(--ink-rgb),0.12);
-  padding: 0.1rem 0.4rem;
-  border-radius: 20px;
-  margin-left: 0.5rem;
-  vertical-align: middle;
-}
+.adv-locked-badge { margin-left: 0.5rem; }
 
 /* (XP history panel styles are in the Advancement page section above) */
 
@@ -7181,24 +7070,6 @@ html[data-theme="light"] .g-mode-btn:hover { border-color: var(--gold-dim); }
   margin-top: 0.75rem;
   padding-top: 0.75rem;
   border-top: 1px solid rgba(var(--ink-rgb),0.07);
-}
-.chron-bg-xp-badge {
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  padding: 0.15rem 0.55rem;
-  border-radius: 20px;
-}
-.chron-bg-xp-on {
-  background: rgba(60,140,60,0.15);
-  border: 1px solid rgba(60,140,60,0.3);
-  color: #7ecb7e;
-}
-.chron-bg-xp-off {
-  background: rgba(120,80,30,0.15);
-  border: 1px solid rgba(180,140,60,0.25);
-  color: var(--gold-mid);
 }
 
 /* ── Chronicle form: toggle label ────────────────────────────────────────── */
@@ -7283,17 +7154,6 @@ html[data-theme="light"] .g-mode-btn:hover { border-color: var(--gold-dim); }
   background: rgba(192,64,64,0.12);
   color: #e05050;
 }
-.member-xp-pending-badge {
-  font-size: 0.65rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  color: var(--gold-mid);
-  background: rgba(180,140,60,0.15);
-  border: 1px solid rgba(180,140,60,0.35);
-  padding: 0.12rem 0.45rem;
-  border-radius: 20px;
-  white-space: nowrap;
-}
 
 /* ── Clickable member rows ───────────────────────────────────────────────── */
 .chronicle-member-clickable { cursor: pointer; border-radius: 6px; transition: background 0.12s; }
@@ -7322,22 +7182,7 @@ html[data-theme="light"] .g-mode-btn:hover { border-color: var(--gold-dim); }
   flex: 1;
   min-width: 0;
 }
-.chron-xp-pill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(180, 140, 60, 0.12);
-  border: 1px solid rgba(180, 140, 60, 0.3);
-  border-radius: 20px;
-  color: var(--gold-mid, #b48c3c);
-  font-family: var(--font-label); font-variant-caps: small-caps; font-weight: 600;
-  font-size: 0.87rem;
-  font-weight: 600;
-  letter-spacing: .03em;
-  padding: 0.15rem 0.5rem;
-  white-space: nowrap;
-  cursor: default;
-}
+.chron-xp-pill { justify-content: center; cursor: default; }
 .chron-xp-total {
   font-family: var(--font-ui);
   font-size: 0.72rem;
@@ -7409,16 +7254,6 @@ html[data-theme="light"] .g-mode-btn:hover { border-color: var(--gold-dim); }
 .chron-cc-item-source { font-size: 0.75rem; color: var(--text-faint); font-style: italic; }
 .chron-cc-item-desc { font-size: 0.8rem; color: var(--text-dim); margin: 0.2rem 0 0.3rem; line-height: 1.4; }
 .chron-cc-item-actions { display: flex; gap: 0.3rem; margin-top: 0.3rem; }
-.chron-cc-kind-badge {
-  font-size: 0.65rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  padding: 0.1rem 0.4rem;
-  border-radius: 20px;
-}
-.chron-cc-kind-merit { color: var(--gold-mid); background: rgba(180,140,60,0.15); border: 1px solid rgba(180,140,60,0.3); }
-.chron-cc-kind-flaw  { color: var(--crimson); background: rgba(192,64,64,0.1);    border: 1px solid rgba(192,64,64,0.25); }
 
 /* chronicle custom content inline edit form */
 .chron-cc-form { padding: 0.75rem; background: rgba(0,0,0,0.2); border-radius: 6px; margin: 0.5rem 0; }
@@ -7843,19 +7678,8 @@ details[open] .chron-rules-summary::before { transform: rotate(90deg); }
   flex-wrap: wrap;
   gap: 0.3rem;
 }
-.chron-dr-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.2rem;
-  background: rgba(var(--ink-rgb),0.06);
-  border: 1px solid var(--border-dim);
-  border-radius: 100px;
-  padding: 0.15rem 0.6rem;
-  font-size: 0.78rem;
-  color: var(--text-mid);
-}
+.chron-dr-pill { color: var(--text-mid); }
 .chron-dr-pill em { color: var(--text-dim); font-size: 0.72rem; }
-.chron-dr-bonus { border-color: var(--teal); color: var(--teal); }
 
 /* ── Chronicle bonus dot notices ─────────────────────────────────────────── */
 .chronicle-bonus-notice {
@@ -8057,15 +7881,7 @@ details[open] .chron-rules-summary::before { transform: rotate(90deg); }
 }
 .fe-number:focus { border-color: var(--gold-dim); outline: none; }
 
-.fe-secondary-badge {
-  font-size: 0.68rem;
-  color: var(--text-dim);
-  border: 1px solid var(--border);
-  border-radius: 3px;
-  padding: 0 3px;
-  margin-left: 4px;
-  vertical-align: middle;
-}
+.fe-secondary-badge { margin-left: 4px; }
 
 .fe-stat-grid {
   display: grid;
@@ -8299,11 +8115,6 @@ details[open] .chron-rules-summary::before { transform: rotate(90deg); }
 }
 
 /* Chronicle badge on abilities/backgrounds */
-.chronicle-badge {
-  background: rgba(100,60,180,0.18) !important;
-  color: var(--purple-mid, #a078d0) !important;
-  border: 1px solid rgba(100,60,180,0.3) !important;
-}
 
 /* ── Finalize Character Modal ─────────────────────────────────────────────── */
 .fin-overlay {
@@ -10343,12 +10154,7 @@ details[open] .chron-rules-summary::before { transform: rotate(90deg); }
 .prism-spec-row { margin-top: 0.4rem; }
 .prism-spec-row select { font-size: 0.8rem; max-width: 22rem; }
 .prism-corrupted-warn { font-size: 0.74rem; color: var(--crimson); margin-top: 0.3rem; line-height: 1.4; }
-.prism-badge {
-  display: inline-block; font-size: 0.6rem; letter-spacing: 0.06em; text-transform: uppercase; vertical-align: middle;
-  padding: 0.1rem 0.4rem; border-radius: 999px; margin-left: 0.35rem; border: 1px solid var(--border-bright); color: var(--text-dim);
-}
-.prism-badge.assoc   { color: var(--gold-bright); border-color: var(--gold-dim); background: var(--gold-faint); }
-.prism-badge.limited { color: #e08080; border-color: rgba(192,64,64,0.5); background: var(--crimson-dim); }
+.prism-badge { margin-left: 0.35rem; }
 
 .sheet-prism-tenet { font-size: 0.8rem; line-height: 1.5; }
 .sheet-prism-cat { color: var(--text-faint); font-size: 0.68rem; letter-spacing: 0.05em; text-transform: uppercase; margin-right: 0.35rem; }
@@ -10366,11 +10172,7 @@ details[open] .chron-rules-summary::before { transform: rotate(90deg); }
 .prism-st-tag.corrupted { color: var(--crimson); }
 .prism-st-tenets { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 0.6rem; }
 .prism-st-tenet-cat-name { font-family: var(--font-display); font-size: 0.7rem; color: var(--gold-mid); margin: 0.3rem 0 0.2rem; letter-spacing: 0.05em; }
-.prism-member-badge {
-  display: inline-block; font-size: 0.6rem; letter-spacing: 0.06em; text-transform: uppercase; vertical-align: middle;
-  padding: 0.05rem 0.4rem; border-radius: 999px; margin-left: 0.3rem; border: 1px solid var(--border-bright); color: var(--text-faint);
-}
-.prism-member-badge.mismatch { color: #e08080; border-color: rgba(192,64,64,0.5); background: var(--crimson-dim); }
+.prism-member-badge { margin-left: 0.3rem; }
 
 /* Rule check (shared validator) */
 .rv-item { font-size: 0.82rem; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
@@ -10571,9 +10373,7 @@ html[data-theme="light"] .creator-content.has-emblem .creator-emblem::before { o
 .session-page { display: flex; flex-direction: column; gap: 1rem; }
 .session-top { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; }
 .session-started { color: var(--text-faint); font-size: .8rem; }
-.session-badge { font-size: .65rem; letter-spacing: .1em; text-transform: uppercase; padding: .15rem .5rem; border-radius: 999px; vertical-align: middle; margin-left: .4rem; }
-.session-badge-live { background: #14301d; color: #7fdc99; border: 1px solid #2f6b44; }
-.session-badge-ended { background: var(--bg-raised); color: var(--text-dim); border: 1px solid var(--border-bright); }
+.session-badge { margin-left: .4rem; }
 .session-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 1.25rem; align-items: start; }
 .session-roster { display: flex; flex-direction: column; gap: .4rem; }
 .session-roster-row { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .9rem; background: var(--bg-raised);
@@ -10774,18 +10574,7 @@ html[data-theme="light"] .creator-content.has-emblem .creator-emblem::before { o
    The badges mark where a row came from. They appear in the creator's Step VII
    cards and in the Grimoire list, from one helper (mfBadgesHTML) so the two can
    never disagree about what a row is. */
-.mf-badge {
-  display: inline-block;
-  margin-left: 0.35rem;
-  padding: 0.05rem 0.3rem;
-  font-family: var(--font-label); font-variant-caps: small-caps; font-weight: 600;
-  font-size: 0.78rem;
-  font-weight: 600;
-  letter-spacing: .03em;
-  vertical-align: middle;
-  border-radius: 3px;
-  white-space: nowrap;
-}
+.mf-badge { margin-left: 0.35rem; }
 .mf-badge-fallen {
   color: #e8dcc8;
   background: #6e2028;
@@ -11085,9 +10874,7 @@ html[data-theme="light"] { --setting-green: #3d6b2a; }
 .setting-bar { position: relative; display: inline-block; width: 7rem; height: 1.1rem; background: var(--dot-empty); border: 1px solid var(--border-bright); border-radius: 3px; overflow: hidden; flex: none; }
 .setting-bar i { position: absolute; inset: 0 auto 0 0; background: var(--gold-mid); }
 .setting-bar b { position: relative; display: block; text-align: center; font-size: .72rem; line-height: 1.05rem; color: var(--text-bright); mix-blend-mode: normal; }
-.setting-badge { display: inline-block; font-size: .68rem; text-transform: uppercase; letter-spacing: .04em; padding: .05rem .35rem; border-radius: 3px;
-  background: var(--bg-raised); border: 1px solid var(--border-bright); color: var(--text-dim); margin-left: .3rem; font-weight: normal; }
-.badge-risk { background: var(--setting-red-bg); color: var(--setting-red-text); border-color: transparent; }
+.setting-badge { margin-left: .3rem; }
 .setting-draft-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem;
   background: var(--gold-faint); border: 1px solid var(--gold-dim); border-radius: var(--radius-sm); padding: .5rem .8rem; margin-bottom: .75rem; }
 
@@ -11178,8 +10965,6 @@ html[data-theme="light"] { --setting-green: #3d6b2a; }
 .setting-lev select:first-child { flex: 1 1 100%; }
 
 /* ── Living setting, phase 4: consequences and the Tables tab ── */
-:root { --setting-amber-bg: #3d3012; --setting-amber-text: #f0d79a; }
-html[data-theme="light"] { --setting-amber-bg: #f6ead0; --setting-amber-text: #6b4c0f; }
 .setting-consequence { margin: .45rem 0 .1rem; padding: .45rem .6rem; background: var(--bg-raised); border: 1px solid var(--border-dim);
   border-left: 3px solid var(--gold-dim); border-radius: var(--radius-sm); font-size: .88rem; }
 .setting-consequence.table-botch, .setting-consequence.table-setback, .setting-consequence.table-schism, .setting-consequence.table-exposure { border-left-color: var(--crimson); }
@@ -11193,9 +10978,6 @@ html[data-theme="light"] { --setting-amber-bg: #f6ead0; --setting-amber-text: #6
 .setting-consequence-effects li.skipped { color: var(--text-dim); }
 .setting-consequence-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .7rem; margin-top: .35rem; }
 .setting-consequence-controls select.form-input { width: auto; max-width: 12rem; }
-.badge-botch, .badge-setback, .badge-schism, .badge-exposure { background: var(--setting-red-bg); color: var(--setting-red-text); border-color: transparent; }
-.badge-complication { background: var(--setting-amber-bg); color: var(--setting-amber-text); border-color: transparent; }
-.badge-windfall, .badge-triumph { color: var(--setting-green); border-color: var(--setting-green); }
 
 .setting-tables-options { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .6rem 1.2rem; margin: .6rem 0 1rem; padding: .6rem .8rem;
   background: var(--bg-card); border: 1px solid var(--border-dim); border-radius: var(--radius-sm); }
@@ -11237,9 +11019,6 @@ details.setting-table-group > summary::-webkit-details-marker { display: none; }
 }
 
 /* ── Living setting, phase 5: players ─────────────────────────────────────── */
-.badge-ok { background: transparent; color: var(--setting-green); border-color: var(--setting-green); }
-.badge-revealed { color: var(--gold-bright); border-color: var(--gold-dim, var(--border-bright)); }
-.badge-pc { color: var(--gold-bright); border-color: var(--gold-bright); }
 .setting-reveal { margin: .6rem 0 .4rem; padding: .5rem .7rem; border: 1px dashed var(--border-bright); border-radius: var(--radius-sm); }
 .setting-reveal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: .4rem .8rem; margin: .3rem 0; }
 .setting-reveal-grid label { display: flex; flex-direction: column; gap: .15rem; font-family: var(--font-body); font-size: .82rem; color: var(--text-mid); text-transform: none; letter-spacing: 0; }
@@ -11605,7 +11384,7 @@ html[data-theme="light"] .health-box.dmg-bashing { color: #2e5a8a; border-color:
 @media (max-width: 600px) { .dash-section-title .dash-section-hint { display: block; margin: 0.15rem 0 0; } }
 .btn-link { background: none; border: none; padding: 0 0.2rem; color: var(--gold-mid); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .btn-link:hover { color: var(--gold-bright); }
-.chron-live-badge { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--success); font-size: 0.8rem; }
+.chron-live-badge { gap: 0.35rem; }
 .chronicle-card-playing { cursor: default; display: flex; flex-direction: column; gap: 0.55rem; }
 .chronicle-card-chars { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .chronicle-card-char {
