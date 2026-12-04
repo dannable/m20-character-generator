@@ -294,10 +294,10 @@ a:hover { color: var(--gold-bright); }
 /* ─── Badge: a small read-only label (status, cost, kind) ──────── */
 .badge,
 .card-draft-badge, .sphere-affinity-badge, .adv-affinity-badge, .sheet-resonance-flavor-badge,
-.freebie-table .cost-badge, .fb-cost-badge, .admin-badge, .admin-badge-awakened,
+.fb-cost-badge, .admin-badge, .admin-badge-awakened,
 .custom-badge, .secondary-badge, .fe-secondary-badge, .mf-badge, .mf-custom-badge,
 .chronicle-join-badge, .chronicle-inactive-badge, .note-unread-badge, .st-note-new-badge,
-.st-note-read-badge, .chron-xp-pill, .chron-dr-pill, .adv-locked-badge,
+.st-note-read-badge, .chron-xp-pill, .chron-dr-pill,
 .chron-bg-xp-badge, .member-xp-pending-badge, .chron-cc-kind-badge, .chron-live-badge,
 .prism-badge, .prism-member-badge, .session-badge, .setting-badge, .setting-effect-chip {
   display: inline-flex; align-items: center; gap: .25rem;
@@ -316,7 +316,7 @@ a:hover { color: var(--gold-bright); }
 }
 /* Tones, shared by badges and chips. Neutral is the default. */
 .badge--gold, .chip--gold, .dash-attn-chip-xp, .chip-obs, .chip-festival,
-.sphere-affinity-badge, .adv-affinity-badge, .sheet-resonance-flavor-badge, .freebie-table .cost-badge,
+.sphere-affinity-badge, .adv-affinity-badge, .sheet-resonance-flavor-badge,
 .admin-badge-awakened, .mf-custom-badge, .note-unread-badge, .sheet-xp-pill, .chron-xp-pill,
 .member-xp-pending-badge, .chron-cc-kind-merit, .prism-badge.assoc, .badge-revealed, .badge-pc,
 .card-chronicle-badge {
@@ -353,6 +353,44 @@ a:hover { color: var(--gold-bright); }
 .chip:hover, .setting-chip:hover, .roll-chip:hover, .dash-attn-chip:hover { border-color: var(--gold-mid); }
 /* Selected */
 .chip.is-on, .chip[aria-pressed="true"], .setting-chip.active, .roll-chip.on {
+  color: var(--gold-bright); background: var(--gold-faint); border-color: var(--gold-mid);
+}
+
+/* ─── Tabs: one view of several. Underline by default; .tabs--seg
+   joins them into one segmented control; .tab--pill gives each tab its
+   own outline (small filters inside a panel). ──────────────────────── */
+.tabs, .setting-tabs, .grimoire-tab-bar {
+  display: flex; flex-wrap: wrap; gap: .25rem; border-bottom: 1px solid var(--border-dim);
+}
+.tabs--seg, .auth-tabs {
+  display: flex; gap: 0; border: 1px solid var(--border-bright); border-radius: var(--radius-sm); overflow: hidden;
+}
+.tab, .setting-tab, .grimoire-tab, .auth-tab,
+.tab--pill, .affil-tab, .gmf-kind-btn, .view-toggle-btn, .g-mode-btn, .dmg-type-btn {
+  font-family: var(--font-label); font-variant-caps: small-caps; font-weight: 600;
+  font-size: .95rem; letter-spacing: .03em; text-transform: none; line-height: 1.3;
+  padding: .5rem .85rem; color: var(--text-dim); background: none;
+  border: 0; border-bottom: 2px solid transparent; border-radius: 0;
+  cursor: pointer; transition: color .15s, background .15s, border-color .15s;
+}
+.tab:hover, .setting-tab:hover, .grimoire-tab:hover, .auth-tab:hover { color: var(--text-bright); }
+.tab.is-active, .tab[aria-selected="true"], .setting-tab.active, .setting-tab[aria-selected="true"], .grimoire-tab.active {
+  color: var(--gold-bright); border-bottom-color: var(--gold-mid);
+}
+/* Segmented */
+.tabs--seg > .tab, .auth-tab { flex: 1; border: 0; padding: .6rem 1rem; }
+.tabs--seg > .tab.is-active, .tabs--seg > .tab[aria-selected="true"], .auth-tab.active { background: var(--gold-faint); color: var(--gold-bright); }
+.tabs--seg > .tab:hover:not(.is-active), .auth-tab:hover:not(.active) { background: var(--bg-raised); }
+/* Pill */
+.tab--pill, .affil-tab, .gmf-kind-btn, .view-toggle-btn, .g-mode-btn, .dmg-type-btn {
+  font-size: .85rem; padding: .3rem .75rem;
+  background: var(--bg-raised); border: 1px solid var(--border-bright); border-radius: var(--radius-sm);
+}
+.tab--pill:hover, .affil-tab:hover, .gmf-kind-btn:hover, .view-toggle-btn:hover, .g-mode-btn:hover, .dmg-type-btn:hover {
+  color: var(--text-bright); border-color: var(--gold-dim);
+}
+.tab--pill.is-active, .tab--pill[aria-selected="true"], .affil-tab.active, .gmf-kind-btn.active,
+.view-toggle-btn.vt-active, .g-mode-btn.active {
   color: var(--gold-bright); background: var(--gold-faint); border-color: var(--gold-mid);
 }
 
@@ -1290,28 +1328,7 @@ select option { background: var(--bg-deep); color: var(--text-bright); }
   margin-bottom: 1rem;
 }
 
-.affil-tab {
-  flex: 1;
-  background: var(--bg-raised);
-  border: 1px solid var(--border-bright);
-  color: var(--text-dim);
-  font-family: var(--font-ui);
-  font-size: 0.65rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  padding: 0.6rem;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  text-align: center;
-  transition: all 0.2s;
-}
-
-.affil-tab:hover { background: var(--bg-hover); color: var(--text-mid); }
-.affil-tab.active {
-  background: var(--gold-faint);
-  border-color: var(--gold-mid);
-  color: var(--gold-bright);
-}
+.affil-tab { flex: 1; text-align: center; padding: 0.6rem; }
 
 .tradition-grid {
   display: grid;
@@ -1889,35 +1906,6 @@ select option { background: var(--bg-deep); color: var(--text-bright); }
   transition: border-color 0.15s, color 0.15s;
 }
 .sheet-res-add-btn:hover { border-color: var(--gold-dim); color: var(--gold-mid); }
-
-/* ─── Freebie Point Tracker ──────────────────────────────────── */
-.freebie-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.88rem;
-}
-
-.freebie-table th {
-  font-family: var(--font-ui);
-  font-size: 0.62rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--text-dim);
-  text-align: left;
-  padding: 0.5rem 0.8rem;
-  border-bottom: 1px solid var(--border-dim);
-  background: var(--bg-deep);
-}
-
-.freebie-table td {
-  padding: 0.5rem 0.8rem;
-  border-bottom: 1px solid rgba(30,30,46,0.5);
-  color: var(--text-mid);
-  vertical-align: middle;
-}
-
-.freebie-table tr:hover td { background: var(--bg-hover); }
-
 
 /* ─── Summary Blocks ─────────────────────────────────────────── */
 .summary-section {
@@ -3263,38 +3251,7 @@ details[open] > .fb-details-summary::before { transform: rotate(90deg); }
   line-height: 1.5;
 }
 
-.auth-tabs {
-  display: flex;
-  gap: 0;
-  border: 1px solid var(--border-bright);
-  border-radius: var(--radius-sm);
-  overflow: hidden;
-  margin-bottom: 1.5rem;
-}
-
-.auth-tab {
-  flex: 1;
-  background: transparent;
-  border: none;
-  color: var(--text-dim);
-  font-family: var(--font-ui);
-  font-size: 0.72rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  padding: 0.6rem 1rem;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.auth-tab.active {
-  background: var(--gold-faint);
-  color: var(--gold-bright);
-}
-
-.auth-tab:hover:not(.active) {
-  background: var(--bg-raised);
-  color: var(--text-bright);
-}
+.auth-tabs { margin-bottom: 1.5rem; }
 
 .auth-form {
   display: flex;
@@ -3795,19 +3752,7 @@ details[open] > .fb-details-summary::before { transform: rotate(90deg); }
   margin-bottom: 0.4rem;
 }
 
-.dmg-type-btn {
-  flex: 1;
-  padding: 0.25rem 0.3rem;
-  font-size: 0.7rem;
-  font-family: var(--font-body);
-  background: var(--bg-raised);
-  border: 1.5px solid var(--border-dim);
-  border-radius: var(--radius-sm);
-  color: var(--text-dim);
-  cursor: pointer;
-  transition: all 0.15s;
-}
-.dmg-type-btn:hover { border-color: var(--border-bright); color: var(--text-mid); }
+.dmg-type-btn { flex: 1; padding: 0.25rem 0.3rem; font-size: 0.72rem; }
 .dmg-type-btn.active[data-dmg="bashing"]    { border-color: #7aabdf; color: #7aabdf; background: rgba(122,171,223,0.12); }
 .dmg-type-btn.active[data-dmg="lethal"]     { border-color: var(--gold-mid); color: var(--gold-bright); background: rgba(205,168,105,0.12); }
 .dmg-type-btn.active[data-dmg="aggravated"] { border-color: var(--crimson); color: var(--crimson); background: rgba(180,50,50,0.12); }
@@ -4755,27 +4700,7 @@ details[open] > .fb-details-summary::before { transform: rotate(90deg); }
   margin-right: 0.15rem;
 }
 
-.view-toggle-btn {
-  font-size: 0.7rem;
-  padding: 0.18rem 0.55rem;
-  border: 1px solid var(--border-dim);
-  border-radius: var(--radius-sm);
-  background: var(--bg-card);
-  color: var(--text-dim);
-  cursor: pointer;
-  transition: border-color 0.15s, color 0.15s, background 0.15s;
-}
-
-.view-toggle-btn:hover {
-  border-color: var(--border-mid);
-  color: var(--text-mid);
-}
-
-.view-toggle-btn.vt-active {
-  border-color: var(--gold-mid);
-  color: var(--gold-bright);
-  background: var(--gold-faint);
-}
+.view-toggle-btn { padding: 0.18rem 0.6rem; }
 
 /* ─── Archetype List View ────────────────────────────────── */
 .archetype-list {
@@ -5336,15 +5261,8 @@ html[data-theme="light"] .g-dot:hover { border-color: var(--gold-dim); }
 /* ── mode toggle [≤][=] ── */
 .g-mode-group { display: flex; gap: 2px; }
 .g-mode-placeholder { width: 46px; }
-.g-mode-btn {
-  background: none; border: 1px solid rgba(var(--ink-rgb),0.15); border-radius: 3px;
-  color: var(--text-faint); font-size: 0.68rem; padding: 1px 5px; cursor: pointer; line-height: 1.4;
-  white-space: nowrap;
-}
-.g-mode-btn:hover { border-color: var(--gold-faint); color: var(--gold-text-muted); }
-.g-mode-btn.active { background: rgba(138,110,47,0.28); border-color: var(--gold-faint); color: var(--gold-bright); }
-html[data-theme="light"] .g-mode-btn { border-color: rgba(0,0,0,0.2); }
-html[data-theme="light"] .g-mode-btn:hover { border-color: var(--gold-dim); }
+/* Fits a 46px grid cell */
+.g-mode-btn { font-size: 0.68rem; padding: 1px 5px; line-height: 1.4; white-space: nowrap; }
 .grimoire-search-input {
   flex: 1 1 200px; min-width: 160px;
   background: var(--bg-deep); border: 1px solid var(--border-dim); border-radius: var(--radius-sm);
@@ -5433,35 +5351,7 @@ html[data-theme="light"] .g-mode-btn:hover { border-color: var(--gold-dim); }
    GRIMOIRE — TAB BAR
    ═══════════════════════════════════════════════════════════════ */
 
-.grimoire-tab-bar {
-  display: flex;
-  gap: 0.35rem;
-  margin-bottom: 1.25rem;
-  border-bottom: 1px solid rgba(var(--ink-rgb),0.08);
-  padding-bottom: 0;
-}
-.grimoire-tab {
-  background: none;
-  border: 1px solid transparent;
-  border-bottom: none;
-  border-radius: 6px 6px 0 0;
-  color: var(--text-dim);
-  cursor: pointer;
-  font-family: var(--font-heading);
-  font-size: 0.82rem;
-  letter-spacing: 0.05em;
-  padding: 0.45rem 1.1rem 0.5rem;
-  position: relative;
-  bottom: -1px;
-  transition: color 0.15s, border-color 0.15s, background 0.15s;
-}
-.grimoire-tab:hover { color: var(--text-bright); border-color: rgba(var(--ink-rgb),0.1); }
-.grimoire-tab.active {
-  background: var(--bg-panel);
-  border-color: rgba(var(--ink-rgb),0.08);
-  border-bottom-color: var(--bg-panel);
-  color: var(--gold-bright);
-}
+.grimoire-tab-bar { margin-bottom: 1.25rem; }
 
 /* ═══════════════════════════════════════════════════════════════
    GRIMOIRE — MERITS & FLAWS BROWSER
@@ -5561,18 +5451,6 @@ html[data-theme="light"] .g-mode-btn:hover { border-color: var(--gold-dim); }
   align-items: flex-start;
   padding-top: 0.05rem;
 }
-.gmf-action-btn {
-  background: none;
-  border: 1px solid rgba(var(--ink-rgb),0.1);
-  border-radius: 3px;
-  color: var(--text-dim);
-  cursor: pointer;
-  font-size: 0.72rem;
-  padding: 2px 7px;
-  transition: color 0.12s, border-color 0.12s;
-}
-.gmf-action-btn:hover { color: var(--text-bright); border-color: rgba(var(--ink-rgb),0.25); }
-.gmf-action-btn.delete:hover { color: var(--red-dim, #c55); border-color: rgba(180,60,60,0.4); }
 
 /* CUSTOM badge — also used on creator MF cards */
 
@@ -5786,24 +5664,6 @@ html[data-theme="light"] .g-mode-btn:hover { border-color: var(--gold-dim); }
 }
 .gmf-search-input:focus { outline: none; border-color: var(--gold-dim); }
 .gmf-kind-tabs { display: flex; gap: 0.25rem; }
-.gmf-kind-btn {
-  background: rgba(var(--ink-rgb),0.04);
-  border: 1px solid rgba(var(--ink-rgb),0.1);
-  border-radius: 4px;
-  color: var(--text-dim);
-  cursor: pointer;
-  font-family: var(--font-heading);
-  font-size: 0.72rem;
-  letter-spacing: 0.05em;
-  padding: 0.3rem 0.7rem;
-  transition: all 0.15s;
-}
-.gmf-kind-btn:hover { color: var(--text-bright); border-color: rgba(var(--ink-rgb),0.2); }
-.gmf-kind-btn.active {
-  background: rgba(138,110,47,0.25);
-  border-color: var(--gold-faint);
-  color: var(--gold-bright);
-}
 .gmf-top-actions { display: flex; gap: 0.4rem; margin-left: auto; }
 
 /* Collapsible M&F sections using <details> */
@@ -6706,10 +6566,6 @@ html[data-theme="light"] .g-mode-btn:hover { border-color: var(--gold-dim); }
   font-size: 0.75rem;
   color: var(--text-faint);
 }
-.sheet-xp-adv-btn {
-  margin-left: auto;
-  font-size: 0.8rem;
-}
 
 /* ── Advancement page ─────────────────────────────────────────────────────── */
 .adv-toolbar {
@@ -7042,7 +6898,6 @@ html[data-theme="light"] .g-mode-btn:hover { border-color: var(--gold-dim); }
   color: var(--text-faint);
   margin: 0;
 }
-.adv-locked-badge { margin-left: 0.5rem; }
 
 /* (XP history panel styles are in the Advancement page section above) */
 
@@ -10243,7 +10098,6 @@ details[open] .chron-rules-summary::before { transform: rotate(90deg); }
 .sorc-ritual-detail { padding-left:0.3rem; }
 .sorc-artifact-row { display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap; margin:0.25rem 0; }
 .sorc-artifact-notes { flex:1; min-width:12rem; font-size:0.8rem; }
-.sorc-style-btn.active { border-color:var(--gold-mid); }
 .sorc-path-row .attr-row-main, .sorc-phen-row .attr-row-main { align-items:center; }
 .sorc-path-row .dots .dot, .sorc-phen-row .dots .dot { cursor:pointer; }
 .sorc-rituals .practice-adder-row select.sorc-ritual-add { flex:1 1 12rem; width:auto; }
@@ -10634,10 +10488,7 @@ html[data-theme="light"] .mf-badge-investment { color: #f6f0fb; background: #4a1
 
 /* ═══ Living setting (setting-ui.js) ═══════════════════════════════════════ */
 .setting-era { color: var(--text-dim); font-size: .85rem; }
-.setting-tabs { display: flex; flex-wrap: wrap; gap: .25rem; margin: 1rem 0 .75rem; border-bottom: 1px solid var(--border-dim); }
-.setting-tab { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--text-dim); padding: .5rem .85rem; cursor: pointer; font: inherit; }
-.setting-tab:hover { color: var(--text-bright); }
-.setting-tab.active { color: var(--gold-bright); border-bottom-color: var(--gold-mid); }
+.setting-tabs { margin: 1rem 0 .75rem; }
 .setting-count { font-size: .72rem; color: var(--text-faint); }
 .setting-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .75rem; }
 .setting-toolbar-actions { display: flex; gap: .4rem; margin-left: auto; flex-wrap: wrap; }
@@ -11467,7 +11318,6 @@ html[data-theme="light"] .health-box.dmg-bashing { color: #2e5a8a; border-color:
 /* ── Setting workspace: grouped tabs; a sidebar from 1200px ── */
 .setting-tab-group { display: contents; }
 .setting-tab-group-h { display: none; }
-.setting-tab[aria-selected="true"] { color: var(--gold-bright); }
 @media (max-width: 600px) {
   .setting-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
   .setting-tabs::-webkit-scrollbar { display: none; }
