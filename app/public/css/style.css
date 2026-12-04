@@ -11760,3 +11760,25 @@ html[data-theme="light"] .health-box.dmg-bashing { color: #2e5a8a; border-color:
 .session-page:not(:has(.session-col)), .setting-workspace.setting-player { max-width: 1180px; margin: 0 auto; }
 .session-grid:not(:has(> .session-col)) { grid-template-areas: none; }
 @media (min-width: 900px) { .session-grid:not(:has(> .session-col)) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+
+/* ═══════════════════════════════════════════════════════════════
+   Character flow (UX pass 2026-12, phase 4)
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── 4A Creator ───────────────────────────────────────────────── */
+/* (end 4A) */
+
+
+
+/* ── 4B Sheet: toolbar, empty sections, print ─────────────────── */
+/* (end 4B) */
+
+
+
+/* ── 4C Free Edit, Grimoire, Advancement on phones ────────────── */
+/* (end 4C) */
+
+
+
+/* ── 4D Keyboard and screen readers: dots, tracks, steps ──────── */
+/* (end 4D) */
