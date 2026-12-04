@@ -14,6 +14,7 @@ const Tables  = require('../../public/js/setting-tables');
 const Downtime = require('../../public/js/setting-downtime');
 const Players = require('../setting-players');
 const Web     = require('../setting-web');
+const Portraits = require('../setting-portraits');
 const router  = express.Router();
 
 const fail = (res, err) => { console.error(err); res.status(500).json({ error: 'Internal server error' }); };
@@ -149,6 +150,7 @@ router.delete('/factions/:fid', (req, res) => {
         if (pl.contested.includes(f.id)) db.prepare('UPDATE setting_places SET contested = ? WHERE id = ?').run(JSON.stringify(pl.contested.filter(x => x !== f.id)), pl.id);
       }
     })();
+    Portraits.remove(c.id, 'faction', f.id);
     res.json({ ok: true });
   } catch (err) { fail(res, err); }
 });
@@ -190,6 +192,7 @@ router.delete('/cast/:kid', (req, res) => {
       db.prepare('DELETE FROM setting_cast WHERE id = ?').run(k.id);
       db.prepare("DELETE FROM setting_reveals WHERE entity_kind = 'cast' AND entity_id = ?").run(k.id);
     })();
+    Portraits.remove(c.id, 'cast', k.id);
     res.json({ ok: true });
   } catch (err) { fail(res, err); }
 });
@@ -238,6 +241,7 @@ router.delete('/places/:pid', (req, res) => {
       db.prepare('DELETE FROM setting_places WHERE id = ?').run(pl.id);
       db.prepare("DELETE FROM setting_reveals WHERE entity_kind = 'place' AND entity_id = ?").run(pl.id);
     })();
+    Portraits.remove(c.id, 'place', pl.id);
     res.json({ ok: true });
   } catch (err) { fail(res, err); }
 });
@@ -286,7 +290,8 @@ function webPayload(cid) {
   const threads = db.prepare('SELECT * FROM setting_threads WHERE setting_id = ? ORDER BY name').all(cid).map(Web.threadOut);
   const layout = db.prepare('SELECT node_kind kind, node_id id, x, y, pinned FROM setting_layout WHERE setting_id = ?').all(cid)
     .filter(n => keys.has(n.kind + ':' + n.id)).map(n => ({ ...n, pinned: !!n.pinned }));
-  return { threads, links, layout };
+  const portraits = Portraits.list(cid).filter(p => keys.has(p.kind + ':' + p.id));
+  return { threads, links, layout, portraits };
 }
 function logLink(cid, linkId, action, change, now, note = '', turnId = null) {
   db.prepare('INSERT INTO setting_link_history (setting_id, link_id, date, turn_id, action, change, note) VALUES (?, ?, ?, ?, ?, ?, ?)')
@@ -319,6 +324,7 @@ router.delete('/threads/:tid', (req, res) => {
     const t = getThread(c.id, req.params.tid);
     if (!t) return res.status(404).json({ error: 'Thread not found' });
     db.prepare('DELETE FROM setting_threads WHERE id = ?').run(t.id);   // links, position and reveals go by trigger
+    Portraits.remove(c.id, 'thread', t.id);
     res.json({ ok: true });
   } catch (err) { fail(res, err); }
 });
@@ -373,6 +379,42 @@ router.get('/links/:lid/history', (req, res) => {
     const l = getLink(c.id, req.params.lid);
     if (!l) return res.status(404).json({ error: 'Link not found' });
     res.json(db.prepare('SELECT * FROM setting_link_history WHERE link_id = ? ORDER BY id DESC LIMIT 200').all(l.id).map(Web.historyOut));
+  } catch (err) { fail(res, err); }
+});
+
+// ── Portraits: PUT { data: base64 image }, DELETE, GET (the picture itself) ──
+function portraitNode(req, res, c) {
+  const node = Web.sanitizeNode({ kind: req.params.kind, id: req.params.nid });
+  if (!node || !nodeExists(c.id, node)) { res.status(404).json({ error: 'Not found in this setting.' }); return null; }
+  return node;
+}
+router.put('/portraits/:kind/:nid', (req, res) => {
+  try {
+    const c = loadSetting(req); if (!c) return;
+    const n = portraitNode(req, res, c); if (!n) return;
+    const r = Portraits.decode(req.body?.data);
+    if (!r.ok) return res.status(400).json({ error: r.error });
+    const p = Portraits.save(c.id, n.kind, n.id, r.buf, r.ext);
+    res.json({ kind: n.kind, id: n.id, v: p.v });
+  } catch (err) { fail(res, err); }
+});
+router.delete('/portraits/:kind/:nid', (req, res) => {
+  try {
+    const c = loadSetting(req); if (!c) return;
+    const n = portraitNode(req, res, c); if (!n) return;
+    Portraits.remove(c.id, n.kind, n.id);
+    res.json({ ok: true });
+  } catch (err) { fail(res, err); }
+});
+router.get('/portraits/:kind/:nid', (req, res) => {
+  try {
+    const c = loadSetting(req); if (!c) return;
+    const n = portraitNode(req, res, c); if (!n) return;
+    const f = Portraits.read(c.id, n.kind, n.id);
+    if (!f) return res.status(404).json({ error: 'No portrait' });
+    res.set({ 'Content-Type': f.type, 'Cache-Control': 'private, max-age=86400', 'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "default-src 'none'" });
+    res.sendFile(f.path);
   } catch (err) { fail(res, err); }
 });
 

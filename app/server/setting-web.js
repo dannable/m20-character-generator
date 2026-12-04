@@ -69,7 +69,7 @@ function sanitizeNode(raw) {
 const sameNode = (a, b) => a.kind === b.kind && a.id === b.id;
 
 // POST body: { a: node, b: node, type, direction?, strength?, label?, hidden?, notes?, tags? }
-// PUT is partial; the two ends of a link never change (delete and redraw instead).
+// PUT is partial. The ends never move to other nodes; { swap: true } turns the link around.
 function sanitizeLink(body = {}, existing = null) {
   const out = {};
   if (!existing) {
@@ -91,6 +91,8 @@ function sanitizeLink(body = {}, existing = null) {
   if (has(body, 'notes')) out.notes = text(body.notes, LIMITS.notes);
   if (has(body, 'hidden')) out.hidden = body.hidden ? 1 : 0;
   if (has(body, 'tags')) out.tags = JSON.stringify(sanitizeTags(body.tags));
+  // swap: turn a one-way link around (B → A) without losing its history
+  if (existing && body.swap) Object.assign(out, { a_kind: cur.b_kind, a_id: cur.b_id, b_kind: cur.a_kind, b_id: cur.a_id });
   return { ok: true, value: out };
 }
 const linkOut = r => ({
@@ -103,6 +105,7 @@ const linkOut = r => ({
 const HISTORY_FIELDS = ['type', 'direction', 'strength', 'label', 'hidden'];
 function linkChange(before, after) {
   const d = {};
+  if (before && after.a_kind !== undefined && (after.a_kind !== before.a_kind || after.a_id !== before.a_id)) d.reversed = { from: false, to: true };
   for (const k of HISTORY_FIELDS) {
     const b = before ? before[k] : undefined, a = after[k];
     if (a !== undefined && a !== b) d[k] = { from: b ?? null, to: a };

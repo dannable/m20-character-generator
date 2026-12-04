@@ -175,19 +175,19 @@ const SettingUI = {
   _render() {
     const d = this._d;
     const draft = d.turns.find(t => t.status === 'draft');
-    const tabs = [['factions', 'Factions', d.factions.filter(f => !f.archived).length],
+    const tabs = [['web', 'Web', ''], ['factions', 'Factions', d.factions.filter(f => !f.archived).length],
       ['goals', 'Goals', d.goals.filter(g => g.status === 'active').length], ['cast', 'Cast', d.cast.length], ['places', 'Places', (d.places || []).length],
       ['relations', 'Relations', d.relations.length], ['calendar', 'Calendar', ''], ['turns', draft ? 'Turns ●' : 'Turns', ''], ['players', 'Players', (d.players.actions || []).filter(a => a.status === 'submitted').length || ''], ['tables', 'Tables', ''], ['reference', 'Reference', '']];
     let body;
     if (this._view?.kind === 'faction') body = this._factionEditorHTML();
     else if (this._view?.kind === 'goal') body = this._goalEditorHTML();
-    else body = { factions: () => this._factionsHTML(), goals: () => this._goalsHTML(), cast: () => this._castHTML(), places: () => this._placesHTML(), relations: () => this._relationsHTML(),
+    else body = { web: () => this._webHTML(), factions: () => this._factionsHTML(), goals: () => this._goalsHTML(), cast: () => this._castHTML(), places: () => this._placesHTML(), relations: () => this._relationsHTML(),
       calendar: () => this._calendarHTML(), turns: () => this._turnsHTML(), players: () => this._playersHTML(), tables: () => this._tablesHTML(), reference: () => this._referenceHTML() }[this._tab]();
     const st = d.setting, from = this._from;
     const backLabel = this._view ? 'Back' : from ? 'Chronicle' : 'Home';
     const backTitle = this._view ? 'Back to the list' : from ? `Back to ${from.name}` : 'Back to the home page';
     $('#chronicle-content').innerHTML = `
-      <div class="chronicle-page setting-page setting-ws">
+      <div class="chronicle-page setting-page setting-ws${this._tab === 'web' && !this._view ? ' is-web' : ''}">
         <div class="session-top setting-top">
           <button class="btn-ghost" id="setting-back" title="${escHtml(backTitle)}" aria-label="${escHtml(backTitle)}">← ${escHtml(backLabel)}</button>
           <div class="setting-title" id="setting-title">${this._titleHTML()}</div>
@@ -197,7 +197,7 @@ const SettingUI = {
         ${this._todayBarHTML()}
         <div class="setting-shell">
           <nav class="setting-tabs" role="tablist" aria-label="Setting">
-            ${[['The city', ['factions', 'goals', 'cast', 'places', 'relations']], ['Time', ['calendar', 'turns']], ['The table', ['players', 'tables', 'reference']]].map(([h, keys]) => `
+            ${[['The city', ['web', 'factions', 'goals', 'cast', 'places', 'relations']], ['Time', ['calendar', 'turns']], ['The table', ['players', 'tables', 'reference']]].map(([h, keys]) => `
             <div class="setting-tab-group" role="presentation"><span class="setting-tab-group-h" aria-hidden="true">${h}</span>
               ${tabs.filter(t => keys.includes(t[0])).map(([k, label, n]) => `<button class="setting-tab${this._tab === k && !this._view ? ' active' : ''}" data-tab="${k}" role="tab" aria-selected="${this._tab === k && !this._view}">${label}${n !== '' ? ` <span class="setting-count">${n}</span>` : ''}</button>`).join('')}
             </div>`).join('')}
@@ -222,7 +222,7 @@ const SettingUI = {
     this._wireTodayBar();
     if (this._view?.kind === 'faction') return this._wireFactionEditor();
     if (this._view?.kind === 'goal') return this._wireGoalEditor();
-    ({ factions: () => this._wireFactions(), goals: () => this._wireGoals(), cast: () => this._wireCast(), places: () => this._wirePlaces(), relations: () => this._wireRelations(),
+    ({ web: () => this._wireWeb(), factions: () => this._wireFactions(), goals: () => this._wireGoals(), cast: () => this._wireCast(), places: () => this._wirePlaces(), relations: () => this._wireRelations(),
       calendar: () => this._wireCalendar(), turns: () => this._wireTurns(), players: () => this._wirePlayers(), tables: () => this._wireTables(), reference: () => {} })[this._tab]();
   },
 

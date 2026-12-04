@@ -169,7 +169,7 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       for (const theme of ['dark', 'light']) {
         await p.evaluate(t => App.applyTheme(t), theme);
         const bad = [];
-        for (const tab of ['factions', 'goals', 'cast', 'places', 'relations', 'calendar', 'turns', 'players', 'tables', 'reference']) {
+        for (const tab of ['web', 'factions', 'goals', 'cast', 'places', 'relations', 'calendar', 'turns', 'players', 'tables', 'reference']) {
           await p.click(`.setting-tab[data-tab="${tab}"]`); await p.waitForTimeout(120);
           const o = await p.over(); if (o > 1) bad.push(`${tab} ${o}px`);
         }
