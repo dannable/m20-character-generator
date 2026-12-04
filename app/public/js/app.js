@@ -2011,6 +2011,8 @@ const App = {
   },
 
   showPage(id) {
+    // Leaving the creator with unsaved changes asks first (Creator.guardLeave).
+    if (id !== 'creator' && id !== 'auth' && Creator.guardLeave(() => this.showPage(id))) return;
     if (id === 'auth' || !this.currentUser) this.restoreAuth();
     if (id !== 'auth' && !this.currentUser) {
       $$('.page').forEach(p => p.classList.remove('active'));
@@ -2048,9 +2050,14 @@ const App = {
     }
   },
 
-  showGrimoire(charSpheres = null) {
+  // App.showGrimoire()                 — the plain rote browser
+  // App.showGrimoire({ forChar: char })  — opened from a sheet: the rotes this
+  //   character can cast, Nephandi rotes last unless the character is Fallen
+  // A bare spheres object ({ forces: 3, … }) still works as before.
+  showGrimoire(opts = null) {
     this.showPage('grimoire');
-    Grimoire.init(charSpheres);
+    const forChar = opts && opts.forChar ? opts.forChar : null;
+    Grimoire.init(forChar ? null : opts, forChar);
   },
 
   async showRoster() {
@@ -2843,11 +2850,12 @@ function canCast(rote, charSpheres) {
    GRIMOIRE — Rote browser + custom content hub
    ═══════════════════════════════════════════════════════════════ */
 const Grimoire = {
+  PAGE_SIZES: [30, 50],
   state: {
     activeTab: 'rotes',  // 'rotes' | 'merits-flaws' | 'backgrounds'
     search: '', chapter: '', faction: '', book: '',
     sphereFilters: {},   // { SphereName: { rating: 1-5, mode: 'upto'|'exact' } }
-    page: 1, limit: 10, total: 0, pages: 0,
+    page: 1, limit: 30, total: 0, pages: 0,   // 30 or 50 rows a page (Grimoire.PAGE_SIZES)
     chapters: [], factions: [], books: [],
     rotes: [],
     loading: false,
@@ -2857,7 +2865,17 @@ const Grimoire = {
     bgSearch: '',                 // backgrounds tab filter
   },
 
-  init(charSpheres = null) {
+  init(charSpheres = null, forChar = null) {
+    // Opened from a character: castable-only over that character's Spheres
+    if (forChar) {
+      charSpheres = Object.fromEntries(Object.entries(forChar.spheres || {})
+        .filter(([, v]) => (parseInt(v, 10) || 0) > 0).map(([k, v]) => [k.toLowerCase(), parseInt(v, 10)]));
+    }
+    this.state.forChar = forChar ? {
+      id: forChar.id, name: forChar.name || 'This character',
+      fallen: forChar.affiliation === 'Nephandi',
+      spheres: charSpheres, char: forChar,
+    } : null;
     this.state.charSpheres   = charSpheres;
     this.state.search        = '';
     this.state.chapter       = '';
@@ -2865,7 +2883,10 @@ const Grimoire = {
     this.state.book          = '';
     this.state.sphereFilters = {};
     this.state.page          = 1;
-    this.state.castableOnly  = false;
+    const savedSize = parseInt(UiPrefs.get('grimoirePageSize', 30), 10);
+    this.state.limit         = this.PAGE_SIZES.includes(savedSize) ? savedSize : 30;
+    this.state.castableOnly  = !!forChar;
+    this._castCache          = null;
     this.state.mfSearch      = '';
     this.state.mfSource      = 'all';
     this.state.mfKind        = 'all';
@@ -3969,7 +3990,21 @@ const Grimoire = {
     const activeCount = [this.state.search, chapter, faction, book].filter(Boolean).length
       + (castableOnly ? 1 : 0) + Object.keys(this.state.sphereFilters || {}).length;
     const drawerOpen = !!this.state.filtersOpen;
+    const fc = this.state.forChar;
+    const sphereSummary = fc ? Object.entries(fc.spheres || {})
+      .sort((a, b) => b[1] - a[1])
+      .map(([id, v]) => `<span class="grimoire-char-sphere">${escHtml(sphereDisplayNameById(id, fc.char))} ${'●'.repeat(Math.min(v, 5))}</span>`).join('') : '';
     el.innerHTML = `
+      ${fc ? `<div class="grimoire-char-banner" id="grimoire-char-banner">
+        <div class="grimoire-char-banner-text">
+          <span class="grimoire-char-banner-lead">${castableOnly ? 'Rotes' : 'All rotes, marked for'} <strong>${escHtml(fc.name)}</strong>${castableOnly ? ' can cast' : ''}</span>
+          <span class="grimoire-char-spheres">${sphereSummary || '<em>No Spheres yet</em>'}</span>
+        </div>
+        <div class="grimoire-char-banner-actions">
+          <button type="button" class="btn-ghost btn-sm" id="grimoire-char-toggle">${castableOnly ? 'Show all rotes' : 'Only castable'}</button>
+          <button type="button" class="btn-ghost btn-sm" id="grimoire-char-back">← Back to sheet</button>
+        </div>
+      </div>` : ''}
       <button type="button" class="grimoire-filter-toggle${activeCount ? ' has-active' : ''}" id="grimoire-filter-toggle"
         aria-expanded="${drawerOpen}" aria-controls="grimoire-filter-drawer">
         <span>Filters</span>
@@ -4007,6 +4042,15 @@ const Grimoire = {
       </div>
       </div>`;
 
+    $('#grimoire-char-toggle')?.addEventListener('click', () => {
+      this.state.castableOnly = !this.state.castableOnly; this.state.page = 1;
+      this.renderFilters(); this.fetchRotes();
+    });
+    $('#grimoire-char-back')?.addEventListener('click', () => {
+      const id = this.state.forChar?.id;
+      if (history.length > 1) history.back(); else if (id) App.viewCharacter(id);
+    });
+
     $('#grimoire-filter-toggle')?.addEventListener('click', () => {
       this.state.filtersOpen = !this.state.filtersOpen;
       $('#grimoire-filter-drawer')?.classList.toggle('open', this.state.filtersOpen);
@@ -4029,7 +4073,9 @@ const Grimoire = {
       this.state.book = e.target.value; this.state.page = 1; this.fetchRotes();
     });
     $('#grimoire-castable')?.addEventListener('change', e => {
-      this.state.castableOnly = e.target.checked; this.state.page = 1; this.fetchRotes();
+      this.state.castableOnly = e.target.checked; this.state.page = 1;
+      if (this.state.forChar) this.renderFilters();
+      this.fetchRotes();
     });
     $('#grimoire-clear-all')?.addEventListener('click', () => {
       this.state.search = '';
@@ -4048,7 +4094,7 @@ const Grimoire = {
       });
       const castEl = $('#grimoire-castable');
       if (castEl) castEl.checked = false;
-      this._refreshSphereGrid();
+      if (this.state.forChar) this.renderFilters(); else this._refreshSphereGrid();
       this.fetchRotes();
     });
     this._attachSphereGridListeners(el); // el = #grimoire-filters
@@ -4113,6 +4159,10 @@ const Grimoire = {
     // innerHTML). Using a stable host eliminates duplicate-listener accumulation.
     host = host || $('#grimoire-filters');
     if (!host) return;
+    // fetchRotes() and renderFilters() both call this on the same host; a second
+    // listener would undo every dot click (set, then clear), so bind once.
+    if (host._gSphereBound) return;
+    host._gSphereBound = true;
 
     host.addEventListener('click', e => {
       // Dot click — always SET rating to the clicked dot's value.
@@ -4191,19 +4241,23 @@ const Grimoire = {
       resultsEl.classList.add('grimoire-results-loading');
     }
 
-    const { search, chapter, faction, book, sphereFilters, page, limit, castableOnly, charSpheres } = this.state;
+    const { search, chapter, faction, book, sphereFilters, page, limit, castableOnly, charSpheres, forChar } = this.state;
+    // Nephandi rotes are a curiosity to everyone but the Fallen: list them last
+    const nephandiLast = !(forChar && forChar.fallen);
 
     // Build spheres param: "Entropy:2:upto,Forces:3:exact"
     const sfParts = Object.entries(sphereFilters)
       .filter(([, f]) => f.rating > 0)
       .map(([sphere, f]) => `${sphere}:${f.rating}:${f.mode}`);
 
-    // When castable-only is on, fetch all and filter client-side
+    // When castable-only is on, fetch all and filter client-side (once per
+    // filter set: paging through the result only slices the cached list)
     const fetchAll   = castableOnly && charSpheres;
-    const fetchLimit = fetchAll ? 954 : limit;
+    const fetchLimit = fetchAll ? 2000 : limit;
     const fetchPage  = fetchAll ? 1   : page;
 
     const params = { page: fetchPage, limit: fetchLimit };
+    if (nephandiLast)   params.order   = 'nephandi-last';
     if (search)         params.search  = search;
     if (chapter)        params.chapter = chapter;
     if (faction)        params.faction = faction;
@@ -4211,9 +4265,16 @@ const Grimoire = {
     if (sfParts.length) params.spheres = sfParts.join(',');
 
     try {
-      const r = await fetch('/api/rotes?' + new URLSearchParams(params));
-      if (!r.ok) throw new Error();
-      const data  = await r.json();
+      const cacheKey = fetchAll ? JSON.stringify(params) : null;
+      let data;
+      if (cacheKey && this._castCache?.key === cacheKey) {
+        data = this._castCache.data;
+      } else {
+        const r = await fetch('/api/rotes?' + new URLSearchParams(params));
+        if (!r.ok) throw new Error();
+        data = await r.json();
+        if (cacheKey) this._castCache = { key: cacheKey, data };
+      }
       let   rotes = data.rotes || [];
 
       if (fetchAll) {
@@ -4253,7 +4314,25 @@ const Grimoire = {
     const { rotes, total, charSpheres, faction: activeFaction, sphereFilters } = this.state;
 
     if (statsEl) {
-      statsEl.textContent = total === 0 ? 'No rotes found.' : `${total} rote${total !== 1 ? 's' : ''} found`;
+      const from = (this.state.page - 1) * this.state.limit + 1;
+      const to   = Math.min(total, from + rotes.length - 1);
+      statsEl.innerHTML = total === 0 ? 'No rotes found.' : `
+        <span class="grimoire-stats-count">${total > rotes.length ? `${from}–${to} of ` : ''}${total} rote${total !== 1 ? 's' : ''}</span>
+        <label class="grimoire-page-size">Per page
+          <select class="grimoire-select" id="grimoire-page-size">
+            ${Grimoire.PAGE_SIZES.map(n => `<option value="${n}"${n === this.state.limit ? ' selected' : ''}>${n}</option>`).join('')}
+          </select>
+        </label>`;
+      $('#grimoire-page-size')?.addEventListener('change', e => {
+        const n = parseInt(e.target.value, 10);
+        if (!Grimoire.PAGE_SIZES.includes(n)) return;
+        // Keep the first visible row on screen across the change
+        const first = (this.state.page - 1) * this.state.limit;
+        this.state.limit = n;
+        this.state.page  = Math.floor(first / n) + 1;
+        UiPrefs.set('grimoirePageSize', n);
+        this.fetchRotes();
+      });
     }
 
     if (!rotes.length) {
@@ -4354,15 +4433,15 @@ const Grimoire = {
     if (end - start < maxShow - 1) start = Math.max(1, end - maxShow + 1);
 
     if (start > 1) html += `<button class="grimoire-page-btn" onclick="Grimoire.setPage(1)">1</button>`;
-    if (start > 2) html += `<span style="color:var(--text-faint);padding:0 0.25rem">…</span>`;
+    if (start > 2) html += `<span class="grimoire-page-gap" aria-hidden="true">…</span>`;
     for (let i = start; i <= end; i++) {
-      html += `<button class="grimoire-page-btn${i === page ? ' active' : ''}" onclick="Grimoire.setPage(${i})">${i}</button>`;
+      html += `<button class="grimoire-page-btn${i === page ? ' active' : ''}" onclick="Grimoire.setPage(${i})"${i === page ? ' aria-current="page"' : ''} aria-label="Page ${i}">${i}</button>`;
     }
-    if (end < pages - 1) html += `<span style="color:var(--text-faint);padding:0 0.25rem">…</span>`;
+    if (end < pages - 1) html += `<span class="grimoire-page-gap" aria-hidden="true">…</span>`;
     if (end < pages) html += `<button class="grimoire-page-btn" onclick="Grimoire.setPage(${pages})">${pages}</button>`;
 
     html += `<button class="grimoire-page-btn" onclick="Grimoire.setPage(${page + 1})" ${page >= pages ? 'disabled' : ''}>Next →</button>`;
-    el.innerHTML = `<div class="grimoire-pagination">${html}</div>`;
+    el.innerHTML = `<nav class="grimoire-pagination" aria-label="Rote pages">${html}</nav>`;
   },
 
   setPage(n) {
@@ -4371,7 +4450,10 @@ const Grimoire = {
     if (clamped === this.state.page) return;
     this.state.page = clamped;
     this.fetchRotes();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    // Back to the top of the results, not the top of the page (the filters can be tall)
+    const top = $('#grimoire-stats');
+    if (top) top.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    else window.scrollTo({ top: 0, behavior: 'smooth' });
   },
 };
 
@@ -6167,31 +6249,57 @@ const Sheet = {
     const left  = $('#sheet-toolbar-left');
     const right = $('#sheet-toolbar-right');
     if (!left || !right) return;
+    this._toolbarMode = mode;
+    // Phones: the toolbar sticks just under the (sticky) site header.
+    const setBarTop = () => {
+      const hdr = document.getElementById('app-header');
+      const h = hdr && getComputedStyle(hdr).position === 'sticky' ? hdr.offsetHeight : 0;
+      document.documentElement.style.setProperty('--sheet-bar-top', h + 'px');
+    };
+    setBarTop();
+    if (!this._barTopBound) { this._barTopBound = true; window.addEventListener('resize', debounce(setBarTop, 150)); }
+
+    // Overflow (⋯) menu: the less frequent actions, with Delete set apart at the bottom.
+    const menuItem = (act, label, extra = '') =>
+      `<button type="button" role="menuitem" class="sheet-menu-item${extra}" data-sheet-act="${act}" tabindex="-1">${label}</button>`;
+    const overflow = (items, danger = '') => `
+      <div class="sheet-more">
+        <button type="button" class="btn-ghost sheet-more-btn" id="sheet-more-btn"
+          aria-haspopup="menu" aria-expanded="false" aria-controls="sheet-more-menu"
+          aria-label="More actions" title="More actions"><span class="sym" aria-hidden="true">⋯</span><span class="sheet-more-text">More</span></button>
+        <div class="sheet-more-menu" id="sheet-more-menu" role="menu" aria-label="More actions" hidden>
+          ${items}
+          ${danger ? `<div class="sheet-menu-sep" role="separator"></div>${danger}` : ''}
+        </div>
+      </div>`;
+    const back = (onclick, label, short = 'Back') =>
+      `<button class="btn-ghost sheet-back-btn" onclick="${onclick}" aria-label="${label}"><span aria-hidden="true">←</span> <span class="sheet-back-text">${label}</span><span class="sheet-back-short" aria-hidden="true">${short}</span></button>`;
 
     if (mode === 'owner') {
-      left.innerHTML = `<button class="btn-ghost" onclick="App.showRoster()">← Back to Roster</button>`;
+      left.innerHTML = back('App.showRoster()', 'Back to Roster');
       const isGuest = App.currentUser?.role === 'guest';
       const hasPendingEdit = !!Sheet.char?.pending_edit;
+      const xp = this._xpRemaining(Sheet.char);
       right.innerHTML = `
-        <button class="btn-secondary" onclick="Sheet.editCharacter()"
-          ${hasPendingEdit ? 'disabled title="A character edit is pending Storyteller approval"' : ''}>Edit Character</button>
-        <button class="btn-secondary" onclick="Sheet.exportPDF()">Export PDF</button>
-        <button class="btn-secondary" onclick="Obsidian.exportChar(Sheet.char)">Export to Obsidian</button>
-        ${isGuest ? '' : `<button class="btn-secondary" onclick="Sheet.shareSheet()">Share Sheet</button>`}
-        <button class="btn-danger" onclick="Sheet.deleteCharacter()">Delete</button>
+        <button class="btn-primary sheet-adv-btn" id="sheet-adv-btn" onclick="Advancement.show(Sheet.char)"
+          aria-label="Advancement, ${xp} XP remaining"><span class="sheet-adv-label">Advancement</span> <span class="sheet-adv-xp" aria-hidden="true">XP <span id="sheet-adv-xp-val">${xp}</span></span></button>
+        <button class="btn-secondary sheet-edit-btn" onclick="Sheet.editCharacter()"
+          ${hasPendingEdit ? 'disabled title="A character edit is pending Storyteller approval"' : ''}>Edit</button>
+        ${isGuest ? '' : `<button class="btn-secondary sheet-share-btn" onclick="Sheet.shareSheet()">Share</button>`}
+        ${overflow(
+          (isGuest ? '' : menuItem('share', 'Share', ' sheet-menu-narrow-only'))
+            + menuItem('pdf', 'Download PDF sheet') + menuItem('obsidian', 'Export to Obsidian') + menuItem('print', 'Print'),
+          menuItem('delete', 'Delete character', ' sheet-menu-danger'))}
       `;
     } else if (mode === 'storyteller') {
-      left.innerHTML = `<button class="btn-ghost" onclick="Chronicle.showDetail(${opts.chronicleId})">← Back to Chronicle</button>`;
-      right.innerHTML = `
-        <button class="btn-secondary" onclick="Sheet.exportPDF()">Export PDF</button>
-        <button class="btn-secondary" onclick="Obsidian.exportChar(Sheet.char)">Export to Obsidian</button>
-      `;
+      left.innerHTML = back(`Chronicle.showDetail(${Number(opts.chronicleId) || 0})`, 'Back to Chronicle');
+      right.innerHTML = overflow(
+        menuItem('pdf', 'Download PDF sheet') + menuItem('obsidian', 'Export to Obsidian') + menuItem('print', 'Print'));
     } else if (mode === 'shared') {
       const { likeCount = 0, userLiked = false } = opts;
-      const backBtn = App.currentUser
-        ? `<button class="btn-ghost" onclick="App.showRoster()">← My Characters</button>`
-        : `<button class="btn-ghost" onclick="window.location.href='/'">← Sign In</button>`;
-      left.innerHTML = backBtn;
+      left.innerHTML = App.currentUser
+        ? back('App.showRoster()', 'My Characters')
+        : back(`window.location.href='/'`, 'Sign In', 'Sign in');
 
       const countLabel = likeCount === 1 ? '1 like' : `${likeCount} likes`;
       const likeBtn = App.currentUser
@@ -6203,8 +6311,66 @@ const Sheet = {
       right.innerHTML = `
         <span class="like-count" id="sheet-like-count">${countLabel}</span>
         ${likeBtn}
+        <button class="btn-ghost sheet-print-btn" onclick="window.print()">Print</button>
       `;
     }
+    this._attachToolbarMenu();
+  },
+
+  _xpRemaining(char) {
+    if (!char) return 0;
+    const log = Array.isArray(char.xp_log) ? char.xp_log : [];
+    const spent = log.filter(e => e.type === 'spend').reduce((s, e) => s + (e.cost || 0), 0);
+    return (char.xp_earned || 0) - spent;
+  },
+
+  // The ⋯ menu: a menu button (Enter/Space/ArrowDown opens, Escape closes and
+  // returns focus, arrows move between items, Tab or a click outside closes).
+  _attachToolbarMenu() {
+    const btn  = $('#sheet-more-btn');
+    const menu = $('#sheet-more-menu');
+    if (!btn || !menu) return;
+    const items = () => [...menu.querySelectorAll('[role="menuitem"]')].filter(i => i.offsetParent !== null);
+    const close = (refocus) => {
+      if (menu.hidden) return;
+      menu.hidden = true;
+      btn.setAttribute('aria-expanded', 'false');
+      document.removeEventListener('pointerdown', onOutside, true);
+      if (refocus) btn.focus();
+    };
+    const open = (focusIdx = 0) => {
+      menu.hidden = false;
+      btn.setAttribute('aria-expanded', 'true');
+      document.addEventListener('pointerdown', onOutside, true);
+      const list = items();
+      list[(focusIdx + list.length) % list.length]?.focus();
+    };
+    const onOutside = (e) => { if (!e.target.closest('.sheet-more')) close(false); };
+    btn.addEventListener('click', () => (menu.hidden ? open(0) : close(true)));
+    btn.addEventListener('keydown', e => {
+      if (e.key === 'ArrowDown') { e.preventDefault(); open(0); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); open(-1); }
+    });
+    menu.addEventListener('keydown', e => {
+      const list = items(); const i = list.indexOf(document.activeElement);
+      if (e.key === 'Escape') { e.preventDefault(); close(true); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); list[(i + 1) % list.length].focus(); }
+      else if (e.key === 'ArrowUp')   { e.preventDefault(); list[(i - 1 + list.length) % list.length].focus(); }
+      else if (e.key === 'Home') { e.preventDefault(); list[0].focus(); }
+      else if (e.key === 'End')  { e.preventDefault(); list[list.length - 1].focus(); }
+      else if (e.key === 'Tab') close(false);
+    });
+    menu.addEventListener('click', e => {
+      const it = e.target.closest('[data-sheet-act]');
+      if (!it) return;
+      close(true);
+      const act = it.dataset.sheetAct;
+      if (act === 'pdf') this.exportPDF();
+      else if (act === 'obsidian') Obsidian.exportChar(this.char);
+      else if (act === 'print') window.print();
+      else if (act === 'share') this.shareSheet();
+      else if (act === 'delete') this.deleteCharacter();
+    });
   },
 
   // ── Share sheet — generate link and show copy modal ──────────────────────────
@@ -6317,9 +6483,13 @@ const Sheet = {
       : ` <button type="button" class="sheet-edit-link" data-fe-section="${section}" title="Edit in Free Edit">${label}</button>`;
 
     // Resonance display (read-only for shared, editable for owner)
-    const resonances = Array.isArray(char.resonance) && char.resonance.length > 0
-      ? char.resonance : [{ description: '', flavor: '', rating: 1 }];
-    const resonanceSheetHTML = resonances.map((res, idx) => {
+    // No phantom row when there is none: the owner gets "＋ Add", others a dash.
+    // A stored blank row (the creator's default) counts as none.
+    if (Array.isArray(char.resonance)) {
+      char.resonance = char.resonance.filter(r => r && (String(r.description || '').trim() || r.flavor || (r.rating || 1) > 1));
+    }
+    const resonances = Array.isArray(char.resonance) ? char.resonance : [];
+    const resonanceSheetHTML = (ro && !resonances.length) ? '<span class="sheet-focus-value">—</span>' : resonances.map((res, idx) => {
       const r = res.rating || 1;
       const dotSpans = Array.from({length: 5}, (_, i) =>
         `<span class="dot ${i < r ? 'filled' : ''} ${ro ? 'readonly' : 'sheet-res-dot'}" `
@@ -6432,7 +6602,6 @@ const Sheet = {
           <span class="sheet-xp-sub">remaining</span>
         </span>
         <span class="sheet-xp-sub">${xpEarned} earned · ${xpSpentAmt} spent</span>
-        <button class="btn-ghost btn-sm sheet-xp-adv-btn" onclick="Advancement.show(Sheet.char)">Advancement →</button>
       </div>` : '';
 
     // Storyteller: XP activity panel + pending edits panel
@@ -6615,7 +6784,8 @@ const Sheet = {
       ` : `
       <!-- Band 3 (Awakened): SPHERES -->
       <div class="sheet-band">
-        <div class="sheet-band-title">Spheres</div>
+        <div class="sheet-band-title sheet-band-title--link">Spheres${App.currentUser && App.currentUser.role !== 'guest'
+          ? `<button type="button" class="sheet-grimoire-link" onclick="App.showGrimoire({ forChar: Sheet.char })" title="Browse the rotes this character can cast">Open in Grimoire →</button>` : ''}</div>
         <div class="sheet-cols-3">
           <div class="sheet-group">
             ${M20.SPHERES.filter(s => ['correspondence','entropy','forces'].includes(s.id)).map(s => {
@@ -6689,7 +6859,7 @@ const Sheet = {
               <div class="sheet-focus-item sheet-focus-resonance">
                 <span class="sheet-focus-label">Resonance</span>
                 <div class="sheet-resonance-list" id="sheet-resonance-list">${resonanceSheetHTML}</div>
-                ${!ro ? `<button class="sheet-res-add-btn" id="sheet-add-resonance">＋ Add</button>` : ''}
+                ${!ro ? `<button type="button" class="sheet-res-add-btn${resonances.length ? '' : ' sheet-res-add-empty'}" id="sheet-add-resonance">＋ Add</button>` : ''}
               </div>
             </div>`}
           </div>
@@ -6720,6 +6890,14 @@ const Sheet = {
   },
 
   // ── Description band (bio fields + freeform text) ────────────────────────────
+  // Band title with an optional "＋ Add" button on the right. Empty optional
+  // bands collapse to just this line (owner view); read-only views drop them.
+  _bandTitle(label, addBtns = '') {
+    return addBtns
+      ? `<div class="sheet-band-title sheet-band-title-row"><span>${label}</span><span class="sheet-band-adds">${addBtns}</span></div>`
+      : `<div class="sheet-band-title">${label}</div>`;
+  },
+
   descriptionSection(char, ro) {
     const BIO_FIELDS = [
       { key: 'age',       label: 'Age' },
@@ -6731,37 +6909,54 @@ const Sheet = {
       { key: 'weight',    label: 'Weight' },
       { key: 'ethnicity', label: 'Ethnicity' },
     ];
+    const filled = v => String(v || '').trim() !== '';
+    const motiv = char.motivation || '';
+    const desc  = char.description || '';
+    const bioFilled = BIO_FIELDS.filter(f => filled(char[f.key]));
+    const anyFilled = bioFilled.length || filled(motiv) || filled(desc);
+    const allFilled = bioFilled.length === BIO_FIELDS.length && filled(motiv) && filled(desc);
+
+    if (ro) {
+      if (!anyFilled) return '';
+      const cells = bioFilled.map(f => `<div class="sheet-bio-cell">
+        <span class="sheet-bio-label">${f.label}</span>
+        <span class="sheet-bio-value">${escHtml(char[f.key])}</span>
+      </div>`).join('');
+      return `
+      <div class="sheet-band sheet-description-band">
+        ${this._bandTitle('Description')}
+        <div class="sheet-description-body">
+          ${cells ? `<div class="sheet-bio-grid">${cells}</div>` : ''}
+          ${filled(motiv) ? `<div class="sheet-motivation"><span class="sheet-bio-label">Motivation</span><p class="sheet-desc-text">${escHtml(motiv).replace(/\n/g, '<br>')}</p></div>` : ''}
+          ${filled(desc) ? `<p class="sheet-desc-text">${escHtml(desc).replace(/\n/g, '<br>')}</p>` : ''}
+        </div>
+      </div>`;
+    }
+
+    // Owner: filled fields stay editable in place; empty ones wait behind "＋ Add".
+    const opt = (isFilled) => `sheet-opt${isFilled ? '' : ' is-empty'}`;
     const bioCells = BIO_FIELDS.map(f => {
       const v = escHtml(char[f.key] || '');
-      return `<div class="sheet-bio-cell">
-        <label class="sheet-bio-label">${f.label}</label>
-        ${ro
-          ? `<span class="sheet-bio-value">${v || '—'}</span>`
-          : `<input type="text" class="sheet-bio-input" data-bio-key="${f.key}" value="${v}" maxlength="80" />`}
+      return `<div class="sheet-bio-cell ${opt(filled(char[f.key]))}">
+        <label class="sheet-bio-label" for="sheet-bio-${f.key}">${f.label}</label>
+        <input type="text" class="sheet-bio-input" id="sheet-bio-${f.key}" data-bio-key="${f.key}" value="${v}" maxlength="80" />
       </div>`;
     }).join('');
-
-    const motiv = char.motivation || '';
-    const motivBody = ro
-      ? (motiv ? `<div class="sheet-motivation"><span class="sheet-bio-label">Motivation</span><p class="sheet-desc-text">${escHtml(motiv).replace(/\n/g, '<br>')}</p></div>` : '')
-      : `<div class="sheet-motivation"><label class="sheet-bio-label" for="sheet-motiv-input">Motivation</label>
-          <textarea class="sheet-desc-input" id="sheet-motiv-input" rows="3" maxlength="1000"
-            placeholder="What drives your character?">${escHtml(motiv)}</textarea></div>`;
-    const desc = char.description || '';
-    const descBody = ro
-      ? (desc
-          ? `<p class="sheet-desc-text">${escHtml(desc).replace(/\n/g, '<br>')}</p>`
-          : `<p class="sheet-desc-empty">No description.</p>`)
-      : `<textarea class="sheet-desc-input" id="sheet-desc-input" rows="5"
-            placeholder="Describe your character's appearance, history, and personality…">${escHtml(desc)}</textarea>`;
+    const addBtn = allFilled ? '' : `<button type="button" class="sheet-band-add" data-sheet-reveal>${anyFilled ? '＋ Add details' : '＋ Add'}</button>`;
 
     return `
-      <div class="sheet-band sheet-description-band">
-        <div class="sheet-band-title">Description</div>
+      <div class="sheet-band sheet-description-band sheet-optional${anyFilled ? '' : ' sheet-band-collapsed'}">
+        ${this._bandTitle('Description', addBtn)}
         <div class="sheet-description-body">
-          <div class="sheet-bio-grid">${bioCells}</div>
-          ${motivBody}
-          ${descBody}
+          <div class="sheet-bio-grid ${opt(bioFilled.length)}">${bioCells}</div>
+          <div class="sheet-motivation ${opt(filled(motiv))}"><label class="sheet-bio-label" for="sheet-motiv-input">Motivation</label>
+            <textarea class="sheet-desc-input" id="sheet-motiv-input" rows="3" maxlength="1000"
+              placeholder="What drives your character?">${escHtml(motiv)}</textarea></div>
+          <div class="sheet-desc-wrap ${opt(filled(desc))}">
+            <label class="sheet-bio-label" for="sheet-desc-input">Appearance &amp; history</label>
+            <textarea class="sheet-desc-input" id="sheet-desc-input" rows="5"
+              placeholder="Describe your character's appearance, history, and personality…">${escHtml(desc)}</textarea>
+          </div>
         </div>
       </div>`;
   },
@@ -6769,6 +6964,7 @@ const Sheet = {
   // ── Combat band (weapons table) ──────────────────────────────────────────────
   combatSection(char, ro) {
     const weapons = Array.isArray(char.weapons) ? char.weapons : [];
+    if (ro && !weapons.length) return '';
     const COLS = [
       { key: 'name',   label: 'Weapon/Attack', width: '28%' },
       { key: 'diff',   label: 'Diff.',         width: '10%' },
@@ -6777,38 +6973,40 @@ const Sheet = {
       { key: 'rate',   label: 'Rate',          width: '12%' },
       { key: 'clip',   label: 'Clip',          width: '12%' },
     ];
+    const addBtn = `<button type="button" class="sheet-band-add sheet-combat-add" id="sheet-combat-add">＋ Add Weapon</button>`;
+
+    // Owner with no weapons: one line, title + Add.
+    if (!weapons.length) {
+      return `
+      <div class="sheet-band sheet-combat-band sheet-optional sheet-band-collapsed">
+        ${this._bandTitle('Combat', addBtn)}
+      </div>`;
+    }
 
     const headerHTML = COLS.map(c => `<th style="width:${c.width}">${c.label}</th>`).join('')
-      + (ro ? '' : '<th class="sheet-combat-act-col"></th>');
+      + (ro ? '' : '<th class="sheet-combat-act-col"><span class="sheet-sr">Remove</span></th>');
 
     const rowHTML = (w, idx) => {
       const cells = COLS.map(c => {
         const val = escHtml(w[c.key] || '');
         if (ro) return `<td data-label="${c.label}">${val || '—'}</td>`;
         return `<td data-label="${c.label}"><input type="text" class="sheet-combat-input"
-          data-row="${idx}" data-key="${c.key}" value="${val}" maxlength="60" /></td>`;
+          data-row="${idx}" data-key="${c.key}" value="${val}" maxlength="60" aria-label="${c.label}" /></td>`;
       }).join('');
       const actCell = ro ? '' : `<td class="sheet-combat-act-col">
-        <button class="sheet-combat-remove" data-row="${idx}" title="Remove">✕</button>
+        <button class="sheet-combat-remove" data-row="${idx}" title="Remove" aria-label="Remove weapon">✕</button>
       </td>`;
       return `<tr data-row="${idx}">${cells}${actCell}</tr>`;
     };
 
-    const rowsHTML = weapons.length
-      ? weapons.map(rowHTML).join('')
-      : `<tr class="sheet-combat-empty-row"><td colspan="${COLS.length + (ro ? 0 : 1)}">
-          ${ro ? 'No weapons or attacks recorded.' : 'No weapons yet — click below to add one.'}
-        </td></tr>`;
-
     return `
       <div class="sheet-band sheet-combat-band">
-        <div class="sheet-band-title">Combat</div>
+        ${this._bandTitle('Combat', ro ? '' : addBtn)}
         <div class="sheet-combat-body">
           <table class="sheet-combat-table" id="sheet-combat-table">
             <thead><tr>${headerHTML}</tr></thead>
-            <tbody id="sheet-combat-tbody">${rowsHTML}</tbody>
+            <tbody id="sheet-combat-tbody">${weapons.map(rowHTML).join('')}</tbody>
           </table>
-          ${ro ? '' : `<button class="btn-ghost sheet-combat-add" id="sheet-combat-add">＋ Add Weapon</button>`}
         </div>
       </div>`;
   },
@@ -6816,6 +7014,7 @@ const Sheet = {
   // ── Gear & Equipment band ────────────────────────────────────────────────────
   gearSection(char, ro) {
     const gear = Array.isArray(char.gear) ? char.gear : [];
+    if (ro && !gear.length) return '';
 
     const itemHTML = (g, idx) => {
       const name = escHtml(g.name || '');
@@ -6829,27 +7028,22 @@ const Sheet = {
       return `<div class="sheet-gear-item" data-row="${idx}">
         <div class="sheet-gear-row">
           <input type="text" class="sheet-gear-name-input" data-row="${idx}" data-key="name"
-            value="${name}" placeholder="Item name…" maxlength="80" />
-          <button class="sheet-gear-remove" data-row="${idx}" title="Remove">✕</button>
+            value="${name}" placeholder="Item name…" maxlength="80" aria-label="Item name" />
+          <button class="sheet-gear-remove" data-row="${idx}" title="Remove" aria-label="Remove item">✕</button>
         </div>
-        <textarea class="sheet-gear-desc-input" data-row="${idx}" data-key="description"
-          rows="2" placeholder="Notes, stats, quantity…" maxlength="600">${desc}</textarea>
+        <textarea class="sheet-gear-desc-input${desc ? '' : ' is-blank'}" data-row="${idx}" data-key="description"
+          rows="2" placeholder="Notes, stats, quantity…" maxlength="600" aria-label="Item notes">${desc}</textarea>
       </div>`;
     };
 
-    const itemsHTML = gear.length
-      ? gear.map(itemHTML).join('')
-      : `<div class="sheet-gear-empty">${ro ? 'No gear recorded.' : 'No gear yet — click below to add an item.'}</div>`;
+    const addBtns = ro ? '' : `<button type="button" class="sheet-band-add sheet-gear-add" id="sheet-gear-add">＋ Add Item</button>
+      <button type="button" class="sheet-band-add sheet-gear-add" id="sheet-gear-add-wonder">＋ Add Wonder…</button>`;
 
     return `
-      <div class="sheet-band sheet-gear-band">
-        <div class="sheet-band-title">Gear &amp; Equipment</div>
+      <div class="sheet-band sheet-gear-band${gear.length ? '' : ' sheet-optional sheet-band-collapsed'}">
+        ${this._bandTitle('Gear &amp; Equipment', addBtns)}
         <div class="sheet-gear-body">
-          <div class="sheet-gear-list" id="sheet-gear-list">${itemsHTML}</div>
-          ${ro ? '' : `<div class="sheet-gear-actions">
-            <button class="btn-ghost sheet-gear-add" id="sheet-gear-add">＋ Add Item</button>
-            <button class="btn-ghost sheet-gear-add" id="sheet-gear-add-wonder">＋ Add Wonder…</button>
-          </div>`}
+          <div class="sheet-gear-list" id="sheet-gear-list">${gear.map(itemHTML).join('')}</div>
         </div>
       </div>`;
   },
@@ -7644,6 +7838,8 @@ const Sheet = {
       this.char.resonance.push({ description: '', flavor: '', rating: 1 });
       _rebuildSheetResList();
       this.saveSheetState();
+      $('#sheet-add-resonance')?.classList.remove('sheet-res-add-empty');
+      sheetResList?.querySelector('.sheet-resonance-item:last-child .sheet-res-name-input')?.focus();
     });
 
     // ── Rote picker ───────────────────────────────────────────────────────────────
@@ -7709,6 +7905,19 @@ const Sheet = {
       });
     });
 
+    // "＋ Add" on an optional band shows its hidden empty fields and focuses the first.
+    $$('[data-sheet-reveal]').forEach(btn => btn.addEventListener('click', () => {
+      const band = btn.closest('.sheet-band');
+      if (!band) return;
+      const first = band.querySelector('.sheet-opt.is-empty input, .sheet-opt.is-empty textarea');
+      band.classList.add('sheet-revealed');
+      band.classList.remove('sheet-band-collapsed');
+      btn.hidden = true;
+      this._autosize(band.querySelectorAll('textarea'));
+      first?.focus();
+    }));
+    this._autosize($$('.sheet-description-band textarea'));
+
     const motivInp = $('#sheet-motiv-input');
     if (motivInp) {
       motivInp.addEventListener('blur', () => {
@@ -7742,6 +7951,16 @@ const Sheet = {
 
   // ── Combat helpers ──────────────────────────────────────────────────────────
   _attachCombatListeners() {
+    this._attachAddButton('#sheet-combat-add', () => {
+      if (!Array.isArray(this.char.weapons)) this.char.weapons = [];
+      this.char.weapons.push({ name: '', diff: '', damage: '', range: '', rate: '', clip: '' });
+      this._rerenderCombat();
+      this.saveWeapons();
+      // Focus the freshly added row's name input
+      const last = this.char.weapons.length - 1;
+      const inp = document.querySelector(`.sheet-combat-input[data-row="${last}"][data-key="name"]`);
+      inp?.focus();
+    });
     const tbody = $('#sheet-combat-tbody');
     if (!tbody) return;
 
@@ -7765,18 +7984,12 @@ const Sheet = {
       this.char.weapons.splice(idx, 1);
       this._rerenderCombat();
       this.saveWeapons();
+      (document.querySelector('.sheet-combat-input') || $('#sheet-combat-add'))?.focus();
     });
+  },
 
-    $('#sheet-combat-add')?.addEventListener('click', () => {
-      if (!Array.isArray(this.char.weapons)) this.char.weapons = [];
-      this.char.weapons.push({ name: '', diff: '', damage: '', range: '', rate: '', clip: '' });
-      this._rerenderCombat();
-      this.saveWeapons();
-      // Focus the freshly added row's name input
-      const last = this.char.weapons.length - 1;
-      const inp = document.querySelector(`.sheet-combat-input[data-row="${last}"][data-key="name"]`);
-      inp?.focus();
-    });
+  _attachAddButton(sel, fn) {
+    $(sel)?.addEventListener('click', fn);
   },
 
   _rerenderCombat() {
@@ -7789,8 +8002,19 @@ const Sheet = {
 
   // ── Gear helpers ────────────────────────────────────────────────────────────
   _attachGearListeners() {
+    this._attachAddButton('#sheet-gear-add', () => {
+      if (!Array.isArray(this.char.gear)) this.char.gear = [];
+      this.char.gear.push({ name: '', description: '' });
+      this._rerenderGear();
+      this.saveGear();
+      const last = this.char.gear.length - 1;
+      const inp = document.querySelector(`.sheet-gear-name-input[data-row="${last}"]`);
+      inp?.focus();
+    });
+    this._attachAddButton('#sheet-gear-add-wonder', () => this._openGearWonderPicker());
     const list = $('#sheet-gear-list');
     if (!list) return;
+    this._autosize(list.querySelectorAll('textarea'));
 
     const handleEdit = (inp) => {
       const idx = parseInt(inp.dataset.row);
@@ -7819,19 +8043,35 @@ const Sheet = {
       this.char.gear.splice(idx, 1);
       this._rerenderGear();
       this.saveGear();
+      (document.querySelector('.sheet-gear-name-input') || $('#sheet-gear-add'))?.focus();
     });
+  },
 
-    $('#sheet-gear-add')?.addEventListener('click', () => {
-      if (!Array.isArray(this.char.gear)) this.char.gear = [];
-      this.char.gear.push({ name: '', description: '' });
-      this._rerenderGear();
-      this.saveGear();
-      const last = this.char.gear.length - 1;
-      const inp = document.querySelector(`.sheet-gear-name-input[data-row="${last}"]`);
-      inp?.focus();
+  // Grow textareas to fit their text so filled fields read like text. Each one
+  // also gets a plain-text twin that only print shows, so long text prints whole
+  // whatever the paper width.
+  _autosize(els) {
+    const fit = ta => {
+      if (!ta.offsetParent) return;
+      ta.style.height = 'auto';
+      ta.style.height = (ta.scrollHeight + 2) + 'px';
+    };
+    els.forEach(ta => {
+      fit(ta);
+      document.fonts?.ready.then(() => fit(ta));
+      if (ta._sheetAutosize) return;
+      ta._sheetAutosize = true;
+      const twin = document.createElement('div');
+      twin.className = 'sheet-print-text';
+      twin.setAttribute('aria-hidden', 'true');
+      twin.textContent = ta.value;
+      ta.after(twin);
+      ta.addEventListener('input', () => {
+        ta.classList.toggle('is-blank', !ta.value.trim());
+        twin.textContent = ta.value;
+        fit(ta);
+      });
     });
-
-    $('#sheet-gear-add-wonder')?.addEventListener('click', () => this._openGearWonderPicker());
   },
 
   // ── Wonder-as-gear picker ─────────────────────────────────────────────────
@@ -8127,6 +8367,8 @@ const Creator = {
   char: null,    // working character data
   editId: null,  // set if editing existing
   charType: 'awakened', // 'awakened' (Mage M20) | 'mortal' (Hunters Hunted II)
+  // The server requires a name; a draft saved without one is stored under this.
+  UNNAMED: 'Unnamed character',
 
   STEPS_AWAKENED: [
     { id: 'concept',    label: 'Concept & Identity', renderer: 'renderStep0' },
@@ -8153,6 +8395,8 @@ const Creator = {
     { id: 'numina',      label: 'Numina',                renderer: 'renderStep4Sorcerer' },
     { id: 'finishing',   label: 'Finishing Touches',     renderer: 'renderStep5Sorcerer' },
   ],
+
+  _roman(n) { return ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][n - 1] || String(n); },
 
   // Active step list for the current charType. Use everywhere instead of STEPS_*.
   _steps() {
@@ -8228,6 +8472,8 @@ const Creator = {
   },
 
   init(opts = {}) {
+    this._bindOnce();
+    this._baseline = null; this._missingFor = null; this._restoreOffer = null;
     this.step = 0;
     this.charType = this._charTypeOf(opts.charType);
     this._lockedBaselines = null;
@@ -8247,6 +8493,9 @@ const Creator = {
     this.renderStep();
     this.updateSidebar();
     this.updateFreebieDisplay();
+    this._baseline = this._snap();
+    this._checkRestore();
+    this._renderAlerts();
   },
 
   // The corrupted skin (css/nephandi.css) is scoped to .nephandi-skin, which
@@ -8260,12 +8509,18 @@ const Creator = {
   _renderSidebarSteps() {
     const ol = document.getElementById('step-list');
     if (!ol) return;
-    const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
     ol.innerHTML = this._steps().map((s, i) => `
       <li class="step-item" data-step="${i}">
-        <span class="step-num">${ROMAN[i] || (i + 1)}</span>
+        <span class="step-num">${this._roman(i + 1)}</span>
         <span class="step-label">${s.label}</span>
       </li>`).join('');
+    // "3 / 7" counter for the phone stepper bar (hidden on desktop by CSS).
+    if (!document.getElementById('step-progress')) {
+      const prog = document.createElement('div');
+      prog.id = 'step-progress';
+      prog.className = 'step-progress';
+      ol.insertAdjacentElement('afterend', prog);
+    }
     // Update the sidebar ref tag too
     const ref = document.querySelector('.creator-sidebar .sidebar-ref');
     if (ref) ref.textContent = this.charType === 'mortal' ? 'Hunters Hunted II p. 35'
@@ -8277,6 +8532,8 @@ const Creator = {
   },
 
   loadCharacter(char) {
+    this._bindOnce();
+    this._baseline = null; this._missingFor = null; this._restoreOffer = null;
     this.step = 0;
     this.charType = this._charTypeOf(char.character_type);
     this._lockedBaselines = null;
@@ -8303,6 +8560,8 @@ const Creator = {
     // Ensure c.backgrounds.wonder stays in sync with the wonders array
     this._syncWonderBackground();
     this.editId = char.id;
+    // A draft saved before it had a name carries a placeholder; show it blank.
+    if (this.char.is_draft && this.char.name === this.UNNAMED) this.char.name = '';
     if (!this.char.custom_ability_names) this.char.custom_ability_names = {};
     PrismUI.ensure(this.char);
     // Ensure numina is always a plain object (server returns parsed JSON; arrays/null would break dot writes)
@@ -8340,6 +8599,9 @@ const Creator = {
       this._legacyPoolSnapshot = null;
     }
     this.updateFreebieDisplay();
+    this._baseline = this._snap();
+    this._checkRestore();
+    this._renderAlerts();
   },
 
   // Computes the allocation pool sizes needed to cover all current trait values
@@ -8431,6 +8693,9 @@ const Creator = {
     // Replace the element with a fresh clone to clear any stacked event listeners
     // from previous renders — otherwise delegated handlers accumulate and fire
     // multiple times, causing toggles to cancel each other out.
+    // Renderers may fill in defaults on the character; that is not an edit, so
+    // a clean character stays clean across the render.
+    const wasClean = this._baseline != null && !this.isDirty();
     const old = $('#step-content');
     const content = old.cloneNode(false);
     old.parentNode.replaceChild(content, old);
@@ -8454,6 +8719,10 @@ const Creator = {
     this.attachStepListeners();
     this.updateNav();
     this.updateSidebar();
+    if (this._missingFor !== this.step) this._missingFor = null;
+    this._renderAlerts();
+    if (wasClean) this._baseline = this._snap();
+    else this._autosave();
   },
 
   updateNav() {
@@ -8461,12 +8730,19 @@ const Creator = {
     const next = $('#btn-next');
     const save = $('#btn-save');
     back.style.visibility = this.step > 0 ? 'visible' : 'hidden';
-    next.textContent = this.step === this._steps().length - 1 ? 'Finalize Character ✓' : 'Next →';
+    const onLast = this.step === this._steps().length - 1;
+    const complete = this.isCharacterComplete();
+    next.textContent = onLast ? 'Finalize Character' : 'Next →';
+    // Finalize waits for every required item; the checklist above the step
+    // says what is still missing.
+    next.disabled = onLast && !complete;
+    next.title = next.disabled ? 'Finish the steps listed at the top of this page first' : '';
     if (save) {
-      const complete = this.isCharacterComplete();
-      save.textContent = complete ? 'Finalize' : 'Save Draft';
-      save.className   = complete ? 'btn-secondary' : 'btn-ghost';
-      save.onclick     = complete ? () => this.showFinalizeModal() : () => this.saveDraft();
+      // On the last step Next already finalizes, so this stays Save Draft there.
+      const fin = complete && !onLast;
+      save.textContent = fin ? 'Finalize' : 'Save Draft';
+      save.className   = fin ? 'btn-secondary' : 'btn-ghost';
+      save.onclick     = fin ? () => this.showFinalizeModal() : () => this.saveDraft();
     }
   },
 
@@ -8478,74 +8754,71 @@ const Creator = {
     // ── Mortal flow validation (5 steps) ──────────────────────────────────
     if (this.charType === 'mortal') {
       if (step === 0) {
-        if (!c.name?.trim())    issues.push('Name not set');
-        if (!c.concept?.trim()) issues.push('Concept not set');
-        if (!c.nature)          issues.push('Nature not set');
-        if (!c.demeanor)        issues.push('Demeanor not set');
+        if (!c.name?.trim())    issues.push('Enter a name');
+        if (!c.concept?.trim()) issues.push('Choose or write a Concept');
+        if (!c.nature)          issues.push('Choose a Nature');
+        if (!c.demeanor)        issues.push('Choose a Demeanor');
       } else if (step === 1) {
         const pri = c.attr_priority || ['Physical','Social','Mental'];
         const pools = M20.CREATION_MORTAL.attrPoints;
         const ranks = ['primary','secondary','tertiary'];
         const groups = { Physical:['strength','dexterity','stamina'], Social:['charisma','manipulation','appearance'], Mental:['perception','intelligence','wits'] };
-        let rem = 0;
         pri.forEach((cat, i) => {
           const used = groups[cat].reduce((s, id) => s + Math.max(0, (c[id] || 1) - 1), 0);
-          rem += Math.max(0, pools[ranks[i]] - used);
+          const rem = Math.max(0, pools[ranks[i]] - used);
+          if (rem > 0) issues.push(`${rem} Attribute point${rem !== 1 ? 's' : ''} left in ${cat}`);
         });
-        if (rem > 0) issues.push(`${rem} attribute point${rem !== 1 ? 's' : ''} unspent`);
       } else if (step === 2) {
         const pri = c.ability_priority || ['Talents','Skills','Knowledges'];
         const pools = M20.CREATION_MORTAL.abilityPoints;
         const ranks = ['primary','secondary','tertiary'];
         const keyMap = { Talents: 'talents', Skills: 'skills', Knowledges: 'knowledges' };
-        let rem = 0;
         pri.forEach((cat, i) => {
           const used = Object.values(c[keyMap[cat]] || {}).reduce((s, v) => s + (v || 0), 0);
-          rem += Math.max(0, pools[ranks[i]] - used);
+          const rem = Math.max(0, pools[ranks[i]] - used);
+          if (rem > 0) issues.push(`${rem} Ability point${rem !== 1 ? 's' : ''} left in ${cat}`);
         });
-        if (rem > 0) issues.push(`${rem} ability point${rem !== 1 ? 's' : ''} unspent`);
       } else if (step === 3) {
         const bgs = M20.BACKGROUNDS.filter(b => M20.BACKGROUNDS_MORTAL_IDS.includes(b.id));
         const used = bgs.reduce((s, b) => s + (c.backgrounds?.[b.id] || 0), 0);
         const remBg = Math.max(0, M20.CREATION_MORTAL.backgroundDots - used);
-        if (remBg > 0) issues.push(`${remBg} background point${remBg !== 1 ? 's' : ''} unspent`);
+        if (remBg > 0) issues.push(`${remBg} Background dot${remBg !== 1 ? 's' : ''} left to spend`);
         const v = c.virtues || { conscience: 1, self_control: 1, courage: 1 };
         const virtueExtra = (v.conscience - 1) + (v.self_control - 1) + (v.courage - 1);
         const remV = Math.max(0, M20.CREATION_MORTAL.virtuePoints - virtueExtra);
-        if (remV > 0) issues.push(`${remV} virtue dot${remV !== 1 ? 's' : ''} unspent`);
+        if (remV > 0) issues.push(`${remV} Virtue dot${remV !== 1 ? 's' : ''} left to spend`);
       }
       return issues;
     }
     // ── Awakened flow (existing 7-step rules) ────────────────────────────
     if (step === 0) {
       const fallen = this._isNephandi();
-      if (!c.name?.trim())    issues.push('Name not set');
-      if (!c.concept?.trim()) issues.push('Concept not set');
+      if (!c.name?.trim())    issues.push('Enter a name');
+      if (!c.concept?.trim()) issues.push('Choose or write a Concept');
       if (fallen) {
-        if (!c.nephandi_origin) issues.push('Origin of the Fall not set');
-        if (!c.tradition)       issues.push('Nephandic sect not set');
+        if (!c.nephandi_origin) issues.push('Choose how your mage Fell');
+        if (!c.tradition)       issues.push('Choose a Nephandic sect');
         // Barabbi keep the faction they betrayed; the other two never had one.
         if (c.nephandi_origin === 'barabbi' && !c.nephandi_prior_faction) {
-          issues.push('Prior faction not set');
+          issues.push('Choose the faction they betrayed');
         }
-      } else if (!c.tradition) issues.push('Tradition / affiliation not set');
-      if (!c.essence)         issues.push(fallen ? 'Abyssal Essence not set' : 'Essence not set');
-      if (!c.nature)          issues.push('Nature not set');
-      if (!c.demeanor)        issues.push('Demeanor not set');
+      } else if (!c.tradition) issues.push('Choose an Affiliation and Tradition');
+      if (!c.essence)         issues.push(fallen ? 'Choose an Abyssal Essence' : 'Choose an Essence');
+      if (!c.nature)          issues.push('Choose a Nature');
+      if (!c.demeanor)        issues.push('Choose a Demeanor');
     } else if (step === 1) {
       const pri   = c.attr_priority || ['Physical', 'Social', 'Mental'];
       const alloc = M20.CREATION.attrPoints;
       const ranks = ['primary', 'secondary', 'tertiary'];
       const lb1   = this._lockedBaselines;
-      let rem = 0;
       pri.forEach((cat, i) => {
         const attrs   = M20.ATTRIBUTES[cat.toLowerCase()] || [];
         const rawUsed = attrs.reduce((s, a) => s + Math.max(0, (c[a.id] || 1) - 1), 0);
         const bonus   = attrs.reduce((s, a) => s + (lb1?.bonusAttrs?.[a.id] || 0), 0);
         const used    = Math.max(0, rawUsed - bonus);
-        rem += Math.max(0, alloc[ranks[i]] - used);
+        const rem     = Math.max(0, alloc[ranks[i]] - used);
+        if (rem > 0) issues.push(`${rem} Attribute point${rem !== 1 ? 's' : ''} left in ${cat}`);
       });
-      if (rem > 0) issues.push(`${rem} attribute point${rem !== 1 ? 's' : ''} unspent`);
     } else if (step === 2) {
       const pri     = c.ability_priority || ['Talents', 'Skills', 'Knowledges'];
       const alloc   = M20.CREATION.abilityPoints;
@@ -8554,7 +8827,6 @@ const Creator = {
       const secMap  = { Talents: M20.SECONDARY_TALENTS, Skills: M20.SECONDARY_SKILLS, Knowledges: M20.SECONDARY_KNOWLEDGES };
       const ranks   = ['primary', 'secondary', 'tertiary'];
       const lb2     = this._lockedBaselines;
-      let rem = 0;
       pri.forEach((cat, i) => {
         const key    = keyMap[cat];
         const data   = dataMap[cat] || [];
@@ -8568,9 +8840,9 @@ const Creator = {
         const allIds = [...data.map(a => a.id), ...secAll.filter(a => c[key]?.[a.id] !== undefined).map(a => a.id), ...custIds, ...chronAbils2.map(a => a.id)];
         const bonus  = allIds.reduce((s, id) => s + (lb2?.bonusAbilities?.[id] || 0), 0);
         const used   = Math.max(0, rawUsed - bonus);
-        rem += Math.max(0, alloc[ranks[i]] - used);
+        const rem    = Math.max(0, alloc[ranks[i]] - used);
+        if (rem > 0) issues.push(`${rem} Ability point${rem !== 1 ? 's' : ''} left in ${cat}`);
       });
-      if (rem > 0) issues.push(`${rem} ability point${rem !== 1 ? 's' : ''} unspent`);
     } else if (step === 3) {
       const aff  = c.affiliation || 'Traditions';
       const chronBgsSidebar = (c._chronicleRules?.customBackgrounds || []).filter(bg => bg.name)
@@ -8581,13 +8853,13 @@ const Creator = {
       const bonus   = allBgsSidebar.reduce((s, bg) => s + (lb3?.bonusBgs?.[bg.id] || 0), 0);
       const used    = Math.max(0, rawUsed - bonus);
       const rem  = Math.max(0, M20.CREATION.backgroundDots - used);
-      if (rem > 0) issues.push(`${rem} background point${rem !== 1 ? 's' : ''} unspent`);
+      if (rem > 0) issues.push(`${rem} Background dot${rem !== 1 ? 's' : ''} left to spend`);
     } else if (step === 4) {
       if (PrismUI.isPrism(c)) {
         issues.push(...PrismUI.issues(c).errors);
       } else {
-        if (!c.paradigm?.trim()) issues.push('Paradigm not set');
-        if (!(c.practices?.length)) issues.push('Practice not set');
+        if (!c.paradigm?.trim()) issues.push('Choose a Paradigm');
+        if (!(c.practices?.length)) issues.push('Choose at least one Practice');
       }
     } else if (step === 5) {
       const lb5 = this._lockedBaselines;
@@ -8595,7 +8867,7 @@ const Creator = {
       const bonusSph = M20.SPHERES.reduce((s, sph) => s + (lb5?.bonusSpheres?.[sph.id] || 0), 0);
       const used = Math.max(0, rawSph - bonusSph);
       const rem  = Math.max(0, M20.CREATION.sphereDots - used);
-      if (rem > 0) issues.push(`${rem} sphere dot${rem !== 1 ? 's' : ''} unspent`);
+      if (rem > 0) issues.push(`${rem} Sphere dot${rem !== 1 ? 's' : ''} left to spend`);
     } else if (step === 6) {
       // Advisory only — isCharacterComplete() skips the Finishing step, so this
       // surfaces in the sidebar without blocking finalisation.
@@ -8614,6 +8886,282 @@ const Creator = {
     return true;
   },
 
+  // Everything still missing before the character can be finalized, grouped by
+  // step: [{ step, label, issues }]. The Finishing step is advisory only.
+  missingByStep() {
+    const steps = this._steps();
+    const out = [];
+    for (let s = 0; s < steps.length - 1; s++) {
+      const issues = this.getStepIncomplete(s);
+      if (issues.length) out.push({ step: s, label: steps[s].label, issues });
+    }
+    return out;
+  },
+
+  /* ── Alerts above the step: what's missing, finalize checklist, restore ── */
+  // #creator-alerts sits outside #step-content, so it survives the re-render a
+  // dot click causes and can be refreshed live while the user fixes things.
+  _alertsEl() {
+    let el = document.getElementById('creator-alerts');
+    if (!el) {
+      const content = document.getElementById('step-content');
+      if (!content) return null;
+      el = document.createElement('div');
+      el.id = 'creator-alerts';
+      el.className = 'cr-alerts';
+      content.parentNode.insertBefore(el, content);
+    }
+    return el;
+  },
+
+  _renderAlerts() {
+    const host = this._alertsEl();
+    if (!host) return;
+    const parts = [];
+    if (this._restoreOffer) {
+      const r = this._restoreOffer;
+      const when = new Date(r.savedAt);
+      const whenTxt = isNaN(when) ? 'earlier' : when.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+      parts.push(`
+        <div class="cr-restore" role="region" aria-label="Unsaved changes found">
+          <div class="cr-restore-text"><strong>Unsaved changes found.</strong> This device kept a copy of ${r.char?.name?.trim() ? `<em>${escHtml(r.char.name.trim())}</em>` : 'this character'} from ${escHtml(whenTxt)} that was never saved.</div>
+          <div class="cr-restore-actions">
+            <button type="button" class="btn-primary cr-restore-yes">Restore</button>
+            <button type="button" class="btn-ghost cr-restore-no">Discard</button>
+          </div>
+        </div>`);
+    }
+    const last = this._steps().length - 1;
+    if (this.step === last) {
+      const missing = this.missingByStep();
+      parts.push(missing.length ? `
+        <div class="cr-missing cr-finalize-list" role="region" aria-labelledby="cr-fin-title">
+          <h3 class="cr-missing-title" id="cr-fin-title">Before you can finalize</h3>
+          <p class="cr-missing-sub">Finalizing locks in creation. Finish these first, or save a draft and come back.</p>
+          ${missing.map(m => `
+            <div class="cr-missing-group">
+              <button type="button" class="cr-missing-goto" data-goto-step="${m.step}">Step ${this._roman(m.step + 1)} · ${m.label}</button>
+              <ul class="cr-missing-list">${m.issues.map(i => `<li>${escHtml(i)}</li>`).join('')}</ul>
+            </div>`).join('')}
+        </div>` : `
+        <div class="cr-ready" role="status"><span class="cr-ready-mark" aria-hidden="true">✓</span> Every step is complete. Spend any freebies you want, then finalize.</div>`);
+    } else if (this._missingFor === this.step) {
+      const issues = this.getStepIncomplete(this.step);
+      const n = this._roman(this.step + 1);
+      parts.push(issues.length ? `
+        <div class="cr-missing" role="region" aria-labelledby="cr-missing-title" tabindex="-1">
+          <h3 class="cr-missing-title" id="cr-missing-title">Step ${n} isn't finished</h3>
+          <ul class="cr-missing-list">${issues.map(i => `<li>${escHtml(i)}</li>`).join('')}</ul>
+          <p class="cr-missing-sub">You can carry on and come back later; drafts save as they are.</p>
+          <div class="cr-missing-actions">
+            <button type="button" class="btn-primary cr-missing-continue">Continue anyway →</button>
+            <button type="button" class="btn-ghost cr-missing-dismiss">Keep editing</button>
+          </div>
+        </div>` : `
+        <div class="cr-ready" role="status" tabindex="-1"><span class="cr-ready-mark" aria-hidden="true">✓</span> Step ${n} is complete.
+          <button type="button" class="btn-secondary btn-sm cr-missing-continue">Next step →</button></div>`);
+    }
+    // Unchanged content is left alone so a live refresh never steals focus.
+    const html = parts.join('');
+    if (host._html !== html) { host.innerHTML = html; host._html = html; }
+    host.hidden = parts.length === 0;
+    if (!host._bound) {
+      host._bound = true;
+      host.addEventListener('click', e => {
+        if (e.target.closest('.cr-missing-continue')) { this._advance(); return; }
+        if (e.target.closest('.cr-missing-dismiss')) { this._missingFor = null; this._renderAlerts(); return; }
+        const go = e.target.closest('[data-goto-step]');
+        if (go) { this.goToStep(parseInt(go.dataset.gotoStep, 10)); return; }
+        if (e.target.closest('.cr-restore-yes')) { this._applyRestore(); return; }
+        if (e.target.closest('.cr-restore-no')) { this._discardRestore(); return; }
+      });
+    }
+  },
+
+  /* ── Search box for long pick-lists (archetypes, instruments, backgrounds) ── */
+  // Filters rows in place (no re-render, so typing keeps focus); the query is
+  // remembered per list so a dot click that re-renders the step keeps it.
+  _listSearchHTML(key, target, items, label) {
+    const q = (this._listQuery || {})[key] || '';
+    return `<div class="cr-search" data-search-key="${key}" data-search-target="${target}" data-search-items="${items}">
+      <input type="search" class="form-input cr-search-input" placeholder="Search ${label}…" aria-label="Search ${label}" value="${escHtml(q)}" autocomplete="off" spellcheck="false">
+      <span class="cr-search-count" aria-live="polite"></span>
+    </div>`;
+  },
+  _attachListSearch(content) {
+    content.querySelectorAll('.cr-search').forEach(box => {
+      const inp = box.querySelector('.cr-search-input');
+      const count = box.querySelector('.cr-search-count');
+      const apply = () => {
+        if (!this._listQuery) this._listQuery = {};
+        this._listQuery[box.dataset.searchKey] = inp.value;
+        const host = content.querySelector(box.dataset.searchTarget);
+        if (!host) return;
+        const q = inp.value.trim().toLowerCase();
+        const rows = [...host.querySelectorAll(box.dataset.searchItems)];
+        let shown = 0;
+        rows.forEach(r => {
+          const tips = [r, ...r.querySelectorAll('[data-tip]')].map(e => e.dataset?.tip || '').join(' ');
+          const hit = !q || `${r.textContent} ${tips}`.toLowerCase().includes(q);
+          r.classList.toggle('cr-search-hidden', !hit);
+          if (hit) shown++;
+        });
+        count.textContent = q ? `${shown} of ${rows.length}` : '';
+        let empty = host.nextElementSibling?.classList.contains('cr-search-empty') ? host.nextElementSibling : null;
+        if (q && !shown) {
+          if (!empty) { empty = document.createElement('p'); empty.className = 'cr-search-empty'; host.insertAdjacentElement('afterend', empty); }
+          empty.textContent = `Nothing matches “${inp.value.trim()}”.`;
+        } else if (empty) empty.remove();
+      };
+      inp.addEventListener('input', apply);
+      inp.addEventListener('keydown', e => { if (e.key === 'Escape' && inp.value) { e.stopPropagation(); inp.value = ''; apply(); } });
+      apply();
+    });
+  },
+
+  // Jump to a step (sidebar, finalize checklist) with a history entry.
+  goToStep(s) {
+    if (isNaN(s) || s === this.step) return;
+    const steps = this._steps();
+    if (this.step === steps.length - 1) this._lockedBaselines = null;
+    this.step = Math.max(0, Math.min(s, steps.length - 1));
+    if (this.step === steps.length - 1) this._lockBaselines();
+    this.renderStep();
+    const stepState = { page: 'creator', step: this.step };
+    if (this.editId) stepState.charId = this.editId;
+    history.pushState(stepState, '', typeof Router !== 'undefined' && Router.pathFor ? (Router.pathFor(stepState) ?? location.pathname) : location.pathname);
+  },
+
+  /* ── Unsaved changes: snapshot, local autosave, leave guard ────────────── */
+  // Transient keys (_chronicleRules etc.) are not the user's edits.
+  _snap() {
+    try { return JSON.stringify(this.char, (k, v) => (k && k[0] === '_' && k !== '_join_code') ? undefined : v); }
+    catch { return ''; }
+  },
+  isDirty() { return !!this.char && this._baseline != null && this._snap() !== this._baseline; },
+  _markClean() { this._baseline = this._snap(); this._clearAutosave(); },
+
+  _autosaveKey(id = this.editId) {
+    const uid = App.currentUser?.id || 'anon';
+    const who = id ? `id-${id}` : `new-${this.charType}${this._isNephandi() ? '-nephandi' : ''}`;
+    return `chantry-creator-autosave-${uid}-${who}`;
+  },
+  _autosave() {
+    if (!this.char || this._baseline == null) return;
+    try {
+      if (this.isDirty()) {
+        localStorage.setItem(this._autosaveKey(), JSON.stringify({
+          v: 1, savedAt: new Date().toISOString(), step: this.step, charType: this.charType, editId: this.editId || null,
+          char: JSON.parse(this._snap()),
+        }));
+      } else {
+        localStorage.removeItem(this._autosaveKey());
+      }
+    } catch { /* storage full or blocked: the guard still warns */ }
+  },
+  _clearAutosave() {
+    try {
+      localStorage.removeItem(this._autosaveKey());
+      // A new character that has just been saved for the first time also
+      // leaves a "new" copy behind.
+      if (this.editId) localStorage.removeItem(this._autosaveKey(null));
+    } catch {}
+  },
+  _checkRestore() {
+    this._restoreOffer = null;
+    try {
+      const raw = localStorage.getItem(this._autosaveKey());
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      if (!saved || !saved.char || saved.charType !== this.charType) return;
+      const savedSnap = JSON.stringify(saved.char);
+      if (savedSnap === this._baseline) { localStorage.removeItem(this._autosaveKey()); return; }
+      this._restoreOffer = saved;
+    } catch {}
+  },
+  _applyRestore() {
+    const r = this._restoreOffer;
+    this._restoreOffer = null;
+    if (!r) return;
+    const keep = {};
+    Object.keys(this.char).forEach(k => { if (k[0] === '_' && k !== '_join_code') keep[k] = this.char[k]; });
+    this.char = { ...this.defaultChar(this.charType), ...r.char, ...keep };
+    PrismUI.ensure(this.char);
+    this._lockedBaselines = null;
+    this.step = Math.max(0, Math.min(r.step || 0, this._steps().length - 1));
+    if (this.step === this._steps().length - 1) this._lockBaselines();
+    this._renderSidebarSteps();
+    this.renderStep();
+    this.updateFreebieDisplay();
+    this._autosave();
+    toast('Unsaved changes restored. Save a draft to keep them.');
+  },
+  _discardRestore() {
+    this._restoreOffer = null;
+    try { localStorage.removeItem(this._autosaveKey()); } catch {}
+    this._renderAlerts();
+  },
+
+  // Called by App.showPage before it leaves the creator. Returns true when it
+  // has taken over (asked the user); `proceed` finishes the navigation.
+  guardLeave(proceed) {
+    if (this._leaving || !document.getElementById('page-creator')?.classList.contains('active') || !this.isDirty()) return false;
+    this._autosave();
+    // A browser Back has already moved the URL: put the creator's entry back
+    // so "Stay" leaves the address bar where the user still is.
+    if (App._popping) {
+      const st = { page: 'creator', step: this.step };
+      if (this.editId) st.charId = this.editId;
+      history.pushState(st, '', (typeof Router !== 'undefined' && Router.pathFor?.(st)) || location.pathname);
+    }
+    const go = () => {
+      App.closeModal();
+      this._leaving = true;
+      try { proceed(); } finally { this._leaving = false; }
+    };
+    App.showModal('Leave without saving?', `
+      <p>You have changes to ${this.char.name?.trim() ? `<strong>${escHtml(this.char.name.trim())}</strong>` : 'this character'} that aren't saved yet.</p>
+      <p class="settings-hint">If you leave now, a copy stays on this device and you'll be offered it the next time you open this character.</p>
+      <div class="cr-leave-alt"><button type="button" class="btn-ghost" id="cr-leave-discard">Leave without saving</button></div>`,
+      async () => {
+        const btn = document.getElementById('modal-confirm');
+        if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+        const ok = await this.saveDraft();
+        if (ok) go();
+        else if (btn) { btn.disabled = false; btn.textContent = 'Save draft and leave'; }
+      }, 'Save draft and leave', 'btn-primary');
+    const cancel = document.querySelector('#modal-overlay .modal-footer .btn-ghost');
+    if (cancel) { cancel.textContent = 'Stay'; setTimeout(() => cancel.focus(), 60); }   // the safe choice first
+    document.getElementById('cr-leave-discard')?.addEventListener('click', go);
+    return true;
+  },
+
+  // One-time page-level wiring: edit tracking for autosave + live alerts, and
+  // the browser-level unsaved-changes prompt.
+  _bindOnce() {
+    if (this._bound) return;
+    this._bound = true;
+    const page = document.getElementById('page-creator');
+    let t = null;
+    const onEdit = () => {
+      clearTimeout(t);
+      t = setTimeout(() => {
+        if (!page.classList.contains('active')) return;
+        this._autosave();
+        this.updateNav();
+        this.updateSidebar();
+        if (this._missingFor === this.step || this.step === this._steps().length - 1) this._renderAlerts();
+      }, 350);
+    };
+    ['input', 'change', 'click'].forEach(ev => page?.addEventListener(ev, onEdit));
+    window.addEventListener('beforeunload', e => {
+      if (!page?.classList.contains('active') || !this.isDirty()) return;
+      this._autosave();
+      e.preventDefault();
+      e.returnValue = '';
+    });
+  },
+
   updateSidebar() {
     $$('.step-item').forEach(el => {
       const s      = parseInt(el.dataset.step);
@@ -8623,7 +9171,14 @@ const Creator = {
       const issues = this.getStepIncomplete(s);
       el.classList.toggle('step-incomplete', issues.length > 0 && !active);
       el.title = issues.length > 0 && !active ? issues.join('\n') : '';
+      if (active) el.setAttribute('aria-current', 'step'); else el.removeAttribute('aria-current');
     });
+    const prog = document.getElementById('step-progress');
+    if (prog) {
+      const n = this._steps().length;
+      prog.innerHTML = `<span class="step-progress-cur">${this.step + 1}</span><span class="step-progress-sep" aria-hidden="true">/</span><span>${n}</span>`;
+      prog.setAttribute('aria-label', `Step ${this.step + 1} of ${n}`);
+    }
     // Phone stepper (≤900px) scrolls horizontally: centre the active step.
     const ol = document.getElementById('step-list');
     const cur = ol?.querySelector('.step-item.active');
@@ -8779,8 +9334,27 @@ const Creator = {
     }
   },
 
+  // Next on an incomplete step first shows what's missing (once per visit);
+  // "Continue anyway" or a second Next goes on. Nothing is ever blocked —
+  // drafts may be saved incomplete.
   nextStep() {
     const steps = this._steps();
+    if (this.step < steps.length - 1 && this._missingFor !== this.step && this.getStepIncomplete(this.step).length) {
+      this._missingFor = this.step;
+      this._renderAlerts();
+      const panel = document.querySelector('#creator-alerts .cr-missing');
+      if (panel) {
+        panel.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+        panel.focus({ preventScroll: true });
+      }
+      return;
+    }
+    this._advance();
+  },
+
+  _advance() {
+    const steps = this._steps();
+    this._missingFor = null;
     if (this.step < steps.length - 1) {
       this.step++;
       // Lock creation baselines on entering the final (Finishing) step.
@@ -9060,6 +9634,7 @@ const Creator = {
     const spent     = this.freebieSpent();
     const remaining = pool - spent;
     const breakdown = this.calcFreebieBreakdown();
+    const missing   = this.missingByStep();
 
     const rowsHtml = breakdown.length
       ? breakdown.map(l => `
@@ -9075,14 +9650,24 @@ const Creator = {
         ? `<div class="fin-remaining fin-remaining-over">${-remaining} point${-remaining !== 1 ? 's' : ''} over budget!</div>`
         : `<div class="fin-remaining fin-remaining-ok">All ${pool} freebie points spent.</div>`;
 
+    const missingHtml = missing.length ? `
+          <div class="fin-missing" role="alert">
+            <div class="fin-section-label">Still missing</div>
+            ${missing.map(m => `<div class="fin-missing-step">Step ${this._roman(m.step + 1)} · ${m.label}</div>
+              <ul>${m.issues.map(i => `<li>${escHtml(i)}</li>`).join('')}</ul>`).join('')}
+          </div>` : '';
+    const blocked = missing.length > 0 || remaining < 0;
+    const why = missing.length ? 'Finish the missing items before finalizing' : 'Resolve the freebie point overspend before finalizing';
+
     const overlay = document.createElement('div');
     overlay.className = 'fin-overlay';
     overlay.innerHTML = `
-      <div class="fin-box">
+      <div class="fin-box" role="dialog" aria-modal="true" aria-labelledby="fin-title">
         <div class="fin-header">
-          <div class="fin-title">Finalize Character</div>
+          <div class="fin-title" id="fin-title">Finalize Character</div>
         </div>
         <div class="fin-body">
+          ${missingHtml}
           <div class="fin-section-label">Freebie Points Summary</div>
           <div class="fin-rows">${rowsHtml}</div>
           <div class="fin-total">
@@ -9093,28 +9678,56 @@ const Creator = {
           <div class="fin-warning">
             ⚠ Once finalized, freebie points can no longer be adjusted. Any unspent points will be lost. This cannot be undone.
           </div>
+          <div class="fin-error" role="alert" hidden></div>
         </div>
         <div class="fin-footer">
           <button class="btn-ghost fin-cancel-btn">Go Back</button>
-          <button class="btn-primary fin-confirm-btn" ${remaining < 0 ? 'disabled title="Resolve the freebie point overspend before finalizing"' : ''}>Confirm &amp; Finalize</button>
+          <button class="btn-primary fin-confirm-btn" ${blocked ? `disabled title="${why}"` : ''}>Confirm &amp; Finalize</button>
         </div>
       </div>`;
     document.body.appendChild(overlay);
-    const close = () => overlay.remove();
+    const opener = document.activeElement;
+    const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey, true); opener?.focus?.(); };
+    const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+    document.addEventListener('keydown', onKey, true);
     overlay.querySelector('.fin-cancel-btn').addEventListener('click', close);
-    overlay.querySelector('.fin-confirm-btn').addEventListener('click', () => {
-      if (remaining < 0) { toast('You are over budget on freebie points — remove some purchases first.', 'error'); return; }
-      close();
-      this.saveCharacter();
+    const confirmBtn = overlay.querySelector('.fin-confirm-btn');
+    (blocked ? overlay.querySelector('.fin-cancel-btn') : confirmBtn).focus();
+    confirmBtn.addEventListener('click', async () => {
+      if (blocked) return;
+      const errBox = overlay.querySelector('.fin-error');
+      errBox.hidden = true;
+      confirmBtn.disabled = true;
+      confirmBtn.textContent = 'Finalizing…';
+      const res = await this.saveCharacter({ quiet: true });
+      if (res.ok || res.handled) { close(); return; }
+      // Keep the dialog open and say what the server said.
+      errBox.textContent = res.error;
+      errBox.hidden = false;
+      confirmBtn.disabled = false;
+      confirmBtn.innerHTML = 'Confirm &amp; Finalize';
     });
   },
 
+  // The server's own reason for a refused save, not a generic message.
+  _serverError(err, fallback) {
+    if (err?.body?.error) return String(err.body.error);
+    if (err instanceof TypeError) return 'Could not reach the server. Check your connection and try again.';
+    const txt = String(err?.message || '').trim();
+    if (txt && txt.length < 300 && !/^\s*</.test(txt)) return txt;
+    return fallback;
+  },
+
+  // A draft may be saved incomplete, even without a name: the server needs one,
+  // so a blank name is stored as UNNAMED (and shown blank again on load).
+  // Returns true when saved.
   async saveDraft() {
-    if (!this.char.name.trim()) { toast('Enter a name first.', 'error'); return; }
     this.char.is_draft = 1;
-    const payload = ('_join_code' in this.char)
+    const base = ('_join_code' in this.char)
       ? { ...this.char, join_code: this.char._join_code }
-      : this.char;
+      : { ...this.char };
+    if (!String(base.name || '').trim()) base.name = this.UNNAMED;
+    const payload = base;
     try {
       let saved;
       if (this.editId) {
@@ -9126,11 +9739,18 @@ const Creator = {
         App.currentCharId = saved.id;
         toast('Draft saved as new character.');
       }
+      this._markClean();
       RulesUI.afterSave(saved, this);
-    } catch (err) { if (!RulesUI.onRejected(err, this)) toast('Save failed.', 'error'); }
+      return true;
+    } catch (err) {
+      if (!RulesUI.onRejected(err, this)) toast(`Draft not saved: ${this._serverError(err, 'the server refused it.')}`, 'error');
+      return false;
+    }
   },
 
-  async saveCharacter() {
+  // Returns { ok } on success, { handled } when the rules panel already
+  // explained a refusal, or { error } with the server's message.
+  async saveCharacter(opts = {}) {
     this.char.is_draft = 0;
     // Persist the creation baselines so that future XP spending doesn't
     // retroactively inflate the freebie calculation. Once locked, the
@@ -9151,6 +9771,7 @@ const Creator = {
         char = await API.create(payload);
         toast('Character created. The Awakening is complete.');
       }
+      this._markClean();
       App.currentCharId = char.id;
       Sheet.sharedToken = null;
       Sheet.render(char);
@@ -9158,20 +9779,85 @@ const Creator = {
       App.showPage('sheet');
       App.trackRecentView(char.id);
       RulesUI.afterSave(char, null);
+      return { ok: true };
     } catch (err) {
-      if (RulesUI.onRejected(err, this)) { this.char.is_draft = 1; return; }
-      toast('Failed to save character.', 'error');
+      this.char.is_draft = 1;
+      if (RulesUI.onRejected(err, this)) return { handled: true };
+      const error = this._serverError(err, 'The server refused to finalize this character.');
+      if (!opts.quiet) toast(`Not finalized: ${error}`, 'error');
+      return { error };
     }
   },
 
   /* ─── Helpers ──────────────────────────────────────────────── */
+  // `title` is the step's name only: the "Step IV" number is derived from the
+  // current position so it always matches the sidebar, whichever step list
+  // (Mage, Mortal, Sorcerer) is active.
   stepHeader(title, quote, instructions) {
     return `
     <div class="step-header">
-      <h2 class="step-title">${title}</h2>
+      <h2 class="step-title"><span class="step-title-num">Step ${this._roman(this.step + 1)}</span><span class="step-title-sep" aria-hidden="true"> · </span>${title}</h2>
       <p class="step-quote">${quote}</p>
       ${instructions ? `<div class="step-instructions">${instructions}</div>` : ''}
     </div>`;
+  },
+
+  // Finishing-step building blocks shared by the Mortal and Sorcerer flows so
+  // they look and read like the Mage one.
+  _fbDetails({ title, costId, hint = '', note = '', body = '', open = false }) {
+    return `
+      <details class="fb-details"${open ? ' open' : ''}>
+        <summary class="fb-details-summary">
+          ${title} <span class="fb-details-cost" id="${costId}"></span>
+          ${hint ? `<span class="fb-details-hint">${hint}</span>` : ''}
+        </summary>
+        ${note ? `<div class="fb-section-note">${note}</div>` : ''}
+        ${body}
+      </details>`;
+  },
+  _fbBankHTML(pool, remaining) {
+    return `
+      <div class="fb-bank" id="fb-bank">
+        <div class="fb-bank-inner">
+          <div class="fb-bank-label">Freebie Points</div>
+          <div class="fb-bank-bar" id="fb-bar">${Array.from({ length: pool }, (_, i) => `<span class="fb-pip ${i < remaining ? 'available' : 'spent'}"></span>`).join('')}</div>
+          <div class="fb-bank-numbers">
+            <span id="fb-remaining" class="${remaining < 0 ? 'fb-over' : ''}">${remaining}</span>
+            <span class="fb-bank-of">of ${pool} remaining</span>
+          </div>
+        </div>
+      </div>`;
+  },
+  _mfDetailsHTML(opts = {}) {
+    const cap = this.flawCapRule() || 7;
+    return `
+      <details class="fb-details mf-details">
+        <summary class="fb-details-summary">
+          Merits <span class="fb-details-cost" id="mf-cost-merits"></span>
+          <span class="fb-details-hint">cost freebie points${opts.meritRef ? ` &middot; <span class="page-ref">${opts.meritRef}</span>` : ''}</span>
+        </summary>
+        <div class="fb-section-note">Click a Merit to add it; click again to remove. Variable-cost Merits show a dropdown — choose your level first, then click the row to activate.${opts.meritNote ? ' ' + opts.meritNote : ''}</div>
+        <div id="fb-merits" class="mf-list"></div>
+      </details>
+      <details class="fb-details mf-details">
+        <summary class="fb-details-summary">
+          Flaws <span class="fb-details-cost" id="mf-cost-flaws"></span>
+          <span class="fb-details-hint">grant bonus freebie points (max +${cap})${opts.flawRef ? ` &middot; <span class="page-ref">${opts.flawRef}</span>` : ''}</span>
+        </summary>
+        <div class="fb-section-note">Taking a Flaw grants bonus freebie points equal to its cost (max +${cap} total). Click to toggle. Variable-cost Flaws show a dropdown — select your level before clicking.</div>
+        <div id="fb-flaws" class="mf-list"></div>
+      </details>`;
+  },
+  _finishingNotesHTML() {
+    return `
+      <div class="summary-section" style="margin-top:1.5rem">
+        <div class="summary-section-title">Character Description &amp; Notes</div>
+        <p class="step-instructions" style="margin:0 0 0.75rem">Gender, pronouns, motivation and description live on Step I, and on your sheet afterwards.</p>
+        <div class="form-group">
+          <label for="f-notes">Storyteller Notes / Additional Details</label>
+          <textarea id="f-notes" rows="3" placeholder="Goals, connections, hooks, special notes...">${escHtml(this.char.notes || '')}</textarea>
+        </div>
+      </div>`;
   },
 
   /* ══════════════════════════════════════════════════════════════
@@ -9243,7 +9929,7 @@ const Creator = {
       `<option value="${con}" ${c.concept === con ? 'selected' : ''}>${con || '— choose or type below —'}</option>`).join('');
 
     return `
-    ${this.stepHeader(fallen ? 'Step One: Concept & the Fall' : 'Step One: Concept & Identity',
+    ${this.stepHeader(fallen ? 'Concept &amp; the Fall' : 'Concept &amp; Identity',
       M20.QUOTES.step1,
       fallen
         ? `Choose your <strong>Concept</strong>, how your mage <strong>Fell</strong>, their <strong>sect</strong>, <strong>Abyssal Essence</strong> and <strong>Archetypes</strong>. The Fallen build on the same chassis as any mage. <span class="page-ref">M20 p. 254–260 · BotF pp. 55–60</span>`
@@ -9328,6 +10014,7 @@ const Creator = {
         </span>
       </span>
     </div>
+    ${this._listSearchHTML('archetypes', '#archetype-grid', '.archetype-card, .archetype-list-row', 'archetypes')}
     <div class="${archView === 'list' ? 'archetype-list' : 'archetype-grid'}" id="archetype-grid">
       ${archetypeCards}
     </div>
@@ -9545,7 +10232,7 @@ const Creator = {
     }).join('');
 
     return `
-    ${this.stepHeader('Step Two: Attributes',
+    ${this.stepHeader('Attributes',
       M20.QUOTES.step2,
       `Rank your three Attribute categories as <strong>Primary (7 pts)</strong>, <strong>Secondary (5 pts)</strong>, and <strong>Tertiary (3 pts)</strong>. All attributes begin at 1. Distribute the bonus points within each category. Maximum 5 dots per attribute. <span class="page-ref">M20 p. 258</span>`)}
     ${priorityHtml}
@@ -9687,7 +10374,7 @@ const Creator = {
     }).join('');
 
     return `
-    ${this.stepHeader('Step Three: Abilities',
+    ${this.stepHeader('Abilities',
       M20.QUOTES.step3,
       `Rank Talents, Skills, and Knowledges as <strong>Primary (13 pts)</strong>, <strong>Secondary (9 pts)</strong>, and <strong>Tertiary (5 pts)</strong>. Maximum <strong>3 dots</strong> in any Ability at character creation. Secondary Abilities are optional and cost <strong>3 freebie pts/dot</strong> — add them below each group. <span class="page-ref">M20 p. 259, 275</span>`)}
     ${priorityHtml}
@@ -9740,7 +10427,7 @@ const Creator = {
     }).join('');
 
     return `
-    ${this.stepHeader('Step Four: Advantages — Backgrounds',
+    ${this.stepHeader('Advantages',
       M20.QUOTES.step4,
       `Distribute <strong>7 dots</strong> among the Backgrounds below. Each dot represents one level of a background. Backgrounds marked <em>[2× cost]</em> cost two dots per rating during character creation. <span class="page-ref">M20 p. 259, 301–328</span>`)}
 
@@ -9753,6 +10440,7 @@ const Creator = {
         </span>
       </div>
       ${bonusBgHtml}
+      ${this._listSearchHTML('backgrounds', '#bg-rows', '.attr-row', 'backgrounds')}
       <div id="bg-rows">${bgRows}</div>
     </div>
 
@@ -9985,7 +10673,7 @@ const Creator = {
       : `Define your mage's <strong>Paradigm</strong> (what they believe about the nature of reality), <strong>Practice</strong> (how they work their magic), and <strong>Instruments</strong> (the tools and foci they use). <span class="page-ref">M20 p. 259</span>`;
 
     return `
-    ${this.stepHeader('Step Five: Focus & Practice',
+    ${this.stepHeader('Focus &amp; Practice',
       M20.QUOTES.step5,
       stepInstr)}
 
@@ -10005,6 +10693,7 @@ const Creator = {
         <span class="inst-hint">${selectedInstruments.length >= 7 ? ' ✓' : ' (~7 recommended)'}</span>
       </div>
     </div>
+    ${this._listSearchHTML('instruments', '#instrument-list', '.instrument-item', 'instruments')}
     <div class="instrument-list" id="instrument-list">${instrumentRows}</div>
     <div class="instrument-custom-adder">
       <input type="text" id="f-custom-instrument" placeholder="Add a custom instrument\u2026" />
@@ -10138,7 +10827,7 @@ const Creator = {
     }).join('');
 
     return `
-    ${this.stepHeader(isFallen ? 'Step Six: Qlippothic Spheres' : 'Step Six: Spheres',
+    ${this.stepHeader(isFallen ? 'Qlippothic Spheres' : 'Spheres',
       M20.QUOTES.step6,
       `Distribute <strong>${totalDots} dots</strong> among the Spheres. Your <strong>Affinity Sphere</strong> receives its first dot automatically (included in the 6). Maximum 5 dots per Sphere.${
         isFallen ? ' The Fallen work the same nine Arts; only the Qlipha each answers to differs.' : ''
@@ -10407,7 +11096,7 @@ const Creator = {
     const remaining = this.freebiesPool() - total;
 
     return `
-    ${this.stepHeader('Step Seven: Finishing Touches',
+    ${this.stepHeader('Finishing Touches',
       M20.QUOTES.step7,
       `Spend your <strong>${this.freebiesPool()} Freebie Points</strong> to push traits beyond creation allocations, or raise core stats. Click dots in any section below — the bank updates live. <span class="page-ref">M20 p. 259</span>`)}
 
@@ -10526,6 +11215,41 @@ const Creator = {
 
   renderSummary() {
     const c = this.char;
+    const row = (label, val) => `<div class="summary-row"><span class="summary-row-label">${label}</span><span class="summary-row-value">${val}</span></div>`;
+    const subhead = t => `<div class="summary-subhead">${t}</div>`;
+    const notableAttrs = () => ['strength','dexterity','stamina','charisma','manipulation','appearance','perception','intelligence','wits']
+      .filter(id => (c[id] || 1) > 1)
+      .map(id => row(id.charAt(0).toUpperCase() + id.slice(1), c[id])).join('') || '<p class="summary-empty">All Attributes at 1</p>';
+    if (this._mortalLike()) {
+      const sorc = this.charType === 'sorcerer';
+      const aff = sorc ? SorcererUI.affiliation(c) : null;
+      const bgs = Object.entries(c.backgrounds || {}).filter(([, v]) => v > 0)
+        .map(([id, v]) => row(escHtml(((sorc ? SorcererUI.backgrounds(c) : M20.BACKGROUNDS).find(b => b.id === id) || {}).name || id), v)).join('') || '<p class="summary-empty">No Backgrounds</p>';
+      const v = c.virtues || {};
+      const numina = sorc
+        ? (SorcererUI.numinaIds(c).map(id => { const n = SORCERER.numenById(id); return row(escHtml(n ? n.name : ((c.numina[id] || {}).custom_name || id)), SorcererUI.rating(c, id)); }).join('') || '<p class="summary-empty">No Numina chosen</p>')
+        : '';
+      return `
+      <div class="form-grid">
+        <div>
+          ${row('Name', escHtml(c.name || '—'))}
+          ${row('Concept', escHtml(c.concept || '—'))}
+          ${sorc ? row('Affiliation', escHtml(aff ? aff.name : (c.affiliation || '—'))) + row('Essence', escHtml(c.essence || '—')) : ''}
+          ${row('Nature / Demeanor', `${escHtml(c.nature || '—')} / ${escHtml(c.demeanor || '—')}`)}
+          ${subhead('Notable Attributes')}
+          ${notableAttrs()}
+        </div>
+        <div>
+          ${subhead('Backgrounds')}
+          ${bgs}
+          ${sorc ? subhead(escHtml(SorcererUI.styleLabel(c))) + numina : subhead('Virtues') + row('Conscience', v.conscience || 1) + row('Self-Control', v.self_control || 1) + row('Courage', v.courage || 1)}
+          <div style="margin-top:0.8rem">
+            ${sorc ? '' : row('Humanity', c.humanity || 0)}
+            ${row('Willpower', c.willpower || 1)}
+          </div>
+        </div>
+      </div>`;
+    }
     const topAttrs = ['strength','dexterity','stamina','charisma','manipulation','appearance','perception','intelligence','wits']
       .map(id => ({ id, name: id.charAt(0).toUpperCase() + id.slice(1), val: c[id] || 1 }))
       .filter(a => a.val > 1)
@@ -10722,10 +11446,10 @@ const Creator = {
 
     const sorc = this.charType === 'sorcerer';
     return `
-      ${sorc ? this.stepHeader('Step I — Concept &amp; Affiliation',
+      ${sorc ? this.stepHeader('Concept &amp; Affiliation',
         '"Hedge wizards and psychics dwell on the edges of those shadows and of human society."',
         'Choose your sorcerer\'s concept, the society that taught them, their Nature, Demeanor and Essence. <span class="page-ref">Sorcerer p. 103</span>')
-      : this.stepHeader('Step I — Concept',
+      : this.stepHeader('Concept',
         '"It takes uncommon strength of will to fight monsters alone in the night."',
         'Choose your hunter\'s concept, motivation, and the two masks they wear: Nature (inner self) and Demeanor (outward face).')}
 
@@ -10796,6 +11520,7 @@ const Creator = {
           </span>
         </span>
       </div>
+      ${this._listSearchHTML('archetypes', '#archetype-grid', '.archetype-card, .archetype-list-row', 'archetypes')}
       <div class="${archView === 'list' ? 'archetype-list' : 'archetype-grid'}" id="archetype-grid">
         ${archetypeCards}
       </div>
@@ -10876,7 +11601,7 @@ const Creator = {
     };
 
     return `
-      ${this.stepHeader('Step II — Attributes',
+      ${this.stepHeader('Attributes',
         '"All character creation begins with raw acumen — the body, the mind, the spirit."',
         `Distribute <strong>6 / 4 / 3</strong> dots across Physical, Social, and Mental. Each Attribute starts at 1 (free). Drag the tiers below to choose your priority. Hover the <strong>?</strong> for the Attribute's meaning; the line beneath each name is the flavor for the dots you have.`)}
 
@@ -10998,7 +11723,7 @@ const Creator = {
     };
 
     return `
-      ${this.stepHeader('Step III — Abilities',
+      ${this.stepHeader('Abilities',
         '"Skills are the tools of the hunt — without them you are prey, however brave."',
         `Distribute <strong>${pools.primary} / ${pools.secondary} / ${pools.tertiary}</strong> dots across Talents, Skills, and Knowledges. No Ability may exceed <strong>3</strong> at creation; the fourth and fifth dots can only be bought with freebies in the final step. Hover the <strong>?</strong> for the Ability's meaning; the line beneath the name shows the flavor for the dots you have. Need an ability not on the list? Use the secondary or custom-ability adders at the bottom of each column.`)}
 
@@ -11067,7 +11792,7 @@ const Creator = {
     };
 
     return `
-      ${this.stepHeader('Step IV — Advantages &amp; Virtues',
+      ${this.stepHeader('Advantages &amp; Virtues',
         '"What sets a hunter apart from prey is not strength of arm, but strength of soul."',
         `<strong>5</strong> Background dots and <strong>7</strong> Virtue dots. Each Virtue starts at 1 (free) — distribute the remaining 7 across Conscience, Self-Control, and Courage. Humanity and Willpower are derived from these in the final step.`)}
 
@@ -11077,7 +11802,8 @@ const Creator = {
           ${this._mortalPoolCounter('Background', bgUsed, bgPool, M20.FREEBIE_COSTS_MORTAL.background.cost)}
         </div>
         <p class="step-note">Mortal-appropriate Backgrounds only. Mage and Vampire-specific ones (Avatar, Wonder, Chantry, etc.) are not available; Armory, Base of Operations and Guide will arrive in a later update.</p>
-        <div class="mortal-bg-grid">
+        ${this._listSearchHTML('backgrounds', '#mortal-bg-grid', '.mortal-trait-row', 'backgrounds')}
+        <div class="mortal-bg-grid" id="mortal-bg-grid">
           ${bgs.map(bgRow).join('')}
         </div>
       </div>
@@ -11272,106 +11998,41 @@ const Creator = {
       `${M20.FREEBIE_COSTS_MORTAL.willpower.cost} pt/dot`, 'willpower', null, '', 99,
       `Base: Courage (${c.virtues.courage})`, lb.willpower || 1);
 
-    // Freebie bank — same DOM ids as Awakened so updateFreebieBank() finds it.
-    const pipsHtml = Array.from({length: pool}, (_, i) =>
-      `<span class="fb-pip ${i < remaining ? 'available' : 'spent'}"></span>`).join('');
-
+    // Same structure as the Mage Finishing step: freebie bank, collapsible
+    // sections with their cost and rule, Merits & Flaws, notes, summary.
+    const K = M20.FREEBIE_COSTS_MORTAL;
+    const fbd = this._fbDetails.bind(this);
     return `
-      ${this.stepHeader('Step V — Finishing Touches',
+      ${this.stepHeader('Finishing Touches',
         '"Now the steel is forged — only the temper remains."',
-        `Spend your <strong>${pool} Freebie Points</strong> to push traits beyond their creation allocations, raise Humanity or Willpower above their derived values, or pick up Merits and Flaws. Click any dot to spend; click a filled dot to refund. <span class="page-ref">HH II p. 35, 41</span>`)}
+        `Spend your <strong>${pool} Freebie Points</strong> to push traits beyond their creation allocations, raise Humanity or Willpower above their derived values, or pick up Merits and Flaws. Click dots in any section below — the bank updates live. <span class="page-ref">HH II p. 35, 41</span>`)}
 
-      <!-- Freebie bank -->
-      <div class="fb-bank" id="fb-bank">
-        <div class="fb-bank-inner">
-          <div class="fb-bank-label">Freebie Points</div>
-          <div class="fb-bank-bar" id="fb-bar">${pipsHtml}</div>
-          <div class="fb-bank-numbers">
-            <span id="fb-remaining" class="${remaining < 0 ? 'fb-over' : ''}">${remaining} of ${pool} remaining</span>
-          </div>
-        </div>
-      </div>
+      ${this._fbBankHTML(pool, remaining)}
 
-      <!-- Attributes -->
-      <details class="fb-section" id="fb-attrs">
-        <summary class="fb-section-summary">
-          <span class="fb-section-title">Attributes</span>
-          <span class="fb-section-cost" id="fb-cost-attrs"></span>
-          <span class="fb-section-caret"></span>
-        </summary>
-        <div class="fb-cols-3">${attrSection}</div>
-      </details>
-
-      <!-- Abilities -->
-      <details class="fb-section" id="fb-abilities">
-        <summary class="fb-section-summary">
-          <span class="fb-section-title">Abilities</span>
-          <span class="fb-section-cost" id="fb-cost-abilities"></span>
-          <span class="fb-section-caret"></span>
-        </summary>
-        <div class="fb-cols-3">${abilSection}</div>
-      </details>
-
-      <!-- Backgrounds -->
-      <details class="fb-section" id="fb-bgs">
-        <summary class="fb-section-summary">
-          <span class="fb-section-title">Backgrounds</span>
-          <span class="fb-section-cost" id="fb-cost-bgs"></span>
-          <span class="fb-section-caret"></span>
-        </summary>
-        <div class="fb-group">${bgRows}</div>
-      </details>
-
-      <!-- Virtues -->
-      <details class="fb-section" id="fb-virtues">
-        <summary class="fb-section-summary">
-          <span class="fb-section-title">Virtues</span>
-          <span class="fb-section-cost" id="fb-cost-virtues"></span>
-          <span class="fb-section-caret"></span>
-        </summary>
-        <div class="fb-group">${virtueRows}</div>
-      </details>
-
-      <!-- Core Stats: Humanity + Willpower -->
-      <details class="fb-section" id="fb-corestats">
-        <summary class="fb-section-summary">
-          <span class="fb-section-title">Humanity &amp; Willpower</span>
-          <span class="fb-section-cost" id="fb-cost-corestats"></span>
-          <span class="fb-section-caret"></span>
-        </summary>
-        <div class="fb-group">${humanityRow}${willpowerRow}</div>
-      </details>
-
-      <!-- Numina (Hunters Hunted II, Ch. 4) -->
-      <details class="fb-section" id="fb-numina-section">
-        <summary class="fb-section-summary">
-          <span class="fb-section-title">Numina</span>
-          <span class="fb-section-cost" id="fb-cost-numina"></span>
-          <span class="fb-section-caret"></span>
-        </summary>
-        <div class="fb-section-note">Mystical and psychic powers — <strong>${M20.FREEBIE_COSTS_MORTAL.numina.cost} pts/dot</strong>. True Faith is capped at 1 dot at creation. Rarely does a mortal possess more than a single class (Hedge Magic, Psychic Numina, or True Faith); Storyteller approval required to mix. <span class="page-ref">HH II Ch. 4</span></div>
-        <div id="fb-numina">${this._renderMortalNuminaSection()}</div>
-      </details>
-
-      <!-- Merits & Flaws -->
-      <details class="fb-section" id="fb-merits-section">
-        <summary class="fb-section-summary">
-          <span class="fb-section-title">Merits</span>
-          <span class="fb-section-cost" id="mf-cost-merits"></span>
-          <span class="fb-section-caret"></span>
-        </summary>
-        <div class="fb-section-note">Click a Merit to add it; click again to remove. Variable-cost Merits show a dropdown — choose your level first, then click the row to activate.</div>
-        <div id="fb-merits" class="mf-list"></div>
-      </details>
-      <details class="fb-section" id="fb-flaws-section">
-        <summary class="fb-section-summary">
-          <span class="fb-section-title">Flaws (bonus, max ${this.flawCapRule() || 7})</span>
-          <span class="fb-section-cost" id="mf-cost-flaws"></span>
-          <span class="fb-section-caret"></span>
-        </summary>
-        <div class="fb-section-note">Taking a Flaw grants bonus freebie points equal to its cost (max +${this.flawCapRule() || 7} total). Variable-cost Flaws show a dropdown — select your level before clicking.</div>
-        <div id="fb-flaws" class="mf-list"></div>
-      </details>`;
+      ${fbd({ title: 'Humanity &amp; Willpower', costId: 'fb-cost-corestats', open: true,
+        hint: `Humanity ${K.humanity.cost} pts/dot · Willpower ${K.willpower.cost} pt/dot · <span class="page-ref">HH II p. 35</span>`,
+        note: 'Both start at the value your Virtues give them and can only be raised here.',
+        body: `<div class="fb-group" id="fb-corestats">${humanityRow}${willpowerRow}</div>` })}
+      ${fbd({ title: 'Attributes', costId: 'fb-cost-attrs', hint: `${K.attribute.cost} pts/dot over allocation`,
+        note: 'Gold dots = covered by creation allocation. Purple dots = freebie cost.',
+        body: `<div class="fb-cols-3" id="fb-attrs">${attrSection}</div>` })}
+      ${fbd({ title: 'Abilities', costId: 'fb-cost-abilities', hint: `${K.ability.cost} pts/dot over allocation`,
+        note: 'Gold dots = covered by creation allocation. Purple dots = freebie cost.',
+        body: `<div class="fb-cols-3" id="fb-abilities">${abilSection}</div>` })}
+      ${fbd({ title: 'Backgrounds', costId: 'fb-cost-bgs', hint: `${K.background.cost} pt/dot over the ${M20.CREATION_MORTAL.backgroundDots}-dot allocation`,
+        body: `<div class="fb-group" id="fb-bgs">${bgRows}</div>` })}
+      ${fbd({ title: 'Virtues', costId: 'fb-cost-virtues', hint: `${K.virtue.cost} pts/dot`,
+        note: 'Raising a Virtue here does not raise Humanity or Willpower; buy those separately.',
+        body: `<div class="fb-group" id="fb-virtues">${virtueRows}</div>` })}
+      ${fbd({ title: 'Numina', costId: 'fb-cost-numina', hint: `${K.numina.cost} pts/dot · <span class="page-ref">HH II Ch. 4</span>`,
+        note: `Mystical and psychic powers. True Faith is capped at 1 dot at creation. Rarely does a mortal possess more than a single class (Hedge Magic, Psychic Numina, or True Faith); Storyteller approval required to mix.`,
+        body: `<div id="fb-numina">${this._renderMortalNuminaSection()}</div>` })}
+      ${this._mfDetailsHTML()}
+      ${this._finishingNotesHTML()}
+      <div class="summary-section">
+        <div class="summary-section-title">Character Summary</div>
+        ${this.renderSummary()}
+      </div>`;
   },
 
   /* ── Mortal freebie cost calculation ───────────────────────── */
@@ -11647,6 +12308,7 @@ const Creator = {
     const content = $('#step-content');
     const c = this.char;
 
+    this._attachListSearch(content);
     // Mortal-flow listeners (no-op when the matching DOM isn't in the current step)
     this._attachMortalListeners(content);
     if (this.charType === 'sorcerer') { SorcererUI.attachStep0(content, this); SorcererUI.attachBackgrounds(content, this); SorcererUI.attachNumina(content, this); }
@@ -14476,6 +15138,41 @@ const FreeEdit = {
     </select>`;
   },
 
+  // A dropdown of the book's options plus "Custom…", which reveals a text box.
+  // A stored value that isn't one of the options (old free text, a homebrew
+  // Craft) opens on Custom… with the text intact, and is saved untouched
+  // unless the player changes it. Matching ignores case and stray spaces, so
+  // 'life' and 'Life ' both land on Life without being rewritten.
+  _choice(field, value, options, { blank = '— none —', placeholder = '' } = {}) {
+    const cur  = String(value ?? '');
+    const norm = v => String(v).trim().toLowerCase();
+    const hit  = cur.trim() ? options.find(([v]) => norm(v) === norm(cur)) : null;
+    const custom = !!cur.trim() && !hit;
+    const id = `fe-choice-${field}`;
+    return `<div class="fe-choice${custom ? ' is-custom' : ''}" data-fe-choice="${field}">
+      <select class="fe-choice-select" id="${id}" data-fe-choice-for="${field}">
+        <option value="">${escHtml(blank)}</option>
+        ${options.map(([v, l]) => `<option value="${escHtml(String(v))}" ${hit && hit[0] === v ? 'selected' : ''}>${escHtml(l)}</option>`).join('')}
+        <option value="__custom__" ${custom ? 'selected' : ''}>Custom…</option>
+      </select>
+      <input class="fe-input fe-choice-custom" type="text" data-fe-field="${field}" value="${escHtml(cur)}"
+        data-custom-val="${custom ? escHtml(cur) : ''}" placeholder="${escHtml(placeholder)}"
+        aria-label="Custom value" ${custom ? '' : 'hidden'}>
+    </div>`;
+  },
+
+  // Option lists for the identity dropdowns — the same M20 data the creator uses.
+  _affiliationOptions() {
+    return ['Traditions', 'Technocracy', 'Disparates', 'Nephandi'].map(a => [a, FACTION_LABEL[a] || a]);
+  },
+  _traditionOptions(aff) {
+    const names = aff === 'Nephandi' ? ((typeof FALLEN !== 'undefined' && FALLEN) ? FALLEN.sectNames() : [])
+      : FACTION_SUBFACTIONS[aff] ? FACTION_SUBFACTIONS[aff]() : [];
+    return names.map(n => [n, n]);
+  },
+  _essenceOptions() { return (M20.ESSENCES || []).map(e => [e.name, e.name]); },
+  _sphereOptions(c) { return M20.SPHERES.map(sp => [sp.id, sphereDisplayName(sp, c)]); },
+
   _number(field, value, min = 0, max = 20) {
     return `<input class="fe-number" type="number" data-fe-field="${field}" value="${value || 0}" min="${min}" max="${max}">`;
   },
@@ -14572,8 +15269,13 @@ const FreeEdit = {
   // ── Main render ───────────────────────────────────────────────────────────
   _render() {
     const c = this.char;
-    const el = $('#free-edit-content');
-    if (!el) return;
+    const old = $('#free-edit-content');
+    if (!old) return;
+    // _attachListeners() delegates from this element; re-rendering into the same
+    // node stacked a second set (a dot click then toggled twice). A fresh node
+    // drops the old listeners with the old markup.
+    const el = old.cloneNode(false);
+    old.replaceWith(el);
     const isChronicle = !!this._chronicleId;
 
     // Specialty suggestion lookup maps (id -> string[]).
@@ -14700,16 +15402,16 @@ const FreeEdit = {
         <div class="fe-field"><label>Nature</label>${this._input('nature', c.nature, 'Nature archetype')}</div>
         <div class="fe-field"><label>Demeanor</label>${this._input('demeanor', c.demeanor, 'Demeanor archetype')}</div>
         ${c.character_type === 'sorcerer' ? SorcererUI.freeEditIdentityHTML(c) : c.character_type === 'mortal' ? '' : `
-        <div class="fe-field"><label>Affiliation</label>${this._input('affiliation', c.affiliation, 'Traditions / Technocracy / Disparates')}</div>
-        <div class="fe-field"><label>${c.affiliation === 'Nephandi' ? 'Nephandic Sect' : 'Tradition / Convention'}</label>${this._input('tradition', c.tradition, c.affiliation === 'Nephandi' ? 'Nephandic sect' : 'Tradition or Convention')}</div>
+        <div class="fe-field"><label for="fe-choice-affiliation">Affiliation</label>${this._choice('affiliation', c.affiliation, this._affiliationOptions(), { placeholder: 'Your own affiliation' })}</div>
+        <div class="fe-field"><label for="fe-choice-tradition">${c.affiliation === 'Nephandi' ? 'Nephandic Sect' : c.affiliation === 'Technocracy' ? 'Convention' : c.affiliation === 'Disparates' ? 'Craft' : 'Tradition / Convention'}</label>${this._choice('tradition', c.tradition, this._traditionOptions(c.affiliation), { placeholder: c.affiliation === 'Nephandi' ? 'Nephandic sect' : 'Tradition, Convention or Craft' })}</div>
         <div class="fe-field"><label>Faction / Order</label>${this._input('faction', c.faction, 'Faction or order')}</div>
-        <div class="fe-field"><label>Essence</label>${this._input('essence', c.essence, 'Dynamic / Pattern / Primordial / Questing')}</div>
+        <div class="fe-field"><label for="fe-choice-essence">Essence</label>${this._choice('essence', c.essence, this._essenceOptions(), { placeholder: 'Your own Essence' })}</div>
         ${c.affiliation === 'Nephandi' && typeof FALLEN !== 'undefined' ? `
         <div class="fe-field"><label>The Fall</label>${this._select('nephandi_origin', c.nephandi_origin, FALLEN.ORIGINS.map(o => [o.id, o.name]))}</div>
         <div class="fe-field"><label>Fell from <span class="fe-secondary-badge">Barabbi only</span></label>${this._select('nephandi_prior_faction', c.nephandi_prior_faction, Object.values(NEPHANDI_PRIOR_GROUPS).flat().map(n => [n, n]))}</div>
         <div class="fe-field"><label>Infernal Pact</label>${this._select('pact_rating', c.pact_rating || 0, FALLEN.PACT_LEVELS.map(l => [l.level, `${l.level} — ${l.name}`]), 'No pact')}</div>` : ''}
-        <div class="fe-field"><label>Affinity Sphere</label>${this._input('affinity_sphere', c.affinity_sphere, 'e.g. life, mind, forces')}</div>
-        ${hasDualAffiliation(c) ? `<div class="fe-field"><label>Second Affinity Sphere <span class="fe-secondary-badge">Dual Affiliation</span></label>${this._input('affinity_sphere_2', c.affinity_sphere_2, 'e.g. prime, spirit')}</div>` : ''}`}
+        <div class="fe-field"><label for="fe-choice-affinity_sphere">Affinity Sphere</label>${this._choice('affinity_sphere', c.affinity_sphere, this._sphereOptions(c), { placeholder: 'e.g. Dimensional Science' })}</div>
+        ${hasDualAffiliation(c) ? `<div class="fe-field"><label for="fe-choice-affinity_sphere_2">Second Affinity Sphere <span class="fe-secondary-badge">Dual Affiliation</span></label>${this._choice('affinity_sphere_2', c.affinity_sphere_2, this._sphereOptions(c), { placeholder: 'e.g. Dimensional Science' })}</div>` : ''}`}
       </div>
     </div>
 
@@ -14895,6 +15597,108 @@ const FreeEdit = {
     </div>`;
 
     this._attachListeners();
+    this._buildJumpNav();
+  },
+
+  // ── Section jump list ───────────────────────────────────────────────────────
+  // Built from the rendered .fe-section blocks, so sorcerer, mortal and Fallen
+  // layouts all get the right list. Wide screens show it as a sticky column
+  // beside the form; narrower ones as a sticky strip of chips under the header.
+  _JUMP_SHORT: { 'Chronicle Membership': 'Chronicle', 'Magical Focus': 'Focus', 'Description & Notes': 'Notes', 'Reason for Changes': 'Reason', 'Merits & Flaws': 'Merits & Flaws' },
+  _buildJumpNav() {
+    const el = $('#free-edit-content');
+    if (!el) return;
+    const secs = [...el.querySelectorAll(':scope > .fe-section')];
+    const items = secs.map((sec, i) => {
+      const t = sec.querySelector('.fe-section-title');
+      const full = t ? [...t.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim() : `Section ${i + 1}`;
+      if (!sec.id) sec.id = 'fe-sec-' + (full.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || i);
+      sec.classList.add('fe-jump-target');
+      return { id: sec.id, label: this._JUMP_SHORT[full] || full };
+    });
+    const nav = document.createElement('nav');
+    nav.className = 'fe-jump';
+    nav.id = 'fe-jump';
+    nav.setAttribute('aria-label', 'Free Edit sections');
+    nav.innerHTML = `<div class="fe-jump-title">Sections</div>
+      <ul class="fe-jump-list">${items.map(it =>
+        `<li><button type="button" class="fe-jump-link" data-target="${it.id}">${escHtml(it.label)}</button></li>`).join('')}</ul>`;
+    el.prepend(nav);
+    el.classList.add('fe-has-jump');
+    nav.addEventListener('click', e => {
+      const b = e.target.closest('.fe-jump-link');
+      if (!b) return;
+      const sec = document.getElementById(b.dataset.target);
+      if (!sec) return;
+      this._jumpLock = Date.now() + 900;   // let the smooth scroll land before tracking again
+      this._setJumpActive(b.dataset.target);
+      sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      // Move focus with the view so keyboard users continue from the section
+      sec.setAttribute('tabindex', '-1');
+      sec.focus({ preventScroll: true });
+    });
+    this._layoutSticky();
+    if (!this._jumpBound) {
+      this._jumpBound = true;
+      let raf = 0;
+      const onScroll = () => {
+        if (raf) return;
+        raf = requestAnimationFrame(() => { raf = 0; this._trackJump(); });
+      };
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', () => { this._layoutSticky(); onScroll(); });
+    }
+    this._trackJump();
+  },
+
+  // The app header is sticky; the toolbar (above 600px) and the jump strip
+  // stack under it. Their offsets are measured rather than hard-coded because
+  // the header changes height across breakpoints.
+  _layoutSticky() {
+    const page = $('#page-free-edit');
+    if (!page) return;
+    const header = $('#app-header');
+    const headH = header ? Math.round(header.getBoundingClientRect().height) : 0;
+    const tb = $('#free-edit-toolbar');
+    const tbSticky = tb && getComputedStyle(tb).position === 'sticky';
+    const tbH = tbSticky ? Math.round(tb.getBoundingClientRect().height) : 0;
+    page.style.setProperty('--fe-head-h', headH + 'px');
+    page.style.setProperty('--fe-stick-top', (headH + tbH) + 'px');
+  },
+
+  _setJumpActive(id) {
+    const nav = $('#fe-jump');
+    if (!nav) return;
+    nav.querySelectorAll('.fe-jump-link').forEach(b => {
+      const on = b.dataset.target === id;
+      b.classList.toggle('active', on);
+      if (on) b.setAttribute('aria-current', 'location'); else b.removeAttribute('aria-current');
+      // Horizontal strip: keep the current chip in view without moving the page
+      if (on) {
+        const list = b.closest('.fe-jump-list');
+        if (list && list.scrollWidth > list.clientWidth) {
+          const l = b.offsetLeft - list.offsetLeft, r = l + b.offsetWidth;
+          if (l < list.scrollLeft || r > list.scrollLeft + list.clientWidth)
+            list.scrollTo({ left: Math.max(0, l - 16), behavior: 'smooth' });
+        }
+      }
+    });
+  },
+
+  _trackJump() {
+    if (!$('#page-free-edit')?.classList.contains('active')) return;
+    if (this._jumpLock && Date.now() < this._jumpLock) return;
+    const secs = [...document.querySelectorAll('#free-edit-content > .fe-section')];
+    if (!secs.length) return;
+    const nav = $('#fe-jump');
+    const stripH = nav && getComputedStyle(nav).position === 'sticky' && nav.getBoundingClientRect().width > nav.getBoundingClientRect().height * 3
+      ? nav.getBoundingClientRect().height : 0;
+    const line = (parseInt(getComputedStyle($('#page-free-edit')).getPropertyValue('--fe-stick-top'), 10) || 0) + stripH + 24;
+    let cur = secs[0].id;
+    for (const s of secs) { if (s.getBoundingClientRect().top <= line) cur = s.id; else break; }
+    // At the very bottom the last short sections can never reach the line
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) cur = secs[secs.length - 1].id;
+    this._setJumpActive(cur);
   },
 
   // ── Resonance helpers ───────────────────────────────────────────────────────
@@ -15130,6 +15934,7 @@ const FreeEdit = {
       }
       if (inp.classList.contains('fe-input') && inp.dataset.feField) {
         c[inp.dataset.feField] = inp.value;
+        if (inp.classList.contains('fe-choice-custom')) inp.dataset.customVal = inp.value;
       }
       if (inp.classList.contains('fe-textarea') && inp.dataset.feField) {
         c[inp.dataset.feField] = inp.value;
@@ -15143,6 +15948,40 @@ const FreeEdit = {
     // dropdowns added by _select() are bound here rather than relying on 'input'.
     el.addEventListener('change', e => {
       const sel = e.target;
+      // Dropdown + Custom… pairs (_choice): the select picks, the text box holds
+      // the value that is saved.
+      if (sel.classList?.contains('fe-choice-select')) {
+        const field = sel.dataset.feChoiceFor;
+        const wrap  = sel.closest('.fe-choice');
+        const box   = wrap?.querySelector('.fe-choice-custom');
+        if (!box) return;
+        const prev = c[field];
+        if (sel.value === '__custom__') {
+          wrap.classList.add('is-custom');
+          box.hidden = false;
+          box.value = box.dataset.customVal || '';
+          c[field] = box.value;
+          box.focus();
+        } else {
+          wrap.classList.remove('is-custom');
+          box.hidden = true;
+          box.value = sel.value;
+          c[field] = sel.value;
+        }
+        // Affiliation decides the Tradition list, labels, the Fallen fields
+        // and Technocratic Sphere names: redraw, keeping the place.
+        if (field === 'affiliation') {
+          // A Tradition picked from the old list means nothing under the new
+          // affiliation; a custom one is the player's own words, so it stays.
+          const norm = v => String(v || '').trim().toLowerCase();
+          if (c.tradition && this._traditionOptions(prev).some(([v]) => norm(v) === norm(c.tradition))) c.tradition = '';
+          const y = window.scrollY;
+          this._render();
+          window.scrollTo(0, y);
+          $('#fe-choice-affiliation')?.focus({ preventScroll: true });
+        }
+        return;
+      }
       if (sel.tagName !== 'SELECT' || !sel.dataset.feField) return;
       const field = sel.dataset.feField;
       c[field] = field === 'pact_rating' ? (parseInt(sel.value, 10) || 0) : sel.value;
@@ -16230,7 +17069,7 @@ const Advancement = {
       ? `<button class="adv-undo-inline-btn" data-log-idx="${pendingEntry.logIdx}" title="Undo this raise">↩</button>`
       : '';
 
-    return `<div class="adv-trait-row">
+    return `<div class="adv-trait-row adv-dot-row">
       <span class="adv-trait-name">${traitLabel}</span>
       <span class="dots readonly">${dotSpans}</span>
       ${costLabel}
@@ -16328,6 +17167,10 @@ const Advancement = {
     const areteRow = noArete ? '' : this._advRow('arete', null, 'arete', 'Arete', char.arete || 1, areteMax, rem) + areteNote;
     const wpRow    = this._advRow('willpower', null, 'willpower', 'Willpower', char.willpower || 5, 10, rem);
 
+    // A stored blank row (the creator's default) counts as none.
+    if (Array.isArray(char.resonance)) {
+      char.resonance = char.resonance.filter(r => r && (String(r.description || '').trim() || r.flavor || (r.rating || 1) > 1));
+    }
     const resonances = Array.isArray(char.resonance) ? char.resonance : [];
     const resRows = resonances.map((r, idx) => {
       if (!r.description) return '';

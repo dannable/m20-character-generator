@@ -40,7 +40,7 @@ router.get('/rotes', (req, res) => {
     const faction   = (req.query.faction   || '').trim();
     const book      = (req.query.book      || '').trim();
     const pageNum   = Math.max(1, parseInt(req.query.page,  10) || 1);
-    const limit     = Math.min(954, Math.max(1, parseInt(req.query.limit, 10) || 50));
+    const limit     = Math.min(2000, Math.max(1, parseInt(req.query.limit, 10) || 50));
     const offset    = (pageNum - 1) * limit;
 
     const conditions = [];
@@ -76,7 +76,14 @@ router.get('/rotes', (req, res) => {
     const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
 
     const total = db.prepare(`SELECT COUNT(*) as c FROM rotes ${where}`).get(...params).c;
-    const rows  = db.prepare(`SELECT * FROM rotes ${where} ORDER BY chapter, page, name LIMIT ? OFFSET ?`).all(...params, limit, offset);
+    // ?order=nephandi-last: the Nephandi rotes ("And All the Powers of Hell")
+    // sort after everything else; the Grimoire asks for it unless the reader
+    // is one of the Fallen. Otherwise the chapter order puts them first.
+    const nephandiLast = req.query.order === 'nephandi-last';
+    const order = (nephandiLast
+      ? `CASE WHEN faction = 'Nephandi' OR chapter = 'And All the Powers of Hell' THEN 1 ELSE 0 END, `
+      : '') + 'chapter, page, name';
+    const rows  = db.prepare(`SELECT * FROM rotes ${where} ORDER BY ${order} LIMIT ? OFFSET ?`).all(...params, limit, offset);
 
     const rotes = rows.map(r => ({
       ...r,

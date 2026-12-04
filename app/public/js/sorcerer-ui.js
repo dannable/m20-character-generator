@@ -193,12 +193,13 @@ const SorcererUI = {
         <div id="sorc-artifact-detail" class="sorc-detail"></div>
       </div>` : '';
     return `
-      ${creator.stepHeader('Step IV — Backgrounds',
+      ${creator.stepHeader('Backgrounds',
         '"Some sorcerers have plentiful magical allies and tools at hand; others possess political power and money."',
         `Spend <strong>${pool}</strong> Background dots. ${c.faction ? `Your ${escHtml((SORCERER.ALIGNMENTS.find(a => a.id === c.faction) || {}).name || '')} alignment adds its Backgrounds to the list.` : 'Aligning with the Traditions, Disparates or Technocracy in Step I adds that faction\'s Backgrounds.'} <span class="page-ref">Sorcerer p. 104, 106</span>`)}
       <div class="step-section">
         <div class="step-section-title">Backgrounds ${creator._mortalPoolCounter('Background', used, pool, this.COSTS.background.cost)}</div>
-        <div class="mortal-bg-grid">${bgs.map(row).join('')}</div>
+        ${creator._listSearchHTML('backgrounds', '#mortal-bg-grid', '.mortal-trait-row', 'backgrounds')}
+        <div class="mortal-bg-grid" id="mortal-bg-grid">${bgs.map(row).join('')}</div>
         <p class="step-note">Going over the pool is allowed; the overage is paid from freebies in Step VI.</p>
       </div>
       ${artifactSection}`;
@@ -254,7 +255,7 @@ const SorcererUI = {
     if (style === 'hedge' || (r.allowBothStyles && style)) body += this._hedgeSection(creator);
     if (style === 'psychic' || (r.allowBothStyles && style)) body += this._psychicSection(creator);
     return `
-      ${creator.stepHeader('Step V — Numina',
+      ${creator.stepHeader('Numina',
         '"Each sorcerer has 5 dots of Numina to spend to determine the skill and power they have developed."',
         `Choose Hedge Magic <em>or</em> Psychic Phenomena, then spend <strong>${free}</strong> dots. Extra dots cost <strong>${this.COSTS.numina.cost}</strong> freebies each and extra rituals <strong>${this.COSTS.ritual.cost}</strong>. <span class="page-ref">Sorcerer p. 12–17, 54, 104</span>`)}
       ${picker}
@@ -489,20 +490,29 @@ const SorcererUI = {
     const quint = this.canStoreQuintessence(c);
     const quintRow = quint ? fbRow('quintessence', 'Quintessence', c.quintessence || 0, 20, 0, 1, 'tracked in play', 'quintessence', null, '', 99, `Stored by ${escHtml(quint)}. Set the starting pool with your Storyteller.`) : '';
     const numinaSummary = this.numinaSummaryHTML(c);
-    const pips = Array.from({ length: pool }, (_, i) => `<span class="fb-pip ${i < remaining ? 'available' : 'spent'}"></span>`).join('');
-    const details = (id, title, costId, body, note = '') => `<details class="fb-section" id="${id}"><summary class="fb-section-summary"><span class="fb-section-title">${title}</span><span class="fb-section-cost" id="${costId}"></span><span class="fb-section-caret"></span></summary>${note ? `<div class="fb-section-note">${note}</div>` : ''}${body}</details>`;
+    // Same structure as the Mage Finishing step (see Creator._fbDetails).
+    const fbd = o => creator._fbDetails(o);
+    const gold = 'Gold dots = covered by creation allocation. Purple dots = freebie cost.';
     return `
-      ${creator.stepHeader('Step VI — Finishing Touches',
+      ${creator.stepHeader('Finishing Touches',
         '"Are there ratings that should be higher, to represent the heights that your sorcerer has already reached?"',
-        `Spend your <strong>${pool} Freebie Points</strong>: Attributes ${COSTS.attribute.cost}, Abilities ${COSTS.ability.cost}, Paths and Phenomena ${COSTS.numina.cost}, rituals ${COSTS.ritual.cost}, Backgrounds ${COSTS.background.cost}, Willpower ${COSTS.willpower.cost}. Then Merits and Flaws, and specialties for anything rated 4 or more. <span class="page-ref">Sorcerer p. 104–105</span>`)}
-      <div class="fb-bank" id="fb-bank"><div class="fb-bank-inner"><div class="fb-bank-label">Freebie Points</div><div class="fb-bank-bar" id="fb-bar">${pips}</div><div class="fb-bank-numbers"><span id="fb-remaining" class="${remaining < 0 ? 'fb-over' : ''}">${remaining} of ${pool} remaining</span></div></div></div>
-      ${details('fb-attrs', 'Attributes', 'fb-cost-attrs', `<div class="fb-cols-3">${attrSection}</div>`)}
-      ${details('fb-abilities', 'Abilities', 'fb-cost-abilities', `<div class="fb-cols-3">${abilSection}</div>`)}
-      ${details('fb-bgs', 'Backgrounds', 'fb-cost-bgs', `<div class="fb-group">${bgRows}</div>`)}
-      ${details('fb-corestats', 'Willpower' + (quint ? ' &amp; Quintessence' : ''), 'fb-cost-corestats', `<div class="fb-group">${willpowerRow}${quintRow}</div>`)}
-      ${details('fb-numina-section', 'Numina', 'fb-cost-numina', numinaSummary, `Paths and Phenomena beyond the 5 free dots cost <strong>${COSTS.numina.cost} pts/dot</strong>; rituals beyond one per Path dot cost <strong>${COSTS.ritual.cost} pts</strong>. Change them in Step V.`)}
-      ${details('fb-merits-section', 'Merits', 'mf-cost-merits', '<div id="fb-merits" class="mf-list"></div>', 'Click a Merit to add it; click again to remove. Sorcerer Merits (p. 106) are listed with the M20 and Book of Secrets ones.')}
-      ${details('fb-flaws-section', `Flaws (bonus, max ${creator.flawCapRule() || 7})`, 'mf-cost-flaws', '<div id="fb-flaws" class="mf-list"></div>', `Taking a Flaw grants bonus freebie points equal to its cost (max +${creator.flawCapRule() || 7} total).`)}`;
+        `Spend your <strong>${pool} Freebie Points</strong> to push traits beyond their creation allocations, then pick Merits and Flaws, and specialties for anything rated 4 or more. Click dots in any section below — the bank updates live. <span class="page-ref">Sorcerer p. 104–105</span>`)}
+      ${creator._fbBankHTML(pool, remaining)}
+      ${fbd({ title: 'Willpower' + (quint ? ' &amp; Quintessence' : ''), costId: 'fb-cost-corestats', open: true,
+        hint: `Willpower ${COSTS.willpower.cost} pt/dot above ${this.C.startWillpower} · <span class="page-ref">Sorcerer p. 104</span>`,
+        body: `<div class="fb-group" id="fb-corestats">${willpowerRow}${quintRow}</div>` })}
+      ${fbd({ title: 'Attributes', costId: 'fb-cost-attrs', hint: `${COSTS.attribute.cost} pts/dot over allocation`, note: gold, body: `<div class="fb-cols-3" id="fb-attrs">${attrSection}</div>` })}
+      ${fbd({ title: 'Abilities', costId: 'fb-cost-abilities', hint: `${COSTS.ability.cost} pts/dot over allocation`, note: gold, body: `<div class="fb-cols-3" id="fb-abilities">${abilSection}</div>` })}
+      ${fbd({ title: 'Backgrounds', costId: 'fb-cost-bgs', hint: `${COSTS.background.cost} pt/dot over the ${this.C.backgroundDots}-dot allocation`, body: `<div class="fb-group" id="fb-bgs">${bgRows}</div>` })}
+      ${fbd({ title: 'Numina', costId: 'fb-cost-numina', hint: `${COSTS.numina.cost} pts/dot · rituals ${COSTS.ritual.cost} pts · <span class="page-ref">Sorcerer p. 104</span>`,
+        note: `Paths and Phenomena beyond the ${this.freeDots(c)} free dots cost <strong>${COSTS.numina.cost} pts/dot</strong>; rituals beyond one per Path dot cost <strong>${COSTS.ritual.cost} pts</strong>. Change them in Step V.`,
+        body: `<div id="fb-numina">${numinaSummary}</div>` })}
+      ${creator._mfDetailsHTML({ meritRef: 'M20 p. 340 / BoS p. 35 / Sorcerer p. 106', flawRef: 'M20 p. 350 / BoS p. 39', meritNote: 'Sorcerer Merits (p. 106) are listed with the M20 and Book of Secrets ones.' })}
+      ${creator._finishingNotesHTML()}
+      <div class="summary-section">
+        <div class="summary-section-title">Character Summary</div>
+        ${creator.renderSummary()}
+      </div>`;
   },
   canStoreQuintessence(c) {
     if (this.rating(c, 'quintessence_manipulation') > 0) return 'Quintessence Manipulation';
@@ -572,30 +582,28 @@ const SorcererUI = {
   stepIssues(creator, step) {
     const c = creator.char; this.ensure(c); const issues = this.chronicleIssues(c, step);
     if (step === 0) {
-      if (!c.name?.trim()) issues.push('Name not set');
-      if (!c.concept?.trim()) issues.push('Concept not set');
-      if (!c.affiliation) issues.push('Affiliation not set');
-      if (!c.essence) issues.push('Essence not set');
-      if (!c.nature) issues.push('Nature not set');
-      if (!c.demeanor) issues.push('Demeanor not set');
+      if (!c.name?.trim()) issues.push('Enter a name');
+      if (!c.concept?.trim()) issues.push('Choose or write a Concept');
+      if (!c.affiliation) issues.push('Choose an Affiliation');
+      if (!c.essence) issues.push('Choose an Essence');
+      if (!c.nature) issues.push('Choose a Nature');
+      if (!c.demeanor) issues.push('Choose a Demeanor');
     } else if (step === 1) {
       const ap = this.C.attrPoints, groups = { Physical: ['strength','dexterity','stamina'], Social: ['charisma','manipulation','appearance'], Mental: ['perception','intelligence','wits'] };
-      let rem = 0; (c.attr_priority || ['Physical','Social','Mental']).forEach((cat, i) => { const used = groups[cat].reduce((s, id) => s + Math.max(0, (c[id] || 1) - 1), 0); rem += Math.max(0, [ap.primary, ap.secondary, ap.tertiary][i] - used); });
-      if (rem > 0) issues.push(`${rem} attribute point${rem !== 1 ? 's' : ''} unspent`);
+      (c.attr_priority || ['Physical','Social','Mental']).forEach((cat, i) => { const used = groups[cat].reduce((s, id) => s + Math.max(0, (c[id] || 1) - 1), 0); const rem = Math.max(0, [ap.primary, ap.secondary, ap.tertiary][i] - used); if (rem > 0) issues.push(`${rem} Attribute point${rem !== 1 ? 's' : ''} left in ${cat}`); });
     } else if (step === 2) {
       const bp = this.C.abilityPoints, keys = { Talents: 'talents', Skills: 'skills', Knowledges: 'knowledges' };
-      let rem = 0; (c.ability_priority || ['Talents','Skills','Knowledges']).forEach((cat, i) => { const used = Object.values(c[keys[cat]] || {}).reduce((s, v) => s + (v || 0), 0); rem += Math.max(0, [bp.primary, bp.secondary, bp.tertiary][i] - used); });
-      if (rem > 0) issues.push(`${rem} ability point${rem !== 1 ? 's' : ''} unspent`);
+      (c.ability_priority || ['Talents','Skills','Knowledges']).forEach((cat, i) => { const used = Object.values(c[keys[cat]] || {}).reduce((s, v) => s + (v || 0), 0); const rem = Math.max(0, [bp.primary, bp.secondary, bp.tertiary][i] - used); if (rem > 0) issues.push(`${rem} Ability point${rem !== 1 ? 's' : ''} left in ${cat}`); });
     } else if (step === 3) {
       const used = this.backgrounds(c).reduce((s, b) => s + ((c.backgrounds || {})[b.id] || 0), 0);
       const rem = Math.max(0, this.C.backgroundDots - used);
-      if (rem > 0) issues.push(`${rem} background point${rem !== 1 ? 's' : ''} unspent`);
+      if (rem > 0) issues.push(`${rem} Background dot${rem !== 1 ? 's' : ''} left to spend`);
       const ad = (c.backgrounds || {}).artifact || 0, as = c.artifacts.reduce((s, a) => s + (a.rating || 0), 0);
       if (ad && as !== ad) issues.push(`Artifact ratings (${as}) must equal the Background dots (${ad})`);
     } else if (step === 4) {
-      if (!c.numina_style) { issues.push('Numina style not chosen'); return issues; }
+      if (!c.numina_style) { issues.push('Choose a style of Numina'); return issues; }
       const rem = Math.max(0, this.freeDots(c) - this.totalDots(c));
-      if (rem > 0) issues.push(`${rem} Numina dot${rem !== 1 ? 's' : ''} unspent`);
+      if (rem > 0) issues.push(`${rem} Numina dot${rem !== 1 ? 's' : ''} left to spend`);
       if (c.numina_style === 'hedge' || this.pathIds(c).length) {
         if (!c.casting_attribute) issues.push('Casting Attribute not chosen');
         if (!c.affinity_path) issues.push('Affinity Path not chosen');
