@@ -13,6 +13,7 @@ const Astro   = require('../../public/js/setting-astro');
 const Tables  = require('../../public/js/setting-tables');
 const Downtime = require('../../public/js/setting-downtime');
 const Players = require('../setting-players');
+const Web     = require('../setting-web');
 const router  = express.Router();
 
 const fail = (res, err) => { console.error(err); res.status(500).json({ error: 'Internal server error' }); };
@@ -65,7 +66,7 @@ function update(table, id, v) {
 
 function settingPayload(c) {
   const factions = db.prepare('SELECT * FROM setting_factions WHERE setting_id = ? ORDER BY archived, line, name').all(c.id).map(S.factionOut);
-  const cast = db.prepare('SELECT * FROM setting_cast WHERE setting_id = ? ORDER BY name').all(c.id);
+  const cast = db.prepare('SELECT * FROM setting_cast WHERE setting_id = ? ORDER BY name').all(c.id).map(S.castOut);
   const relations = db.prepare('SELECT faction_a, faction_b, value, note FROM setting_relations WHERE setting_id = ?').all(c.id);
   const chronicles = db.prepare('SELECT id, name, is_active FROM chronicles WHERE setting_id = ? ORDER BY name').all(c.id);
   const npc_sheets = db.prepare('SELECT id, name, chronicle_id FROM characters WHERE chronicle_id IN (SELECT id FROM chronicles WHERE setting_id = ?) AND is_npc = 1 ORDER BY name').all(c.id);
@@ -81,6 +82,7 @@ function settingPayload(c) {
     setting: S.settingOut(c), chronicles,
     calendar: S.calendarOut(c),
     factions, cast, relations, npc_sheets, events, sessions, goals, turns, places,
+    ...webPayload(c.id),
     tables: { custom: customEntries(c.id), options: tableOptions(c) },
     players: playersPayload(c.id),
   };
@@ -160,7 +162,7 @@ router.post('/cast', (req, res) => {
     const bad = checkCastRefs(c.id, r.value);
     if (bad) return res.status(400).json({ error: bad });
     const id = insert('setting_cast', c.id, r.value);
-    res.status(201).json(getCast(c.id, id));
+    res.status(201).json(S.castOut(getCast(c.id, id)));
   } catch (err) { fail(res, err); }
 });
 
@@ -174,7 +176,7 @@ router.put('/cast/:kid', (req, res) => {
     const bad = checkCastRefs(c.id, r.value);
     if (bad) return res.status(400).json({ error: bad });
     update('setting_cast', k.id, r.value);
-    res.json(getCast(c.id, k.id));
+    res.json(S.castOut(getCast(c.id, k.id)));
   } catch (err) { fail(res, err); }
 });
 
@@ -257,6 +259,136 @@ router.put('/relations', (req, res) => {
         .run(c.id, key[0], key[1], value, note);
     }
     res.json({ faction_a: key[0], faction_b: key[1], value, note });
+  } catch (err) { fail(res, err); }
+});
+
+// ── The Web: threads, links and map positions ────────────────────────────────
+const NODE_TABLE = { faction: 'setting_factions', cast: 'setting_cast', place: 'setting_places', thread: 'setting_threads' };
+// Every node of the setting, as a Set of "kind:id"
+function nodeKeys(cid) {
+  const keys = new Set();
+  for (const [kind, t] of Object.entries(NODE_TABLE)) for (const r of db.prepare(`SELECT id FROM ${t} WHERE setting_id = ?`).all(cid)) keys.add(kind + ':' + r.id);
+  for (const p of Players.pcs(cid)) keys.add('pc:' + p.id);
+  return keys;
+}
+function nodeExists(cid, n) {
+  if (n.kind === 'pc') return Players.pcs(cid).some(p => p.id === n.id);
+  return !!db.prepare(`SELECT 1 FROM ${NODE_TABLE[n.kind]} WHERE id = ? AND setting_id = ?`).get(n.id, cid);
+}
+const getThread = (cid, tid) => db.prepare('SELECT * FROM setting_threads WHERE id = ? AND setting_id = ?').get(tid, cid);
+const getLink   = (cid, lid) => db.prepare('SELECT * FROM setting_links WHERE id = ? AND setting_id = ?').get(lid, cid);
+
+// Links whose ends have both survived (a PC can leave the chronicle)
+function webPayload(cid) {
+  const keys = nodeKeys(cid);
+  const links = db.prepare('SELECT * FROM setting_links WHERE setting_id = ? ORDER BY id').all(cid)
+    .filter(l => keys.has(l.a_kind + ':' + l.a_id) && keys.has(l.b_kind + ':' + l.b_id)).map(Web.linkOut);
+  const threads = db.prepare('SELECT * FROM setting_threads WHERE setting_id = ? ORDER BY name').all(cid).map(Web.threadOut);
+  const layout = db.prepare('SELECT node_kind kind, node_id id, x, y, pinned FROM setting_layout WHERE setting_id = ?').all(cid)
+    .filter(n => keys.has(n.kind + ':' + n.id)).map(n => ({ ...n, pinned: !!n.pinned }));
+  return { threads, links, layout };
+}
+function logLink(cid, linkId, action, change, now, note = '', turnId = null) {
+  db.prepare('INSERT INTO setting_link_history (setting_id, link_id, date, turn_id, action, change, note) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .run(cid, linkId, now || '', turnId, action, JSON.stringify(change || {}), String(note || '').slice(0, 500));
+}
+
+router.post('/threads', (req, res) => {
+  try {
+    const c = loadSetting(req); if (!c) return;
+    const r = Web.sanitizeThread(req.body);
+    if (!r.ok) return res.status(400).json({ error: r.error });
+    const id = insert('setting_threads', c.id, r.value);
+    res.status(201).json(Web.threadOut(getThread(c.id, id)));
+  } catch (err) { fail(res, err); }
+});
+router.put('/threads/:tid', (req, res) => {
+  try {
+    const c = loadSetting(req); if (!c) return;
+    const t = getThread(c.id, req.params.tid);
+    if (!t) return res.status(404).json({ error: 'Thread not found' });
+    const r = Web.sanitizeThread(req.body, t);
+    if (!r.ok) return res.status(400).json({ error: r.error });
+    update('setting_threads', t.id, r.value);
+    res.json(Web.threadOut(getThread(c.id, t.id)));
+  } catch (err) { fail(res, err); }
+});
+router.delete('/threads/:tid', (req, res) => {
+  try {
+    const c = loadSetting(req); if (!c) return;
+    const t = getThread(c.id, req.params.tid);
+    if (!t) return res.status(404).json({ error: 'Thread not found' });
+    db.prepare('DELETE FROM setting_threads WHERE id = ?').run(t.id);   // links, position and reveals go by trigger
+    res.json({ ok: true });
+  } catch (err) { fail(res, err); }
+});
+
+router.post('/links', (req, res) => {
+  try {
+    const c = loadSetting(req); if (!c) return;
+    const r = Web.sanitizeLink(req.body);
+    if (!r.ok) return res.status(400).json({ error: r.error });
+    const v = r.value;
+    for (const end of [{ kind: v.a_kind, id: v.a_id }, { kind: v.b_kind, id: v.b_id }]) {
+      if (!nodeExists(c.id, end)) return res.status(400).json({ error: 'Both ends must be in this setting.' });
+    }
+    if (db.prepare('SELECT COUNT(*) n FROM setting_links WHERE setting_id = ?').get(c.id).n >= Web.LIMITS.links) {
+      return res.status(400).json({ error: `A setting can hold at most ${Web.LIMITS.links} links.` });
+    }
+    const id = db.transaction(() => {
+      const lid = insert('setting_links', c.id, v);
+      logLink(c.id, lid, 'created', Web.linkChange(null, v), c.calendar_now);
+      return lid;
+    })();
+    res.status(201).json(Web.linkOut(getLink(c.id, id)));
+  } catch (err) { fail(res, err); }
+});
+router.put('/links/:lid', (req, res) => {
+  try {
+    const c = loadSetting(req); if (!c) return;
+    const l = getLink(c.id, req.params.lid);
+    if (!l) return res.status(404).json({ error: 'Link not found' });
+    const r = Web.sanitizeLink(req.body, l);
+    if (!r.ok) return res.status(400).json({ error: r.error });
+    db.transaction(() => {
+      update('setting_links', l.id, r.value);
+      const ch = Web.linkChange(l, r.value);
+      if (ch || (req.body.history_note || '').trim()) logLink(c.id, l.id, 'changed', ch, c.calendar_now, req.body.history_note);
+    })();
+    res.json(Web.linkOut(getLink(c.id, l.id)));
+  } catch (err) { fail(res, err); }
+});
+router.delete('/links/:lid', (req, res) => {
+  try {
+    const c = loadSetting(req); if (!c) return;
+    const l = getLink(c.id, req.params.lid);
+    if (!l) return res.status(404).json({ error: 'Link not found' });
+    db.prepare('DELETE FROM setting_links WHERE id = ?').run(l.id);   // history and reveals go with it
+    res.json({ ok: true });
+  } catch (err) { fail(res, err); }
+});
+router.get('/links/:lid/history', (req, res) => {
+  try {
+    const c = loadSetting(req); if (!c) return;
+    const l = getLink(c.id, req.params.lid);
+    if (!l) return res.status(404).json({ error: 'Link not found' });
+    res.json(db.prepare('SELECT * FROM setting_link_history WHERE link_id = ? ORDER BY id DESC LIMIT 200').all(l.id).map(Web.historyOut));
+  } catch (err) { fail(res, err); }
+});
+
+// PUT /layout { nodes: [{ kind, id, x, y, pinned }] } — positions are upserted;
+// nodes not in this setting are skipped
+router.put('/layout', (req, res) => {
+  try {
+    const c = loadSetting(req); if (!c) return;
+    const r = Web.sanitizeLayout(req.body);
+    if (!r.ok) return res.status(400).json({ error: r.error });
+    const keys = nodeKeys(c.id);
+    const ok = r.value.filter(n => keys.has(n.kind + ':' + n.id));
+    const up = db.prepare(`INSERT INTO setting_layout (setting_id, node_kind, node_id, x, y, pinned) VALUES (?, ?, ?, ?, ?, ?)
+                           ON CONFLICT(setting_id, node_kind, node_id) DO UPDATE SET x = excluded.x, y = excluded.y, pinned = excluded.pinned`);
+    db.transaction(() => { for (const n of ok) up.run(c.id, n.kind, n.id, n.x, n.y, n.pinned); })();
+    res.json({ saved: ok.length, skipped: r.value.length - ok.length });
   } catch (err) { fail(res, err); }
 });
 
@@ -462,7 +594,8 @@ router.put('/tables/options', (req, res) => {
 // ── Reveals: PUT { kind, id, everyone: stage, characters: { charId: stage } } ──
 // Stage 0 hides. Goals reveal in stages 1–3 (rumour, known, tracked); anything
 // else is simply revealed (1). The rows for the entity are replaced.
-const REVEAL_TABLE = { faction: 'setting_factions', cast: 'setting_cast', goal: 'setting_goals', event: 'setting_events', place: 'setting_places' };
+const REVEAL_TABLE = { faction: 'setting_factions', cast: 'setting_cast', goal: 'setting_goals', event: 'setting_events', place: 'setting_places',
+  thread: 'setting_threads', link: 'setting_links' };
 router.put('/reveals', (req, res) => {
   try {
     const c = loadSetting(req); if (!c) return;

@@ -1,0 +1,154 @@
+// The Web (WEB-PLAN-2026-12-04.md): typed links between any two nodes of a
+// setting, threads (the abstract nodes: a plot, a secret, a prophecy) and saved
+// map positions. Pure rules and sanitising; the routes check ids against the
+// database.
+//
+// Nodes are the setting's own records, addressed as { kind, id }:
+//   faction, cast, place, thread  rows of this setting
+//   pc                            a player character in one of its chronicles
+// The faction-to-faction standing (setting_relations, −3..+3) stays where it is:
+// the turn engine reads and writes it. Links are the story on top of that.
+
+const LIMITS = { label: 60, notes: 5000, name: 120, text: 20000, tag: 30, tags: 12, links: 3000, layout: 2000 };
+
+const NODE_KINDS = ['faction', 'cast', 'place', 'thread', 'pc'];
+
+// dir: the usual direction for a new link of this type ('both' or 'forward').
+// from/to read "A <from> B" one way, "B <to> A" the other.
+const LINK_TYPES = {
+  ally:       { label: 'Ally',        dir: 'both',    from: 'is allied with',      to: 'is allied with' },
+  enemy:      { label: 'Enemy',       dir: 'both',    from: 'is the enemy of',     to: 'is the enemy of' },
+  rival:      { label: 'Rival',       dir: 'both',    from: 'rivals',              to: 'rivals' },
+  leads:      { label: 'Leads',       dir: 'forward', from: 'leads',               to: 'answers to' },
+  member:     { label: 'Member of',   dir: 'forward', from: 'belongs to',          to: 'counts among its own' },
+  lineage:    { label: 'Sire / childe', dir: 'forward', from: 'is the sire of',    to: 'is the childe of' },
+  mentor:     { label: 'Mentor',      dir: 'forward', from: 'mentors',             to: 'learns from' },
+  blood_bond: { label: 'Blood bond',  dir: 'forward', from: 'is bound to',         to: 'holds a bond over' },
+  boon:       { label: 'Owes a boon', dir: 'forward', from: 'owes a boon to',      to: 'is owed a boon by' },
+  family:     { label: 'Family',      dir: 'both',    from: 'is family to',        to: 'is family to' },
+  romance:    { label: 'Romance',     dir: 'both',    from: 'loves',               to: 'loves' },
+  secret:     { label: 'Secret',      dir: 'forward', from: 'hides something from', to: 'is kept in the dark by' },
+  haunts:     { label: 'Haunts',      dir: 'forward', from: 'haunts',              to: 'is haunted by' },
+  involved:   { label: 'Involved in', dir: 'forward', from: 'is caught up in',     to: 'involves' },
+  neutral:    { label: 'Knows',       dir: 'both',    from: 'knows',               to: 'knows' },
+};
+const DIRECTIONS = ['both', 'forward'];
+const THREAD_KINDS = ['plot', 'secret', 'mystery', 'prophecy', 'threat', 'rumour'];
+const THREAD_STATUS = ['open', 'dormant', 'resolved'];
+
+const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const int = (v, lo, hi, dflt) => {
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : dflt;
+};
+const text = (v, max) => String(v ?? '').slice(0, max);
+const id = v => int(v, 1, 2 ** 31, 0) || null;
+
+// Tags: short, lower-case, unique, at most twelve
+function sanitizeTags(raw) {
+  let a = raw;
+  if (typeof a === 'string') { try { a = JSON.parse(a); } catch { a = a.split(','); } }
+  if (!Array.isArray(a)) return [];
+  const out = [];
+  for (const t of a) {
+    const s = String(t ?? '').trim().toLowerCase().replace(/\s+/g, ' ').slice(0, LIMITS.tag);
+    if (s && !out.includes(s)) out.push(s);
+    if (out.length >= LIMITS.tags) break;
+  }
+  return out;
+}
+const tagsOut = s => { try { const a = JSON.parse(s || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
+
+// A node reference { kind, id } or null
+function sanitizeNode(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const kind = NODE_KINDS.includes(raw.kind) ? raw.kind : null;
+  const nid = id(raw.id);
+  return kind && nid ? { kind, id: nid } : null;
+}
+const sameNode = (a, b) => a.kind === b.kind && a.id === b.id;
+
+// POST body: { a: node, b: node, type, direction?, strength?, label?, hidden?, notes?, tags? }
+// PUT is partial; the two ends of a link never change (delete and redraw instead).
+function sanitizeLink(body = {}, existing = null) {
+  const out = {};
+  if (!existing) {
+    const a = sanitizeNode(body.a), b = sanitizeNode(body.b);
+    if (!a || !b) return { ok: false, error: 'A link needs two ends.' };
+    if (sameNode(a, b)) return { ok: false, error: 'A link needs two different ends.' };
+    Object.assign(out, { a_kind: a.kind, a_id: a.id, b_kind: b.kind, b_id: b.id });
+  }
+  const cur = existing || {};
+  if (has(body, 'type') || !existing) {
+    if (!has(LINK_TYPES, body.type)) return { ok: false, error: 'Unknown kind of link.' };
+    out.type = body.type;
+  }
+  const type = out.type ?? cur.type;
+  if (has(body, 'direction')) out.direction = DIRECTIONS.includes(body.direction) ? body.direction : (cur.direction || LINK_TYPES[type].dir);
+  else if (!existing) out.direction = LINK_TYPES[type].dir;
+  if (has(body, 'strength') || !existing) out.strength = int(body.strength, 1, 5, cur.strength || 3);
+  if (has(body, 'label')) out.label = text(body.label, LIMITS.label).trim();
+  if (has(body, 'notes')) out.notes = text(body.notes, LIMITS.notes);
+  if (has(body, 'hidden')) out.hidden = body.hidden ? 1 : 0;
+  if (has(body, 'tags')) out.tags = JSON.stringify(sanitizeTags(body.tags));
+  return { ok: true, value: out };
+}
+const linkOut = r => ({
+  id: r.id, a: { kind: r.a_kind, id: r.a_id }, b: { kind: r.b_kind, id: r.b_id },
+  type: r.type, direction: r.direction, strength: r.strength, label: r.label || '', hidden: !!r.hidden,
+  notes: r.notes || '', tags: tagsOut(r.tags), created_at: r.created_at, updated_at: r.updated_at,
+});
+
+// The fields whose changes go in a link's history
+const HISTORY_FIELDS = ['type', 'direction', 'strength', 'label', 'hidden'];
+function linkChange(before, after) {
+  const d = {};
+  for (const k of HISTORY_FIELDS) {
+    const b = before ? before[k] : undefined, a = after[k];
+    if (a !== undefined && a !== b) d[k] = { from: b ?? null, to: a };
+  }
+  return Object.keys(d).length ? d : null;
+}
+const historyOut = r => { let change = {}; try { change = JSON.parse(r.change || '{}'); } catch {}
+  return { id: r.id, link_id: r.link_id, date: r.date || '', turn_id: r.turn_id, action: r.action, change, note: r.note || '', created_at: r.created_at }; };
+
+function sanitizeThread(body = {}, existing = null) {
+  const cur = existing || {};
+  const out = {};
+  if (has(body, 'name') || !existing) {
+    const name = text(body.name, LIMITS.name).trim();
+    if (!name) return { ok: false, error: 'A thread needs a name.' };
+    out.name = name;
+  }
+  if (has(body, 'kind') || !existing) out.kind = THREAD_KINDS.includes(body.kind) ? body.kind : (cur.kind || 'plot');
+  if (has(body, 'status') || !existing) out.status = THREAD_STATUS.includes(body.status) ? body.status : (cur.status || 'open');
+  for (const k of ['description', 'public_text', 'notes']) if (has(body, k)) out[k] = text(body[k], LIMITS.text);
+  if (has(body, 'tags')) out.tags = JSON.stringify(sanitizeTags(body.tags));
+  return { ok: true, value: out };
+}
+const threadOut = r => ({ ...r, tags: tagsOut(r.tags) });
+
+// PUT /layout body: { nodes: [{ kind, id, x, y, pinned? }] } — positions on the map
+function sanitizeLayout(body = {}) {
+  const list = Array.isArray(body.nodes) ? body.nodes : null;
+  if (!list) return { ok: false, error: 'Send the nodes to place.' };
+  if (list.length > LIMITS.layout) return { ok: false, error: `At most ${LIMITS.layout} nodes at a time.` };
+  const out = [], seen = new Set();
+  for (const n of list) {
+    const node = sanitizeNode(n);
+    const x = Number(n?.x), y = Number(n?.y);
+    if (!node || !Number.isFinite(x) || !Number.isFinite(y)) continue;
+    const k = node.kind + ':' + node.id;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    const clamp = v => Math.max(-1e5, Math.min(1e5, Math.round(v * 10) / 10));
+    out.push({ ...node, x: clamp(x), y: clamp(y), pinned: n.pinned ? 1 : 0 });
+  }
+  return { ok: true, value: out };
+}
+
+module.exports = {
+  LIMITS, NODE_KINDS, LINK_TYPES, DIRECTIONS, THREAD_KINDS, THREAD_STATUS,
+  sanitizeTags, tagsOut, sanitizeNode, sameNode, sanitizeLink, linkOut, linkChange, historyOut,
+  sanitizeThread, threadOut, sanitizeLayout,
+};

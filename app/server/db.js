@@ -1107,4 +1107,122 @@ try { db.exec(`ALTER TABLE character_ties ADD COLUMN place_id INTEGER REFERENCES
   }
 }
 
+// ── The Web: links, threads and map positions (WEB-PLAN-2026-12-04.md) ─────
+// A link joins any two nodes of a setting ({kind, id}: faction, cast, place,
+// thread or pc). Nodes live in different tables, so the ends are not foreign
+// keys: triggers below remove a node's links and position when it is deleted,
+// and the API drops any link whose end has gone (a PC who left the chronicle).
+db.exec(`
+  CREATE TABLE IF NOT EXISTS setting_threads (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    setting_id   INTEGER NOT NULL REFERENCES settings(id) ON DELETE CASCADE,
+    name         TEXT NOT NULL,
+    kind         TEXT NOT NULL DEFAULT 'plot',
+    status       TEXT NOT NULL DEFAULT 'open',
+    description  TEXT NOT NULL DEFAULT '',
+    public_text  TEXT NOT NULL DEFAULT '',
+    notes        TEXT NOT NULL DEFAULT '',
+    tags         TEXT NOT NULL DEFAULT '[]',
+    created_at   DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at   DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE INDEX IF NOT EXISTS idx_setting_threads_setting ON setting_threads(setting_id);
+
+  CREATE TABLE IF NOT EXISTS setting_links (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    setting_id   INTEGER NOT NULL REFERENCES settings(id) ON DELETE CASCADE,
+    a_kind       TEXT NOT NULL CHECK (a_kind IN ('faction','cast','place','thread','pc')),
+    a_id         INTEGER NOT NULL,
+    b_kind       TEXT NOT NULL CHECK (b_kind IN ('faction','cast','place','thread','pc')),
+    b_id         INTEGER NOT NULL,
+    type         TEXT NOT NULL,
+    direction    TEXT NOT NULL DEFAULT 'both' CHECK (direction IN ('both','forward')),
+    strength     INTEGER NOT NULL DEFAULT 3,
+    label        TEXT NOT NULL DEFAULT '',
+    hidden       INTEGER NOT NULL DEFAULT 0,
+    notes        TEXT NOT NULL DEFAULT '',
+    tags         TEXT NOT NULL DEFAULT '[]',
+    created_at   DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at   DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE INDEX IF NOT EXISTS idx_setting_links_setting ON setting_links(setting_id);
+  CREATE INDEX IF NOT EXISTS idx_setting_links_a ON setting_links(a_kind, a_id);
+  CREATE INDEX IF NOT EXISTS idx_setting_links_b ON setting_links(b_kind, b_id);
+
+  -- Each change to a link's kind, direction, strength, label or secrecy, stamped
+  -- with the in-game date (and the turn, when a turn made it)
+  CREATE TABLE IF NOT EXISTS setting_link_history (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    setting_id   INTEGER NOT NULL REFERENCES settings(id) ON DELETE CASCADE,
+    link_id      INTEGER NOT NULL REFERENCES setting_links(id) ON DELETE CASCADE,
+    date         TEXT NOT NULL DEFAULT '',
+    turn_id      INTEGER REFERENCES setting_turns(id) ON DELETE SET NULL,
+    action       TEXT NOT NULL DEFAULT 'changed',
+    change       TEXT NOT NULL DEFAULT '{}',
+    note         TEXT NOT NULL DEFAULT '',
+    created_at   DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE INDEX IF NOT EXISTS idx_setting_link_history_link ON setting_link_history(link_id);
+
+  CREATE TABLE IF NOT EXISTS setting_layout (
+    setting_id   INTEGER NOT NULL REFERENCES settings(id) ON DELETE CASCADE,
+    node_kind    TEXT NOT NULL,
+    node_id      INTEGER NOT NULL,
+    x            REAL NOT NULL DEFAULT 0,
+    y            REAL NOT NULL DEFAULT 0,
+    pinned       INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (setting_id, node_kind, node_id)
+  );
+`);
+for (const t of ['setting_factions', 'setting_cast', 'setting_places']) {
+  try { db.exec(`ALTER TABLE ${t} ADD COLUMN tags TEXT NOT NULL DEFAULT '[]'`); } catch {}
+}
+// A deleted node takes its links and its place on the map with it
+for (const [kind, table] of [['faction', 'setting_factions'], ['cast', 'setting_cast'], ['place', 'setting_places'], ['thread', 'setting_threads'], ['pc', 'characters']]) {
+  db.exec(`
+    CREATE TRIGGER IF NOT EXISTS trg_web_drop_${kind} AFTER DELETE ON ${table} BEGIN
+      DELETE FROM setting_links WHERE (a_kind = '${kind}' AND a_id = OLD.id) OR (b_kind = '${kind}' AND b_id = OLD.id);
+      DELETE FROM setting_layout WHERE node_kind = '${kind}' AND node_id = OLD.id;
+    END;`);
+}
+// Threads and links can be revealed to players too: widen the reveals CHECK
+// (SQLite cannot alter one, so rebuild the table once, as for places)
+{
+  const row = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'setting_reveals'").get();
+  if (row && !row.sql.includes("'link'")) {
+    try { db.transaction(() => {
+      db.exec(`
+        CREATE TABLE setting_reveals_web (
+          id           INTEGER PRIMARY KEY AUTOINCREMENT,
+          setting_id INTEGER NOT NULL REFERENCES settings(id) ON DELETE CASCADE,
+          entity_kind  TEXT NOT NULL CHECK (entity_kind IN ('faction','cast','goal','event','place','thread','link')),
+          entity_id    INTEGER NOT NULL,
+          character_id INTEGER REFERENCES characters(id) ON DELETE CASCADE,
+          stage        INTEGER NOT NULL DEFAULT 1,
+          revealed_at  DATETIME DEFAULT CURRENT_TIMESTAMP
+        );
+        INSERT INTO setting_reveals_web (id, setting_id, entity_kind, entity_id, character_id, stage, revealed_at)
+          SELECT id, setting_id, entity_kind, entity_id, character_id, stage, revealed_at FROM setting_reveals
+          WHERE setting_id IN (SELECT id FROM settings) AND (character_id IS NULL OR character_id IN (SELECT id FROM characters));
+        DROP TABLE setting_reveals;
+        ALTER TABLE setting_reveals_web RENAME TO setting_reveals;
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_setting_reveal_one ON setting_reveals(entity_kind, entity_id, IFNULL(character_id, 0));
+        CREATE INDEX IF NOT EXISTS idx_setting_reveals_setting ON setting_reveals(setting_id);
+      `);
+    })(); console.log('  ✓ Threads and links can now be revealed to players'); } catch (err) {
+      // Never block startup over this: only revealing threads and links fails
+      console.error('  ✗ Could not upgrade setting_reveals for the Web:', err.message);
+    }
+  }
+}
+// A thread's or link's reveals go with it
+db.exec(`
+  CREATE TRIGGER IF NOT EXISTS trg_web_unreveal_thread AFTER DELETE ON setting_threads BEGIN
+    DELETE FROM setting_reveals WHERE entity_kind = 'thread' AND entity_id = OLD.id;
+  END;
+  CREATE TRIGGER IF NOT EXISTS trg_web_unreveal_link AFTER DELETE ON setting_links BEGIN
+    DELETE FROM setting_reveals WHERE entity_kind = 'link' AND entity_id = OLD.id;
+  END;
+`);
+
 module.exports = db;
