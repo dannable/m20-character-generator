@@ -43,8 +43,8 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       await st.goto(base + '/'); await st.waitForSelector('#btn-new-setting');
 
       // ── + New Setting on the main page ──
-      const btns = await st.$$eval('#dash-chronicles-section .dash-section-header button', bs => bs.map(b => b.textContent.trim()));
-      ok(btns.join('|') === '+ New Setting|+ New Chronicle', `${label}: + New Setting sits next to + New Chronicle`);
+      ok(await st.$eval('#btn-new-setting', b => !!b.closest('#dash-settings-section')), `${label}: + New Setting sits in the Living settings header`);
+      ok((await st.$$eval('#dash-chronicles-section .dash-section-header button', bs => bs.map(b => b.textContent.trim()))).join('|') === '+ New Chronicle', `${label}: + New Chronicle sits in the Chronicles I run header`);
       if (label === "desktop") ok(/No settings yet/.test(await st.textContent("#dashboard-setting-list")), `${label}: My Settings explains itself when empty`);
       await st.click('#btn-new-setting'); await st.waitForSelector('#ns-name');
       await st.fill('#ns-name', `Chicago ${label}`); await st.fill('#ns-year', '1999');
