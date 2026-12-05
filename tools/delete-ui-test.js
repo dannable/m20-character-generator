@@ -49,10 +49,46 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
     await p.api('GET', `/api/chronicles/${kept.id}/setting`);
     const lone = (await p.api('POST', '/api/living-settings', { name: 'Lonely City', year: '1920' })).b;
     const modalOpen = () => p.$eval('#modal-overlay', el => el.style.display === 'flex');
+    const pick = async (pg, card, act) => {
+      await pg.click(`${card} .card-menu-btn`);
+      await pg.waitForSelector(`${card} .card-menu-list:not([hidden])`);
+      await pg.click(`${card} [data-card-act="${act}"]`);
+    };
+    const chron = id => `[data-chronicle-id="${id}"]`, sett = id => `.setting-dash-card[data-sid="${id}"]`;
+
+    // ── The ⋯ menu: small, bottom right, no loud Delete on the card ──
+    await p.goto(base + '/'); await p.waitForSelector(`${chron(doomed.id)} .card-menu-btn`);
+    ok(!(await p.$('.chronicle-card .btn-danger')), 'no red Delete button on the cards');
+    ok(await p.$eval(chron(doomed.id), card => {
+      const b = card.querySelector('.card-menu-btn').getBoundingClientRect(), r = card.getBoundingClientRect();
+      return r.right - b.right < 16 && r.bottom - b.bottom < 16;
+    }), 'the ⋯ button sits in the card’s bottom-right corner');
+    await p.click(`${chron(doomed.id)} .card-menu-btn`);
+    ok(await p.isVisible(`${chron(doomed.id)} [data-card-act="archive"]`) && await p.isVisible(`${chron(doomed.id)} [data-card-act="delete"]`)
+      && !(await p.$('#btn-delete-chronicle')), 'it opens Archive and Delete without opening the chronicle');
+    await p.shot('card-menu');
+    await p.keyboard.press('Escape');
+    ok(await p.$eval(`${chron(doomed.id)} .card-menu-list`, m => m.hidden) && await p.evaluate(() => document.activeElement?.classList.contains('card-menu-btn')), 'Escape closes it and returns focus');
+
+    // ── Archive and unarchive a chronicle ──
+    await pick(p, chron(doomed.id), 'archive'); await p.waitForTimeout(600);
+    ok(await p.$eval(chron(doomed.id), c => !!c.closest('details') && c.classList.contains('chronicle-card-inactive')), 'an archived chronicle moves into Archived chronicles');
+    ok((await pl.api('GET', `/api/characters/${mira}`)).b.chronicle_id === doomed.id, 'archiving keeps its members');
+    ok((await pl.api('GET', `/api/chronicles/join/${doomed.join_code}`)).s === 404, 'its join code is off');
+    await p.click('.inactive-chronicles-summary');
+    await pick(p, chron(doomed.id), 'unarchive'); await p.waitForTimeout(600);
+    ok(await p.$eval(chron(doomed.id), c => !c.closest('details')), 'unarchive brings it back');
+
+    // ── Archive and unarchive a setting ──
+    await pick(p, sett(lone.id), 'archive'); await p.waitForTimeout(600);
+    ok(await p.$eval(sett(lone.id), c => !!c.closest('details')) && (await p.api('GET', `/api/living-settings/${lone.id}`)).b.archived === true, 'an archived setting folds into Archived settings');
+    await p.click('#dashboard-setting-list .inactive-chronicles-summary');
+    await pick(p, sett(lone.id), 'unarchive'); await p.waitForTimeout(600);
+    ok(await p.$eval(sett(lone.id), c => !c.closest('details')), 'and comes back');
 
     // ── A chronicle, from its card ──
-    await p.goto(base + '/'); await p.waitForSelector(`[data-delete-chronicle="${doomed.id}"]`);
-    await p.click(`[data-delete-chronicle="${doomed.id}"]`); await p.waitForSelector('#modal-delete-name-input');
+    await p.goto(base + '/'); await p.waitForSelector(chron(doomed.id));
+    await pick(p, chron(doomed.id), 'delete'); await p.waitForSelector('#modal-delete-name-input');
     const body = await p.textContent('#modal-body');
     ok(/cannot be undone/i.test(body) && /Doomed Saga/.test(body) && /1 player character/.test(body) && /setting is kept/.test(body), 'the chronicle dialog warns it cannot be undone and says what stays');
     ok(await p.$eval('#modal-confirm', b => b.disabled && /Delete chronicle/.test(b.textContent) && b.classList.contains('btn-danger')), 'Delete is red and off until the name is typed');
@@ -62,12 +98,12 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
     await p.click('.modal-footer .btn-ghost');
     ok(!(await modalOpen()) && (await p.api('GET', `/api/chronicles/${doomed.id}`)).s === 200, 'Cancel deletes nothing');
     ok(new URL(p.url()).pathname === '/' && !(await p.$('#btn-delete-chronicle')), 'clicking Delete on the card did not open the chronicle');
-    await p.click(`[data-delete-chronicle="${doomed.id}"]`); await p.waitForSelector('#modal-delete-name-input');
+    await pick(p, chron(doomed.id), 'delete'); await p.waitForSelector('#modal-delete-name-input');
     await p.fill('#modal-delete-name-input', 'Doomed Saga');
     ok(await p.$eval('#modal-confirm', b => !b.disabled), 'the right name turns it on');
     await p.press('#modal-delete-name-input', 'Enter'); await p.waitForTimeout(800);
     ok((await p.api('GET', `/api/chronicles/${doomed.id}`)).s === 404, 'the chronicle is deleted');
-    ok(!(await p.$(`[data-delete-chronicle="${doomed.id}"]`)) && await p.$(`[data-delete-chronicle="${kept.id}"]`), 'its card goes; the others stay');
+    ok(!(await p.$(chron(doomed.id))) && await p.$(chron(kept.id)), 'its card goes; the others stay');
     const ch = (await pl.api('GET', `/api/characters/${mira}`)).b;
     ok(ch.id === mira && !ch.chronicle_id, 'the player’s character is kept, out of the chronicle');
     const sets = (await p.api('GET', '/api/living-settings')).b;
@@ -82,14 +118,14 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
     ok(!(await modalOpen()) && (await p.api('GET', `/api/living-settings/${keptSid}`)).s === 200, 'and is not deleted');
 
     // ── A setting, from its card ──
-    await p.goto(base + '/'); await p.waitForSelector(`[data-delete-setting="${lone.id}"]`);
-    await p.click(`[data-delete-setting="${lone.id}"]`); await p.waitForSelector('#modal-delete-name-input');
+    await p.goto(base + '/'); await p.waitForSelector(sett(lone.id));
+    await pick(p, sett(lone.id), 'delete'); await p.waitForSelector('#modal-delete-name-input');
     ok(/cannot be undone/i.test(await p.textContent('#modal-body')) && !!(await p.$('#delete-export-first')) && new URL(p.url()).pathname === '/', 'the setting dialog warns and offers to export first, without opening the setting');
     await p.shot('setting-dialog');
     const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#delete-export-first')]);
     ok(/lonely-city/.test(dl.suggestedFilename()) && await modalOpen(), 'export first downloads it and leaves the dialog open');
     await p.fill('#modal-delete-name-input', 'Lonely City'); await p.click('#modal-confirm'); await p.waitForTimeout(800);
-    ok((await p.api('GET', `/api/living-settings/${lone.id}`)).s === 404 && !(await p.$(`[data-delete-setting="${lone.id}"]`)), 'the setting is deleted and its card goes');
+    ok((await p.api('GET', `/api/living-settings/${lone.id}`)).s === 404 && !(await p.$(sett(lone.id))), 'the setting is deleted and its card goes');
 
     // ── A chronicle (still active) from its own page ──
     await p.goto(`${base}/chronicles/${kept.id}`); await p.waitForSelector('#btn-delete-chronicle');
@@ -102,9 +138,9 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
     const ph = await page({ width: 390, height: 844 }, 'phone', true);
     await ph.goto(base + '/'); await ph.api('POST', '/api/auth/login', { username: 'st', password: 'pw-del-test' });
     await ph.api('POST', '/api/chronicles', { name: 'Phone Saga', year: '2001' });
-    await ph.goto(base + '/'); await ph.waitForSelector('[data-delete-chronicle]'); await ph.waitForSelector('[data-delete-setting]');
-    ok(await ph.isVisible('[data-delete-chronicle]') && await ph.isVisible('[data-delete-setting]') && await ph.over() <= 0, 'phone: Delete on the cards, without overflow');
-    await ph.click('[data-delete-chronicle]'); await ph.waitForSelector('#modal-delete-name-input');
+    await ph.goto(base + '/'); await ph.waitForSelector('[data-chronicle-id] .card-menu-btn'); await ph.waitForSelector('.setting-dash-card .card-menu-btn');
+    ok(await ph.$eval('[data-chronicle-id] .card-menu-btn', b => b.getBoundingClientRect().width >= 44) && await ph.over() <= 0, 'phone: a 44px ⋯ button on the cards, without overflow');
+    await pick(ph, '[data-chronicle-id]', 'delete'); await ph.waitForSelector('#modal-delete-name-input');
     ok(await ph.$eval('.modal-box', b => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }), 'phone: the dialog fits');
     await ph.shot('chronicle-dialog');
     ok(!errors.length, 'no page errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
