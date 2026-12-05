@@ -12229,6 +12229,8 @@ html[data-theme="light"] .health-box.dmg-bashing { color: #2e5a8a; border-color:
 /* ── Setting export and import (WEB-PLAN step 7a) ── */
 .setting-top .setting-export-btn { margin-left: auto; }
 .setting-import-skipped { margin: .5rem 0 0; padding-left: 1.2rem; max-height: 40vh; overflow: auto; font-size: .85rem; color: var(--text-dim); }
+.modal-box.setting-modal .setting-export-choice .setting-radio { font-family: inherit; font-variant-caps: normal; font-weight: normal; letter-spacing: normal; }
+.setting-export-choice .setting-export-about { margin: -.2rem 0 0 1.6rem; }
 
 /* ── The Web: resizing cards, and deleting ── */
 .web-resize { cursor: nwse-resize; }
