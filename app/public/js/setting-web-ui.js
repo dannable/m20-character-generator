@@ -21,35 +21,37 @@ Object.assign(SettingUI, {
   // ── The tab ───────────────────────────────────────────────────────────────
   _webHTML() {
     const W = this._webState();
+    if (W.asPc && !this._webRO) return this._webSeeAsHTML();   // setting-web-view.js
     this._webPhone = this._webIsPhone();
     if (this._webPhone) return this._webPhoneHTML();
-    const f = W.filter, n = this._d;
+    const f = W.filter, n = this._d, ro = !!this._webRO;
     const lines = SettingData.LINE_ORDER.filter(l => [...n.factions, ...n.cast, ...(n.places || [])].some(x => x.line === l));
     const allTags = [...new Set([...n.factions, ...n.cast, ...(n.places || []), ...(n.threads || [])].flatMap(x => x.tags || []))].sort();
     const chk = (k, label) => `<label class="web-check"><input type="checkbox" data-show="${k}"${f.show[k] !== false ? ' checked' : ''}> ${label}</label>`;
     return `
-      <div class="web-wrap${W.sel || W.panel ? ' has-sel' : ''}" id="web-wrap">
+      <div class="web-wrap${W.sel || W.panel ? ' has-sel' : ''}${ro ? ' is-view' : ''}" id="web-wrap">
         <div class="web-main">
           <div class="web-toolbar" role="toolbar" aria-label="Map tools">
-            <div class="web-add">
+            ${ro ? '' : `<div class="web-add">
               <button class="btn-primary btn-sm" id="web-add" aria-haspopup="menu" aria-expanded="false">＋ Add</button>
               <div class="web-menu" id="web-add-menu" role="menu" hidden>
                 ${['faction', 'cast', 'place', 'thread'].map(k => `<button role="menuitem" class="btn-ghost btn-sm" data-add="${k}">${WebModel.KINDS[k]}</button>`).join('')}
               </div>
-            </div>
+            </div>`}
             <input type="search" class="form-input web-search" id="web-q" placeholder="Find on the map" aria-label="Find on the map" value="${escHtml(f.q)}">
             <button class="btn-secondary btn-sm${W.showFilters ? ' is-on' : ''}" id="web-filter-btn" aria-expanded="${W.showFilters}" aria-controls="web-filters">Filters${this._webFilterCount() ? ` (${this._webFilterCount()})` : ''}</button>
             <label class="web-check web-focus-toggle" title="Dim everything not tied to the selection"><input type="checkbox" id="web-focus"${W.focus ? ' checked' : ''}> Focus</label>
             <span class="web-tool-sep" aria-hidden="true"></span>
-            <button class="btn-ghost btn-sm" id="web-undo" title="Undo (Ctrl+Z)" aria-label="Undo"${W.undo.length ? '' : ' disabled'}>↶</button>
-            <button class="btn-ghost btn-sm" id="web-redo" title="Redo (Ctrl+Y)" aria-label="Redo"${W.redo.length ? '' : ' disabled'}>↷</button>
+            ${ro ? '' : `<button class="btn-ghost btn-sm" id="web-undo" title="Undo (Ctrl+Z)" aria-label="Undo"${W.undo.length ? '' : ' disabled'}>↶</button>
+            <button class="btn-ghost btn-sm" id="web-redo" title="Redo (Ctrl+Y)" aria-label="Redo"${W.redo.length ? '' : ' disabled'}>↷</button>`}
             <button class="btn-ghost btn-sm" id="web-tidy" title="Lay out the nodes you haven't placed yourself">Tidy</button>
             <button class="btn-ghost btn-sm" id="web-fit" title="Fit the map to the screen">Fit</button>
+            ${ro ? '' : this._webSeeAsOptions()}
           </div>
           <div class="web-filters" id="web-filters"${W.showFilters ? '' : ' hidden'}>
             ${lines.length > 1 ? `<div class="web-filter-row"><span class="web-filter-h">Lines</span>${lines.map(l => `<button class="chip${f.lines.includes(l) ? ' is-on' : ''}" data-fline="${l}" aria-pressed="${f.lines.includes(l)}">${this._glyph(l)} ${escHtml(this._lineLabel(l))}</button>`).join('')}</div>` : ''}
             <div class="web-filter-row"><span class="web-filter-h">Show</span>${Object.entries(WebModel.KINDS).map(([k, label]) => `<button class="chip${f.kinds.includes(k) ? ' is-on' : ''}" data-fkind="${k}" aria-pressed="${f.kinds.includes(k)}">${label}s</button>`).join('')}</div>
-            <div class="web-filter-row"><span class="web-filter-h">Ties</span>${chk('links', 'Links')}${chk('standing', 'Faction standing')}${chk('structure', 'Membership and holdings')}${chk('hidden', 'Storyteller-only links')}${chk('gone', 'The dead, archived and resolved')}</div>
+            <div class="web-filter-row"><span class="web-filter-h">Ties</span>${chk('links', 'Links')}${ro ? '' : chk('standing', 'Faction standing')}${chk('structure', 'Membership and holdings')}${ro ? '' : chk('hidden', 'Storyteller-only links')}${chk('gone', ro ? 'Resolved threads' : 'The dead, archived and resolved')}</div>
             ${allTags.length ? `<div class="web-filter-row"><span class="web-filter-h">Tags</span>${allTags.map(t => `<button class="chip${f.tags.includes(t) ? ' is-on' : ''}" data-ftag="${escHtml(t)}" aria-pressed="${f.tags.includes(t)}">${escHtml(t)}</button>`).join('')}</div>` : ''}
             ${this._webFilterCount() ? '<button class="btn-ghost btn-sm" id="web-filter-clear">Clear filters</button>' : ''}
           </div>
@@ -76,6 +78,7 @@ Object.assign(SettingUI, {
 
   _wireWeb() {
     const W = this._webState();
+    if (W.asPc && !this._webRO) return this._wireWebSeeAs();
     this._webAll = this._webGraph();
     const first = !W.pos;
     if (first) {
@@ -101,7 +104,10 @@ Object.assign(SettingUI, {
     const W = this._web;
     const g = this._webG = WebModel.filter(this._webAll, W.filter);
     const empty = $('#web-empty');
-    if (!this._webAll.nodes.length) {
+    if (!this._webAll.nodes.length && this._webRO) {
+      empty.hidden = false;
+      empty.innerHTML = this._webViewEmptyHTML();
+    } else if (!this._webAll.nodes.length) {
       empty.hidden = false;
       empty.innerHTML = `<p><strong>The map is empty.</strong> Add a faction, an NPC, a place or a thread with <strong>＋ Add</strong>, or double-click anywhere on the map.</p>
         <p class="setting-hint">The city wizard and "+ From a sourcebook" on the Factions tab fill it quickly.</p>`;
@@ -195,7 +201,7 @@ Object.assign(SettingUI, {
     }
     // The link handle on the selected node
     $('#web-temp').innerHTML = '';
-    if (W.sel?.type === 'node' && g.byKey.get(W.sel.key) && W.pos.get(W.sel.key)) {
+    if (!this._webRO && W.sel?.type === 'node' && g.byKey.get(W.sel.key) && W.pos.get(W.sel.key)) {
       const n = g.byKey.get(W.sel.key), p = W.pos.get(W.sel.key), [w] = WebModel.SIZE[n.kind];
       $('#web-temp').innerHTML = `<g class="web-handle" data-handle="${escHtml(n.key)}" transform="translate(${p.x + w / 2 + 14},${p.y})">
         <title>Drag to another node to link them</title><circle r="11"/><text text-anchor="middle" dy="0.35em">＋</text></g>`;
@@ -260,12 +266,14 @@ Object.assign(SettingUI, {
   _webWireToolbar() {
     const W = this._web;
     const menu = $('#web-add-menu'), btn = $('#web-add');
-    const setMenu = open => { menu.hidden = !open; btn.setAttribute('aria-expanded', String(open)); if (open) menu.querySelector('button')?.focus(); };
-    btn.addEventListener('click', () => setMenu(menu.hidden));
-    menu.addEventListener('keydown', e => { if (e.key === 'Escape') { setMenu(false); btn.focus(); } });
-    $$('[data-add]', menu).forEach(b => b.addEventListener('click', () => { setMenu(false); this._webOpenAdd(b.dataset.add, null); }));
-    if (this._webMenuOut) document.removeEventListener('click', this._webMenuOut);
-    document.addEventListener('click', this._webMenuOut = e => { if (!e.target.closest('.web-add') && $('#web-add-menu')) { $('#web-add-menu').hidden = true; $('#web-add')?.setAttribute('aria-expanded', 'false'); } });
+    if (menu && btn) {
+      const setMenu = open => { menu.hidden = !open; btn.setAttribute('aria-expanded', String(open)); if (open) menu.querySelector('button')?.focus(); };
+      btn.addEventListener('click', () => setMenu(menu.hidden));
+      menu.addEventListener('keydown', e => { if (e.key === 'Escape') { setMenu(false); btn.focus(); } });
+      $$('[data-add]', menu).forEach(b => b.addEventListener('click', () => { setMenu(false); this._webOpenAdd(b.dataset.add, null); }));
+      if (this._webMenuOut) document.removeEventListener('click', this._webMenuOut);
+      document.addEventListener('click', this._webMenuOut = e => { if (!e.target.closest('.web-add') && $('#web-add-menu')) { $('#web-add-menu').hidden = true; $('#web-add')?.setAttribute('aria-expanded', 'false'); } });
+    }
     let qt;
     $('#web-q').addEventListener('input', e => { clearTimeout(qt); qt = setTimeout(() => { W.filter.q = e.target.value; this._webG = WebModel.filter(this._webAll, W.filter); this._webClasses(); }, 120); });
     $('#web-q').addEventListener('keydown', e => {
@@ -281,9 +289,10 @@ Object.assign(SettingUI, {
     $$('[data-show]').forEach(c => c.addEventListener('change', () => { W.filter.show[c.dataset.show] = c.checked; refilter(); }));
     $('#web-filter-clear')?.addEventListener('click', () => { W.filter = WebModel.defaultFilter(); refilter(); });
     $('#web-focus').addEventListener('change', e => { W.focus = e.target.checked; this._webClasses(); });
-    $('#web-undo').addEventListener('click', () => this._webUndo());
-    $('#web-redo').addEventListener('click', () => this._webRedo());
+    $('#web-undo')?.addEventListener('click', () => this._webUndo());
+    $('#web-redo')?.addEventListener('click', () => this._webRedo());
     $('#web-fit').addEventListener('click', () => this._webFit(0.25));
+    this._webWireSeeAs();
     $('#web-tidy').addEventListener('click', () => {
       const before = this._webSnapshot();
       for (const p of W.pos.values()) if (!p.pinned) { p.x *= 0.3; p.y *= 0.3; }
@@ -369,6 +378,7 @@ Object.assign(SettingUI, {
     svg.addEventListener('pointerup', end);
     svg.addEventListener('pointercancel', end);
     svg.addEventListener('dblclick', e => {
+      if (this._webRO) return;
       const node = e.target.closest('[data-node]');
       if (node) return this._webEditFull(node.dataset.node);
       if (e.target.closest('[data-edge]')) return;
@@ -383,6 +393,7 @@ Object.assign(SettingUI, {
       if (!$('#web-svg')) { document.removeEventListener('keydown', this._webKeys); return; }
       const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) || document.querySelector('.modal-overlay.active, .modal.active');
       if (typing) return;
+      if (this._webRO && (e.ctrlKey || e.metaKey)) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? this._webRedo() : this._webUndo(); }
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); this._webRedo(); }
       else if (e.key === 'Escape' && W.sel) this._webSelect(null);
@@ -441,7 +452,8 @@ Object.assign(SettingUI, {
     if (this._webPhone) return $('#web-phone') ? this._webPhonePanel() : undefined;
     const W = this._web, el = $('#web-panel'); if (!el) return;
     let html;
-    if (W.panel?.mode === 'add') html = this._webAddHTML();
+    if (this._webRO) html = this._webViewPanelHTML();   // setting-web-view.js
+    else if (W.panel?.mode === 'add') html = this._webAddHTML();
     else if (W.panel?.mode === 'link') html = this._webLinkHTML();
     else if (W.sel?.type === 'node' && this._webAll.byKey.get(W.sel.key)) html = this._webNodePanelHTML(W.sel.key);
     else if (W.sel?.type === 'edge') html = this._webEdgePanelHTML(W.sel.key);
@@ -496,6 +508,7 @@ Object.assign(SettingUI, {
             ${pic ? '<button class="btn-ghost btn-sm" id="web-pic-del">Remove picture</button>' : ''}
           </div>
         </div>
+        ${['faction', 'cast', 'place', 'thread'].includes(n.kind) ? `<p class="web-known">${this._revealBadge(n.kind, n.id) || '<span class="setting-badge">Hidden from players</span>'}</p>` : ''}
         <div class="web-node-acts">
           <button class="btn-primary btn-sm" id="web-node-link">＋ Link to…</button>
           <button class="btn-secondary btn-sm" id="web-node-edit">${n.kind === 'pc' ? 'Open sheet' : 'Edit details'}</button>
@@ -508,6 +521,7 @@ Object.assign(SettingUI, {
         ${groups.map(([src, h]) => { const list = ties.filter(t => t.edge.src === src); return list.length ? `<h4>${h} <span class="setting-count">${list.length}</span></h4><ul class="web-ties">${list.map(tieRow).join('')}</ul>` : ''; }).join('')}
         ${!ties.length ? '<p class="setting-hint">No ties yet. Use <strong>＋ Link to…</strong>, or drag from the ＋ beside the node.</p>' : ''}
         ${this._webDescHTML(n, rec) ? `<h4>About</h4>${this._webDescHTML(n, rec)}` : ''}
+        ${n.kind === 'thread' ? this._revealHTML('thread', n.id) : ''}
         ${n.kind === 'thread' ? '<div class="web-danger-row"><button class="btn-danger btn-sm" id="web-thread-del">Delete thread</button></div>' : ''}
       </div>`;
   },
@@ -562,7 +576,7 @@ Object.assign(SettingUI, {
   _webLinkHTML() {
     const P = this._web.panel, l = P.id ? (this._d.links || []).find(x => x.id === P.id) : null;
     if (P.id && !l) { this._web.panel = null; return this._webOverviewHTML(); }
-    const v = l ? { a: WebModel.key(l.a.kind, l.a.id), b: WebModel.key(l.b.kind, l.b.id), ...l } : P.draft;
+    const v = l ? { ...l, a: WebModel.key(l.a.kind, l.a.id), b: WebModel.key(l.b.kind, l.b.id) } : P.draft;
     const name = k => escHtml(this._webNodeName(k));
     const T = WebModel.TYPES[v.type];
     const dir = v.direction || (['leads', 'member', 'lineage', 'mentor', 'blood_bond', 'boon', 'secret', 'haunts', 'involved'].includes(v.type) ? 'forward' : 'both');
@@ -583,7 +597,7 @@ Object.assign(SettingUI, {
         </fieldset>
         <div class="setting-block"><span>Strength</span> ${this._dotsInput('wl-strength', v.strength, 1, 5, 'How strong the tie is')}</div>
         <label class="setting-block">Label <small class="setting-hint">Shown on the map instead of the kind, e.g. “Blackmail”.</small><input class="form-input" id="wl-label" maxlength="60" value="${escHtml(v.label || '')}"></label>
-        <label class="web-check"><input type="checkbox" id="wl-hidden"${v.hidden ? ' checked' : ''}> Storyteller only <small class="setting-hint">Players never see it, even when they know both ends.</small></label>
+        <label class="web-check"><input type="checkbox" id="wl-hidden"${v.hidden ? ' checked' : ''}> Storyteller only <small class="setting-hint">Players don’t see it, even when they know both ends, unless you reveal it below.</small></label>
         <label class="setting-block">Notes<textarea class="form-input" id="wl-notes" rows="3">${escHtml(v.notes || '')}</textarea></label>
         <label class="setting-block">Tags <small class="setting-hint">Separate with commas.</small><input class="form-input" id="wl-tags" value="${escHtml((v.tags || []).join(', '))}"></label>
         ${l ? '<label class="setting-block">Note for the history <small class="setting-hint">Optional: why it changed.</small><input class="form-input" id="wl-hnote" maxlength="500"></label>' : ''}
@@ -592,6 +606,7 @@ Object.assign(SettingUI, {
           <button class="btn-ghost" id="wl-cancel">Cancel</button>
           ${l ? '<button class="btn-danger" id="wl-delete">Delete</button>' : ''}
         </div>
+        ${l ? this._revealHTML('link', l.id) : ''}
         ${l ? '<h4>History</h4><ul class="web-history" id="wl-history"><li class="setting-hint">Loading…</li></ul>' : ''}
       </div>`;
   },
@@ -623,6 +638,8 @@ Object.assign(SettingUI, {
     const W = this._web, root = this._webPanelEl(); if (!root) return;
     $('#web-panel-close')?.addEventListener('click', () => this._webSelect(null));
     if (!this._webPhone) $$('[data-goto]', root).forEach(b => b.addEventListener('click', () => { const k = b.dataset.goto; this._webSelect({ type: 'node', key: k }); this._webCenterOn(k); this._webFocusHead(); }));
+    if (this._webRO) return;
+    this._wireReveal();
     $$('[data-edit-edge]', root).forEach(b => b.addEventListener('click', () => this._webSelect({ type: 'edge', key: b.dataset.editEdge })));
     $$('[data-edit-full]', root).forEach(b => b.addEventListener('click', () => this._webEditFull(b.dataset.editFull)));
     if (W.panel?.mode === 'add') return this._webWireAdd();

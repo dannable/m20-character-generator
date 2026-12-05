@@ -39,7 +39,9 @@ Object.assign(SettingUI, {
         <label>Everyone ${sel('data-rv-all', all)}</label>
         ${pcs.map(p => `<label>${escHtml(p.name)} ${sel(`data-rv-pc="${p.id}"`, rows.find(r => r.character_id === p.id)?.stage || 0)}</label>`).join('')}
       </div>
-      <p class="setting-hint">${goal ? 'Rumour: only the player-facing text. Known: the title too. Tracked: the progress clock as well.' : 'Players see the name and player-facing text, nothing else.'}
+      <p class="setting-hint">${goal ? 'Rumour: only the player-facing text. Known: the title too. Tracked: the progress clock as well.'
+        : kind === 'link' ? 'Players see a link on their web once they know both ends. A Storyteller-only link stays hidden until you reveal it here.'
+        : 'Players see the name and player-facing text, nothing else.'}
         ${pcs.length ? 'A character sees the more of the two: theirs or everyone’s.' : 'No player characters have joined yet.'}</p>
     </div>`;
   },

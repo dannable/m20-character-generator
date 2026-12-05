@@ -139,6 +139,52 @@ const srv = app.listen(0, async () => {
     ok(r.s === 200 && r.b.length === 1, 'a thread can be revealed to a player');
     ok((await j('PUT', `${P}/reveals`, { kind: 'link', id: boon, everyone: 1 })).s === 200, 'a link can be revealed');
 
+    // ── The player's web (step 4) ──
+    const PV = `/api/chronicles/${c1}/setting/player`;
+    const pw = async () => (await j('GET', `${PV}?character_id=${mira}`)).b.web;
+    const has = (w, id) => w.links.some(l => l.id === id);
+    const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+    let w = await pw();
+    ok(w && w.players.pcs.some(p => p.id === mira) && !w.factions.length && !w.cast.length, 'player web: their own characters show; nothing else until revealed');
+    ok(w.threads.length === 1 && Object.keys(w.threads[0]).sort().join() === 'id,kind,name,public_text,status', 'player web: a revealed thread, allow-listed fields only');
+    ok(!has(w, boon) && !has(w, inv), 'player web: a link shows only when both ends are known, even when revealed');
+    ok(!('layout' in w) && !w.relations, 'player web: no map positions or faction standing');
+    await j('PUT', `${P}/reveals`, { kind: 'cast', id: lodin.id, everyone: 1 });
+    w = await pw();
+    ok(has(w, boon) && w.cast[0].faction_id === null, 'player web: knowing both ends shows the link; an unknown faction is not named');
+    await j('PUT', `${P}/reveals`, { kind: 'faction', id: prince.id, characters: { [mira]: 1 } });
+    w = await pw();
+    ok(w.cast.find(k => k.id === lodin.id).faction_id === prince.id, 'player web: membership shows once the faction is known');
+    await j('PUT', `${P}/links/${boon}`, { hidden: true });
+    ok(has(await pw(), boon), 'player web: a revealed link shows even when Storyteller-only');
+    await j('PUT', `${P}/reveals`, { kind: 'link', id: boon, everyone: 0 });
+    ok(!has(await pw(), boon), 'player web: a Storyteller-only link stays hidden…');
+    await j('PUT', `${P}/reveals`, { kind: 'link', id: boon, characters: { [mira]: 1 } });
+    w = await pw();
+    ok(has(w, boon) && w.links.find(l => l.id === boon).hidden === false, '…until it is revealed to them');
+    await j('PUT', `${P}/reveals`, { kind: 'faction', id: anarchs, everyone: 1 });
+    ok(has(await pw(), inv), 'player web: a faction tied to a known thread');
+    // Pictures: only of things the character knows
+    ok((await j('PUT', `${P}/portraits/cast/${ella}`, { data: PNG })).s === 200 && (await j('PUT', `${P}/portraits/cast/${lodin.id}`, { data: PNG })).s === 200, 'portraits uploaded');
+    const pic = async id => (await fetch(`${host}${PV}/portraits/cast/${id}?character_id=${mira}`)).status;
+    ok(await pic(lodin.id) === 200 && await pic(ella) === 404, 'player portraits: a known NPC’s picture, not an unknown one’s');
+    w = await pw();
+    ok(w.portraits.some(p => p.kind === 'cast' && p.id === lodin.id) && !w.portraits.some(p => p.id === ella), 'player web: lists only pictures of known nodes');
+    await j('PUT', `${P}/reveals`, { kind: 'cast', id: ella, everyone: 1 });
+    await j('PUT', `${P}/reveals`, { kind: 'place', id: grove.id, everyone: 1 });
+    w = await pw();
+    ok(w.links.filter(l => l.a.kind === 'cast' && l.a.id === ella).length === 2 && await pic(ella) === 200, 'player web: both links between two known nodes; the picture too');
+    const txt = JSON.stringify(w);
+    ok(!/Called in at Elysium|It is all true|endtimes|neutral ground|"notes"|"tags"/.test(txt), 'player web: no notes or tags leak');
+    // The player themself
+    sess = { userId: miraId, role: 'awakened' };
+    r = await j('GET', PV);
+    ok(r.s === 200 && r.b.web.links.length === w.links.length, 'the player gets the same web');
+    ok((await fetch(`${host}${PV}/portraits/cast/${lodin.id}?character_id=${stray}`)).status === 403, 'player portraits: only for your own character');
+    sess = { userId: otherId, role: 'awakened' };
+    ok((await j('GET', PV)).s === 403 && (await fetch(`${host}${PV}/portraits/cast/${lodin.id}?character_id=${mira}`)).status === 403, 'someone outside the chronicle sees nothing');
+    sess = { userId: stId, role: 'awakened' };
+
     // Deleting a node takes its links, position and reveals; links go with their history
     await j('DELETE', `${P}/threads/${proph}`);
     g = (await j('GET', P)).b;

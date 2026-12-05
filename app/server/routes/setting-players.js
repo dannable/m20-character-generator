@@ -7,6 +7,7 @@ const express  = require('express');
 const db       = require('../db');
 const P        = require('../setting-players');
 const Downtime = require('../../public/js/setting-downtime');
+const Portraits = require('../setting-portraits');
 const router   = express.Router();
 
 const fail = (res, err) => { console.error(err); res.status(500).json({ error: 'Internal server error' }); };
@@ -42,6 +43,25 @@ router.get('/:id/setting/player', (req, res) => {
     const ch = id ? P.characterFor(a, req, id) : null;
     if (!ch) return res.status(mine.length ? 404 : 400).json({ error: mine.length ? 'Character not found' : 'This chronicle has no player characters yet.' });
     res.json({ ...P.playerView(a.c, a.s, ch), role: a.role, my_characters: mine.map(c => ({ id: c.id, name: c.name })) });
+  } catch (err) { fail(res, err); }
+});
+
+// ── GET /:id/setting/player/portraits/:kind/:nid?character_id= ─────────────
+// A node's picture, for a character who knows the node
+router.get('/:id/setting/player/portraits/:kind/:nid', (req, res) => {
+  try {
+    const a = P.access(req, res); if (!a) return;
+    const ch = P.characterFor(a, req, req.query.character_id);
+    if (!ch) return res.status(403).json({ error: 'That is not your character.' });
+    const kind = req.params.kind, id = Number(req.params.nid);
+    const known = kind === 'pc'
+      ? !!db.prepare('SELECT 1 FROM characters WHERE id = ? AND chronicle_id = ? AND (is_npc IS NULL OR is_npc = 0)').get(id, a.c.id)
+      : ['faction', 'cast', 'place', 'thread'].includes(kind) && (P.stageMap(P.reveals(a.s.id), ch.id)[`${kind}:${id}`] || 0) > 0;
+    const f = known ? Portraits.read(a.s.id, kind, id) : null;
+    if (!f) return res.status(404).json({ error: 'No portrait' });
+    res.set({ 'Content-Type': f.type, 'Cache-Control': 'private, max-age=86400', 'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "default-src 'none'" });
+    res.sendFile(f.path);
   } catch (err) { fail(res, err); }
 });
 
