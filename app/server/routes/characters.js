@@ -1,6 +1,7 @@
 const express = require('express');
 const router  = express.Router();
 const db      = require('../db');
+const ST = require('../storytellers');
 const { PRISM, normalizeCharacterFocus } = require('../prism');
 const PrismXp = require('../prism');
 const Sorc = require('../sorcerer');
@@ -97,8 +98,8 @@ function pickFields(data, allowed) {
 
 function isChronicleST(req, chronicleId) {
   if (!chronicleId) return false;
-  const chron = db.prepare('SELECT user_id FROM chronicles WHERE id = ?').get(chronicleId);
-  return !!chron && chron.user_id === req.session.userId;
+  const chron = db.prepare('SELECT id, user_id FROM chronicles WHERE id = ?').get(chronicleId);
+  return !!chron && ST.isST(chron, req.session.userId);
 }
 
 // Canonical string form of a column value so stored and proposed values can be
@@ -593,8 +594,8 @@ router.post('/:id/xp/award', (req, res) => {
 
     // Chronicle characters: only the chronicle's ST (or admin) may award XP
     if (char.chronicle_id && !isAdmin) {
-      const chron = db.prepare('SELECT user_id FROM chronicles WHERE id = ?').get(char.chronicle_id);
-      if (!chron || chron.user_id !== req.session.userId) {
+      const chron = db.prepare('SELECT id, user_id FROM chronicles WHERE id = ?').get(char.chronicle_id);
+      if (!chron || !ST.isST(chron, req.session.userId)) {
         return res.status(403).json({ error: 'XP can only be awarded by the Chronicle Storyteller.' });
       }
     }

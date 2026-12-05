@@ -63,7 +63,7 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
     ok(await pl.getAttribute(more, 'aria-expanded') === 'true', 'Enter opens the menu');
     ok(await focused(pl) === 'Download PDF sheet', 'focus moves to the first item, "Download PDF sheet"');
     const items = await pl.$$eval('#sheet-more-menu [role="menuitem"]', xs => xs.filter(x => x.offsetParent).map(x => x.textContent.trim()));
-    ok(JSON.stringify(items) === JSON.stringify(['Download PDF sheet', 'Export to Obsidian', 'Print', 'Delete character']), `menu items in order (${items.join(', ')})`);
+    ok(JSON.stringify(items) === JSON.stringify(['Download PDF sheet', 'Export to Obsidian', 'Print', 'Give to another player…', 'Delete character']), `menu items in order (${items.join(', ')})`);
     ok(await pl.$eval('#sheet-more-menu [data-sheet-act="delete"]', d => d.classList.contains('sheet-menu-danger') && !!d.previousElementSibling?.matches('[role="separator"]')),
       'Delete sits apart at the bottom, marked as destructive');
     await pl.keyboard.press('ArrowDown');

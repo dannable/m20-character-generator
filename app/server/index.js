@@ -89,6 +89,7 @@ app.use('/api/chronicles', requireAuth, require('./routes/setting-players'));
 app.use('/api/chronicles', requireAuth, require('./routes/living-settings').chronicleRouter);
 app.use('/api/living-settings', requireAuth, require('./routes/living-settings').settingsRouter);
 app.use('/api/settings',  requireAuth, require('./routes/settings'));
+app.use('/api/transfers', requireAuth, require('./routes/transfers'));
 app.use('/api/feedback',  requireAuth, require('./routes/feedback'));
 app.use('/api/export',     require('./routes/export'));
 app.use('/api/share',      require('./routes/share'));

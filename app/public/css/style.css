@@ -5919,7 +5919,7 @@ html[data-theme="light"] .g-dot:hover { border-color: var(--gold-dim); }
 /* ── Sidebar ─────────────────────────────────────────────────────────────── */
 .chronicle-detail-sidebar { display: flex; flex-direction: column; gap: 1rem; }
 
-.chronicle-join-block, .chronicle-members-block {
+.chronicle-join-block, .chronicle-members-block, .chronicle-storytellers {
   background: var(--bg-raised);
   border: 1px solid var(--border-dim);
   border-radius: var(--radius-md);
@@ -12245,6 +12245,54 @@ html[data-theme="light"] .health-box.dmg-bashing { color: #2e5a8a; border-color:
 .delete-confirm-warn { color: var(--danger); }
 .delete-confirm-type { display: grid; gap: .35rem; margin-top: .4rem; font-size: .95rem; color: var(--text-dim); text-transform: none; letter-spacing: normal; font-family: var(--font-body); }
 .delete-confirm-type strong { color: var(--text-bright); }
-.chronicle-card-actions { display: flex; justify-content: flex-end; margin-top: .6rem; }
-.chronicle-card-actions .btn-sm { min-height: 32px; }
 .setting-top .setting-delete-btn { color: var(--danger); }
+
+/* ── The ⋯ menu on main-page cards (archive, delete) ── */
+.chronicle-card-menu-host { position: relative; padding-bottom: 2.6rem; }
+.card-menu { position: absolute; right: .45rem; bottom: .4rem; }
+.card-menu-btn {
+  width: 36px; height: 32px; display: grid; place-items: center;
+  background: transparent; border: 1px solid transparent; border-radius: var(--radius-sm);
+  color: var(--text-faint); font-size: 1.15rem; line-height: 1; cursor: pointer;
+}
+.card-menu-btn:hover, .card-menu-btn[aria-expanded="true"] { color: var(--gold-bright); background: var(--bg-hover); border-color: var(--border-bright); }
+.card-menu-btn:focus-visible { outline: 2px solid var(--purple-bright); outline-offset: 1px; }
+.card-menu-list {
+  position: absolute; right: 0; bottom: calc(100% + .3rem); z-index: var(--z-drawer);
+  min-width: 11rem; padding: .35rem; display: flex; flex-direction: column;
+  background: var(--bg-raised); border: 1px solid var(--border-bright); border-radius: var(--radius-md); box-shadow: var(--shadow-card);
+}
+.card-menu-list[hidden] { display: none; }
+.chronicle-card.card-menu-open { z-index: 5; }
+@media (pointer: coarse) { .card-menu-btn { width: 44px; height: 44px; } .chronicle-card-menu-host { padding-bottom: 3rem; } }
+
+/* ── Share IDs, offers and troupe Storytellers ── */
+.share-id-block { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin-top: .9rem; }
+.share-id-label { font-family: var(--font-label, var(--font-body)); color: var(--text-dim); }
+.share-id-code { font-family: var(--font-mono, ui-monospace, monospace); font-size: 1.15rem; letter-spacing: .12em; color: var(--gold-bright);
+  background: var(--bg-deep, var(--bg-raised)); border: 1px solid var(--border-bright); border-radius: var(--radius-sm); padding: .2rem .6rem; }
+.share-id-hint { flex-basis: 100%; margin: 0; }
+.share-id-inline { font-family: var(--font-mono, ui-monospace, monospace); font-size: .82em; letter-spacing: .06em; color: var(--text-dim);
+  background: transparent; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0 .35em; white-space: nowrap; }
+.chronicle-card-share { margin-top: .5rem; font-size: .85rem; color: var(--text-dim); }
+.chronicle-card-troupe { color: var(--text-dim); font-style: italic; }
+.dash-offers { display: grid; gap: .6rem; margin: 0 0 1.5rem; padding: .9rem 1rem; border: 1px solid var(--gold-dim); border-radius: var(--radius-md); background: var(--bg-raised); }
+.dash-offers[hidden] { display: none; }
+.dash-offers-label { font-family: var(--font-heading); letter-spacing: .12em; text-transform: uppercase; font-size: .8rem; color: var(--gold-mid); }
+.dash-offer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
+.dash-offer-text { margin: 0; flex: 1 1 22rem; }
+.dash-offer-actions { display: flex; gap: .5rem; }
+.transfer-form p { margin: 0 0 .6rem; }
+.transfer-to { font-family: var(--font-mono, ui-monospace, monospace); letter-spacing: .12em; text-transform: uppercase; max-width: 14rem; }
+.transfer-who { min-height: 1.4em; }
+.transfer-who-ok { color: var(--success, var(--text-mid)); }
+.transfer-who-bad { color: var(--danger); }
+.chronicle-storytellers { display: grid; gap: .5rem; }
+.chron-st-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
+.chron-st-row { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; }
+.chron-st-name { color: var(--text-mid); }
+.chron-st-you, .chron-st-waiting { color: var(--text-faint); font-size: .85em; }
+.chron-st-owner { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--gold-mid); border: 1px solid var(--gold-dim); border-radius: 999px; padding: 0 .45rem; }
+.chron-st-remove { margin-left: auto; font-size: .85rem; }
+.chron-st-pending .chron-st-name { font-style: italic; }
+.chron-st-actions { display: flex; flex-wrap: wrap; gap: .5rem; }

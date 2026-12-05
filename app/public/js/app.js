@@ -860,6 +860,7 @@ const App = {
 
       <!-- ── Attention strip (populated async) ── -->
       <div id="dash-attention" class="dash-attention-strip" style="display:none"></div>
+      <div id="dash-offers" class="dash-offers" hidden></div>
 
       <!-- ── Navigation hub ── -->
       <nav class="dash-nav-hub">
@@ -961,6 +962,7 @@ const App = {
       !isGuest ? Chronicle.loadPlaying()         : Promise.resolve(),
       !isGuest ? SettingUI.loadDashboard()       : Promise.resolve(),
       !isGuest ? this._loadDashboardAttention()  : Promise.resolve(),
+      !isGuest ? Transfers.loadDashboard()       : Promise.resolve(),
     ]);
   },
 
@@ -2483,6 +2485,66 @@ const App = {
       } catch { toast('Delete failed', 'error'); }
     };
     $('#modal-overlay').style.display = 'flex';
+  },
+
+  // A small ⋯ menu for a card on the main page. items: [{ act, label, danger }]
+  cardMenuHTML(label, items) {
+    return `<div class="card-menu" data-card-menu>
+      <button type="button" class="card-menu-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Actions for ${escHtml(label)}" title="Actions"><span aria-hidden="true">⋯</span></button>
+      <div class="card-menu-list" role="menu" aria-label="Actions for ${escHtml(label)}" hidden>
+        ${items.map(it => `${it.danger ? '<div class="sheet-menu-sep" role="separator"></div>' : ''}<button type="button" role="menuitem" class="sheet-menu-item${it.danger ? ' sheet-menu-danger' : ''}" data-card-act="${it.act}">${escHtml(it.label)}</button>`).join('')}
+      </div>
+    </div>`;
+  },
+
+  // Wire every card menu under host; onAct(act, menuEl) runs the chosen item.
+  // Clicks and keys inside a menu never reach the card (which opens it).
+  wireCardMenus(host, onAct) {
+    const closeAll = (except) => $$('.card-menu-list', host).forEach(m => {
+      if (m === except || m.hidden) return;
+      m.hidden = true; m.previousElementSibling.setAttribute('aria-expanded', 'false');
+      m.closest('.chronicle-card')?.classList.remove('card-menu-open');
+    });
+    $$('[data-card-menu]', host).forEach(wrap => {
+      const btn = wrap.querySelector('.card-menu-btn'), menu = wrap.querySelector('.card-menu-list');
+      const items = () => [...menu.querySelectorAll('[role="menuitem"]')];
+      const onOutside = e => { if (!wrap.contains(e.target)) close(false); };
+      const close = (refocus) => {
+        if (menu.hidden) return;
+        menu.hidden = true; btn.setAttribute('aria-expanded', 'false');
+        wrap.closest('.chronicle-card')?.classList.remove('card-menu-open');
+        document.removeEventListener('pointerdown', onOutside, true);
+        if (refocus) btn.focus();
+      };
+      const open = (i = 0) => {
+        closeAll(menu);
+        menu.hidden = false; btn.setAttribute('aria-expanded', 'true');
+        wrap.closest('.chronicle-card')?.classList.add('card-menu-open');
+        document.addEventListener('pointerdown', onOutside, true);
+        const l = items(); l[(i + l.length) % l.length]?.focus();
+      };
+      ['click', 'keydown', 'pointerdown'].forEach(t => wrap.addEventListener(t, e => e.stopPropagation()));
+      btn.addEventListener('click', () => (menu.hidden ? open(0) : close(true)));
+      btn.addEventListener('keydown', e => {
+        if (e.key === 'ArrowDown') { e.preventDefault(); open(0); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); open(-1); }
+        else if (e.key === 'Escape') close(true);
+      });
+      menu.addEventListener('keydown', e => {
+        const l = items(), i = l.indexOf(document.activeElement);
+        if (e.key === 'Escape') { e.preventDefault(); close(true); }
+        else if (e.key === 'ArrowDown') { e.preventDefault(); l[(i + 1) % l.length].focus(); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); l[(i - 1 + l.length) % l.length].focus(); }
+        else if (e.key === 'Home') { e.preventDefault(); l[0].focus(); }
+        else if (e.key === 'End') { e.preventDefault(); l[l.length - 1].focus(); }
+        else if (e.key === 'Tab') close(false);
+      });
+      menu.addEventListener('click', e => {
+        const it = e.target.closest('[data-card-act]'); if (!it) return;
+        close(false);
+        onAct(it.dataset.cardAct, wrap);
+      });
+    });
   },
 
   // A deletion that can't be undone, confirmed by typing the name:
@@ -4504,18 +4566,31 @@ const Chronicle = {
       if (inactive.length) {
         html += `
           <details class="inactive-chronicles-accordion">
-            <summary class="inactive-chronicles-summary">Inactive Chronicles (${inactive.length})</summary>
+            <summary class="inactive-chronicles-summary">Archived chronicles (${inactive.length})</summary>
             <div class="chronicle-card-grid" style="margin-top:0.75rem">
               ${inactive.map(c => this._cardHTML(c)).join('')}
             </div>
           </details>`;
       }
       list.innerHTML = html;
-      $$('[data-delete-chronicle]', list).forEach(b => b.addEventListener('click', e => {
-        e.stopPropagation();
-        this.confirmDelete(chronicles.find(c => c.id === +b.dataset.deleteChronicle));
-      }));
+      App.wireCardMenus(list, (act, wrap) => {
+        const c = chronicles.find(x => x.id === +wrap.closest('[data-chronicle-id]').dataset.chronicleId);
+        if (act === 'open') this.showDetail(c.id);
+        else if (act === 'archive' || act === 'unarchive') this.setArchived(c, act === 'archive');
+        else if (act === 'delete') this.confirmDelete(c);
+      });
     } catch { list.innerHTML = ''; }
+  },
+
+  // Archive (fold away, join code off, members kept) or unarchive
+  async setArchived(c, archived) {
+    try {
+      const r = await fetch(`/api/chronicles/${c.id}/archived`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ archived }) });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'That did not work.');
+      toast(archived ? `${c.name} archived.` : `${c.name} is active again.`, 'success');
+      if ($('.chronicle-page')) await this.showDetail(c.id);
+      else await this.loadDashboard();
+    } catch (err) { toast(err.message, 'error'); }
   },
 
   // Delete a chronicle, from its card or its page
@@ -4541,23 +4616,26 @@ const Chronicle = {
       ? new Date(c.next_session + 'T00:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
       : null;
     return `
-      <div class="chronicle-card${isActive ? '' : ' chronicle-card-inactive'}" onclick="Chronicle.showDetail(${c.id})">
+      <div class="chronicle-card chronicle-card-menu-host${isActive ? '' : ' chronicle-card-inactive'}" data-chronicle-id="${c.id}" onclick="Chronicle.showDetail(${c.id})">
         <div class="chronicle-card-name">${escHtml(c.name)}</div>
         <div class="chronicle-card-meta">
           ${c.setting ? `<span>${escHtml(c.setting)}</span>` : ''}
           ${c.year    ? `<span>${escHtml(c.year)}</span>` : ''}
+          ${(c.storytellers || []).length > 1 ? `<span class="chronicle-card-troupe">with ${c.storytellers.filter(u => !u.me).map(u => escHtml(u.username)).join(', ')}</span>` : ''}
         </div>
         <div class="chronicle-card-footer">
           ${isActive
             ? `<span class="chronicle-join-badge" title="Join code">${c.join_code}</span>`
-            : `<span class="chronicle-inactive-label">Inactive</span>`}
+            : `<span class="chronicle-inactive-label">Archived</span>`}
           <span class="chronicle-member-count">${c.member_count} member${c.member_count !== 1 ? 's' : ''}</span>
           ${c.live_session_id ? `<span class="chron-live-badge"><span class="session-live-dot" aria-hidden="true"></span>Session ${c.live_session_number} live</span>`
             : date && isActive ? `<span class="chronicle-next-session">Next: ${date}</span>` : ''}
         </div>
-        <div class="card-actions chronicle-card-actions" onclick="event.stopPropagation()">
-          <button class="btn-danger btn-sm" data-delete-chronicle="${c.id}" aria-label="Delete ${escHtml(c.name)}">Delete</button>
-        </div>
+        ${App.cardMenuHTML(c.name, [
+          { act: 'open', label: 'Open' },
+          isActive ? { act: 'archive', label: 'Archive' } : { act: 'unarchive', label: 'Unarchive' },
+          { act: 'delete', label: 'Delete…', danger: true },
+        ])}
       </div>`;
   },
 
@@ -4582,11 +4660,13 @@ const Chronicle = {
         <div class="chronicle-card chronicle-card-playing${c.is_active === 0 ? ' chronicle-card-inactive' : ''}">
           <div class="chronicle-card-name">${escHtml(c.name)}</div>
           <div class="chronicle-card-meta">
-            ${c.storyteller ? `<span>Storyteller: ${escHtml(c.storyteller)}</span>` : ''}
+            ${(c.storytellers || []).length ? `<span>Storyteller${c.storytellers.length === 1 ? '' : 's'}: ${c.storytellers.map(u => escHtml(u.username)).join(', ')}</span>`
+              : c.storyteller ? `<span>Storyteller: ${escHtml(c.storyteller)}</span>` : ''}
             ${c.setting ? `<span>${escHtml(c.setting)}</span>` : ''}${c.year ? `<span>${escHtml(c.year)}</span>` : ''}
           </div>
           <div class="chronicle-card-chars">${c.my_characters.map(ch =>
             `<button class="chronicle-card-char" onclick="App.viewCharacter(${ch.id})">${escHtml(ch.name)}</button>`).join('')}</div>
+          ${App.currentUser?.share_id ? `<div class="chronicle-card-share">Your share ID <code class="share-id-inline">${escHtml(App.currentUser.share_id)}</code></div>` : ''}
           <div class="chronicle-card-actions">
             ${c.live_session_id ? `<button class="btn-primary btn-sm" onclick="SessionUI.openPlayer(${c.id})"><span class="session-live-dot" aria-hidden="true"></span>Join session ${c.live_session_number}</button>` : ''}
             ${c.setting_id ? `<button class="btn-secondary btn-sm" onclick="SettingPlayer.open(${c.id}, ${c.my_characters[0]?.id ?? 'null'})">The setting</button>` : ''}
@@ -4621,6 +4701,7 @@ const Chronicle = {
       this._currentData = data;  // stored for Obsidian export
       $('#chronicle-content').innerHTML = this._detailHTML(data, notes);
       this._attachDetailListeners(data, notes);
+      Transfers.wireStorytellers(data);
     } catch {
       $('#chronicle-content').innerHTML = `<p class="error-msg">Failed to load chronicle.</p>`;
     }
@@ -4865,7 +4946,7 @@ const Chronicle = {
               <button class="btn-primary" id="btn-save-chronicle">${isEdit ? 'Save Changes' : 'Create Chronicle'}</button>
             </div>
             ${isEdit ? `<div class="chronicle-form-actions-row">
-              <button class="btn-danger" id="btn-deactivate-chronicle">Deactivate Chronicle</button>
+              <button class="btn-secondary" id="btn-deactivate-chronicle">Archive chronicle</button>
             </div>` : ''}
           </div>
         </div>
@@ -4875,7 +4956,7 @@ const Chronicle = {
   // ── Detail view HTML ─────────────────────────────────────────────────────
   _detailHTML(c, notes = []) {
     const isActive  = c.is_active !== 0;
-    const isST      = App.currentUser?.id === c.user_id || App.currentUser?.role === 'admin';
+    const isST      = !!c.is_st || App.currentUser?.id === c.user_id || App.currentUser?.role === 'admin';
     const date = c.next_session
       ? new Date(c.next_session + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
       : null;
@@ -4899,7 +4980,7 @@ const Chronicle = {
             <div class="chronicle-member-info">
               <span class="chronicle-member-name">${escHtml(m.name)}</span>
               <span class="chronicle-member-meta">${escHtml(charAffiliationLabel(m))} · ${m.character_type === 'sorcerer' ? (m.numina_style === 'psychic' ? 'Psychic' : 'Hedge wizard') : m.character_type === 'mortal' ? 'Mortal' : `Arete ${m.arete}`} ${m.character_type === 'sorcerer' || m.character_type === 'mortal' ? '' : PrismUI.memberBadgeHTML(m, detailRules)}</span>
-              ${m.owner_username ? `<span class="chronicle-member-owner">Player: ${escHtml(m.owner_username)}</span>` : ''}
+              ${m.owner_username ? `<span class="chronicle-member-owner">Player: ${escHtml(m.owner_username)}${m.owner_share_id ? ` <span class="share-id-inline" title="Share ID">${escHtml(m.owner_share_id)}</span>` : ''}</span>` : ''}
             </div>
             ${xpTrack}
             <div class="chronicle-member-actions">
@@ -4933,12 +5014,13 @@ const Chronicle = {
         <div class="chronicle-page-header">
           <h2 class="section-title" style="margin:0">
             ${escHtml(c.name)}
-            ${!isActive ? '<span class="chronicle-inactive-badge">Inactive</span>' : ''}
+            ${!isActive ? '<span class="chronicle-inactive-badge">Archived</span>' : ''}
           </h2>
         </div>
 
         ${!isActive ? `<div class="chronicle-inactive-notice">
-          This chronicle is inactive. The join code has been deactivated and no new characters can be assigned to it.
+          This chronicle is archived. Its join code doesn't work, so no new characters can join.
+          ${isST ? '<button class="btn-secondary btn-sm" id="btn-unarchive-chronicle">Unarchive</button>' : ''}
         </div>` : ''}
 
         <div class="chronicle-detail-body">
@@ -4951,6 +5033,7 @@ const Chronicle = {
           </div>
           <div class="chronicle-detail-sidebar">
             ${isST ? SessionUI.cardHTML(c) : ''}
+            ${isST && c.storytellers ? Transfers.storytellersHTML(c) : ''}
             ${isST && isActive ? DiscordCard.html() : ''}
             ${isActive ? `
             <div class="chronicle-join-block">
@@ -5730,35 +5813,8 @@ const Chronicle = {
       // Discard — go back to detail without saving
       $('#btn-discard-chronicle')?.addEventListener('click', () => this.showDetail(c.id));
 
-      // Deactivate — warns, then deactivates without deleting
-      $('#btn-deactivate-chronicle')?.addEventListener('click', () => {
-        $('#modal-title').textContent = 'Deactivate Chronicle';
-        $('#modal-body').innerHTML = `
-          <p>Deactivating <strong style="color:var(--gold-mid)">${escHtml(c.name)}</strong> will:</p>
-          <ul style="margin:0.6rem 0 0.6rem 1.2rem;font-size:0.88rem;color:var(--text-dim);line-height:1.8">
-            <li>Unassign all player characters from this chronicle</li>
-            <li>Destroy the join code — no new characters can join</li>
-            <li>Archive the chronicle as inactive</li>
-          </ul>
-          <p style="font-size:0.85rem;color:var(--text-dim)">The chronicle and its notes will be preserved and can be permanently deleted from the inactive view.</p>`;
-        const confirmBtn = $('#modal-confirm');
-        confirmBtn.textContent = 'Deactivate Chronicle';
-        confirmBtn.disabled = false;
-        confirmBtn.onclick = async () => {
-          try {
-            confirmBtn.disabled = true;
-            const r = await fetch(`/api/chronicles/${c.id}/deactivate`, { method: 'POST' });
-            if (!r.ok) throw new Error();
-            App.closeModal();
-            toast('Chronicle deactivated.');
-            await this.showDetail(c.id);
-          } catch {
-            toast('Failed to deactivate chronicle.', 'error');
-            confirmBtn.disabled = false;
-          }
-        };
-        $('#modal-overlay').style.display = 'flex';
-      });
+      // Archive — members stay; the join code stops working until unarchived
+      $('#btn-deactivate-chronicle')?.addEventListener('click', () => this.setArchived(c, true));
     }
   },
 
@@ -5773,6 +5829,7 @@ const Chronicle = {
 
     // Delete Chronicle (any chronicle) — requires name confirmation
     $('#btn-delete-chronicle')?.addEventListener('click', () => this.confirmDelete(c));
+    $('#btn-unarchive-chronicle')?.addEventListener('click', () => this.setArchived(c, false));
 
     // Copy join code
     $('#btn-copy-join-code')?.addEventListener('click', () => {
@@ -6300,7 +6357,8 @@ const Sheet = {
         ${isGuest ? '' : `<button class="btn-secondary sheet-share-btn" onclick="Sheet.shareSheet()">Share</button>`}
         ${overflow(
           (isGuest ? '' : menuItem('share', 'Share', ' sheet-menu-narrow-only'))
-            + menuItem('pdf', 'Download PDF sheet') + menuItem('obsidian', 'Export to Obsidian') + menuItem('print', 'Print'),
+            + menuItem('pdf', 'Download PDF sheet') + menuItem('obsidian', 'Export to Obsidian') + menuItem('print', 'Print')
+            + (isGuest || !Sheet.char?.id ? '' : menuItem('give', 'Give to another player…')),
           menuItem('delete', 'Delete character', ' sheet-menu-danger'))}
       `;
     } else if (mode === 'storyteller') {
@@ -6382,6 +6440,7 @@ const Sheet = {
       else if (act === 'print') window.print();
       else if (act === 'share') this.shareSheet();
       else if (act === 'delete') this.deleteCharacter();
+      else if (act === 'give') Transfers.giveCharacter(this.char);
     });
   },
 
@@ -16596,6 +16655,7 @@ const Settings = {
       const data = await r.json();
       $('#settings-content').innerHTML = this._html(data);
       this._attachListeners(data);
+      Transfers.wireCopy($('#settings-content'));
     } catch {
       $('#settings-content').innerHTML = `<p class="error-msg">Failed to load settings.</p>`;
     }
@@ -16633,6 +16693,7 @@ const Settings = {
             Signed in as <strong style="color:var(--text-mid)">${escHtml(data.username)}</strong>
             &nbsp;·&nbsp; ${escHtml(data.email)}
           </p>
+          ${data.role !== 'guest' ? Transfers.shareIdHTML(data.share_id, { hint: 'Give this to someone who wants to hand you a character or a chronicle, or add you as a Storyteller. It is not your username, and it doesn’t let anyone sign in.' }) : ''}
         </div>
 
         <!-- Appearance -->

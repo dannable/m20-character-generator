@@ -8,7 +8,7 @@ const router  = express.Router();
 router.get('/', (req, res) => {
   try {
     const user = db.prepare(
-      `SELECT id, username, email, role, timezone, default_focus_mode, wizard_enabled, nephandi_ack, has_password, discord_id, discord_username, discord_avatar, discord_linked_at FROM users WHERE id = ?`
+      `SELECT id, username, email, role, timezone, default_focus_mode, wizard_enabled, nephandi_ack, has_password, discord_id, discord_username, discord_avatar, discord_linked_at, share_id FROM users WHERE id = ?`
     ).get(req.session.userId);
     if (!user) return res.status(404).json({ error: 'User not found' });
 
@@ -20,6 +20,7 @@ router.get('/', (req, res) => {
     ).get(req.session.userId).c;
 
     const { discord_id, ...rest } = user;
+    rest.share_id = require('../storytellers').fmtShareId(rest.share_id);
     res.json({ ...rest, discord_linked: !!discord_id, discord_id: discord_id || null,
       discord_available: !!(process.env.DISCORD_CLIENT_ID && process.env.DISCORD_CLIENT_SECRET),
       character_count, chronicle_count });
