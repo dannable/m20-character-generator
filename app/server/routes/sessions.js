@@ -8,6 +8,7 @@ const Events  = require('../session-events');
 const Bot     = require('../discord-bot');
 const SettingRules = require('../setting');
 const Prep    = require('../session-prep');
+const Init    = require('../session-initiative');
 
 const NOTE_KINDS = ['note', 'handout', 'scene'];
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -132,8 +133,20 @@ router.get('/:id/sessions/:sid', (req, res) => {
   try {
     const c = loadChronicle(req, res); if (!c) return;
     const s = loadSession(req, res, c); if (!s) return;
-    res.json({ session: s, roster: roster(c.id), notes: notesWithShares(s.id), rolls: listRolls(s.id, true), characters: rollCharacters(c.id),
+    res.json({ session: { ...s, initiative: undefined }, initiative: Init.parse(s.initiative), roster: roster(c.id), notes: notesWithShares(s.id), rolls: listRolls(s.id, true), characters: rollCharacters(c.id),
       setting_id: c.setting_id || null, nodes: Prep.list(c.id, s.id, c.setting_id) });
+  } catch (err) { fail(res, err); }
+});
+
+// ── The initiative tracker (WEB-PLAN step 6d): Storyteller only ───────────────
+router.put('/:id/sessions/:sid/initiative', (req, res) => {
+  try {
+    const c = loadChronicle(req, res); if (!c) return;
+    const s = loadSession(req, res, c); if (!s) return;
+    const r = Init.sanitize(req.body);
+    if (r.error) return res.status(400).json({ error: r.error });
+    db.prepare('UPDATE chronicle_sessions SET initiative = ? WHERE id = ?').run(r.value.entries.length || r.value.round ? JSON.stringify(r.value) : '', s.id);
+    res.json(r.value);
   } catch (err) { fail(res, err); }
 });
 
