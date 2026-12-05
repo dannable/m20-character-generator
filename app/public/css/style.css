@@ -12230,6 +12230,13 @@ html[data-theme="light"] .health-box.dmg-bashing { color: #2e5a8a; border-color:
 .setting-top .setting-export-btn { margin-left: auto; }
 .setting-import-skipped { margin: .5rem 0 0; padding-left: 1.2rem; max-height: 40vh; overflow: auto; font-size: .85rem; color: var(--text-dim); }
 
+/* ── The Web: resizing cards, and deleting ── */
+.web-resize { cursor: nwse-resize; }
+.web-resize-hit { fill: transparent; }
+.web-resize path { stroke: var(--gold-bright); stroke-width: 1.6; stroke-linecap: round; fill: none; }
+.web-resize:hover path { stroke: var(--text-bright); }
+.web-delete-warn { color: var(--danger); margin-top: .6rem; }
+
 /* ── Deleting a chronicle or a setting ── */
 .delete-confirm p { margin: 0 0 .6rem; }
 .delete-confirm-name { color: var(--gold-bright); }
