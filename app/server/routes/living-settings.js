@@ -11,6 +11,7 @@ const express = require('express');
 const db      = require('../db');
 const S       = require('../setting');
 const Wizard  = require('../setting-wizard');
+const Transfer = require('../setting-transfer');
 const workspace = require('./setting');
 
 const fail = (res, err) => { console.error(err); res.status(500).json({ error: 'Internal server error' }); };
@@ -77,6 +78,17 @@ settingsRouter.post('/', (req, res) => {
   } catch (err) { fail(res, err); }
 });
 
+// Import a setting file (WEB-PLAN step 7a) as a new setting owned by this user.
+// The file comes as its own content type, so only this route takes a large body.
+settingsRouter.post('/import', express.json({ limit: '40mb', type: 'application/x-m20-setting' }), (req, res) => {
+  try {
+    if (!req.is('application/x-m20-setting')) return res.status(415).json({ error: 'Send the setting file as application/x-m20-setting.' });
+    const r = Transfer.importSetting(req.session.userId, req.body);
+    if (!r.ok) return res.status(400).json({ error: r.error });
+    res.status(201).json({ ...summaryOut(getSetting(r.id)), skipped: r.skipped, portraits: r.portraits });
+  } catch (err) { fail(res, err); }
+});
+
 // Every route below works on one setting the user may use
 settingsRouter.use('/:sid', (req, res, next) => {
   const s = getSetting(parseInt(req.params.sid, 10));
@@ -84,6 +96,17 @@ settingsRouter.use('/:sid', (req, res, next) => {
   if (!mayUse(req, s)) return res.status(403).json({ error: 'Forbidden' });
   req.setting = s;
   next();
+});
+
+// Export the whole setting as one JSON file; ?portraits=1 includes the pictures
+settingsRouter.get('/:sid/export', (req, res) => {
+  try {
+    const data = Transfer.exportSetting(req.setting.id, { portraits: req.query.portraits === '1' });
+    const slug = (req.setting.name || 'setting').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'setting';
+    res.set('Content-Type', 'application/json; charset=utf-8');
+    res.set('Content-Disposition', `attachment; filename="${slug}.m20-setting.json"`);
+    res.send(JSON.stringify(data, null, 1));
+  } catch (err) { fail(res, err); }
 });
 
 settingsRouter.get('/:sid', (req, res) => {
