@@ -2485,6 +2485,28 @@ const App = {
     $('#modal-overlay').style.display = 'flex';
   },
 
+  // A deletion that can't be undone, confirmed by typing the name:
+  // { title, name, html (what goes and what stays), label, run: async () => {} }
+  confirmTypedDelete({ title, name, html, label, run }) {
+    this.showModal(title, `<div class="delete-confirm">
+        <p>Permanently delete <strong class="delete-confirm-name">${escHtml(name)}</strong>?</p>
+        ${html || ''}
+        <p class="delete-confirm-warn" role="alert"><strong>This cannot be undone.</strong></p>
+        <label class="delete-confirm-type"><span>Type <strong>${escHtml(name)}</strong> to confirm</span>
+          <input type="text" id="modal-delete-name-input" class="form-input" autocomplete="off" spellcheck="false"></label>
+      </div>`, null, label, 'btn-danger');
+    const btn = $('#modal-confirm'), input = $('#modal-delete-name-input');
+    btn.disabled = true;
+    input.addEventListener('input', () => { btn.disabled = input.value.trim() !== name.trim(); });
+    input.addEventListener('keydown', e => { if (e.key === 'Enter' && !btn.disabled) btn.click(); });
+    btn.onclick = async () => {
+      btn.disabled = true;
+      try { await run(); this.closeModal(); }
+      catch (err) { toast(err.message || 'The delete failed.', 'error'); btn.disabled = false; }
+    };
+    setTimeout(() => input.focus(), 30);
+  },
+
   // Open the modal in single-line-list mode used by both showUserCharacters
   // and showUserChronicles. Hides Confirm, relabels Cancel as Close, and
   // widens the modal box so each row can fit name + meta + date on one line.
@@ -4489,7 +4511,28 @@ const Chronicle = {
           </details>`;
       }
       list.innerHTML = html;
+      $$('[data-delete-chronicle]', list).forEach(b => b.addEventListener('click', e => {
+        e.stopPropagation();
+        this.confirmDelete(chronicles.find(c => c.id === +b.dataset.deleteChronicle));
+      }));
     } catch { list.innerHTML = ''; }
+  },
+
+  // Delete a chronicle, from its card or its page
+  confirmDelete(c) {
+    if (!c) return;
+    const members = c.member_count ?? (c.members || []).length;
+    App.confirmTypedDelete({
+      title: 'Delete chronicle', name: c.name, label: 'Delete chronicle',
+      html: `<p>Its sessions, dice rolls, session prep, Storyteller notes, pending edits and custom rules are deleted with it.</p>
+        <p class="setting-hint">${members ? `Its ${members} player character${members === 1 ? '' : 's'} and any NPC sheets stay with their owners, no longer in a chronicle. ` : ''}Its setting is kept.</p>`,
+      run: async () => {
+        const r = await fetch(`/api/chronicles/${c.id}`, { method: 'DELETE' });
+        if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'The chronicle could not be deleted.');
+        toast(`${c.name} deleted.`);
+        await App.showDashboard();
+      },
+    });
   },
 
   _cardHTML(c) {
@@ -4511,6 +4554,9 @@ const Chronicle = {
           <span class="chronicle-member-count">${c.member_count} member${c.member_count !== 1 ? 's' : ''}</span>
           ${c.live_session_id ? `<span class="chron-live-badge"><span class="session-live-dot" aria-hidden="true"></span>Session ${c.live_session_number} live</span>`
             : date && isActive ? `<span class="chronicle-next-session">Next: ${date}</span>` : ''}
+        </div>
+        <div class="card-actions chronicle-card-actions" onclick="event.stopPropagation()">
+          <button class="btn-danger btn-sm" data-delete-chronicle="${c.id}" aria-label="Delete ${escHtml(c.name)}">Delete</button>
         </div>
       </div>`;
   },
@@ -4941,10 +4987,8 @@ const Chronicle = {
         </div>
 
         <div class="chronicle-update-row">
-          ${isActive
-            ? `<button class="btn-ghost" id="btn-edit-chronicle">Update Chronicle</button>`
-            : `<button class="btn-danger" id="btn-delete-chronicle-inactive">Delete Chronicle</button>`
-          }
+          ${isActive ? `<button class="btn-ghost" id="btn-edit-chronicle">Update Chronicle</button>` : ''}
+          <button class="btn-danger" id="btn-delete-chronicle">Delete Chronicle</button>
           <button class="btn-ghost btn-sm" onclick="Obsidian.exportChronicle(Chronicle._currentData)" title="Export to Obsidian">⟨⟩ Obsidian</button>
         </div>
 
@@ -5727,42 +5771,8 @@ const Chronicle = {
       this._attachFormListeners(c);
     });
 
-    // Delete Chronicle (inactive chronicles only) — requires name confirmation
-    $('#btn-delete-chronicle-inactive')?.addEventListener('click', () => {
-      $('#modal-title').textContent = 'Delete Chronicle';
-      $('#modal-body').innerHTML = `
-        <p>Permanently delete <strong style="color:var(--gold-mid)">${escHtml(c.name)}</strong>?</p>
-        <p style="margin:0.6rem 0;font-size:0.88rem;color:var(--text-dim)">
-          All Storyteller Notes will be permanently destroyed. This cannot be undone.
-        </p>
-        <p style="margin-top:0.75rem;font-size:0.85rem;color:var(--text-dim)">
-          Type <strong style="color:var(--text-mid)">${escHtml(c.name)}</strong> to confirm:
-        </p>
-        <input type="text" id="modal-delete-name-input" class="form-input"
-               placeholder="${escHtml(c.name)}" style="margin-top:0.5rem" autocomplete="off" />`;
-      const confirmBtn = $('#modal-confirm');
-      confirmBtn.textContent = 'Delete Chronicle';
-      confirmBtn.disabled = true;
-      setTimeout(() => {
-        $('#modal-delete-name-input')?.addEventListener('input', e => {
-          confirmBtn.disabled = e.target.value !== c.name;
-        });
-      }, 0);
-      confirmBtn.onclick = async () => {
-        try {
-          confirmBtn.disabled = true;
-          const r = await fetch(`/api/chronicles/${c.id}`, { method: 'DELETE' });
-          if (!r.ok) throw new Error();
-          App.closeModal();
-          toast('Chronicle deleted.');
-          await App.showDashboard();
-        } catch {
-          toast('Failed to delete chronicle.', 'error');
-          confirmBtn.disabled = false;
-        }
-      };
-      $('#modal-overlay').style.display = 'flex';
-    });
+    // Delete Chronicle (any chronicle) — requires name confirmation
+    $('#btn-delete-chronicle')?.addEventListener('click', () => this.confirmDelete(c));
 
     // Copy join code
     $('#btn-copy-join-code')?.addEventListener('click', () => {

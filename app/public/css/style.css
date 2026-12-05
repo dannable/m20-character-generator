@@ -12236,3 +12236,13 @@ html[data-theme="light"] .health-box.dmg-bashing { color: #2e5a8a; border-color:
 .web-resize path { stroke: var(--gold-bright); stroke-width: 1.6; stroke-linecap: round; fill: none; }
 .web-resize:hover path { stroke: var(--text-bright); }
 .web-delete-warn { color: var(--danger); margin-top: .6rem; }
+
+/* ── Deleting a chronicle or a setting ── */
+.delete-confirm p { margin: 0 0 .6rem; }
+.delete-confirm-name { color: var(--gold-bright); }
+.delete-confirm-warn { color: var(--danger); }
+.delete-confirm-type { display: grid; gap: .35rem; margin-top: .4rem; font-size: .95rem; color: var(--text-dim); text-transform: none; letter-spacing: normal; font-family: var(--font-body); }
+.delete-confirm-type strong { color: var(--text-bright); }
+.chronicle-card-actions { display: flex; justify-content: flex-end; margin-top: .6rem; }
+.chronicle-card-actions .btn-sm { min-height: 32px; }
+.setting-top .setting-delete-btn { color: var(--danger); }
