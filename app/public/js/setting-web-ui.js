@@ -524,6 +524,7 @@ Object.assign(SettingUI, {
           <input class="form-input web-tag-in" id="web-tag-in" placeholder="Add a tag" maxlength="30" aria-label="Add a tag"></div>` : ''}
         ${groups.map(([src, h]) => { const list = ties.filter(t => t.edge.src === src); return list.length ? `<h4>${h} <span class="setting-count">${list.length}</span></h4><ul class="web-ties">${list.map(tieRow).join('')}</ul>` : ''; }).join('')}
         ${!ties.length ? '<p class="setting-hint">No ties yet. Use <strong>＋ Link to…</strong>, or drag from the ＋ beside the node.</p>' : ''}
+        ${this._questSummaryHTML(n)}
         ${this._webDescHTML(n, rec) ? `<h4>About</h4>${this._webDescHTML(n, rec)}` : ''}
         ${this._journalNodeHTML(n)}
         ${n.kind === 'thread' ? this._revealHTML('thread', n.id) : ''}
@@ -650,6 +651,7 @@ Object.assign(SettingUI, {
     $$('[data-edit-edge]', root).forEach(b => b.addEventListener('click', () => this._webSelect({ type: 'edge', key: b.dataset.editEdge })));
     $$('[data-edit-full]', root).forEach(b => b.addEventListener('click', () => this._webEditFull(b.dataset.editFull)));
     $$('[data-open-session]', root).forEach(b => b.addEventListener('click', () => this._openSession(+b.dataset.openSession)));
+    this._wireQuestSummary(root);
     if (W.panel?.mode === 'add') return this._webWireAdd();
     if (W.panel?.mode === 'link') return this._webWireLink();
     if (W.sel?.type === 'edge') return this._webWireStanding();

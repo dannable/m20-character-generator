@@ -74,7 +74,7 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
     await p.click('#web-checklist button:has-text("＋ Thread")'); await p.waitForSelector('#wa-kind');
     ok(await p.$eval('#wa-kind', el => el.value) === 'thread', 'a checklist button opens the matching form');
     await p.click('#web-panel-close'); await p.waitForTimeout(150);
-    ok(await p.$$eval('.web-modes .setting-tab', b => b.map(x => x.dataset.tab).join()) === 'web,factions,cast,places,relations', 'Map, Factions, Cast, Places and Relations sit above the Web');
+    ok(await p.$$eval('.web-modes .setting-tab', b => b.map(x => x.dataset.tab).join()) === 'web,factions,cast,places,threads,relations', 'Map, Factions, Cast, Places, Quests and Relations sit above the Web');
     await p.click('.web-modes [data-tab="cast"]'); await p.waitForSelector('.setting-cast-row');
     ok(await p.$eval('.setting-shell > .setting-tabs [data-tab="web"]', b => b.classList.contains('active')) && !(await p.$('.setting-ws.is-web')) && await p.$eval('.web-modes [data-tab="cast"]', b => b.classList.contains('active')),
       'Cast is a list view of the Web: the Web tab stays lit');

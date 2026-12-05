@@ -146,7 +146,7 @@ const srv = app.listen(0, async () => {
     const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
     let w = await pw();
     ok(w && w.players.pcs.some(p => p.id === mira) && !w.factions.length && !w.cast.length, 'player web: their own characters show; nothing else until revealed');
-    ok(w.threads.length === 1 && Object.keys(w.threads[0]).sort().join() === 'id,kind,name,public_text,status', 'player web: a revealed thread, allow-listed fields only');
+    ok(w.threads.length === 1 && Object.keys(w.threads[0]).sort().join() === 'deadline,id,kind,name,public_text,status,steps', 'player web: a revealed thread, allow-listed fields only');
     ok(!has(w, boon) && !has(w, inv), 'player web: a link shows only when both ends are known, even when revealed');
     ok(!('layout' in w) && !w.relations, 'player web: no map positions or faction standing');
     await j('PUT', `${P}/reveals`, { kind: 'cast', id: lodin.id, everyone: 1 });

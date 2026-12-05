@@ -1187,6 +1187,10 @@ for (const [kind, table] of [['faction', 'setting_factions'], ['cast', 'setting_
       DELETE FROM setting_layout WHERE node_kind = '${kind}' AND node_id = OLD.id;
     END;`);
 }
+// Quests on threads (WEB-PLAN step 6c): steps, and an in-game deadline
+try { db.exec(`ALTER TABLE setting_threads ADD COLUMN steps TEXT NOT NULL DEFAULT '[]'`); } catch {}
+try { db.exec(`ALTER TABLE setting_threads ADD COLUMN deadline TEXT NOT NULL DEFAULT ''`); } catch {}
+try { db.exec(`ALTER TABLE setting_threads ADD COLUMN deadline_shown INTEGER NOT NULL DEFAULT 0`); } catch {}
 // Initiative tracker (WEB-PLAN step 6d): one per session, as JSON
 try { db.exec(`ALTER TABLE chronicle_sessions ADD COLUMN initiative TEXT NOT NULL DEFAULT ''`); } catch {}
 

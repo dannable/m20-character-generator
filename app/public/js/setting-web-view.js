@@ -93,6 +93,7 @@ Object.assign(SettingUI, {
       <div class="web-panel-body">
         ${pic ? `<div class="web-portrait-row"><div class="web-portrait"><img src="${escHtml(pic)}" alt="Portrait of ${escHtml(n.name)}"></div></div>` : ''}
         ${about ? `<div class="web-desc"><p>${escHtml(about)}</p></div>` : ''}
+        ${this._questViewHTML(n)}
         ${groups.map(([src, h]) => { const list = ties.filter(t => t.edge.src === src); return list.length ? `<h4>${h} <span class="setting-count">${list.length}</span></h4><ul class="web-ties">${list.map(tieRow).join('')}</ul>` : ''; }).join('')}
         ${!ties.length ? '<p class="setting-hint">Nothing you know ties it to anything else yet.</p>' : ''}
         ${this._journalViewNodeHTML(n)}

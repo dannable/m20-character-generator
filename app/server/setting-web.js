@@ -9,7 +9,8 @@
 // The faction-to-faction standing (setting_relations, −3..+3) stays where it is:
 // the turn engine reads and writes it. Links are the story on top of that.
 
-const LIMITS = { label: 60, notes: 5000, name: 120, text: 20000, tag: 30, tags: 12, links: 3000, layout: 2000 };
+const Astro = require('../public/js/setting-astro');
+const LIMITS = { label: 60, notes: 5000, name: 120, text: 20000, tag: 30, tags: 12, links: 3000, layout: 2000, steps: 30, step: 200 };
 
 const NODE_KINDS = ['faction', 'cast', 'place', 'thread', 'pc'];
 
@@ -31,9 +32,10 @@ const LINK_TYPES = {
   haunts:     { label: 'Haunts',      dir: 'forward', from: 'haunts',              to: 'is haunted by' },
   involved:   { label: 'Involved in', dir: 'forward', from: 'is caught up in',     to: 'involves' },
   neutral:    { label: 'Knows',       dir: 'both',    from: 'knows',               to: 'knows' },
+  pursues:    { label: 'Pursues',     dir: 'forward', from: 'is pursuing',         to: 'is pursued by' },
 };
 const DIRECTIONS = ['both', 'forward'];
-const THREAD_KINDS = ['plot', 'secret', 'mystery', 'prophecy', 'threat', 'rumour'];
+const THREAD_KINDS = ['plot', 'quest', 'secret', 'mystery', 'prophecy', 'threat', 'rumour'];
 const THREAD_STATUS = ['open', 'dormant', 'resolved'];
 
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -127,9 +129,23 @@ function sanitizeThread(body = {}, existing = null) {
   if (has(body, 'status') || !existing) out.status = THREAD_STATUS.includes(body.status) ? body.status : (cur.status || 'open');
   for (const k of ['description', 'public_text', 'notes']) if (has(body, k)) out[k] = text(body[k], LIMITS.text);
   if (has(body, 'tags')) out.tags = JSON.stringify(sanitizeTags(body.tags));
+  // Quests (WEB-PLAN step 6c): a checklist of steps, and an in-game deadline.
+  // Players see only the steps (and the deadline) marked as shown.
+  if (has(body, 'steps')) {
+    if (!Array.isArray(body.steps)) return { ok: false, error: 'Steps must be a list.' };
+    if (body.steps.length > LIMITS.steps) return { ok: false, error: `At most ${LIMITS.steps} steps.` };
+    out.steps = JSON.stringify(body.steps.map(st => ({ text: text(st?.text, LIMITS.step).trim(), done: !!st?.done, shown: !!st?.shown })).filter(st => st.text));
+  }
+  if (has(body, 'deadline')) {
+    const d = body.deadline === '' || body.deadline == null ? '' : String(body.deadline).trim();
+    if (d && !Astro.isValidISO(d)) return { ok: false, error: 'That is not a real date.' };
+    out.deadline = d;
+  }
+  if (has(body, 'deadline_shown')) out.deadline_shown = body.deadline_shown ? 1 : 0;
   return { ok: true, value: out };
 }
-const threadOut = r => ({ ...r, tags: tagsOut(r.tags) });
+const stepsOut = s => { try { const a = JSON.parse(s || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
+const threadOut = r => ({ ...r, tags: tagsOut(r.tags), steps: stepsOut(r.steps), deadline: r.deadline || '', deadline_shown: !!r.deadline_shown });
 
 // PUT /layout body: { nodes: [{ kind, id, x, y, pinned? }] } — positions on the map
 function sanitizeLayout(body = {}) {
@@ -153,5 +169,5 @@ function sanitizeLayout(body = {}) {
 module.exports = {
   LIMITS, NODE_KINDS, LINK_TYPES, DIRECTIONS, THREAD_KINDS, THREAD_STATUS,
   sanitizeTags, tagsOut, sanitizeNode, sameNode, sanitizeLink, linkOut, linkChange, historyOut,
-  sanitizeThread, threadOut, sanitizeLayout,
+  sanitizeThread, threadOut, stepsOut, sanitizeLayout,
 };
