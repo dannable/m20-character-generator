@@ -11,11 +11,15 @@
 //   places:    [{ key, name, line, kind, rating, asset, holder, contested: [keys], description }]
 //   cast:      [{ key, name, line, faction, role, leader, wants, fears, secret, public_text }]
 //   goals:     [{ faction, title, scope, asset, method, description, target_faction, target_place, kind, cadence_days }]
+//   threads:   [{ key, name, kind, description, public_text }]           (the Web's thread nodes)
+//   links:     [{ a: { kind, key }, b: { kind, key }, type, direction, strength, label, hidden, notes }]
+//              ends are new factions, places or threads, by key
 const db     = require('./db');
 const S      = require('./setting');
 const Engine = require('../public/js/setting-engine');
+const Web    = require('./setting-web');
 
-const LIMITS = { factions: 40, relations: 400, places: 60, cast: 150, goals: 80 };
+const LIMITS = { factions: 40, relations: 400, places: 60, cast: 150, goals: 80, threads: 60, links: 400 };
 const MAX_DRAFT_BYTES = 400000;
 
 const isEmpty = sid => !db.prepare('SELECT 1 FROM setting_factions WHERE setting_id = ? LIMIT 1').get(sid);
@@ -53,7 +57,7 @@ function build(setting, body) {
 
 function run(setting, body) {
   const sid = setting.id;
-  const out = { factions: 0, relations: 0, places: 0, cast: 0, goals: 0 };
+  const out = { factions: 0, relations: 0, places: 0, cast: 0, goals: 0, threads: 0, links: 0 };
 
   // ── The city ──
   const city = body.city && typeof body.city === 'object' ? body.city : {};
@@ -150,6 +154,33 @@ function run(setting, body) {
     }
     insert('setting_goals', sid, r.value);
     out.goals++;
+  });
+
+  // ── Threads and links (the Web) ──
+  const tid = {};
+  list(body.threads, LIMITS.threads, 'threads').forEach((t, i) => {
+    const what = label('Thread', i, t?.name);
+    const { key, ...rest } = t || {};
+    const r = Web.sanitizeThread(rest);
+    if (!r.ok) throw new Invalid(`${what}: ${r.error}`);
+    const id = insert('setting_threads', sid, r.value);
+    if (key != null && key !== '') tid[key] = id;
+    out.threads++;
+  });
+  const end = (e, what) => {
+    const key = e?.key;
+    const id = e?.kind === 'faction' ? fid[key] : e?.kind === 'place' ? pid[key] : e?.kind === 'thread' ? tid[key] : null;
+    if (!id) throw new Invalid(`${what}: each end must be one of the new factions, places or threads.`);
+    return { kind: e.kind, id };
+  };
+  list(body.links, LIMITS.links, 'links').forEach((l, i) => {
+    const what = `Link ${i + 1}`;
+    const r = Web.sanitizeLink({ ...(l || {}), a: end(l?.a, what), b: end(l?.b, what) });
+    if (!r.ok) throw new Invalid(`${what}: ${r.error}`);
+    const id = insert('setting_links', sid, r.value);
+    db.prepare('INSERT INTO setting_link_history (setting_id, link_id, date, turn_id, action, change, note) VALUES (?, ?, ?, NULL, ?, ?, ?)')
+      .run(sid, id, now || '', 'created', JSON.stringify(Web.linkChange(null, r.value) || {}), '');
+    out.links++;
   });
 
   db.prepare("UPDATE settings SET wizard = '' WHERE id = ?").run(sid);

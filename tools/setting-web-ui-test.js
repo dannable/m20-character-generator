@@ -67,6 +67,23 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
       'the Web tab is full width with the tabs in one row');
     ok(await p.isVisible('#web-panel') && /The web/.test(await p.textContent('#web-panel')), 'the panel starts with the overview and key');
     ok((await p.$$eval('#web-nodes .web-node', ns => ns.every(n => n.getAttribute('tabindex') === '0' && /tie/.test(n.getAttribute('aria-label'))))), 'nodes are focusable and named for screen readers');
+
+    // ── Step 5: the City checklist and the list views ──
+    ok(await p.$eval('#web-checklist', el => el.open) && /1 of 8/.test(await p.textContent('#web-checklist summary')), 'the City checklist opens on the overview, counting what is done');
+    ok(await p.$$eval('#web-checklist .web-check-item.is-done', l => l.length) === 1 && /Three or more factions/.test(await p.textContent('#web-checklist .is-done')), 'three factions ticks the first item');
+    await p.click('#web-checklist button:has-text("＋ Thread")'); await p.waitForSelector('#wa-kind');
+    ok(await p.$eval('#wa-kind', el => el.value) === 'thread', 'a checklist button opens the matching form');
+    await p.click('#web-panel-close'); await p.waitForTimeout(150);
+    ok(await p.$$eval('.web-modes .setting-tab', b => b.map(x => x.dataset.tab).join()) === 'web,factions,cast,places,relations', 'Map, Factions, Cast, Places and Relations sit above the Web');
+    await p.click('.web-modes [data-tab="cast"]'); await p.waitForSelector('.setting-cast-row');
+    ok(await p.$eval('.setting-shell > .setting-tabs [data-tab="web"]', b => b.classList.contains('active')) && !(await p.$('.setting-ws.is-web')) && await p.$eval('.web-modes [data-tab="cast"]', b => b.classList.contains('active')),
+      'Cast is a list view of the Web: the Web tab stays lit');
+    ok(await p.$$eval('.setting-shell > .setting-tabs .setting-tab', b => b.map(x => x.dataset.tab).join()) === 'web,goals,calendar,turns,players,tables,reference', 'the tabs are Web, Goals, Calendar, Turns, Players, Tables and Reference');
+    await p.click('.web-modes [data-tab="web"]'); await p.waitForSelector('#web-nodes .web-node');
+    await p.click('#web-checklist summary'); await p.waitForTimeout(100);
+    await p.reload(); await p.waitForSelector('#web-checklist');
+    ok(!(await p.$eval('#web-checklist', el => el.open)), 'folding the checklist is remembered');
+    await p.click('#web-checklist summary'); await p.waitForTimeout(100);
     const overlaps = await p.evaluate(() => { const W = SettingUI._web, ns = SettingUI._webG.nodes; let c = 0;
       for (let i = 0; i < ns.length; i++) for (let j = i + 1; j < ns.length; j++) { const a = W.pos.get(ns[i].key), b = W.pos.get(ns[j].key), [wa, ha] = WebModel.SIZE[ns[i].kind], [wb, hb] = WebModel.SIZE[ns[j].kind];
         if (Math.abs(a.x - b.x) < (wa + wb) / 2 && Math.abs(a.y - b.y) < (ha + hb) / 2) c++; } return c; });

@@ -7,7 +7,7 @@
 // SettingData, SettingEngine and SettingUI.
 const SettingWizard = {
   _sid: null, _from: null, _s: null, _w: null, _saveTimer: null, _empty: true,
-  _tab: '', _fline: '', _fq: '', _pq: '', _focus: '', _graph: null,
+  _tab: '', _fline: '', _fq: '', _pq: '', _focus: '',
 
   STEPS: [
     ['city', 'The city'], ['factions', 'Who holds power'], ['conflict', 'Conflict and allegiance'],
@@ -65,6 +65,7 @@ const SettingWizard = {
       ]);
       this._s = s; this._empty = w.empty;
       this._w = w.draft && typeof w.draft === 'object' ? w.draft : this._fresh(s);
+      if (!w.draft && Array.isArray(opts.lines)) this._w.city.lines = opts.lines.filter(l => SettingData.LINES[l]);
       this._w.step = Math.max(0, Math.min(this.STEPS.length - 1, this._w.step | 0));
     } catch (err) { $('#chronicle-content').innerHTML = `<p class="error-msg">${escHtml(err.message)}</p>`; return; }
     this._render();
@@ -113,7 +114,6 @@ const SettingWizard = {
   ROMAN: ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'],
   _render() {
     const w = this._w, [key, title] = this.STEPS[w.step], max = this._maxStep();
-    this._graph?.stop();
     const body = this['_' + key + 'HTML']();
     $('#chronicle-content').innerHTML = `
       <div class="chronicle-page setting-page wizard-page" data-step="${key}">
@@ -220,7 +220,6 @@ const SettingWizard = {
     }
   },
   _leave() {
-    this._graph?.stop();
     if (this._from) Chronicle.showDetail(this._from.id); else App.showDashboard();
   },
 
@@ -472,17 +471,12 @@ const SettingWizard = {
       <section class="wizard-section">
         <div class="wizard-row wizard-row-between"><h4 class="wizard-sub">Between the factions</h4>
           <button class="btn-secondary btn-sm" id="wz-suggest">Suggest from the books</button></div>
-        <div class="wizard-web">
-          <div class="wizard-web-view">
-            <canvas id="wz-web" class="wizard-web-canvas" role="img" aria-label="A turnable 3D map of the factions. Green lines are alliances, red lines are feuds. Pick a faction from the list to see its ties."></canvas>
-            <div class="wizard-web-legend"><span><i class="wizard-key wizard-key-ally"></i>Allied</span><span><i class="wizard-key wizard-key-foe"></i>At odds</span><span class="setting-hint">Drag to turn it. Click a faction to see its ties.</span></div>
-          </div>
-          <div class="wizard-web-panel" id="wz-relpanel">${this._relPanelHTML()}</div>
-        </div>
+        <p class="setting-hint">Pick a faction to see how it stands with each of the others; click a name to see it from there. Once the city is built, the Web tab draws it all as a map.</p>
+        <div class="wizard-web-panel" id="wz-relpanel">${this._relPanelHTML()}</div>
       </section>
       <section class="wizard-section">
         <h4 class="wizard-sub">Threads</h4>
-        <p class="setting-hint">The less obvious ties that make a city feel lived in.</p>
+        <p class="setting-hint">The less obvious ties that make a city feel lived in. Each becomes a link on the Web map; one about a single faction becomes a thread of its own.</p>
         ${w.threads.map(thread).join('')}
         <div class="wizard-row">
           ${Object.entries(this.THREADS).map(([k, T]) => `<button class="btn-ghost btn-sm" data-thadd="${k}">+ ${escHtml(T.add)}</button>`).join('')}
@@ -529,12 +523,6 @@ const SettingWizard = {
       this._save(); this._render();
     });
     this._wireRelPanel();
-    this._graph = SettingWizardWeb.mount($('#wz-web'), {
-      nodes: () => w.factions.map(f => ({ key: f.key, name: f.name, line: f.line, tier: f.tier })),
-      rel: (a, b) => this._rel(a, b).value,
-      focus: () => this._focus,
-      onPick: key => this._setFocus(key),
-    });
     $$('[data-thadd]').forEach(b => b.addEventListener('click', () => { w.threads.push({ type: b.dataset.thadd, a: '', b: '', note: '' }); this._save(); this._render(); }));
     $$('.wizard-thread').forEach(row => {
       const t = w.threads[+row.dataset.thread];
@@ -549,7 +537,7 @@ const SettingWizard = {
     this._focus = key;
     $('#wz-relpanel').innerHTML = this._relPanelHTML();
     this._wireRelPanel();
-    this._graph?.focus(key);
+    $('#wz-focus')?.focus();
   },
   _wireRelPanel() {
     const me = this._focus;
@@ -560,7 +548,7 @@ const SettingWizard = {
       $('[data-relv]', row).addEventListener('change', e => {
         this._setRel(me, other, { value: +e.target.value });
         e.target.className = `form-input wizard-rel-v ${SettingUI._relClass(+e.target.value)}`;
-        this._graph?.relayout(); this._save();
+        this._save();
       });
       $('[data-reln]', row).addEventListener('input', e => { this._setRel(me, other, { note: e.target.value }); this._save(); });
     });
@@ -767,9 +755,8 @@ const SettingWizard = {
     const description = [c.pitch.trim(), c.themes.trim() && `Themes: ${c.themes.trim()}`,
       central && `The central conflict: ${central.a.name} against ${central.b.name}${w.central.note.trim() ? `, over ${w.central.note.trim()}` : ''}.`].filter(Boolean).join('\n\n');
     const weak = new Map(w.threads.filter(t => t.type === 'weak' && t.a).map(t => [t.a, t.note.trim()]));
-    // A faction's notes: losing its grip, and any thread of your own that names only it
-    const notes = key => [weak.has(key) && `Losing its grip${weak.get(key) ? ': ' + weak.get(key) : '.'}`,
-      ...w.threads.filter(t => t.type === 'custom' && t.a === key && (!t.b || t.b === key) && t.note.trim()).map(t => t.note.trim())].filter(Boolean).join('\n').slice(0, 4000);
+    // A faction's notes: losing its grip
+    const notes = key => (weak.has(key) ? `Losing its grip${weak.get(key) ? ': ' + weak.get(key) : '.'}` : '').slice(0, 4000);
     const factions = w.factions.map(f => {
       const t = this._tpl(f.template_id);
       const st = SettingData.maxStability(f.tier);
@@ -779,17 +766,12 @@ const SettingWizard = {
         ...(weak.has(f.key) ? { stability: Math.max(1, st - 3) } : {}),
         ...(notes(f.key) ? { notes: notes(f.key) } : {}) };
     });
-    // Relations: the grid, then the central conflict, then the threads' notes
+    // Relations: the grid, then the central conflict
     const rel = {};
     for (const [k, r] of Object.entries(w.relations)) if (r.value || r.note?.trim()) rel[k] = { value: r.value, notes: r.note?.trim() ? [r.note.trim()] : [] };
     const touch = (a, b) => rel[this._pairKey(a, b)] ||= { value: this._rel(a, b).value, notes: this._rel(a, b).note?.trim() ? [this._rel(a, b).note.trim()] : [] };
     if (central) { const r = touch(central.a.key, central.b.key); r.value = -3; r.notes.unshift(`The central conflict${w.central.note.trim() ? ': ' + w.central.note.trim() : '.'}`); }
-    for (const t of w.threads) {
-      if (t.type === 'weak' || !t.a || !t.b || t.a === t.b) continue;
-      const A = this._fac(t.a).name, B = this._fac(t.b).name, note = t.note.trim();
-      if (t.type === 'custom') { if (note) touch(t.a, t.b).notes.push(`${A} and ${B}: ${note}`); continue; }
-      touch(t.a, t.b).notes.push(t.type === 'debt' ? `${A} owes ${B}${note ? ': ' + note : '.'}` : `Secret pact between ${A} and ${B}${note ? ': ' + note : '.'}`);
-    }
+    const { threads, links } = this._threadLinks();
     const relations = Object.entries(rel).map(([k, r]) => { const [a, b] = k.split('|'); return { a, b, value: r.value, note: r.notes.join(' ').slice(0, 2000) }; });
     const places = w.places.filter(p => p.name.trim()).map(p => ({ key: p.key, name: p.name.trim(), kind: p.kind, line: p.line, rating: p.rating, asset: p.asset,
       holder: p.holder || null, contested: p.contested && p.contested !== p.holder ? [p.contested] : [] }));
@@ -798,7 +780,43 @@ const SettingWizard = {
     const goals = w.factions.map(f => [f, w.goals[f.key]]).filter(([, g]) => g && g.pick !== 'none' && g.title?.trim())
       .map(([f, g]) => ({ faction: f.key, title: g.title.trim(), scope: this._fitScope(g.scope, f.tier), asset: g.asset, method: g.method,
         description: g.description || '', target_faction: g.target_faction && g.target_faction !== f.key ? g.target_faction : null, cadence_days: 7 }));
-    return { city: { name: c.name.trim(), year: c.year.trim(), description, start_date: c.start_date || '' }, factions, relations, places, cast, goals };
+    return { city: { name: c.name.trim(), year: c.year.trim(), description, start_date: c.start_date || '' }, factions, relations, places, cast, goals, threads, links };
+  },
+  // The Threads section, as the Web's links: someone owes someone (a boon),
+  // a secret pact (a Storyteller-only alliance), your own thread between two
+  // factions (they know each other, labelled), or about one faction alone (a
+  // thread node it is caught up in)
+  _threadLinks() {
+    const threads = [], links = [], F = k => ({ kind: 'faction', key: k });
+    for (const t of this._w.threads) {
+      if (t.type === 'weak' || !t.a || !this._fac(t.a)) continue;
+      const note = String(t.note || '').trim(), two = t.b && t.b !== t.a && this._fac(t.b);
+      const label = note.length > 60 ? note.slice(0, 59) + '…' : note;
+      if (t.type === 'debt' && two) links.push({ a: F(t.a), b: F(t.b), type: 'boon', notes: note });
+      else if (t.type === 'pact' && two) links.push({ a: F(t.a), b: F(t.b), type: 'ally', hidden: true, label: 'Secret pact', notes: note });
+      else if (t.type === 'custom' && two) links.push({ a: F(t.a), b: F(t.b), type: 'neutral', label, notes: note });
+      else if (t.type === 'custom' && note) {
+        const key = 't' + (threads.length + 1);
+        threads.push({ key, name: label, kind: 'plot', description: note });
+        links.push({ a: F(t.a), b: { kind: 'thread', key }, type: 'involved', notes: '' });
+      }
+    }
+    return { threads, links };
+  },
+  // A starter web for the new-setting form: the usual core of each line, and
+  // how they stand with each other according to the books. Nothing else.
+  starterPayload(city) {
+    const keep = this._w;
+    try {
+      this._w = this._fresh({ name: city.name, year: city.year || '', calendar_now: '' });
+      this._w.city.lines = [...city.lines];
+      for (const l of city.lines) for (const id of this.CORE[l] || []) if (this._tpl(id)) this._addTemplate(id);
+      for (const [a, b] of this._pairs()) {
+        const s = this._bookRelation(a, b);
+        if (s) this._setRel(a.key, b.key, { value: s.value, note: s.why[0].toUpperCase() + s.why.slice(1) + '.' });
+      }
+      return this._payload();
+    } finally { this._w = keep; }
   },
   _reviewHTML() {
     const p = this._payload(), name = k => escHtml(p.factions.find(f => f.key === k)?.name || '?');
@@ -810,6 +828,10 @@ const SettingWizard = {
           ${p.city.description ? `<p class="wizard-pre">${escHtml(p.city.description)}</p>` : ''}</section>
         <section><h4 class="wizard-sub">Factions (${p.factions.length})</h4>${li(p.factions.map(f => `${SettingUI._glyph(f.line)} ${escHtml(f.name)} <span class="setting-hint">Tier ${f.tier}${f.parent_key ? ', under ' + name(f.parent_key) : ''}</span>`))}</section>
         <section><h4 class="wizard-sub">Relations (${p.relations.length})</h4>${li(p.relations.map(r => `${name(r.a)} and ${name(r.b)}: <span class="${SettingUI._relClass(r.value)}">${SettingUI._signed(r.value)} ${SettingData.RELATION[r.value]}</span>${r.note ? ` <span class="setting-hint">${escHtml(r.note)}</span>` : ''}`))}</section>
+        <section><h4 class="wizard-sub">Links on the Web (${p.links.length})</h4>${li(p.links.map(l => {
+          const end = e => e.kind === 'thread' ? `<em>${escHtml(p.threads.find(t => t.key === e.key)?.name || '?')}</em>` : name(e.key);
+          const T = WebModel.TYPES[l.type];
+          return `${end(l.a)} ${escHtml(T.from)} ${end(l.b)}${l.label && l.label !== T.label ? ` <span class="setting-hint">“${escHtml(l.label)}”</span>` : ''}${l.hidden ? ' <span class="setting-hint">(Storyteller only)</span>' : ''}`; }))}</section>
         <section><h4 class="wizard-sub">Places (${p.places.length})</h4>${li(p.places.map(x => `${escHtml(x.name)}${x.kind ? ` <span class="setting-kind">${escHtml(x.kind)}</span>` : ''}${x.holder ? `, held by ${name(x.holder)}` : ''}${x.contested.length ? `, contested by ${name(x.contested[0])}` : ''}`))}</section>
         <section><h4 class="wizard-sub">Faces (${p.cast.length})</h4>${li(p.cast.map(k => `${k.leader ? '♛ ' : ''}${escHtml(k.name)}${k.role ? `, ${escHtml(k.role)}` : ''} <span class="setting-hint">${name(k.faction)}</span>`))}</section>
         <section><h4 class="wizard-sub">Goals (${p.goals.length})</h4>${li(p.goals.map(g => `${name(g.faction)}: ${escHtml(g.title)} <span class="setting-hint">${escHtml(SettingEngine.SCOPES[g.scope].label)}${g.target_faction ? ', against ' + name(g.target_faction) : ''}</span>`))}</section>
@@ -820,8 +842,8 @@ const SettingWizard = {
     try {
       const r = await SettingUI._api('POST', `/api/living-settings/${this._sid}/wizard/build`, this._payload());
       clearTimeout(this._saveTimer);
-      toast(`Built: ${r.factions} factions, ${r.cast} cast, ${r.places} places, ${r.goals} goals.`, 'success');
-      SettingUI.open(this._sid, { from: this._from, tab: 'factions' });
+      toast(`Built: ${r.factions} factions, ${r.cast} cast, ${r.places} places, ${r.goals} goals, ${r.links || 0} links.`, 'success');
+      SettingUI.open(this._sid, { from: this._from, tab: 'web' });
     } catch (err) { toast(err.message, 'error'); btn.disabled = false; btn.textContent = 'Build the city'; }
   },
 };

@@ -48,7 +48,9 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       if (label === "desktop") ok(/No settings yet/.test(await st.textContent("#dashboard-setting-list")), `${label}: My Settings explains itself when empty`);
       await st.click('#btn-new-setting'); await st.waitForSelector('#ns-name');
       await st.fill('#ns-name', `Chicago ${label}`); await st.fill('#ns-year', '1999');
-      ok(await st.isChecked('#ns-wizard'), `${label}: the wizard is offered by default`);
+      ok(await st.isChecked('input[name="ns-start"][value="starter"]') && await st.$$eval('input[name="ns-start"]', r => r.map(x => x.value).join()) === 'starter,books,empty,guided',
+        `${label}: new settings start from the usual factions, with the sourcebooks, an empty map or the guided setup offered`);
+      await st.check('input[name="ns-start"][value="guided"]');
       await st.click('#modal-confirm'); await st.waitForSelector('.wizard-page');
       const sid = (await api('GET', '/api/living-settings')).b.find(s => s.name === `Chicago ${label}`)?.id;
       ok(!!sid, `${label}: the setting is created`);
@@ -112,9 +114,9 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       await st.click('[data-thadd="custom"]'); await st.waitForTimeout(150);
       await st.locator('.wizard-thread [data-tha]').last().selectOption(syn);
       await st.locator('.wizard-thread [data-thn]').last().fill('owns half the waterfront');
-      // The web: a 3D map, and a list seen from one faction that you can hop around
+      // A list seen from one faction that you can hop around (the 3D map is retired: the Web tab draws the city)
       await st.waitForTimeout(300);
-      ok(await st.$eval('#wz-web', c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 16) if (d[i]) return true; return false; }), `${label}: the faction web is drawn`);
+      ok(!(await st.$('#wz-web')) && await st.evaluate(() => typeof SettingWizardWeb) === 'undefined', `${label}: no 3D map in the wizard`);
       ok(await st.$eval('#wz-focus', el => el.value) === cam, `${label}: the web starts seen from the central conflict`);
       await st.click(`#wz-relpanel [data-goto="${anarch}"]`); await st.waitForTimeout(150);
       ok(await st.$eval('#wz-focus', el => el.value) === anarch && !!(await st.$(`#wz-relpanel [data-other="${cam}"]`)), `${label}: clicking a faction in the list moves to its view`);
@@ -166,7 +168,7 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
 
       // ── 7. Review and build ──
       const review = await st.textContent('.wizard-review');
-      ok(/The Lyric Opera/.test(review) && /Ruth Abernathy/.test(review) && /owes/.test(review), `${label}: the review lists places, faces and threads`);
+      ok(/The Lyric Opera/.test(review) && /Ruth Abernathy/.test(review) && /owes a boon to/.test(review) && /Links on the Web \(2\)/.test(review), `${label}: the review lists places, faces and the links the threads become`);
       await shot('7-review');
       await st.click('#wz-build'); await st.waitForSelector('.setting-page:not(.wizard-page)');
       const d = (await api('GET', `/api/living-settings/${sid}/setting`)).b;
@@ -177,7 +179,11 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       ok(d.goals.some(g => g.faction_id === camF.id && g.target_faction_id === anF.id), `${label}: with goals aimed at each other`);
       ok(d.calendar.now === '1999-10-01' && /Old money/.test(d.setting.description), `${label}: start date and pitch saved`);
       ok(d.places[0].controller_id === camF.id && d.places[0].contested.includes(anF.id), `${label}: the place's holder and challenger`);
-      ok(/owns half the waterfront/.test(d.factions.find(f => /Harbour/.test(f.name))?.notes || ''), `${label}: a thread of your own about one faction lands in its notes`);
+      const synF = d.factions.find(f => /Harbour/.test(f.name)), th = d.threads.find(t => t.name === 'owns half the waterfront');
+      ok(th && d.links.some(l => l.type === 'involved' && l.a.kind === 'faction' && l.a.id === synF.id && l.b.kind === 'thread' && l.b.id === th.id), `${label}: a thread of your own about one faction becomes a thread it is involved in`);
+      ok(d.links.some(l => l.type === 'boon' && l.a.id === synF.id && l.b.id === camF.id && /warehouse fire/.test(l.notes)), `${label}: a debt becomes a boon link`);
+      ok(!/owes|waterfront/.test(d.relations.map(r => r.note).join(' ')), `${label}: threads no longer pile up in relation notes`);
+      ok(await st.$('.setting-ws.is-web .web-modes') !== null, `${label}: building opens the Web`);
       ok(anF.stability < SettingDataMax(anF.tier), `${label}: the faction losing its grip starts with less Stability`);
       ok(!(await st.$('#setting-wizard')), `${label}: the wizard button goes once there are factions`);
       await shot('8-built');
@@ -219,8 +225,9 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       await st.check('input[name="sl-mode"][value="none"]'); await st.click('#modal-confirm'); await st.waitForTimeout(500);
       ok(/Attach or create a setting/.test(await st.textContent('#chronicle-setting-section')), `${label}: detached`);
       await st.click('#btn-setting-change'); await st.waitForSelector('#sl-name');
-      await st.check('input[name="sl-mode"][value="new"]'); await st.fill('#sl-name', `Gary ${label}`); await st.uncheck('#sl-wizard');
-      await st.click('#modal-confirm'); await st.waitForTimeout(600);
+      await st.check('input[name="sl-mode"][value="new"]'); await st.fill('#sl-name', `Gary ${label}`); await st.check('input[name="sl-start"][value="empty"]');
+      await st.click('#modal-confirm'); await st.waitForSelector('.setting-ws.is-web');
+      await st.click('#setting-back'); await st.waitForSelector('#chronicle-setting-section');
       ok(/Gary/.test(await st.textContent('#chronicle-setting-section')), `${label}: a new setting attached from the chronicle`);
       await ctx.close();
     }

@@ -5,6 +5,13 @@
 const { chromium } = require('playwright');
 const { spawn } = require('child_process'); const path = require('path'); const fs = require('fs'); const os = require('os');
 const root = path.resolve(process.argv[2] || path.join(__dirname, '..', 'app'));
+// Factions, Cast, Places and Relations are views of the Web tab (step 5): open it first
+const goTab = async (p, t) => {
+  if (['factions', 'cast', 'places', 'relations'].includes(t) && !(await p.$(`.web-modes .setting-tab[data-tab="${t}"]`))) {
+    await p.click('.setting-shell > .setting-tabs .setting-tab[data-tab="web"]'); await p.waitForSelector('.web-modes');
+  }
+  await p.click(`.setting-shell .setting-tab[data-tab="${t}"]`);
+};
 const shots = process.argv[3] ? path.resolve(process.argv[3]) : null;
 const PORT = 18000 + Math.floor(Math.random() * 1000);
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'setting-ui-'));
@@ -46,6 +53,8 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       ok(!!(await page.$('#btn-open-setting')), `${label}: Open setting in the chronicle's Setting section`);
       await page.click('#btn-open-setting'); await page.waitForSelector('.setting-page');
       ok((await page.textContent('#setting-year-text')) === '1999' && (await page.textContent('#setting-name-text')) === 'Chicago', `${label}: the header shows the city and year`);
+      ok(await page.$('.setting-ws.is-web #web-checklist') !== null, `${label}: a new setting opens on the Web, with the City checklist`);
+      await goTab(page, 'factions');
       ok(!!(await page.$('.setting-empty')), `${label}: empty state`);
       await shot('1-empty');
 
@@ -85,7 +94,7 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       ok(roleOpts.some(r => /Prince/i.test(r)), `${label}: role suggestions come from the template (${roleOpts.length})`);
       await page.fill('#sk-name', 'Lodin'); await page.fill('#sk-role', 'Prince');
       await page.click('#modal-confirm'); await page.waitForTimeout(500);
-      await page.click('.setting-tab[data-tab="factions"]');
+      await goTab(page, 'factions');
       await page.click(`.setting-faction-row[data-fid="${cam.id}"]`); await page.waitForSelector('#sf-leader');
       const lodin = (await api('GET', `/api/chronicles/${cid}/setting`)).b.cast.find(k => k.name === 'Lodin');
       ok(lodin && lodin.faction_id === cam.id, `${label}: cast member created in the faction`);
@@ -94,13 +103,13 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       ok((await api('GET', `/api/chronicles/${cid}/setting`)).b.factions.find(f => f.id === cam.id).leader_cast_id === lodin.id, `${label}: leader saved`);
 
       // Cast tab
-      await page.click('.setting-tab[data-tab="cast"]'); await page.waitForSelector('.setting-cast-row');
+      await goTab(page, 'cast'); await page.waitForSelector('.setting-cast-row');
       ok((await page.$$('.setting-cast-row')).length === 1, `${label}: cast tab lists the Prince`);
       await shot('5-cast');
 
       // Relations: set Camarilla <-> Tremere to +2 via the matrix
       // (on phones, the "seen from" list in place of the matrix)
-      await page.click('.setting-tab[data-tab="relations"]'); await page.waitForSelector('.setting-mx-cell', { state: 'attached' });
+      await goTab(page, 'relations'); await page.waitForSelector('.setting-mx-cell', { state: 'attached' });
       if (label === 'mobile') {
         ok(!(await page.isVisible('.setting-mx')), `${label}: no matrix on a phone`);
         await page.selectOption('#rel-seen [data-relv]', '2'); await page.waitForTimeout(400);
@@ -302,7 +311,7 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
 
       // No horizontal page scroll (the matrix scrolls inside its own box)
       for (const tab of ['factions', 'goals', 'cast', 'relations', 'calendar', 'turns', 'players', 'tables', 'reference']) {
-        await page.click(`.setting-tab[data-tab="${tab}"]`); await page.waitForTimeout(150);
+        await goTab(page, tab); await page.waitForTimeout(150);
         const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         ok(over <= 1, `${label}: no horizontal page scroll on ${tab} (${over}px)`);
       }

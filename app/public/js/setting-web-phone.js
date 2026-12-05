@@ -83,12 +83,12 @@ Object.assign(SettingUI, {
     });
     $('#web-q')?.addEventListener('input', e => {
       W.filter.q = e.target.value;
-      $('#web-ph-main').innerHTML = this._webPhoneListHTML();
+      $('#web-ph-list').innerHTML = this._webPhoneListHTML();
     });
 
     // The page: the list, or the ring with the node's details under it
     const main = $('#web-ph-main');
-    main.innerHTML = !W.focusKey ? this._webPhoneListHTML()
+    main.innerHTML = !W.focusKey ? `${this._webRO ? '' : this._webChecklistHTML()}<div id="web-ph-list">${this._webPhoneListHTML()}</div>`
       : `${this._webRingHTML(W.focusKey)}<div class="web-ph-node${sheet ? ' is-covered' : ''}">${sheet ? '' : this._webRO ? this._webViewNodeHTML(W.focusKey) : this._webNodePanelHTML(W.focusKey)}</div>`;
 
     // The sheet

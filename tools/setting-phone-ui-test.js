@@ -8,6 +8,13 @@
 const { chromium } = require('playwright');
 const { spawn } = require('child_process'); const path = require('path'); const fs = require('fs'); const os = require('os');
 const root = path.resolve(process.argv[2] || path.join(__dirname, '..', 'app'));
+// Factions, Cast, Places and Relations are views of the Web tab (step 5): open it first
+const goTab = async (p, t) => {
+  if (['factions', 'cast', 'places', 'relations'].includes(t) && !(await p.$(`.web-modes .setting-tab[data-tab="${t}"]`))) {
+    await p.click('.setting-shell > .setting-tabs .setting-tab[data-tab="web"]'); await p.waitForSelector('.web-modes');
+  }
+  await p.click(`.setting-shell .setting-tab[data-tab="${t}"]`);
+};
 const PORT = 20000 + Math.floor(Math.random() * 1000);
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'setting-phone-ui-'));
 let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 'FAIL', m); };
@@ -57,7 +64,7 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
 
     // ── Header ──
     await ph.evaluate(id => SettingUI.open(id, 'factions'), s.id); await ph.waitForSelector('.setting-faction-row');
-    const top = await ph.evaluate(() => Math.round(document.querySelector('#setting-body').getBoundingClientRect().top + scrollY));
+    const top = await ph.evaluate(() => Math.round(document.querySelector('.setting-main').getBoundingClientRect().top + scrollY));
     ok(top <= 280, `phone: content starts near the top (${top}px)`);
     ok(/Home/.test(await ph.textContent('#setting-back')), 'phone: back says Home when not opened from a chronicle');
     ok(!(await ph.$('#setting-name')) && (await ph.textContent('#setting-name-text')) === 'Chicago', 'phone: the city is text, not an input');
@@ -88,7 +95,7 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
     ok(true, 'phone: Set date… opens the date dialog'); await ph.evaluate(() => App.closeModal());
 
     // ── Relations: the "seen from" list ──
-    await ph.click('.setting-tab[data-tab="relations"]'); await ph.waitForSelector('#rel-seen');
+    await goTab(ph, 'relations'); await ph.waitForSelector('#rel-seen');
     ok(!(await ph.isVisible('.setting-mx')) && await ph.isVisible('#rel-seen'), 'phone: the list replaces the matrix');
     const focus0 = +(await ph.inputValue('#rel-focus'));
     ok((await ph.$$('#rel-seen .wizard-rel')).length === 3, 'phone: every other faction is listed');
@@ -108,7 +115,7 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
     ok(/Old allies/.test(await ph.textContent('#rel-notable')), 'phone: the notable list follows');
 
     // ── Editors: sticky Save / Cancel / Delete ──
-    await ph.click('.setting-tab[data-tab="factions"]'); await ph.click(`.setting-faction-row[data-fid="${cam.id}"]`); await ph.waitForSelector('#sf-save');
+    await goTab(ph, 'factions'); await ph.click(`.setting-faction-row[data-fid="${cam.id}"]`); await ph.waitForSelector('#sf-save');
     const pos = await ph.$eval('.setting-editor-bar', el => getComputedStyle(el).position);
     ok(pos === 'sticky', 'phone: the editor bar is sticky');
     const inView = async () => ph.$eval('.setting-editor-bar', el => { const r = el.getBoundingClientRect(); return r.bottom <= innerHeight + 1 && r.top >= 0; });
@@ -170,13 +177,13 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
         await p.evaluate(t => App.applyTheme(t), theme);
         const bad = [];
         for (const tab of ['web', 'factions', 'goals', 'cast', 'places', 'relations', 'calendar', 'turns', 'players', 'tables', 'reference']) {
-          await p.click(`.setting-tab[data-tab="${tab}"]`); await p.waitForTimeout(120);
+          await goTab(p, tab); await p.waitForTimeout(120);
           const o = await p.over(); if (o > 1) bad.push(`${tab} ${o}px`);
         }
         ok(!bad.length, `${w}px ${theme}: no sideways scroll on any tab${bad.length ? ' (' + bad.join(', ') + ')' : ''}`);
       }
       if (w >= 1280) {
-        await p.click('.setting-tab[data-tab="relations"]');
+        await goTab(p, 'relations');
         ok(await p.isVisible('.setting-mx') && !(await p.isVisible('#rel-seen')), `${w}px: the matrix stays on wide screens`);
         ok(await p.isVisible('[data-adv="d7"]') && !(await p.isVisible('#setting-adv-toggle')), `${w}px: the advance buttons sit in the Today bar`);
       }

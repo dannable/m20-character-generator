@@ -469,6 +469,7 @@ Object.assign(SettingUI, {
     const g = this._webAll, count = k => g.nodes.filter(n => n.kind === k).length;
     const alone = g.nodes.filter(n => !g.edges.some(e => e.a === n.key || e.b === n.key)).slice(0, 8);
     return `<div class="web-panel-body">
+      ${this._webChecklistHTML()}
       <h3 tabindex="-1">The web</h3>
       <p class="web-counts">${Object.entries(WebModel.KINDS).map(([k, l]) => `<span><strong>${count(k)}</strong> ${l.toLowerCase()}${count(k) === 1 ? '' : 's'}</span>`).join('')}<span><strong>${(this._d.links || []).length}</strong> links</span></p>
       <h4>How to</h4>
@@ -639,6 +640,7 @@ Object.assign(SettingUI, {
     $('#web-panel-close')?.addEventListener('click', () => this._webSelect(null));
     if (!this._webPhone) $$('[data-goto]', root).forEach(b => b.addEventListener('click', () => { const k = b.dataset.goto; this._webSelect({ type: 'node', key: k }); this._webCenterOn(k); this._webFocusHead(); }));
     if (this._webRO) return;
+    this._wireChecklist();
     this._wireReveal();
     $$('[data-edit-edge]', root).forEach(b => b.addEventListener('click', () => this._webSelect({ type: 'edge', key: b.dataset.editEdge })));
     $$('[data-edit-full]', root).forEach(b => b.addEventListener('click', () => this._webEditFull(b.dataset.editFull)));
