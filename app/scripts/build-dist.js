@@ -23,9 +23,12 @@ if (!publicArg || !distArg) {
 }
 const publicDir = path.resolve(publicArg);
 const distDir = path.resolve(distArg);
-const FILES = ['js/router.js', 'js/app.js', 'js/a11y.js', 'js/data.js', 'js/data-prism.js', 'js/data-sorcerer.js', 'js/data-fallen.js', 'js/build-xp.js', 'js/validate-character.js', 'js/prism-ui.js', 'js/session-ui.js', 'js/data-setting.js', 'js/setting-astro.js', 'js/setting-engine.js', 'js/setting-ui.js', 'js/setting-calendar.js', 'js/setting-goals.js', 'js/setting-tables.js', 'js/setting-consequences.js', 'js/setting-downtime.js', 'js/setting-players-ui.js', 'js/setting-places.js', 'js/setting-player.js', 'js/setting-wizard-web.js', 'js/setting-wizard.js', 'js/free-edit-extras.js', 'js/sorcerer-ui.js', 'js/nephandi-glitch.js', 'js/tarot.js', 'css/style.css', 'css/nephandi.css'];
+// tools/build-dist-test.js checks every entry here still exists
+const FILES = ['js/router.js', 'js/app.js', 'js/a11y.js', 'js/data.js', 'js/data-prism.js', 'js/data-sorcerer.js', 'js/data-fallen.js', 'js/build-xp.js', 'js/validate-character.js', 'js/prism-ui.js', 'js/session-ui.js', 'js/data-setting.js', 'js/setting-astro.js', 'js/setting-engine.js', 'js/setting-ui.js', 'js/setting-calendar.js', 'js/setting-goals.js', 'js/setting-tables.js', 'js/setting-consequences.js', 'js/setting-downtime.js', 'js/setting-players-ui.js', 'js/setting-places.js', 'js/setting-player.js', 'js/setting-wizard.js', 'js/free-edit-extras.js', 'js/sorcerer-ui.js', 'js/nephandi-glitch.js', 'js/tarot.js', 'css/style.css', 'css/nephandi.css'];
 
 (async () => {
+  const missing = FILES.filter(rel => !fs.existsSync(path.join(publicDir, rel)));
+  if (missing.length) { console.error(`build-dist: listed files are missing (removed or renamed?): ${missing.join(', ')}`); process.exit(1); }
   const manifest = {};
   for (const rel of FILES) {
     const src = path.join(publicDir, rel);

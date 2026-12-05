@@ -72,3 +72,6 @@ tools/fallen-src/out-*.json
 
 # pdftotext dumps of the sourcebooks, read when building the setting/faction data
 /sources-txt/
+
+# Screenshots written by tools/nephandi-glitch-test.js
+app/0[1-9]-*.png
