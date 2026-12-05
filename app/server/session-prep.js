@@ -60,4 +60,12 @@ function reveal(chronicleId, sessionId, settingId, kind, id) {
   return { revealed: pcs.length };
 }
 
-module.exports = { KINDS, list, nextForSetting, set, start, reveal };
+// Which sessions each node was in play in (the journal, step 6b)
+function appearances(settingId) {
+  return db.prepare(`SELECT n.session_id, n.node_kind AS kind, n.node_id AS id, n.revealed FROM session_nodes n
+    JOIN chronicle_sessions s ON s.id = n.session_id JOIN chronicles c ON c.id = s.chronicle_id
+    WHERE n.setting_id = ? AND c.setting_id = ? ORDER BY s.started_at, s.id`).all(settingId, settingId)
+    .map(r => ({ ...r, revealed: !!r.revealed }));
+}
+
+module.exports = { KINDS, list, nextForSetting, set, start, reveal, appearances };

@@ -95,6 +95,7 @@ Object.assign(SettingUI, {
         ${about ? `<div class="web-desc"><p>${escHtml(about)}</p></div>` : ''}
         ${groups.map(([src, h]) => { const list = ties.filter(t => t.edge.src === src); return list.length ? `<h4>${h} <span class="setting-count">${list.length}</span></h4><ul class="web-ties">${list.map(tieRow).join('')}</ul>` : ''; }).join('')}
         ${!ties.length ? '<p class="setting-hint">Nothing you know ties it to anything else yet.</p>' : ''}
+        ${this._journalViewNodeHTML(n)}
       </div>`;
   },
   _webViewEdgeHTML(key) {

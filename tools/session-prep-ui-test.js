@@ -99,6 +99,36 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
     ok(!(await p.$(`.session-inplay-card[data-key="thread:${plot.id}"]`)), 'take something out of play');
     ok((await p.over()) <= 1, '1440px: no sideways scroll');
 
+    // ── The journal (step 6b) ──
+    await p.fill('#session-recap', 'Lodin summoned the coterie to Elysium.\n\nThe Camarilla closed ranks.'); await p.waitForTimeout(1100);
+    ok(!(await p.isChecked('#session-recap-shared')), 'a recap starts private');
+    await pl.goto(`${base}/chronicles/${chron.id}/setting?char=${mira}`); await pl.waitForSelector('.setting-player .setting-tab[data-tab="journal"]');
+    await pl.click('.setting-player .setting-tab[data-tab="journal"]');
+    ok(/Nothing in the journal yet/.test(await pl.textContent('.setting-body')), 'player: nothing in the journal before it is shared');
+    await p.check('#session-recap-shared'); await p.waitForTimeout(500);
+    ok((await p.api('GET', `${C}/sessions`)).b[0].recap_shared === 1, 'Share with the players saves');
+    await pl.reload(); await pl.waitForSelector('.setting-player .setting-tab[data-tab="journal"]');
+    await pl.click('.setting-player .setting-tab[data-tab="journal"]'); await pl.waitForSelector('.journal-entry');
+    const pj = await pl.textContent('.journal-entry');
+    ok(/Session 1/.test(pj) && /closed ranks/.test(pj) && (await pl.$$eval('.journal-entry .journal-chip', c => c.map(x => x.textContent.trim()).join())) === 'Lodin',
+      'player: the shared recap, featuring only what Mira knows (Lodin, not the Camarilla)');
+    ok(await pl.$$eval('.journal-entry .journal-recap p', ps => ps.length) === 2, 'player: paragraphs are kept');
+    await pl.shot('4-journal');
+    await pl.click('.setting-player .setting-tab[data-tab="web"]'); await pl.waitForSelector(`[data-node="cast:${lodin.id}"] .web-card`);
+    await pl.click(`[data-node="cast:${lodin.id}"] .web-card`); await pl.waitForTimeout(200);
+    ok(/In sessions/.test(await pl.textContent('#web-panel')) && /summoned the coterie/.test(await pl.textContent('#web-panel')), 'player: Lodin’s panel lists the session');
+
+    await p.goto(`${base}/settings/${sid}?tab=journal`); await p.waitForSelector('.journal-entry');
+    const sj = await p.textContent('.journal-entry');
+    ok(/Shared with players/.test(sj) && (await p.$$eval('.journal-entry .journal-chip', c => c.map(x => x.dataset.webNode).sort().join())) === [`cast:${lodin.id}`, `faction:${cam.id}`].sort().join(),
+      'ST: the Journal tab lists the session, its recap and what was in play');
+    ok(await p.$eval('.setting-shell > .setting-tabs [data-tab="journal"]', b => b.classList.contains('active')), 'ST: Journal sits under Time');
+    await p.shot('5-journal');
+    await p.click(`.journal-chip[data-web-node="cast:${lodin.id}"]`); await p.waitForSelector('#web-panel .journal-node-list');
+    ok(/Lodin/.test(await p.textContent('#web-panel h3')) && /Session 1/.test(await p.textContent('#web-panel .journal-node-list')), 'ST: a chip opens the node on the Web, which lists its sessions');
+    await p.click('#web-panel [data-open-session]'); await p.waitForSelector('.session-inplay');
+    ok(/Session 1/.test(await p.textContent('.session-page h2')), 'ST: and a session opens from there');
+
     // ── Phone ──
     const ph = await page({ width: 390, height: 844 }, 'phone', true);
     await ph.context().addCookies(await p.context().cookies());

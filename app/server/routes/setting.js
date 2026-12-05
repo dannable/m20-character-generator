@@ -73,7 +73,8 @@ function settingPayload(c) {
   const chronicles = db.prepare('SELECT id, name, is_active FROM chronicles WHERE setting_id = ? ORDER BY name').all(c.id);
   const npc_sheets = db.prepare('SELECT id, name, chronicle_id FROM characters WHERE chronicle_id IN (SELECT id FROM chronicles WHERE setting_id = ?) AND is_npc = 1 ORDER BY name').all(c.id);
   const events = db.prepare('SELECT * FROM setting_events WHERE setting_id = ? ORDER BY date, id').all(c.id);
-  const sessions = db.prepare(`SELECT s.id, s.number, s.title, s.status, s.ingame_start, s.ingame_end, s.started_at, s.chronicle_id, c.name AS chronicle_name
+  const sessions = db.prepare(`SELECT s.id, s.number, s.title, s.status, s.ingame_start, s.ingame_end, s.started_at, s.chronicle_id, c.name AS chronicle_name,
+                                      s.recap, s.recap_shared
                                FROM chronicle_sessions s JOIN chronicles c ON c.id = s.chronicle_id
                                WHERE c.setting_id = ? ORDER BY s.started_at, s.number`).all(c.id);
   const goals = db.prepare('SELECT * FROM setting_goals WHERE setting_id = ? ORDER BY id').all(c.id).map(S.goalOut);
@@ -86,6 +87,7 @@ function settingPayload(c) {
     factions, cast, relations, npc_sheets, events, sessions, goals, turns, places,
     ...webPayload(c.id),
     prep: Prep.nextForSetting(c.id),
+    appearances: Prep.appearances(c.id),
     tables: { custom: customEntries(c.id), options: tableOptions(c) },
     players: playersPayload(c.id),
   };

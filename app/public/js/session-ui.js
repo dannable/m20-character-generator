@@ -147,7 +147,8 @@ const SessionUI = {
           </section>
         </div>
         <div class="session-end">
-          <div class="chronicle-info-label">Recap</div>
+          <div class="session-recap-head"><div class="chronicle-info-label">Recap</div>
+            <label class="setting-check" title="Players read shared recaps in the Journal on their Setting page"><input type="checkbox" id="session-recap-shared"${s.recap_shared ? ' checked' : ''}> Share with the players</label></div>
           <textarea class="form-input" id="session-recap" rows="3" placeholder="What happened (optional)">${escHtml(s.recap)}</textarea>
           <div class="session-end-row">
             <span class="session-save-state" id="session-recap-state" aria-live="polite"></span>
@@ -209,6 +210,7 @@ const SessionUI = {
       $(`#session-ingame-${k}`).addEventListener('change', e => patch({ [`ingame_${k}`]: e.target.value }, $('#session-ingame-state')));
     }
     $('#session-recap').addEventListener('input', e => this._debounce('recap', () => patch({ recap: e.target.value }, $('#session-recap-state'))));
+    $('#session-recap-shared').addEventListener('change', e => { this._data.session.recap_shared = e.target.checked ? 1 : 0; patch({ recap_shared: e.target.checked }, $('#session-recap-state')); });
 
     $('#session-end')?.addEventListener('click', async () => {
       if (!confirm('End this session? You can still edit notes afterwards.')) return;

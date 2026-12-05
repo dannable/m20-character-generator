@@ -142,17 +142,31 @@ function playerView(c, s, ch) {
   const projects = db.prepare('SELECT * FROM pc_projects WHERE character_id = ? AND setting_id = ? ORDER BY status, id').all(ch.id, s.id).map(projectOut);
   const opts = options(s);
   const web = playerWeb(c, s, ch, seen, { factions, cast, places, ties });
+  const journal = playerJournal(c, s, web);
+  web.journal = journal;
   return {
     chronicle: { id: c.id, name: c.name, year: s.year, setting: s.name, is_active: c.is_active },
     setting: { id: s.id, name: s.name, year: s.year },
     character: { id: ch.id, name: ch.name },
     calendar: { now: cal.now, rules: cal.rules },
-    factions, cast, goals, events, news, ties, actions, projects, places, web,
+    factions, cast, goals, events, news, ties, actions, projects, places, web, journal,
     traits: Downtime.traits(ch),
     backgrounds: Object.fromEntries(Object.entries(parse(ch.backgrounds, {})).filter(([k, v]) => Downtime.TIE_BACKGROUNDS[k] && Number(v) > 0)),
     options: { actions_per_turn: opts.actions_per_turn },
     turn_waiting: !!db.prepare("SELECT 1 FROM setting_turns WHERE setting_id = ? AND status = 'draft'").get(s.id),
   };
+}
+
+// ── The player's journal (WEB-PLAN step 6b) ──
+// The recaps the Storyteller shared for this chronicle's sessions, newest first,
+// each with the things in play that this character knows about.
+function playerJournal(c, s, web) {
+  const known = new Set([...web.factions.map(f => 'faction:' + f.id), ...web.cast.map(k => 'cast:' + k.id),
+    ...web.places.map(p => 'place:' + p.id), ...web.threads.map(t => 'thread:' + t.id)]);
+  const rows = db.prepare(`SELECT id, number, title, status, ingame_start, ingame_end, started_at, recap FROM chronicle_sessions
+    WHERE chronicle_id = ? AND recap_shared = 1 AND recap != '' ORDER BY number DESC`).all(c.id);
+  const inPlay = db.prepare('SELECT node_kind, node_id FROM session_nodes WHERE session_id = ? AND setting_id = ? ORDER BY id');
+  return rows.map(r => ({ ...r, featured: inPlay.all(r.id, s.id).map(n => n.node_kind + ':' + n.node_id).filter(k => known.has(k)) }));
 }
 
 // ── The player's web (WEB-PLAN step 4) ──

@@ -19,7 +19,7 @@ const db = require(path.join(root, 'server/db.js'));
 
 db.prepare(`INSERT INTO users (username,email,password_hash,role) VALUES ('st','s@x.co','x','awakened'),('mira','m@x.co','x','awakened'),('other','o@x.co','x','awakened')`).run();
 const uid = n => db.prepare('SELECT id FROM users WHERE username = ?').get(n).id;
-const stId = uid('st'), otherId = uid('other');
+const stId = uid('st'), otherId = uid('other'), miraId = uid('mira');
 const c1 = Number(db.prepare(`INSERT INTO chronicles (user_id,name,join_code,is_active) VALUES (?,'Chicago','PREP1',1)`).run(stId).lastInsertRowid);
 const c2 = Number(db.prepare(`INSERT INTO chronicles (user_id,name,join_code,is_active) VALUES (?,'Gary','PREP2',1)`).run(stId).lastInsertRowid);
 const mira = Number(db.prepare(`INSERT INTO characters (user_id,name,character_type,chronicle_id,is_npc) VALUES (?,?,?,?,0)`).run(uid('mira'), 'Mira', 'awakened', c1).lastInsertRowid);
@@ -27,6 +27,7 @@ const npc = Number(db.prepare(`INSERT INTO characters (user_id,name,character_ty
 const app = express(); app.use(express.json());
 let sess = { userId: stId, role: 'awakened' }; app.use((req, res, n) => { req.session = sess; n(); });
 app.use('/api/chronicles', require(path.join(root, 'server/routes/sessions.js')));
+app.use('/api/chronicles', require(path.join(root, 'server/routes/setting-players.js')));
 app.use('/api/chronicles', require(path.join(root, 'server/routes/living-settings.js')).chronicleRouter);
 app.use('/api/living-settings', require(path.join(root, 'server/routes/living-settings.js')).settingsRouter);
 
@@ -78,6 +79,25 @@ const srv = app.listen(0, async () => {
     await j('POST', `${C}/sessions/${s1.id}/nodes/reveal`, { kind: 'place', id: ely });
     ok(db.prepare("SELECT COUNT(*) n FROM setting_reveals WHERE entity_kind = 'place' AND entity_id = ?").get(ely).n === 1, 'something everyone already knows is left alone');
     ok((await j('POST', `${C}/sessions/next/nodes/reveal`, { kind: 'cast', id: lodin })).s === 400, 'reveal from a session, not from the plan');
+
+    // ── The journal (step 6b) ──
+    await j('PATCH', `${C}/sessions/${s1.id}`, { recap: 'Lodin summoned the coterie to Elysium.' });
+    await j("POST", `${C}/sessions/${s1.id}/end`, {});
+    let pd = (await j('GET', S)).b;
+    ok(pd.appearances.filter(a => a.session_id === s1.id).length === 3 && pd.appearances.some(a => a.kind === 'cast' && a.id === lodin && a.revealed), 'the setting knows which sessions each node was in');
+    ok(pd.sessions.find(x => x.id === s1.id).recap_shared === 0 && /Elysium/.test(pd.sessions.find(x => x.id === s1.id).recap), 'recaps are private until shared');
+    sess = { userId: miraId, role: 'awakened' };
+    let pv = (await j('GET', `${C}/setting/player?character_id=${mira}`)).b;
+    ok(Array.isArray(pv.journal) && pv.journal.length === 0, 'player: no journal entries before the recap is shared');
+    sess = { userId: stId, role: 'awakened' };
+    ok((await j('PATCH', `${C}/sessions/${s1.id}`, { recap_shared: true })).b.recap_shared === 1, 'share the recap');
+    sess = { userId: miraId, role: 'awakened' };
+    pv = (await j('GET', `${C}/setting/player?character_id=${mira}`)).b;
+    const je = pv.journal[0];
+    ok(pv.journal.length === 1 && /Elysium/.test(je.recap) && je.number === 1, 'player: the shared recap is in the journal');
+    ok(je.featured.sort().join() === [`cast:${lodin}`, `place:${ely}`].sort().join(), `player: it names only what Mira knows (${je.featured.join(', ')})`);
+    ok(pv.web.journal?.length === 1, 'player: the web carries the journal too');
+    sess = { userId: stId, role: 'awakened' };
 
     // ── Deleting a node drops it from every list; other people stay out ──
     await j('DELETE', `${P}/threads/${plot}`);

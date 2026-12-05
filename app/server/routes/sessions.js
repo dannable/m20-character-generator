@@ -176,6 +176,7 @@ router.patch('/:id/sessions/:sid', (req, res) => {
     const s = loadSession(req, res, c); if (!s) return;
     const title = req.body?.title !== undefined ? String(req.body.title).trim().slice(0, 120) : s.title;
     const recap = req.body?.recap !== undefined ? String(req.body.recap).slice(0, 10000) : s.recap;
+    const shared = req.body?.recap_shared !== undefined ? (req.body.recap_shared ? 1 : 0) : s.recap_shared;
     // In-game dates: '' clears one; anything else must be a real date
     const dates = {};
     for (const k of ['ingame_start', 'ingame_end']) {
@@ -187,8 +188,8 @@ router.patch('/:id/sessions/:sid', (req, res) => {
     if (dates.ingame_start && dates.ingame_end && dates.ingame_end < dates.ingame_start) {
       return res.status(400).json({ error: 'A session cannot end before it starts in game time.' });
     }
-    db.prepare('UPDATE chronicle_sessions SET title = ?, recap = ?, ingame_start = ?, ingame_end = ? WHERE id = ?')
-      .run(title, recap, dates.ingame_start, dates.ingame_end, s.id);
+    db.prepare('UPDATE chronicle_sessions SET title = ?, recap = ?, recap_shared = ?, ingame_start = ?, ingame_end = ? WHERE id = ?')
+      .run(title, recap, shared, dates.ingame_start, dates.ingame_end, s.id);
     res.json(db.prepare('SELECT * FROM chronicle_sessions WHERE id = ?').get(s.id));
   } catch (err) { fail(res, err); }
 });

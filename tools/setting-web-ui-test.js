@@ -78,7 +78,7 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
     await p.click('.web-modes [data-tab="cast"]'); await p.waitForSelector('.setting-cast-row');
     ok(await p.$eval('.setting-shell > .setting-tabs [data-tab="web"]', b => b.classList.contains('active')) && !(await p.$('.setting-ws.is-web')) && await p.$eval('.web-modes [data-tab="cast"]', b => b.classList.contains('active')),
       'Cast is a list view of the Web: the Web tab stays lit');
-    ok(await p.$$eval('.setting-shell > .setting-tabs .setting-tab', b => b.map(x => x.dataset.tab).join()) === 'web,goals,calendar,turns,players,tables,reference', 'the tabs are Web, Goals, Calendar, Turns, Players, Tables and Reference');
+    ok(await p.$$eval('.setting-shell > .setting-tabs .setting-tab', b => b.map(x => x.dataset.tab).join()) === 'web,goals,calendar,turns,journal,players,tables,reference', 'the tabs are Web, Goals, Calendar, Turns, Journal, Players, Tables and Reference');
     await p.click('.web-modes [data-tab="web"]'); await p.waitForSelector('#web-nodes .web-node');
     await p.click('#web-checklist summary'); await p.waitForTimeout(100);
     await p.reload(); await p.waitForSelector('#web-checklist');
