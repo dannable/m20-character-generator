@@ -9,13 +9,14 @@
 //                   through the chronicle (creating its setting if it has none)
 const express = require('express');
 const db      = require('../db');
+const ST = require('../storytellers');
 const S       = require('../setting');
 const Wizard  = require('../setting-wizard');
 const Transfer = require('../setting-transfer');
 const workspace = require('./setting');
 
 const fail = (res, err) => { console.error(err); res.status(500).json({ error: 'Internal server error' }); };
-const mayUse = (req, s) => s && (s.user_id === req.session.userId || req.session.role === 'admin');
+const mayUse = (req, s) => s && (ST.maySetting(s, req.session.userId) || req.session.role === 'admin');
 const noGuests = (req, res, next) => req.session.role === 'guest'
   ? res.status(403).json({ error: 'Guest accounts cannot use settings.' }) : next();
 
@@ -65,8 +66,10 @@ settingsRouter.get('/', (req, res) => {
   try {
     const rows = req.query.all === '1' && req.session.role === 'admin'
       ? db.prepare('SELECT * FROM settings ORDER BY updated_at DESC').all()
-      : db.prepare('SELECT * FROM settings WHERE user_id = ? ORDER BY updated_at DESC').all(req.session.userId);
-    res.json(rows.map(summaryOut));
+      : db.prepare(`SELECT * FROM settings WHERE user_id = ? OR id IN (SELECT c.setting_id FROM chronicles c WHERE c.setting_id IS NOT NULL AND ${ST.RUNS_SQL}) ORDER BY updated_at DESC`)
+          .all(req.session.userId, req.session.userId, req.session.userId);
+    // mine: false for a setting I work on through someone else's chronicle
+    res.json(rows.map(s => ({ ...summaryOut(s), mine: s.user_id === req.session.userId })));
   } catch (err) { fail(res, err); }
 });
 
@@ -170,7 +173,7 @@ const chronicleRouter = express.Router();
 function ownChronicle(req, res) {
   const c = db.prepare('SELECT * FROM chronicles WHERE id = ?').get(parseInt(req.params.id, 10));
   if (!c) { res.status(404).json({ error: 'Chronicle not found' }); return null; }
-  if (c.user_id !== req.session.userId && req.session.role !== 'admin') { res.status(403).json({ error: 'Forbidden' }); return null; }
+  if (!ST.isST(c, req.session.userId) && req.session.role !== 'admin') { res.status(403).json({ error: 'Forbidden' }); return null; }
   return c;
 }
 
@@ -188,7 +191,7 @@ chronicleRouter.put('/:id/setting-link', noGuests, (req, res) => {
     } else if (b.setting_id != null) {
       const s = getSetting(parseInt(b.setting_id, 10));
       if (!s) return res.status(404).json({ error: 'Setting not found' });
-      if (s.user_id !== c.user_id) return res.status(403).json({ error: 'Only a setting that belongs to this chronicle’s Storyteller can be attached.' });
+      if (!ST.maySetting(s, req.session.userId) && req.session.role !== 'admin') return res.status(403).json({ error: 'Only a setting you work on can be attached.' });
       sid = s.id;
     }
     db.prepare('UPDATE chronicles SET setting_id = ? WHERE id = ?').run(sid, c.id);

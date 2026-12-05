@@ -1261,4 +1261,40 @@ db.exec(`
   END;
 `);
 
+// ── Share IDs, transfers and troupe Storytellers ─────────────────────────────
+// A share ID (8 hex digits, shown ABCD-1234) is how people address each other
+// for transfers, so nobody has to give out their username.
+try { db.exec(`ALTER TABLE users ADD COLUMN share_id TEXT`); } catch {}
+db.exec(`UPDATE users SET share_id = upper(hex(randomblob(4))) WHERE share_id IS NULL OR share_id = ''`);
+db.exec(`
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_users_share_id ON users(share_id);
+  CREATE TRIGGER IF NOT EXISTS trg_users_share_id AFTER INSERT ON users WHEN NEW.share_id IS NULL BEGIN
+    UPDATE users SET share_id = upper(hex(randomblob(4))) WHERE id = NEW.id;
+  END;
+  -- Extra Storytellers of a chronicle (the owner is chronicles.user_id)
+  CREATE TABLE IF NOT EXISTS chronicle_storytellers (
+    chronicle_id INTEGER NOT NULL REFERENCES chronicles(id) ON DELETE CASCADE,
+    user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    added_at     DATETIME DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (chronicle_id, user_id)
+  );
+  -- Offers waiting for the recipient: a character, a Storyteller's place, an invite
+  CREATE TABLE IF NOT EXISTS transfer_offers (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind       TEXT NOT NULL CHECK (kind IN ('character', 'chronicle', 'storyteller')),
+    item_id    INTEGER NOT NULL,
+    from_user  INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    to_user    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE INDEX IF NOT EXISTS idx_transfer_offers_to ON transfer_offers(to_user);
+  CREATE INDEX IF NOT EXISTS idx_transfer_offers_from ON transfer_offers(from_user);
+  CREATE TRIGGER IF NOT EXISTS trg_offers_character_gone AFTER DELETE ON characters BEGIN
+    DELETE FROM transfer_offers WHERE kind = 'character' AND item_id = OLD.id;
+  END;
+  CREATE TRIGGER IF NOT EXISTS trg_offers_chronicle_gone AFTER DELETE ON chronicles BEGIN
+    DELETE FROM transfer_offers WHERE kind IN ('chronicle', 'storyteller') AND item_id = OLD.id;
+  END;
+`);
+
 module.exports = db;

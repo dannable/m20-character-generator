@@ -2,6 +2,7 @@
 // Mounted at /api/chronicles, after the chronicles router.
 const express = require('express');
 const db      = require('../db');
+const ST = require('../storytellers');
 const router  = express.Router();
 const Dice    = require('../dice');
 const Events  = require('../session-events');
@@ -27,7 +28,7 @@ const settingNow = c => (c.setting_id && db.prepare('SELECT calendar_now FROM se
 function loadChronicle(req, res) {
   const c = db.prepare('SELECT * FROM chronicles WHERE id = ?').get(req.params.id);
   if (!c) { res.status(404).json({ error: 'Chronicle not found' }); return null; }
-  if (c.user_id !== req.session.userId && req.session.role !== 'admin') {
+  if (!ST.isST(c, req.session.userId) && req.session.role !== 'admin') {
     res.status(403).json({ error: 'Forbidden' }); return null;
   }
   return c;
@@ -357,7 +358,7 @@ function listRolls(sessionId, includeHidden) {
 function accessFor(req, res) {
   const c = db.prepare('SELECT * FROM chronicles WHERE id = ?').get(req.params.id);
   if (!c) { res.status(404).json({ error: 'Chronicle not found' }); return null; }
-  if (c.user_id === req.session.userId || req.session.role === 'admin') return { c, role: 'st' };
+  if (ST.isST(c, req.session.userId) || req.session.role === 'admin') return { c, role: 'st' };
   const mine = db.prepare('SELECT id FROM characters WHERE chronicle_id = ? AND user_id = ?').get(c.id, req.session.userId);
   if (!mine) { res.status(403).json({ error: 'Forbidden' }); return null; }
   return { c, role: 'player' };

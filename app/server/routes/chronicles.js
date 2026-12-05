@@ -1,5 +1,6 @@
 const express = require('express');
 const db      = require('../db');
+const ST      = require('../storytellers');
 const { sanitizeChronicleRules: sanitizePrismRules } = require('../prism');
 const Sorc = require('../sorcerer');
 const PrismXp = require('../prism');
@@ -64,10 +65,12 @@ router.get('/', (req, res) => {
              (SELECT s.number FROM chronicle_sessions s WHERE s.chronicle_id = c.id AND s.status = 'active' ORDER BY s.id DESC LIMIT 1) AS live_session_number
       FROM chronicles c
       LEFT JOIN characters ch ON ch.chronicle_id = c.id
-      WHERE c.user_id = ?
+      WHERE ${ST.RUNS_SQL}
       GROUP BY c.id
       ORDER BY c.is_active DESC, c.updated_at DESC
-    `).all(req.session.userId);
+    `).all(req.session.userId, req.session.userId);
+    // Who else runs each one (troupe play)
+    rows.forEach(r => { r.storytellers = ST.storytellersOf(r.id).map(u => ({ username: u.username, owner: u.owner, me: u.id === req.session.userId })); });
     res.json(rows);
   } catch (err) { console.error(err); res.status(500).json({ error: 'Internal server error' }); }
 });
@@ -78,18 +81,20 @@ router.get('/', (req, res) => {
 router.get('/playing', (req, res) => {
   try {
     const rows = db.prepare(`
-      SELECT c.id, c.name, c.setting, c.year, c.is_active, c.setting_id, u.username AS storyteller,
+      SELECT c.id, c.name, c.setting, c.year, c.is_active, c.setting_id, u.username AS storyteller, u.share_id AS storyteller_share_id,
              (SELECT s.id FROM chronicle_sessions s WHERE s.chronicle_id = c.id AND s.status = 'active' ORDER BY s.id DESC LIMIT 1) AS live_session_id,
              (SELECT s.number FROM chronicle_sessions s WHERE s.chronicle_id = c.id AND s.status = 'active' ORDER BY s.id DESC LIMIT 1) AS live_session_number,
              json_group_array(json_object('id', ch.id, 'name', ch.name)) AS my_characters
       FROM characters ch
       JOIN chronicles c ON c.id = ch.chronicle_id
       LEFT JOIN users u ON u.id = c.user_id
-      WHERE ch.user_id = ? AND c.user_id != ?
+      WHERE ch.user_id = ? AND NOT ${ST.RUNS_SQL}
       GROUP BY c.id
       ORDER BY c.is_active DESC, (live_session_id IS NULL), c.updated_at DESC
-    `).all(req.session.userId, req.session.userId);
-    res.json(rows.map(r => ({ ...r, my_characters: JSON.parse(r.my_characters) })));
+    `).all(req.session.userId, req.session.userId, req.session.userId);
+    res.json(rows.map(r => ({ ...r, my_characters: JSON.parse(r.my_characters),
+      storyteller_share_id: ST.fmtShareId(r.storyteller_share_id),
+      storytellers: ST.storytellersOf(r.id).map(u => ({ username: u.username, share_id: ST.fmtShareId(u.share_id), owner: u.owner })) })));
   } catch (err) { console.error(err); res.status(500).json({ error: 'Internal server error' }); }
 });
 
@@ -125,20 +130,21 @@ router.get('/:id', (req, res) => {
     const chronicle = db.prepare(`SELECT * FROM chronicles WHERE id = ?`).get(id);
     if (!chronicle) return res.status(404).json({ error: 'Chronicle not found' });
     const isAdmin = req.session.role === 'admin';
-    const isST    = chronicle.user_id === req.session.userId;
+    const isST    = ST.isST(chronicle, req.session.userId);
     if (!isST && !isAdmin) return res.status(403).json({ error: 'Forbidden' });
 
     const rawMembers = db.prepare(`
       SELECT ch.id, ch.name, ch.player, ch.affiliation, ch.tradition, ch.arete, ch.user_id,
              ch.focus_mode, ch.character_type, ch.numina_style, ch.xp_earned, ch.xp_log,
              ch.is_npc, ch.build_mode, ch.build_freebies,
-             u.username AS owner_username
+             u.username AS owner_username, u.share_id AS owner_share_id
       FROM characters ch
       LEFT JOIN users u ON u.id = ch.user_id
       WHERE ch.chronicle_id = ?
       ORDER BY ch.name ASC
     `).all(id);
     const members = rawMembers.map(({ xp_log, ...m }) => {
+      m.owner_share_id = ST.fmtShareId(m.owner_share_id);
       let log = [];
       try { log = JSON.parse(xp_log || '[]'); } catch {}
       return {
@@ -161,7 +167,8 @@ router.get('/:id', (req, res) => {
     const st = chronicle.setting_id ? db.prepare('SELECT * FROM settings WHERE id = ?').get(chronicle.setting_id) : null;
     const setting_info = st ? { id: st.id, name: st.name, year: st.year, calendar_now: st.calendar_now,
       shared_with: db.prepare('SELECT id, name FROM chronicles WHERE setting_id = ? AND id != ? ORDER BY name').all(st.id, id) } : null;
-    res.json({ ...chronicle, rules: parsedRules, members, customContent, setting_info });
+    const storytellers = ST.storytellersOf(id).map(u => ({ id: u.id, username: u.username, share_id: ST.fmtShareId(u.share_id), owner: u.owner, me: u.id === req.session.userId }));
+    res.json({ ...chronicle, rules: parsedRules, members, customContent, setting_info, storytellers, is_st: isST });
   } catch (err) { console.error(err); res.status(500).json({ error: 'Internal server error' }); }
 });
 
@@ -175,7 +182,7 @@ router.post('/', noGuests, (req, res) => {
     let sid = null;
     if (setting_id != null && setting_id !== '') {
       const s = LS.getSetting(parseInt(setting_id, 10));
-      if (!s || s.user_id !== req.session.userId) return res.status(400).json({ error: 'That setting is not one of yours.' });
+      if (!s || !ST.maySetting(s, req.session.userId)) return res.status(400).json({ error: 'That setting is not one of yours.' });
       sid = s.id;
     } else if (new_setting && typeof new_setting === 'object') {
       const r = LS.createSetting(req.session.userId, new_setting);
@@ -212,7 +219,7 @@ router.put('/:id', (req, res) => {
     const id = parseInt(req.params.id);
     const chronicle = db.prepare(`SELECT * FROM chronicles WHERE id = ?`).get(id);
     if (!chronicle) return res.status(404).json({ error: 'Chronicle not found' });
-    if (chronicle.user_id !== req.session.userId && req.session.role !== 'admin') {
+    if (!ST.isST(chronicle, req.session.userId) && req.session.role !== 'admin') {
       return res.status(403).json({ error: 'Forbidden' });
     }
     const { name, setting, year, themes, notes, next_session, allow_bg_xp, rules } = req.body;
@@ -262,7 +269,7 @@ router.post('/:id/grant-xp', (req, res) => {
     const id = parseInt(req.params.id);
     const chronicle = db.prepare(`SELECT * FROM chronicles WHERE id = ?`).get(id);
     if (!chronicle) return res.status(404).json({ error: 'Chronicle not found' });
-    if (chronicle.user_id !== req.session.userId && req.session.role !== 'admin') {
+    if (!ST.isST(chronicle, req.session.userId) && req.session.role !== 'admin') {
       return res.status(403).json({ error: 'Forbidden' });
     }
     const { amount, note, character_ids } = req.body;
@@ -297,7 +304,7 @@ router.get('/:id/members/:charId', (req, res) => {
     const charId      = parseInt(req.params.charId);
     const chronicle   = db.prepare(`SELECT * FROM chronicles WHERE id = ?`).get(chronicleId);
     if (!chronicle) return res.status(404).json({ error: 'Chronicle not found' });
-    if (chronicle.user_id !== req.session.userId && req.session.role !== 'admin') {
+    if (!ST.isST(chronicle, req.session.userId) && req.session.role !== 'admin') {
       return res.status(403).json({ error: 'Forbidden' });
     }
     const char = db.prepare(`SELECT * FROM characters WHERE id = ? AND chronicle_id = ?`).get(charId, chronicleId);
@@ -329,7 +336,7 @@ router.post('/:id/members/:charId/xp/review', (req, res) => {
 
     const chronicle = db.prepare(`SELECT * FROM chronicles WHERE id = ?`).get(chronicleId);
     if (!chronicle) return res.status(404).json({ error: 'Chronicle not found' });
-    if (chronicle.user_id !== req.session.userId && req.session.role !== 'admin') {
+    if (!ST.isST(chronicle, req.session.userId) && req.session.role !== 'admin') {
       return res.status(403).json({ error: 'Forbidden' });
     }
 
@@ -417,7 +424,7 @@ router.get('/:id/pending-edits', (req, res) => {
   try {
     const chronicle = db.prepare(`SELECT * FROM chronicles WHERE id = ?`).get(req.params.id);
     if (!chronicle) return res.status(404).json({ error: 'Chronicle not found' });
-    if (chronicle.user_id !== req.session.userId && req.session.role !== 'admin') return res.status(403).json({ error: 'Forbidden' });
+    if (!ST.isST(chronicle, req.session.userId) && req.session.role !== 'admin') return res.status(403).json({ error: 'Forbidden' });
 
     const edits = db.prepare(`
       SELECT pe.id, pe.character_id, pe.user_id, pe.diff_summary, pe.reason, pe.status, pe.submitted_at,
@@ -440,7 +447,7 @@ router.post('/:id/pending-edits/:editId/review', (req, res) => {
     const editId      = parseInt(req.params.editId);
     const chronicle = db.prepare(`SELECT * FROM chronicles WHERE id = ?`).get(chronicleId);
     if (!chronicle) return res.status(404).json({ error: 'Chronicle not found' });
-    if (chronicle.user_id !== req.session.userId && req.session.role !== 'admin') return res.status(403).json({ error: 'Forbidden' });
+    if (!ST.isST(chronicle, req.session.userId) && req.session.role !== 'admin') return res.status(403).json({ error: 'Forbidden' });
 
     const edit = db.prepare(`SELECT * FROM pending_edits WHERE id = ? AND chronicle_id = ?`).get(editId, chronicleId);
     if (!edit || edit.status !== 'pending') return res.status(404).json({ error: 'Pending edit not found' });
@@ -490,7 +497,7 @@ router.post('/:id/deactivate', (req, res) => {
     const id = parseInt(req.params.id);
     const chronicle = db.prepare(`SELECT * FROM chronicles WHERE id = ?`).get(id);
     if (!chronicle) return res.status(404).json({ error: 'Chronicle not found' });
-    if (chronicle.user_id !== req.session.userId && req.session.role !== 'admin') {
+    if (!ST.isST(chronicle, req.session.userId) && req.session.role !== 'admin') {
       return res.status(403).json({ error: 'Forbidden' });
     }
     // Unassign all member characters
@@ -501,13 +508,38 @@ router.post('/:id/deactivate', (req, res) => {
   } catch (err) { console.error(err); res.status(500).json({ error: 'Internal server error' }); }
 });
 
+// ── DELETE /api/chronicles/:id/storytellers/:uid — remove one, or leave ──────
+router.delete('/:id/storytellers/:uid', (req, res) => {
+  try {
+    const id = parseInt(req.params.id), uid = parseInt(req.params.uid);
+    const chronicle = db.prepare(`SELECT * FROM chronicles WHERE id = ?`).get(id);
+    if (!chronicle) return res.status(404).json({ error: 'Chronicle not found' });
+    if (!ST.isST(chronicle, req.session.userId) && req.session.role !== 'admin') return res.status(403).json({ error: 'Forbidden' });
+    if (!ST.isST(chronicle, uid)) return res.status(404).json({ error: 'They do not run this chronicle.' });
+    const others = ST.storytellersOf(id).filter(u => u.id !== uid);
+    if (!others.length) return res.status(400).json({ error: 'A chronicle needs a Storyteller. Hand it over or delete it instead.' });
+    db.transaction(() => {
+      if (chronicle.user_id === uid) {
+        const next = others[0];
+        db.prepare('UPDATE chronicles SET user_id = ? WHERE id = ?').run(next.id, id);
+        db.prepare('DELETE FROM chronicle_storytellers WHERE chronicle_id = ? AND user_id = ?').run(id, next.id);
+      } else {
+        db.prepare('DELETE FROM chronicle_storytellers WHERE chronicle_id = ? AND user_id = ?').run(id, uid);
+      }
+      // Their open hand-overs and invites for this chronicle lapse
+      db.prepare(`DELETE FROM transfer_offers WHERE kind IN ('chronicle','storyteller') AND item_id = ? AND from_user = ?`).run(id, uid);
+    })();
+    res.json({ ok: true, storytellers: ST.storytellersOf(id).map(u => ({ id: u.id, username: u.username, share_id: ST.fmtShareId(u.share_id), owner: u.owner, me: u.id === req.session.userId })) });
+  } catch (err) { console.error(err); res.status(500).json({ error: 'Internal server error' }); }
+});
+
 // ── DELETE /api/chronicles/:id — delete chronicle ────────────────────────────
 router.delete('/:id', (req, res) => {
   try {
     const id = parseInt(req.params.id);
     const chronicle = db.prepare(`SELECT * FROM chronicles WHERE id = ?`).get(id);
     if (!chronicle) return res.status(404).json({ error: 'Chronicle not found' });
-    if (chronicle.user_id !== req.session.userId && req.session.role !== 'admin') {
+    if (!ST.isST(chronicle, req.session.userId) && req.session.role !== 'admin') {
       return res.status(403).json({ error: 'Forbidden' });
     }
     // Detach all member characters before deleting
@@ -522,7 +554,7 @@ router.get('/:id/notes', (req, res) => {
   try {
     const chronicle = db.prepare(`SELECT * FROM chronicles WHERE id = ?`).get(req.params.id);
     if (!chronicle) return res.status(404).json({ error: 'Chronicle not found' });
-    if (chronicle.user_id !== req.session.userId && req.session.role !== 'admin') {
+    if (!ST.isST(chronicle, req.session.userId) && req.session.role !== 'admin') {
       return res.status(403).json({ error: 'Forbidden' });
     }
     const notes = db.prepare(
@@ -590,7 +622,7 @@ router.post('/:id/notes', (req, res) => {
   try {
     const chronicle = db.prepare(`SELECT * FROM chronicles WHERE id = ?`).get(req.params.id);
     if (!chronicle) return res.status(404).json({ error: 'Chronicle not found' });
-    if (chronicle.user_id !== req.session.userId && req.session.role !== 'admin') {
+    if (!ST.isST(chronicle, req.session.userId) && req.session.role !== 'admin') {
       return res.status(403).json({ error: 'Forbidden' });
     }
     const { title, body, character_ids = [] } = req.body;
@@ -616,7 +648,7 @@ router.put('/:id/notes/:noteId', (req, res) => {
   try {
     const chronicle = db.prepare(`SELECT * FROM chronicles WHERE id = ?`).get(req.params.id);
     if (!chronicle) return res.status(404).json({ error: 'Chronicle not found' });
-    if (chronicle.user_id !== req.session.userId && req.session.role !== 'admin') {
+    if (!ST.isST(chronicle, req.session.userId) && req.session.role !== 'admin') {
       return res.status(403).json({ error: 'Forbidden' });
     }
     const note = db.prepare(
@@ -649,7 +681,7 @@ router.delete('/:id/notes/:noteId', (req, res) => {
   try {
     const chronicle = db.prepare(`SELECT * FROM chronicles WHERE id = ?`).get(req.params.id);
     if (!chronicle) return res.status(404).json({ error: 'Chronicle not found' });
-    if (chronicle.user_id !== req.session.userId && req.session.role !== 'admin') {
+    if (!ST.isST(chronicle, req.session.userId) && req.session.role !== 'admin') {
       return res.status(403).json({ error: 'Forbidden' });
     }
     db.prepare(`DELETE FROM chronicle_notes WHERE id = ? AND chronicle_id = ?`).run(req.params.noteId, req.params.id);
@@ -664,7 +696,7 @@ router.delete('/:id/members/:charId', (req, res) => {
     const charId = parseInt(req.params.charId);
     const chronicle = db.prepare(`SELECT * FROM chronicles WHERE id = ?`).get(id);
     if (!chronicle) return res.status(404).json({ error: 'Chronicle not found' });
-    if (chronicle.user_id !== req.session.userId && req.session.role !== 'admin') {
+    if (!ST.isST(chronicle, req.session.userId) && req.session.role !== 'admin') {
       return res.status(403).json({ error: 'Forbidden' });
     }
     db.prepare(`UPDATE characters SET chronicle_id = NULL WHERE id = ? AND chronicle_id = ?`).run(charId, id);
@@ -676,9 +708,9 @@ router.delete('/:id/members/:charId', (req, res) => {
 // Shared middleware: verifies ST ownership for write operations
 function requireChronST(req, res, next) {
   const id = parseInt(req.params.id);
-  const chronicle = db.prepare(`SELECT user_id FROM chronicles WHERE id = ?`).get(id);
+  const chronicle = db.prepare(`SELECT id, user_id FROM chronicles WHERE id = ?`).get(id);
   if (!chronicle) return res.status(404).json({ error: 'Chronicle not found' });
-  if (chronicle.user_id !== req.session.userId && req.session.role !== 'admin') {
+  if (!ST.isST(chronicle, req.session.userId) && req.session.role !== 'admin') {
     return res.status(403).json({ error: 'Forbidden — Storytellers only' });
   }
   req._chronicle = chronicle;
