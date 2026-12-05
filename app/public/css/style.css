@@ -12035,3 +12035,43 @@ html[data-theme="light"] .health-box.dmg-bashing { color: #2e5a8a; border-color:
 #sl-start { margin-left: 1.5rem; }
 #sl-start .setting-start-lines { margin-top: .3rem; }
 @media (max-width: 600px) { #sl-start { margin-left: 0; } }
+
+/* ═══════════════════════════════════════════════════════════════
+   The Web, step 6a: session prep (setting-web-prep.js, session-prep-ui.js)
+   ═══════════════════════════════════════════════════════════════ */
+.web-prep { display: flex; flex-wrap: wrap; gap: .35rem; margin: 0 0 .6rem; }
+.web-prep-btn.is-on { border-color: var(--gold-mid); color: var(--text-bright); }
+.web-prep-list li { display: flex; align-items: center; gap: .4rem; }
+.web-prep-list .web-prep-x { margin-left: auto; padding: .1rem .4rem; }
+.session-prep-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .35rem .6rem;
+  margin-top: .6rem; padding: .45rem .6rem; border: 1px dashed var(--border-bright); border-radius: var(--radius-sm); font-size: .9rem; color: var(--text-mid); }
+
+/* The session screen's In play strip */
+.session-inplay { margin: 1rem 0 1.25rem; padding: .85rem 1rem 1rem; border: 1px solid var(--border-dim); border-radius: var(--radius-md); background: var(--bg-surface); }
+.session-inplay-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin-bottom: .75rem; }
+.session-inplay-h { margin: 0; font-family: var(--font-heading); font-size: 1.05rem; color: var(--gold-text, var(--gold-bright)); letter-spacing: .04em; }
+.session-inplay-add { flex: 0 1 20rem; min-width: 0; margin: 0 0 0 auto; }
+.session-inplay-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: .75rem; }
+.session-inplay-card { display: flex; flex-direction: column; gap: .45rem; min-width: 0; padding: .65rem .75rem; color: var(--text-mid);
+  background: var(--bg-card); border: 1px solid var(--border-dim); border-left: 3px solid var(--line-color, var(--gold-dim)); border-radius: var(--radius-sm); }
+.session-inplay-card.is-gone { opacity: .7; }
+.session-inplay-card header { display: flex; align-items: flex-start; gap: .5rem; }
+.session-inplay-glyph { flex: none; width: 1.6rem; height: 1.6rem; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--line-color, var(--border-bright)); border-radius: 50%; color: var(--line-color, var(--gold-mid)); font-size: .85rem; }
+.session-inplay-title { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.session-inplay-title strong { color: var(--text-bright); font-weight: 600; overflow-wrap: anywhere; }
+.session-inplay-title span { font-size: .82rem; color: var(--text-dim); }
+.session-inplay-x { padding: .1rem .45rem; }
+.session-inplay-note { margin: 0; padding: .35rem .5rem; border-radius: var(--radius-sm); background: var(--gold-faint); color: var(--text-bright); font-size: .9rem; }
+.session-inplay-about { margin: 0; font-size: .88rem; line-height: 1.45; }
+.session-inplay-notes summary { cursor: pointer; font-size: .85rem; color: var(--text-dim); }
+.session-inplay-notes p { margin: .3rem 0 0; font-size: .86rem; white-space: pre-wrap; }
+.session-inplay-ties { list-style: none; margin: 0; padding: 0; font-size: .85rem; display: flex; flex-direction: column; gap: .2rem; }
+.session-inplay-ties li { display: flex; align-items: center; gap: .35rem; flex-wrap: wrap; }
+.session-inplay-ties strong { color: var(--text-bright); font-weight: 600; }
+.session-inplay-card footer { margin-top: auto; display: flex; justify-content: flex-end; }
+.session-inplay-known { font-size: .85rem; color: var(--success, var(--gold-mid)); }
+@media (max-width: 600px) {
+  .session-inplay { padding: .7rem .7rem .8rem; }
+  .session-inplay-add { flex: 1 1 100%; margin: 0; order: 3; }
+}

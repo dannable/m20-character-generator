@@ -36,6 +36,7 @@ const SessionUI = {
            <button class="btn-primary btn-sm" id="btn-open-session" data-sid="${active.id}">Open session</button>`
         : `<input type="text" class="form-input" id="session-title-input" maxlength="120" placeholder="Title (optional)">
            <button class="btn-primary btn-sm" id="btn-start-session" style="margin-top:.5rem">Start session</button>`}
+      ${active ? '' : await this._prepCardHTML(c)}
       ${past.length ? `<details class="session-past"><summary>Past sessions (${past.length})</summary>
         ${past.map(s => `<button class="session-past-row" data-sid="${s.id}">
           <span>${label(s)}</span><span class="session-past-date">${formatDateTime(s.started_at)}</span></button>`).join('')}
@@ -48,6 +49,7 @@ const SessionUI = {
       } catch (err) { toast(err.message, 'error'); e.target.disabled = false; }
     });
     $('#btn-open-session')?.addEventListener('click', e => this.open(c, e.target.dataset.sid));
+    this._wirePrepCard(c);
     body.querySelectorAll('.session-past-row').forEach(b => b.addEventListener('click', () => this.open(c, b.dataset.sid)));
   },
 
@@ -59,6 +61,7 @@ const SessionUI = {
     $('#chronicle-content').innerHTML = '<div class="chronicle-loading">Loading…</div>';
     try {
       this._data = await this._api('GET', `${this._base()}/${sid}`);
+      await this._loadSetting();
     } catch (err) {
       $('#chronicle-content').innerHTML = `<p class="error-msg">${escHtml(err.message)}</p>`;
       return;
@@ -122,6 +125,7 @@ const SessionUI = {
           <input type="date" class="form-input" id="session-ingame-end" value="${escHtml(s.ingame_end || '')}" aria-label="In-game end date">
           <span class="session-save-state" id="session-ingame-state"></span>
         </div>
+        ${this._inPlayHTML()}
         <div class="session-grid${ended ? ' session-grid-ended' : ''}">
           <section class="session-col session-col-chars">
             <div class="ornate-divider">— Characters —</div>
@@ -154,6 +158,7 @@ const SessionUI = {
         </div>
       </div>`;
     this._wire();
+    this._wireInPlay();
     this._startLive(ended);
   },
 

@@ -15,6 +15,7 @@ const Downtime = require('../../public/js/setting-downtime');
 const Players = require('../setting-players');
 const Web     = require('../setting-web');
 const Portraits = require('../setting-portraits');
+const Prep    = require('../session-prep');
 const router  = express.Router();
 
 const fail = (res, err) => { console.error(err); res.status(500).json({ error: 'Internal server error' }); };
@@ -84,6 +85,7 @@ function settingPayload(c) {
     calendar: S.calendarOut(c),
     factions, cast, relations, npc_sheets, events, sessions, goals, turns, places,
     ...webPayload(c.id),
+    prep: Prep.nextForSetting(c.id),
     tables: { custom: customEntries(c.id), options: tableOptions(c) },
     players: playersPayload(c.id),
   };
@@ -636,6 +638,19 @@ router.put('/tables/options', (req, res) => {
 // ── Reveals: PUT { kind, id, everyone: stage, characters: { charId: stage } } ──
 // Stage 0 hides. Goals reveal in stages 1–3 (rumour, known, tracked); anything
 // else is simply revealed (1). The rows for the entity are replaced.
+// ── Session prep from the Web: PUT { chronicle_id, kind, id, on } ──────────
+// Brings a node into (or out of) the next session of one of this setting's chronicles
+router.put('/prep', (req, res) => {
+  try {
+    const c = loadSetting(req); if (!c) return;
+    const ch = db.prepare('SELECT id FROM chronicles WHERE id = ? AND setting_id = ?').get(parseInt(req.body?.chronicle_id, 10), c.id);
+    if (!ch) return res.status(400).json({ error: 'Pick a chronicle played in this setting.' });
+    const err = Prep.set(ch.id, null, c.id, req.body || {});
+    if (err) return res.status(400).json({ error: err });
+    res.json(Prep.nextForSetting(c.id));
+  } catch (err) { fail(res, err); }
+});
+
 const REVEAL_TABLE = { faction: 'setting_factions', cast: 'setting_cast', goal: 'setting_goals', event: 'setting_events', place: 'setting_places',
   thread: 'setting_threads', link: 'setting_links' };
 router.put('/reveals', (req, res) => {
