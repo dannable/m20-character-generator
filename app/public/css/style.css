@@ -12152,6 +12152,9 @@ html[data-theme="light"] .health-box.dmg-bashing { color: #2e5a8a; border-color:
   .quest-steps li { flex-wrap: wrap; }
   .quest-steps .quest-step-text { flex-basis: calc(100% - 2rem); }
   .quest-shown { margin-left: 1.6rem; }
+}
+
+/* ═══════════════════════════════════════════════════════════════
    The Web, step 6d: the initiative tracker (session-initiative-ui.js)
    ═══════════════════════════════════════════════════════════════ */
 .session-init { margin: 0 0 1.25rem; padding: .7rem .9rem; background: var(--bg-surface); border: 1px solid var(--border-dim); border-radius: var(--radius-md); }
@@ -12211,3 +12214,14 @@ html[data-theme="light"] .health-box.dmg-bashing { color: #2e5a8a; border-color:
   .session-init-list { display: grid; grid-template-columns: 2.4rem minmax(6rem, 1fr) auto auto auto minmax(6rem, 1.2fr) auto; column-gap: .75rem; row-gap: .35rem; }
   .session-init-row { grid-column: 1 / -1; grid-template-columns: subgrid; }
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   The Web, step 6e: random NPCs and places (setting-web-gen.js)
+   ═══════════════════════════════════════════════════════════════ */
+.web-menu-sep { display: block; height: 1px; margin: .25rem .2rem; background: var(--border-dim); }
+.web-gen-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: .5rem .75rem; margin-bottom: .6rem; padding-bottom: .65rem; border-bottom: 1px solid var(--border-dim); }
+.web-panel-body .web-gen-names { display: flex; flex-direction: column; gap: .25rem; margin: 0; min-width: 0; }
+.web-panel-body .web-gen-names select { margin: 0; width: 100%; }
+.web-gen-bar #wa-roll { white-space: nowrap; min-height: 2.6rem; }
+.web-gen-more { margin: .2rem 0 .6rem; }
+.web-gen-more > summary { cursor: pointer; font-size: .88rem; color: var(--text-dim); margin-bottom: .4rem; }

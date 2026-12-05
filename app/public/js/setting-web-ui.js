@@ -36,6 +36,9 @@ Object.assign(SettingUI, {
               <button class="btn-primary btn-sm" id="web-add" aria-haspopup="menu" aria-expanded="false">＋ Add</button>
               <div class="web-menu" id="web-add-menu" role="menu" hidden>
                 ${['faction', 'cast', 'place', 'thread'].map(k => `<button role="menuitem" class="btn-ghost btn-sm" data-add="${k}">${WebModel.KINDS[k]}</button>`).join('')}
+                <span class="web-menu-sep" role="separator"></span>
+                <button role="menuitem" class="btn-ghost btn-sm" data-add="cast" data-random>Random NPC</button>
+                <button role="menuitem" class="btn-ghost btn-sm" data-add="place" data-random>Random place</button>
               </div>
             </div>`}
             <input type="search" class="form-input web-search" id="web-q" placeholder="Find on the map" aria-label="Find on the map" value="${escHtml(f.q)}">
@@ -271,7 +274,7 @@ Object.assign(SettingUI, {
       const setMenu = open => { menu.hidden = !open; btn.setAttribute('aria-expanded', String(open)); if (open) menu.querySelector('button')?.focus(); };
       btn.addEventListener('click', () => setMenu(menu.hidden));
       menu.addEventListener('keydown', e => { if (e.key === 'Escape') { setMenu(false); btn.focus(); } });
-      $$('[data-add]', menu).forEach(b => b.addEventListener('click', () => { setMenu(false); this._webOpenAdd(b.dataset.add, null); }));
+      $$('[data-add]', menu).forEach(b => b.addEventListener('click', () => { setMenu(false); this._webOpenAdd(b.dataset.add, null, b.hasAttribute('data-random')); }));
       if (this._webMenuOut) document.removeEventListener('click', this._webMenuOut);
       document.addEventListener('click', this._webMenuOut = e => { if (!e.target.closest('.web-add') && $('#web-add-menu')) { $('#web-add-menu').hidden = true; $('#web-add')?.setAttribute('aria-expanded', 'false'); } });
     }
@@ -460,7 +463,23 @@ Object.assign(SettingUI, {
     else if (W.sel?.type === 'edge') html = this._webEdgePanelHTML(W.sel.key);
     else html = this._webOverviewHTML();
     el.innerHTML = html;
+    this._webAddRestore(el);
     this._webWirePanel();
+  },
+  // The Add form keeps what was typed or rolled in the panel's state, so a
+  // redraw (the map re-rendering underneath) puts it back
+  _webAddKeep() {
+    const P = this._web.panel, el = this._webPanelEl?.() || $('#web-panel');
+    if (P?.mode !== 'add' || !el?.querySelector('#wa-name')) return;
+    P.form = { kind: P.kind, fields: [...el.querySelectorAll('[id^="wa-"]')].map(x => [x.id, x.tagName === 'DETAILS' ? x.open : x.tagName === 'BUTTON' ? x.textContent : x.value]) };
+  },
+  _webAddRestore(el) {
+    const P = this._web.panel;
+    if (P?.mode !== 'add' || !P.form || P.form.kind !== P.kind) return;
+    for (const [id, v] of P.form.fields) {
+      const x = el.querySelector('#' + id); if (!x || id === 'wa-kind') continue;
+      if (x.tagName === 'DETAILS') x.open = v; else if (x.tagName === 'BUTTON') x.textContent = v; else x.value = v;
+    }
   },
   _webPanelHead(title, sub = '') {
     return `<div class="web-panel-head"><div><h3 tabindex="-1">${title}</h3>${sub ? `<div class="web-panel-sub">${sub}</div>` : ''}</div>
@@ -616,12 +635,12 @@ Object.assign(SettingUI, {
         ${l ? '<h4>History</h4><ul class="web-history" id="wl-history"><li class="setting-hint">Loading…</li></ul>' : ''}
       </div>`;
   },
-  _webOpenAdd(kind, at) {
+  _webOpenAdd(kind, at, random = false) {
     const W = this._web;
     W.panel = { mode: 'add', kind, at };
     $('#web-wrap')?.classList.add('has-sel');
     this._webPanel();
-    $('#wa-name')?.focus();
+    if (random) this._genRoll(); else $('#wa-name')?.focus();
   },
   _webAddHTML() {
     const P = this._web.panel, k = P.kind;
@@ -629,12 +648,15 @@ Object.assign(SettingUI, {
     return `${this._webPanelHead('Add to the map')}
       <div class="web-panel-body">
         <label class="setting-block">What<select class="form-input" id="wa-kind">${['faction', 'cast', 'place', 'thread'].map(x => `<option value="${x}"${x === k ? ' selected' : ''}>${WebModel.KINDS[x]}</option>`).join('')}</select></label>
+        ${k === 'cast' || k === 'place' ? this._genBarHTML(k) : ''}
         <label class="setting-block">Name<input class="form-input" id="wa-name" maxlength="120"></label>
         ${k === 'thread' ? `<label class="setting-block">Kind<select class="form-input" id="wa-tkind">${Object.entries(WebModel.THREAD_KINDS).map(([x, l]) => `<option value="${x}">${l}</option>`).join('')}</select></label>`
           : `<label class="setting-block">Game line${this._lineSelect('wa-line', this._web.filter.lines[0] || fs[0]?.line || 'mortal')}</label>`}
         ${k === 'cast' ? `<label class="setting-block">Faction<select class="form-input" id="wa-faction"><option value="">— None —</option>${fs.map(f => `<option value="${f.id}">${escHtml(f.name)}</option>`).join('')}</select></label>
           <label class="setting-block">Role or title<input class="form-input" id="wa-role" maxlength="120" placeholder="Prince, Sheriff, Acolyte…"></label>` : ''}
         ${k === 'faction' || k === 'place' ? `<label class="setting-block">Kind <small class="setting-hint">Optional</small><input class="form-input" id="wa-sub" maxlength="60" placeholder="${k === 'faction' ? 'Sect, clan, cabal, pack…' : 'Elysium, Node, caern, haven…'}"></label>` : ''}
+        ${k === 'place' ? `<label class="setting-block">Held by<select class="form-input" id="wa-holder"><option value="">— Nobody —</option>${fs.map(f => `<option value="${f.id}">${escHtml(f.name)}</option>`).join('')}</select></label>` : ''}
+        ${k === 'cast' || k === 'place' ? this._genTextHTML(k) : ''}
         <div class="web-save-row"><button class="btn-primary" id="wa-save">Add</button><button class="btn-ghost" id="wa-cancel">Cancel</button></div>
         <p class="setting-hint">You can fill in the rest later with <strong>Edit details</strong>.</p>
       </div>`;
@@ -696,8 +718,11 @@ Object.assign(SettingUI, {
   },
   _webWireAdd() {
     const P = this._web.panel;
-    $('#wa-kind').addEventListener('change', e => { P.kind = e.target.value; const nm = $('#wa-name').value; this._webPanel(); $('#wa-name').value = nm; $('#wa-name').focus(); });
+    $('#wa-kind').addEventListener('change', e => { P.kind = e.target.value; P.form = null; const nm = $('#wa-name').value; this._webPanel(); $('#wa-name').value = nm; this._webAddKeep(); $('#wa-name').focus(); });
     $('#wa-cancel').addEventListener('click', () => this._webSelect(null));
+    this._genWire();
+    const root = $('#wa-name').closest('.web-panel-body');
+    root.addEventListener('input', () => this._webAddKeep()); root.addEventListener('change', () => this._webAddKeep());
     $('#wa-name').addEventListener('keydown', e => { if (e.key === 'Enter') $('#wa-save').click(); });
     $('#wa-save').addEventListener('click', async () => {
       const k = P.kind, name = $('#wa-name').value.trim();
@@ -706,6 +731,8 @@ Object.assign(SettingUI, {
       if (k === 'thread') body.kind = $('#wa-tkind').value; else body.line = $('#wa-line').value;
       if (k === 'cast') { body.faction_id = $('#wa-faction').value || null; body.role = $('#wa-role').value; }
       if (k === 'faction' || k === 'place') body.kind = $('#wa-sub').value;
+      if (k === 'place') body.controller_id = $('#wa-holder').value || null;
+      Object.assign(body, this._genTextBody(k));
       $('#wa-save').disabled = true;
       try {
         const r = await this._api('POST', `${this._base()}/${{ faction: 'factions', cast: 'cast', place: 'places', thread: 'threads' }[k]}`, body);
