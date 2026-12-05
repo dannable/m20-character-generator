@@ -126,6 +126,7 @@ const SessionUI = {
           <span class="session-save-state" id="session-ingame-state"></span>
         </div>
         ${this._inPlayHTML()}
+        ${this._initHTML()}
         <div class="session-grid${ended ? ' session-grid-ended' : ''}">
           <section class="session-col session-col-chars">
             <div class="ornate-divider">— Characters —</div>
@@ -160,6 +161,7 @@ const SessionUI = {
       </div>`;
     this._wire();
     this._wireInPlay();
+    this._wireInit();
     this._startLive(ended);
   },
 

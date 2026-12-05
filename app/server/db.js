@@ -1187,6 +1187,9 @@ for (const [kind, table] of [['faction', 'setting_factions'], ['cast', 'setting_
       DELETE FROM setting_layout WHERE node_kind = '${kind}' AND node_id = OLD.id;
     END;`);
 }
+// Initiative tracker (WEB-PLAN step 6d): one per session, as JSON
+try { db.exec(`ALTER TABLE chronicle_sessions ADD COLUMN initiative TEXT NOT NULL DEFAULT ''`); } catch {}
+
 // Session prep (WEB-PLAN step 6a): the Web's nodes a chronicle's session
 // brings into play. session_id NULL is the list for the next session; starting
 // a session moves it onto that session, and past sessions keep theirs.
