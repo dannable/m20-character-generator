@@ -1185,6 +1185,30 @@ for (const [kind, table] of [['faction', 'setting_factions'], ['cast', 'setting_
       DELETE FROM setting_layout WHERE node_kind = '${kind}' AND node_id = OLD.id;
     END;`);
 }
+// Session prep (WEB-PLAN step 6a): the Web's nodes a chronicle's session
+// brings into play. session_id NULL is the list for the next session; starting
+// a session moves it onto that session, and past sessions keep theirs.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS session_nodes (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    chronicle_id INTEGER NOT NULL REFERENCES chronicles(id) ON DELETE CASCADE,
+    session_id   INTEGER REFERENCES chronicle_sessions(id) ON DELETE CASCADE,
+    setting_id   INTEGER NOT NULL REFERENCES settings(id) ON DELETE CASCADE,
+    node_kind    TEXT NOT NULL CHECK (node_kind IN ('faction','cast','place','thread')),
+    node_id      INTEGER NOT NULL,
+    note         TEXT NOT NULL DEFAULT '',
+    revealed     INTEGER NOT NULL DEFAULT 0,
+    created_at   DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_session_nodes_one ON session_nodes(chronicle_id, IFNULL(session_id, 0), node_kind, node_id);
+  CREATE INDEX IF NOT EXISTS idx_session_nodes_node ON session_nodes(node_kind, node_id);
+`);
+for (const [kind, table] of [['faction', 'setting_factions'], ['cast', 'setting_cast'], ['place', 'setting_places'], ['thread', 'setting_threads']]) {
+  db.exec(`CREATE TRIGGER IF NOT EXISTS trg_session_node_drop_${kind} AFTER DELETE ON ${table} BEGIN
+    DELETE FROM session_nodes WHERE node_kind = '${kind}' AND node_id = OLD.id;
+  END;`);
+}
+
 // Threads and links can be revealed to players too: widen the reveals CHECK
 // (SQLite cannot alter one, so rebuild the table once, as for places)
 {

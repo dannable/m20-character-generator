@@ -7,6 +7,7 @@ const Dice    = require('../dice');
 const Events  = require('../session-events');
 const Bot     = require('../discord-bot');
 const SettingRules = require('../setting');
+const Prep    = require('../session-prep');
 
 const NOTE_KINDS = ['note', 'handout', 'scene'];
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -118,6 +119,7 @@ router.post('/:id/sessions', (req, res) => {
     // A session opens on the chronicle's in-game "today" (empty if the calendar is unset)
     const id = db.prepare('INSERT INTO chronicle_sessions (chronicle_id, number, title, ingame_start) VALUES (?, ?, ?, ?)')
       .run(c.id, num, title, settingNow(c)).lastInsertRowid;
+    Prep.start(c.id, id);
     const created = db.prepare('SELECT * FROM chronicle_sessions WHERE id = ?').get(id);
     Events.publish(c.id, 'session', { status: 'active', session: created });
     Bot.postSessionStart(c.id, created);
@@ -130,7 +132,40 @@ router.get('/:id/sessions/:sid', (req, res) => {
   try {
     const c = loadChronicle(req, res); if (!c) return;
     const s = loadSession(req, res, c); if (!s) return;
-    res.json({ session: s, roster: roster(c.id), notes: notesWithShares(s.id), rolls: listRolls(s.id, true), characters: rollCharacters(c.id) });
+    res.json({ session: s, roster: roster(c.id), notes: notesWithShares(s.id), rolls: listRolls(s.id, true), characters: rollCharacters(c.id),
+      setting_id: c.setting_id || null, nodes: Prep.list(c.id, s.id, c.setting_id) });
+  } catch (err) { fail(res, err); }
+});
+
+// ── Session prep: the Web's nodes in play (WEB-PLAN step 6a) ─────────────────
+// :sid is a session of this chronicle, or 'next' for the one being prepared.
+function prepTarget(req, res) {
+  const c = loadChronicle(req, res); if (!c) return null;
+  if (!c.setting_id) { res.status(400).json({ error: 'This chronicle has no setting yet.' }); return null; }
+  if (req.params.sid === 'next') return { c, sid: null };
+  const s = loadSession(req, res, c); if (!s) return null;
+  return { c, sid: s.id };
+}
+router.get('/:id/sessions/:sid/nodes', (req, res) => {
+  try { const t = prepTarget(req, res); if (!t) return; res.json(Prep.list(t.c.id, t.sid, t.c.setting_id)); } catch (err) { fail(res, err); }
+});
+// PUT { kind, id, on: true|false, note }
+router.put('/:id/sessions/:sid/nodes', (req, res) => {
+  try {
+    const t = prepTarget(req, res); if (!t) return;
+    const err = Prep.set(t.c.id, t.sid, t.c.setting_id, req.body || {});
+    if (err) return res.status(400).json({ error: err });
+    res.json(Prep.list(t.c.id, t.sid, t.c.setting_id));
+  } catch (err) { fail(res, err); }
+});
+// POST { kind, id }: the players learned about it in this session
+router.post('/:id/sessions/:sid/nodes/reveal', (req, res) => {
+  try {
+    const t = prepTarget(req, res); if (!t) return;
+    if (!t.sid) return res.status(400).json({ error: 'Reveal from the session it came up in.' });
+    const r = Prep.reveal(t.c.id, t.sid, t.c.setting_id, req.body?.kind, req.body?.id);
+    if (r.error) return res.status(400).json({ error: r.error });
+    res.json({ ...r, nodes: Prep.list(t.c.id, t.sid, t.c.setting_id) });
   } catch (err) { fail(res, err); }
 });
 

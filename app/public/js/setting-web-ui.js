@@ -183,6 +183,7 @@ Object.assign(SettingUI, {
   _webClasses() {
     const W = this._web, g = this._webG;
     if (!$('#web-svg')) return;
+    if (W.prepOnly && !W.sel && !g.match) return this._webApplyPrep();
     let near = null;
     if (W.sel?.type === 'node' && W.focus) near = WebModel.neighbours(g, W.sel.key);
     if (W.sel?.type === 'edge' && W.focus) { const e = g.edges.find(x => x.key === W.sel.key); if (e) near = new Set([e.a, e.b]); }
@@ -471,6 +472,7 @@ Object.assign(SettingUI, {
     return `<div class="web-panel-body">
       ${this._webChecklistHTML()}
       <h3 tabindex="-1">The web</h3>
+      ${this._prepOverviewHTML()}
       <p class="web-counts">${Object.entries(WebModel.KINDS).map(([k, l]) => `<span><strong>${count(k)}</strong> ${l.toLowerCase()}${count(k) === 1 ? '' : 's'}</span>`).join('')}<span><strong>${(this._d.links || []).length}</strong> links</span></p>
       <h4>How to</h4>
       <ul class="web-tips">
@@ -510,6 +512,7 @@ Object.assign(SettingUI, {
           </div>
         </div>
         ${['faction', 'cast', 'place', 'thread'].includes(n.kind) ? `<p class="web-known">${this._revealBadge(n.kind, n.id) || '<span class="setting-badge">Hidden from players</span>'}</p>` : ''}
+        ${this._prepNodeHTML(n)}
         <div class="web-node-acts">
           <button class="btn-primary btn-sm" id="web-node-link">＋ Link to…</button>
           <button class="btn-secondary btn-sm" id="web-node-edit">${n.kind === 'pc' ? 'Open sheet' : 'Edit details'}</button>
@@ -641,6 +644,7 @@ Object.assign(SettingUI, {
     if (!this._webPhone) $$('[data-goto]', root).forEach(b => b.addEventListener('click', () => { const k = b.dataset.goto; this._webSelect({ type: 'node', key: k }); this._webCenterOn(k); this._webFocusHead(); }));
     if (this._webRO) return;
     this._wireChecklist();
+    this._wirePrep();
     this._wireReveal();
     $$('[data-edit-edge]', root).forEach(b => b.addEventListener('click', () => this._webSelect({ type: 'edge', key: b.dataset.editEdge })));
     $$('[data-edit-full]', root).forEach(b => b.addEventListener('click', () => this._webEditFull(b.dataset.editFull)));
