@@ -102,6 +102,36 @@ const SettingUI = {
     $$('input[name="sl-mode"]').forEach(r => r.addEventListener('change', showStart)); showStart();
   },
 
+  // ── Deleting a setting ──────────────────────────────────────────────────────
+  // s: { id, name, chronicles: [{ id, name }] }. A setting a chronicle still
+  // plays in can't go (the server refuses too): say where to detach it.
+  confirmDelete(s) {
+    if (!s) return;
+    const used = s.chronicles || [];
+    if (used.length) {
+      App.showModal('This setting is in use', `<div class="delete-confirm">
+          <p><strong>${escHtml(s.name)}</strong> is played in ${used.map(c => `<strong>${escHtml(c.name)}</strong>`).join(', ')}.</p>
+          <p>Detach it first: open ${used.length === 1 ? 'the chronicle' : 'each chronicle'}, and under <strong>Setting</strong> choose <strong>Change</strong>, then no setting. Then delete it here.</p>
+        </div>`, null, 'OK', 'btn-primary');
+      $('#modal-confirm').onclick = () => App.closeModal();
+      return;
+    }
+    App.confirmTypedDelete({
+      title: 'Delete setting', name: s.name, label: 'Delete setting',
+      html: `<p>Everything in it is deleted: factions, NPCs, places, threads and links, goals, the calendar and its events, turns, table entries and portraits. Player characters’ Background ties to it go too.</p>
+        <p class="setting-hint">To keep a copy, <button type="button" class="btn-link" id="delete-export-first">export it first</button>.</p>`,
+      run: async () => {
+        await this._api('DELETE', `/api/living-settings/${s.id}`);
+        toast(`${s.name} deleted.`);
+        await App.showDashboard();
+      },
+    });
+    $('#delete-export-first')?.addEventListener('click', () => {
+      const a = document.createElement('a'); a.href = `/api/living-settings/${s.id}/export?portraits=1`; a.download = '';
+      document.body.appendChild(a); a.click(); a.remove();
+    });
+  },
+
   // ── The main page's list of settings ───────────────────────────────────────
   async loadDashboard() {
     const host = $('#dashboard-setting-list'); if (!host) return;
@@ -116,8 +146,15 @@ const SettingUI = {
             <span class="chronicle-member-count">${s.counts.factions} faction${s.counts.factions === 1 ? '' : 's'} · ${s.counts.cast} cast</span>
             ${s.chronicles.length ? `<span class="chronicle-next-session">${escHtml(s.chronicles.map(c => c.name).join(', '))}</span>` : '<span class="chronicle-inactive-label">No chronicle</span>'}
           </div>
+          <div class="card-actions chronicle-card-actions">
+            <button class="btn-danger btn-sm" data-delete-setting="${s.id}" aria-label="Delete ${escHtml(s.name)}">Delete</button>
+          </div>
         </div>`).join('')}</div>`
         : '<p class="chronicle-empty-state">No settings yet. A setting is a city your chronicles can share: factions, people, places and a calendar that moves on between sessions.</p>';
+      $$('[data-delete-setting]', host).forEach(b => {
+        b.addEventListener('click', e => { e.stopPropagation(); this.confirmDelete(list.find(x => x.id === +b.dataset.deleteSetting)); });
+        b.addEventListener('keydown', e => e.stopPropagation());   // Enter on the button is not Enter on the card
+      });
       $$('.setting-dash-card', host).forEach(el => {
         const go = () => { const s = list.find(x => x.id === +el.dataset.sid); (!s.counts.factions && s.wizard_draft && typeof SettingWizard !== 'undefined') ? SettingWizard.open(s.id) : this.open(s.id); };
         el.addEventListener('click', go);
@@ -178,6 +215,7 @@ const SettingUI = {
           <button class="btn-ghost" id="setting-back" title="${escHtml(backTitle)}" aria-label="${escHtml(backTitle)}">← ${escHtml(backLabel)}</button>
           <div class="setting-title" id="setting-title">${this._titleHTML()}</div>
           ${!d.factions.length ? '<button class="btn-secondary btn-sm" id="setting-wizard">Guided setup</button>' : ''}
+          <button class="btn-ghost btn-sm setting-delete-btn" id="setting-delete" title="Delete this setting">Delete</button>
           <button class="btn-ghost btn-sm setting-export-btn" id="setting-export" title="Save the setting to a file">Export</button>
           <span class="setting-era">${d.chronicles.length ? 'Played in ' + d.chronicles.map(c => escHtml(c.name)).join(', ') : 'Not attached to a chronicle yet'}</span>
         </div>
@@ -206,6 +244,7 @@ const SettingUI = {
       if (this._view) { this._view = null; this._render(); return; }
       if (this._from) Chronicle.showDetail(this._from.id); else App.showDashboard();
     });
+    $('#setting-delete')?.addEventListener('click', () => this.confirmDelete({ ...this._d.setting, id: this._c.id, chronicles: this._d.chronicles }));
     $('#setting-wizard')?.addEventListener('click', () => SettingWizard.open(this._c.id, { from: this._from }));
     $('#setting-export')?.addEventListener('click', () => this.showExport());
     this._wireTitle();
