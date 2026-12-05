@@ -12103,3 +12103,53 @@ html[data-theme="light"] .health-box.dmg-bashing { color: #2e5a8a; border-color:
   .journal-entry { padding: .7rem .75rem; }
   .journal-entry header .btn-sm { margin-left: 0; }
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   The Web, step 6c: quests on threads (setting-quests.js)
+   ═══════════════════════════════════════════════════════════════ */
+.quest-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
+.quest-toolbar .setting-hint { margin: 0; flex: 1 1 24rem; }
+.quest-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr)); gap: .9rem; align-items: start; }
+.quest-card { padding: .8rem .95rem; background: var(--bg-card); border: 1px solid var(--border-dim); border-left: 3px solid var(--gold-dim); border-radius: var(--radius-md); min-width: 0; }
+.quest-card.is-overdue { border-left-color: var(--danger, var(--crimson)); }
+.quest-card header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .4rem .75rem; }
+.quest-title { min-width: 0; flex: 1 1 14rem; }
+.quest-title h3 { margin: 0 0 .2rem; font-family: var(--font-heading); font-size: 1.02rem; color: var(--gold-text, var(--gold-bright)); letter-spacing: .03em; overflow-wrap: anywhere; }
+.quest-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .6rem; margin: 0; font-size: .85rem; color: var(--text-dim); }
+.quest-due { color: var(--warning); }
+.quest-card.is-overdue .quest-due { color: var(--danger, var(--crimson)); }
+.quest-acts { display: flex; align-items: center; gap: .4rem; }
+.quest-status { margin: 0; width: auto; padding: .3rem .45rem; font-size: .85rem; }
+.quest-bar { height: 4px; margin: .55rem 0 .1rem; border-radius: 2px; background: var(--border-dim); overflow: hidden; }
+.quest-bar > span { display: block; height: 100%; background: var(--gold-mid); }
+.quest-desc { margin: .55rem 0 0; font-size: .9rem; line-height: 1.5; color: var(--text-mid); }
+.quest-pursuers { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin-top: .6rem; }
+.quest-add-pursuer { margin: 0; width: auto; max-width: 12rem; padding: .25rem .4rem; font-size: .85rem; }
+.quest-edit { margin-top: .6rem; border-top: 1px solid var(--border-dim); padding-top: .5rem; }
+.quest-edit > summary { cursor: pointer; font-size: .88rem; color: var(--text-dim); }
+.quest-steps { list-style: none; margin: .5rem 0 0; padding: 0; display: flex; flex-direction: column; gap: .35rem; }
+.quest-steps li { display: flex; align-items: center; gap: .45rem; }
+.quest-steps .quest-step-text { flex: 1; min-width: 0; margin: 0; padding: .3rem .45rem; font-size: .9rem; }
+.quest-steps li.is-done .quest-step-text { text-decoration: line-through; color: var(--text-dim); }
+.quest-check input { width: 1.05rem; height: 1.05rem; }
+.quest-shown { display: inline-flex; align-items: center; gap: .25rem; font-size: .8rem; color: var(--text-dim); white-space: nowrap; font-family: var(--font-body); font-variant-caps: normal; letter-spacing: 0; text-transform: none; }
+.quest-add-step { display: flex; gap: .4rem; margin-top: .5rem; }
+.quest-add-step .form-input { flex: 1; min-width: 0; margin: 0; }
+.quest-deadline { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; margin-top: .6rem; font-size: .88rem; color: var(--text-mid); }
+.quest-deadline input[type="date"] { margin: 0 0 0 .35rem; width: auto; display: inline-block; }
+.quest-steps-ro li { align-items: flex-start; font-size: .9rem; color: var(--text-mid); }
+.quest-steps-ro li.is-done > span:nth-child(2) { text-decoration: line-through; color: var(--text-dim); }
+.quest-box { flex: none; width: 1rem; height: 1rem; margin-top: .15rem; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--border-bright); border-radius: 3px; font-size: .7rem; color: var(--bg-deep); }
+.quest-steps-ro li.is-done .quest-box { background: var(--gold-mid); border-color: var(--gold-mid); }
+.quest-summary { margin: .6rem 0; }
+.quest-summary .btn-sm { margin-top: .45rem; }
+.quest-more { margin-top: 1rem; }
+.quest-more > summary { cursor: pointer; color: var(--text-mid); }
+.quest-mini { list-style: none; margin: .5rem 0 0; padding: 0; display: flex; flex-direction: column; gap: .3rem; }
+.quest-mini li { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; }
+.sp-quests { margin-bottom: 1.25rem; }
+@media (max-width: 600px) {
+  .quest-steps li { flex-wrap: wrap; }
+  .quest-steps .quest-step-text { flex-basis: calc(100% - 2rem); }
+  .quest-shown { margin-left: 1.6rem; }
+}

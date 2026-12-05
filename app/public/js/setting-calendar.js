@@ -135,6 +135,11 @@ Object.assign(SettingUI, {
       out.push({ id: null, goal_id: g.id, kind: 'deadline', title: `Deadline: ${g.title}`, body: '', repeat: 'none',
         faction_id: g.faction_id, occ_start: g.deadline, occ_end: g.deadline });
     }
+    // Quest deadlines (open threads only)
+    for (const t of this._d.threads || []) {
+      if (!t.deadline || t.status === 'resolved' || t.deadline < from || t.deadline > to) continue;
+      out.push({ id: null, thread_id: t.id, kind: 'deadline', title: `Quest due: ${t.name}`, body: '', repeat: 'none', occ_start: t.deadline, occ_end: t.deadline });
+    }
     return out;
   },
   _sessionsIn(from, to) {
@@ -231,7 +236,7 @@ Object.assign(SettingUI, {
         · auspice moon: <strong>${escHtml(mo.auspice.moon)}</strong> (${escHtml(mo.auspice.auspice)})</p>` : ''}
       ${it.sessions.map(s => `<div class="setting-cal-item item-session"><span><strong>${this._d.chronicles.length > 1 ? escHtml(s.chronicle_name) + ' · ' : ''}Session ${s.number}</strong>${s.title ? ': ' + escHtml(s.title) : ''}</span>
         <span class="setting-kind">${escHtml(this._shortDate(s.occ_start))}${s.occ_end !== s.occ_start ? ' – ' + escHtml(this._shortDate(s.occ_end)) : ''}${s.status === 'active' ? ' · running' : ''}</span></div>`).join('')}
-      ${it.events.map(e => `<button class="setting-cal-item item-${escHtml(e.kind)}" ${e.goal_id ? `data-gid="${e.goal_id}"` : `data-eid="${e.id}"`}>
+      ${it.events.map(e => `<button class="setting-cal-item item-${escHtml(e.kind)}" ${e.goal_id ? `data-gid="${e.goal_id}"` : e.thread_id ? `data-quest="${e.thread_id}"` : `data-eid="${e.id}"`}>
         <strong>${escHtml(e.title)}</strong>
         <span class="setting-kind">${escHtml(this._eventKindLabel(e.kind))}${e.repeat !== 'none' ? ' · repeats ' + escHtml(e.repeat) : ''}${e.faction_id && this._faction(e.faction_id) ? ' · ' + escHtml(this._faction(e.faction_id).name) : ''}${e.occ_end !== e.occ_start ? ' · until ' + escHtml(this._shortDate(e.occ_end)) : ''}</span>
         ${e.body ? `<span class="setting-cal-body">${escHtml(e.body)}</span>` : ''}</button>`).join('')}
@@ -293,6 +298,7 @@ Object.assign(SettingUI, {
     $('#cal-day-today')?.addEventListener('click', () => this._setToday(this._cal.day));
     $$('.setting-cal-item[data-eid]').forEach(b => b.addEventListener('click', () => this._editEvent(+b.dataset.eid)));
     $$('.setting-cal-item[data-gid]').forEach(b => b.addEventListener('click', () => this._editGoal(+b.dataset.gid)));
+    $$('.setting-cal-item[data-quest]').forEach(b => b.addEventListener('click', () => { this._questOpen = +b.dataset.quest; this._goTab('threads'); }));
   },
 
   // ── Calendar settings ──────────────────────────────────────────────────────

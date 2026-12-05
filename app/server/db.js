@@ -1187,6 +1187,11 @@ for (const [kind, table] of [['faction', 'setting_factions'], ['cast', 'setting_
       DELETE FROM setting_layout WHERE node_kind = '${kind}' AND node_id = OLD.id;
     END;`);
 }
+// Quests on threads (WEB-PLAN step 6c): steps, and an in-game deadline
+try { db.exec(`ALTER TABLE setting_threads ADD COLUMN steps TEXT NOT NULL DEFAULT '[]'`); } catch {}
+try { db.exec(`ALTER TABLE setting_threads ADD COLUMN deadline TEXT NOT NULL DEFAULT ''`); } catch {}
+try { db.exec(`ALTER TABLE setting_threads ADD COLUMN deadline_shown INTEGER NOT NULL DEFAULT 0`); } catch {}
+
 // Session prep (WEB-PLAN step 6a): the Web's nodes a chronicle's session
 // brings into play. session_id NULL is the list for the next session; starting
 // a session moves it onto that session, and past sessions keep theirs.

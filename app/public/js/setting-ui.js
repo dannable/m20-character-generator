@@ -7,7 +7,7 @@ const SettingUI = {
   _from: null,       // the chronicle it was opened from ({ id, name }), or null
   _d: null,          // the workspace payload (GET /api/living-settings/:id/setting)
   _tab: 'web',
-  WEB_MODES: ['web', 'factions', 'cast', 'places', 'relations'],
+  WEB_MODES: ['web', 'factions', 'cast', 'places', 'threads', 'relations'],
   _view: null,       // null = tab list; { kind: 'faction', id|null, draft }
   _filter: { line: '', q: '', archived: false, castQ: '', castFaction: '', castStatus: '', relLine: '' },
 
@@ -161,13 +161,13 @@ const SettingUI = {
     // Factions, cast, places and relations are views of the Web (WEB-PLAN step 5)
     const inWeb = this.WEB_MODES.includes(this._tab);
     const modes = [['web', 'Map', ''], ['factions', 'Factions', d.factions.filter(f => !f.archived).length], ['cast', 'Cast', d.cast.length],
-      ['places', 'Places', (d.places || []).length], ['relations', 'Relations', d.relations.length]];
+      ['places', 'Places', (d.places || []).length], ['threads', 'Quests', (d.threads || []).filter(t => t.status !== 'resolved' && Quests.isQuest(t)).length], ['relations', 'Relations', d.relations.length]];
     const tabs = [['web', 'Web', ''],
       ['goals', 'Goals', d.goals.filter(g => g.status === 'active').length], ['calendar', 'Calendar', ''], ['turns', draft ? 'Turns ●' : 'Turns', ''], ['journal', 'Journal', ''], ['players', 'Players', (d.players.actions || []).filter(a => a.status === 'submitted').length || ''], ['tables', 'Tables', ''], ['reference', 'Reference', '']];
     let body;
     if (this._view?.kind === 'faction') body = this._factionEditorHTML();
     else if (this._view?.kind === 'goal') body = this._goalEditorHTML();
-    else body = { web: () => this._webHTML(), factions: () => this._factionsHTML(), goals: () => this._goalsHTML(), cast: () => this._castHTML(), places: () => this._placesHTML(), relations: () => this._relationsHTML(),
+    else body = { web: () => this._webHTML(), factions: () => this._factionsHTML(), goals: () => this._goalsHTML(), cast: () => this._castHTML(), places: () => this._placesHTML(), threads: () => this._questsHTML(), relations: () => this._relationsHTML(),
       calendar: () => this._calendarHTML(), turns: () => this._turnsHTML(), journal: () => this._journalHTML(), players: () => this._playersHTML(), tables: () => this._tablesHTML(), reference: () => this._referenceHTML() }[this._tab]();
     const st = d.setting, from = this._from;
     const backLabel = this._view ? 'Back' : from ? 'Chronicle' : 'Home';
@@ -212,9 +212,14 @@ const SettingUI = {
       this._view = null; this._tab = b.dataset.tab; Router.set(`/settings/${this._c.id}?tab=${this._tab}`, { view: 'setting', id: this._c.id }); this._render();
     }));
     this._wireTodayBar();
+    // Where a tab bar scrolls sideways (phones, tablets), keep the active tab in view
+    for (const bar of $$('.setting-shell > .setting-tabs, .web-modes')) {
+      const a = bar.querySelector('.setting-tab.active');
+      if (a && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = Math.max(0, a.offsetLeft - bar.offsetLeft - (bar.clientWidth - a.offsetWidth) / 2);
+    }
     if (this._view?.kind === 'faction') return this._wireFactionEditor();
     if (this._view?.kind === 'goal') return this._wireGoalEditor();
-    ({ web: () => this._wireWeb(), factions: () => this._wireFactions(), goals: () => this._wireGoals(), cast: () => this._wireCast(), places: () => this._wirePlaces(), relations: () => this._wireRelations(),
+    ({ web: () => this._wireWeb(), factions: () => this._wireFactions(), goals: () => this._wireGoals(), cast: () => this._wireCast(), places: () => this._wirePlaces(), threads: () => this._wireQuests(), relations: () => this._wireRelations(),
       calendar: () => this._wireCalendar(), turns: () => this._wireTurns(), journal: () => this._wireJournal(), players: () => this._wirePlayers(), tables: () => this._wireTables(), reference: () => {} })[this._tab]();
   },
 

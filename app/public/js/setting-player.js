@@ -85,9 +85,9 @@ const SettingPlayer = {
         ${g.text ? `<br><span class="setting-hint">${escHtml(g.text)}</span>` : ''}
         ${g.stage === 'tracked' ? `<br><small class="setting-hint">${g.progress} of ${g.target}</small>` : ''}</span></li>`;
     const loose = d.goals.filter(g => !g.faction_id);
-    const places = d.places || [];
-    if (!d.factions.length && !d.cast.length && !d.goals.length && !places.length) return `<p class="setting-empty">You don’t know much about the city yet. Your Storyteller reveals factions, people and rumours as you learn them; you can also <strong>work a lead</strong> in Downtime.</p>`;
-    return `
+    const places = d.places || [], quests = this._questsHTML();
+    if (!d.factions.length && !d.cast.length && !d.goals.length && !places.length && !quests) return `<p class="setting-empty">You don’t know much about the city yet. Your Storyteller reveals factions, people and rumours as you learn them; you can also <strong>work a lead</strong> in Downtime.</p>`;
+    return `${quests}
       ${d.factions.length ? `<h3>Factions</h3><div class="sp-cards">${d.factions.map(f => `<div class="sp-card">
         <div class="sp-card-head">${SettingUI._glyph ? SettingUI._glyph(f.line) : ''} <strong>${escHtml(f.name)}</strong>
           ${f.standing ? `<span class="setting-badge ${f.standing > 0 ? 'badge-ok' : 'badge-risk'}">${escHtml(this._standing(f.standing))} toward you</span>` : ''}</div>

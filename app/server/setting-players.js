@@ -6,6 +6,7 @@ const S        = require('./setting');
 const Downtime = require('../public/js/setting-downtime');
 const Tables   = require('../public/js/setting-tables');
 const Portraits = require('./setting-portraits');
+const Web      = require('./setting-web');
 
 const parse = (s, d) => { try { return JSON.parse(s || ''); } catch { return d; } };
 
@@ -188,7 +189,9 @@ function playerWeb(c, s, ch, seen, known) {
   const places = known.places.map(p => ({ id: p.id, name: p.name, line: p.line, kind: p.kind, controller_id: p.controller_id, public_text: p.public_text || '' }));
   const threads = db.prepare('SELECT * FROM setting_threads WHERE setting_id = ? ORDER BY name').all(s.id)
     .filter(t => seen('thread', t.id))
-    .map(t => ({ id: t.id, name: t.name, kind: t.kind, status: t.status, public_text: t.public_text || '' }));
+    .map(t => ({ id: t.id, name: t.name, kind: t.kind, status: t.status, public_text: t.public_text || '',
+      steps: Web.stepsOut(t.steps).filter(st => st.shown).map(st => ({ text: st.text, done: !!st.done })),
+      deadline: t.deadline_shown ? (t.deadline || '') : '' }));
   const pcsHere = pcs(s.id).filter(p => p.chronicle_id === c.id).map(p => ({ id: p.id, name: p.name, chronicle_id: p.chronicle_id }));
   const keys = new Set([
     ...factions.map(f => 'faction:' + f.id), ...cast.map(k => 'cast:' + k.id), ...places.map(p => 'place:' + p.id),

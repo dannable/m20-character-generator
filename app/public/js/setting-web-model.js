@@ -19,6 +19,7 @@ const WebModel = {
     haunts:     { label: 'Haunts',        cat: 'secret',    from: 'haunts',               to: 'is haunted by' },
     involved:   { label: 'Involved in',   cat: 'secret',    from: 'is caught up in',      to: 'involves' },
     neutral:    { label: 'Knows',         cat: 'neutral',   from: 'knows',                to: 'knows' },
+    pursues:    { label: 'Pursues',       cat: 'neutral',   from: 'is pursuing',          to: 'is pursued by' },
   },
   TYPE_GROUPS: [
     ['Bonds', ['ally', 'family', 'romance', 'mentor', 'neutral']],
@@ -26,6 +27,7 @@ const WebModel = {
     ['Order', ['leads', 'member']],
     ['Blood and debt', ['lineage', 'blood_bond', 'boon']],
     ['Hidden things', ['secret', 'haunts', 'involved']],
+    ['Quests', ['pursues']],
   ],
   CATS: {
     alliance:  'Bonds',
@@ -38,7 +40,7 @@ const WebModel = {
     structure: 'Membership and holdings',
   },
   KINDS: { faction: 'Faction', cast: 'NPC', place: 'Place', thread: 'Thread', pc: 'Player character' },
-  THREAD_KINDS: { plot: 'Plot', secret: 'Secret', mystery: 'Mystery', prophecy: 'Prophecy', threat: 'Threat', rumour: 'Rumour' },
+  THREAD_KINDS: { plot: 'Plot', quest: 'Quest', secret: 'Secret', mystery: 'Mystery', prophecy: 'Prophecy', threat: 'Threat', rumour: 'Rumour' },
   THREAD_STATUS: { open: 'Open', dormant: 'Dormant', resolved: 'Resolved' },
   SIZE: { faction: [214, 60], cast: [190, 54], place: [190, 54], thread: [190, 50], pc: [190, 54] },
 
