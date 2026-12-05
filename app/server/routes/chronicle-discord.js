@@ -2,6 +2,7 @@
 // status, test message, unlink. Mounted at /api/chronicles (behind login).
 const express = require('express');
 const db = require('../db');
+const ST = require('../storytellers');
 const Bot = require('../discord-bot');
 const router = express.Router();
 
@@ -12,7 +13,7 @@ const CODE_TTL_MS = 15 * 60 * 1000;
 function load(req, res) {
   const c = db.prepare('SELECT * FROM chronicles WHERE id = ?').get(req.params.id);
   if (!c) { res.status(404).json({ error: 'Chronicle not found' }); return null; }
-  if (c.user_id !== req.session.userId && req.session.role !== 'admin') { res.status(403).json({ error: 'Forbidden' }); return null; }
+  if (!ST.isST(c, req.session.userId) && req.session.role !== 'admin') { res.status(403).json({ error: 'Forbidden' }); return null; }
   return c;
 }
 function status(c) {

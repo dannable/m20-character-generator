@@ -139,7 +139,7 @@ const SettingUI = {
       const list = await this._mySettings();
       const card = s => `
         <div class="chronicle-card chronicle-card-menu-host setting-dash-card${s.archived ? ' chronicle-card-inactive' : ''}" data-sid="${s.id}" tabindex="0" role="button">
-          <div class="chronicle-card-name">${escHtml(s.name)}${!s.counts.factions && s.wizard_draft ? ' <span class="card-draft-badge">draft</span>' : ''}</div>
+          <div class="chronicle-card-name">${escHtml(s.name)}${!s.counts.factions && s.wizard_draft ? ' <span class="card-draft-badge">draft</span>' : ''}${s.mine === false ? ' <span class="card-draft-badge" title="You work on it as a Storyteller of a chronicle played in it">shared</span>' : ''}</div>
           ${!s.counts.factions && s.wizard_draft ? '<div class="setting-dash-resume">Continue the city wizard →</div>' : ''}
           <div class="chronicle-card-meta">${s.year ? `<span>${escHtml(s.year)}</span>` : ''}${s.calendar_now && typeof SettingAstro !== 'undefined' ? `<span>${escHtml(this._date(s.calendar_now))}</span>` : ''}</div>
           <div class="chronicle-card-footer">

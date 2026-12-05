@@ -2,6 +2,7 @@
 // The player view is built from allow-lists below, never by stripping fields
 // from the Storyteller's rows, so a new column can never leak by accident.
 const db       = require('./db');
+const ST = require('./storytellers');
 const S        = require('./setting');
 const Downtime = require('../public/js/setting-downtime');
 const Tables   = require('../public/js/setting-tables');
@@ -16,7 +17,7 @@ function access(req, res) {
   const c = db.prepare('SELECT * FROM chronicles WHERE id = ?').get(req.params.id);
   if (!c) { res.status(404).json({ error: 'Chronicle not found' }); return null; }
   let role = 'st';
-  if (c.user_id !== req.session.userId && req.session.role !== 'admin') {
+  if (!ST.isST(c, req.session.userId) && req.session.role !== 'admin') {
     const mine = db.prepare('SELECT id FROM characters WHERE chronicle_id = ? AND user_id = ?').get(c.id, req.session.userId);
     if (!mine) { res.status(403).json({ error: 'Forbidden' }); return null; }
     role = 'player';

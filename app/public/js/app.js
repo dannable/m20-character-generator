@@ -860,6 +860,7 @@ const App = {
 
       <!-- ── Attention strip (populated async) ── -->
       <div id="dash-attention" class="dash-attention-strip" style="display:none"></div>
+      <div id="dash-offers" class="dash-offers" hidden></div>
 
       <!-- ── Navigation hub ── -->
       <nav class="dash-nav-hub">
@@ -961,6 +962,7 @@ const App = {
       !isGuest ? Chronicle.loadPlaying()         : Promise.resolve(),
       !isGuest ? SettingUI.loadDashboard()       : Promise.resolve(),
       !isGuest ? this._loadDashboardAttention()  : Promise.resolve(),
+      !isGuest ? Transfers.loadDashboard()       : Promise.resolve(),
     ]);
   },
 
@@ -4619,6 +4621,7 @@ const Chronicle = {
         <div class="chronicle-card-meta">
           ${c.setting ? `<span>${escHtml(c.setting)}</span>` : ''}
           ${c.year    ? `<span>${escHtml(c.year)}</span>` : ''}
+          ${(c.storytellers || []).length > 1 ? `<span class="chronicle-card-troupe">with ${c.storytellers.filter(u => !u.me).map(u => escHtml(u.username)).join(', ')}</span>` : ''}
         </div>
         <div class="chronicle-card-footer">
           ${isActive
@@ -4657,11 +4660,13 @@ const Chronicle = {
         <div class="chronicle-card chronicle-card-playing${c.is_active === 0 ? ' chronicle-card-inactive' : ''}">
           <div class="chronicle-card-name">${escHtml(c.name)}</div>
           <div class="chronicle-card-meta">
-            ${c.storyteller ? `<span>Storyteller: ${escHtml(c.storyteller)}</span>` : ''}
+            ${(c.storytellers || []).length ? `<span>Storyteller${c.storytellers.length === 1 ? '' : 's'}: ${c.storytellers.map(u => escHtml(u.username)).join(', ')}</span>`
+              : c.storyteller ? `<span>Storyteller: ${escHtml(c.storyteller)}</span>` : ''}
             ${c.setting ? `<span>${escHtml(c.setting)}</span>` : ''}${c.year ? `<span>${escHtml(c.year)}</span>` : ''}
           </div>
           <div class="chronicle-card-chars">${c.my_characters.map(ch =>
             `<button class="chronicle-card-char" onclick="App.viewCharacter(${ch.id})">${escHtml(ch.name)}</button>`).join('')}</div>
+          ${App.currentUser?.share_id ? `<div class="chronicle-card-share">Your share ID <code class="share-id-inline">${escHtml(App.currentUser.share_id)}</code></div>` : ''}
           <div class="chronicle-card-actions">
             ${c.live_session_id ? `<button class="btn-primary btn-sm" onclick="SessionUI.openPlayer(${c.id})"><span class="session-live-dot" aria-hidden="true"></span>Join session ${c.live_session_number}</button>` : ''}
             ${c.setting_id ? `<button class="btn-secondary btn-sm" onclick="SettingPlayer.open(${c.id}, ${c.my_characters[0]?.id ?? 'null'})">The setting</button>` : ''}
@@ -4696,6 +4701,7 @@ const Chronicle = {
       this._currentData = data;  // stored for Obsidian export
       $('#chronicle-content').innerHTML = this._detailHTML(data, notes);
       this._attachDetailListeners(data, notes);
+      Transfers.wireStorytellers(data);
     } catch {
       $('#chronicle-content').innerHTML = `<p class="error-msg">Failed to load chronicle.</p>`;
     }
@@ -4950,7 +4956,7 @@ const Chronicle = {
   // ── Detail view HTML ─────────────────────────────────────────────────────
   _detailHTML(c, notes = []) {
     const isActive  = c.is_active !== 0;
-    const isST      = App.currentUser?.id === c.user_id || App.currentUser?.role === 'admin';
+    const isST      = !!c.is_st || App.currentUser?.id === c.user_id || App.currentUser?.role === 'admin';
     const date = c.next_session
       ? new Date(c.next_session + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
       : null;
@@ -4974,7 +4980,7 @@ const Chronicle = {
             <div class="chronicle-member-info">
               <span class="chronicle-member-name">${escHtml(m.name)}</span>
               <span class="chronicle-member-meta">${escHtml(charAffiliationLabel(m))} · ${m.character_type === 'sorcerer' ? (m.numina_style === 'psychic' ? 'Psychic' : 'Hedge wizard') : m.character_type === 'mortal' ? 'Mortal' : `Arete ${m.arete}`} ${m.character_type === 'sorcerer' || m.character_type === 'mortal' ? '' : PrismUI.memberBadgeHTML(m, detailRules)}</span>
-              ${m.owner_username ? `<span class="chronicle-member-owner">Player: ${escHtml(m.owner_username)}</span>` : ''}
+              ${m.owner_username ? `<span class="chronicle-member-owner">Player: ${escHtml(m.owner_username)}${m.owner_share_id ? ` <span class="share-id-inline" title="Share ID">${escHtml(m.owner_share_id)}</span>` : ''}</span>` : ''}
             </div>
             ${xpTrack}
             <div class="chronicle-member-actions">
@@ -5027,6 +5033,7 @@ const Chronicle = {
           </div>
           <div class="chronicle-detail-sidebar">
             ${isST ? SessionUI.cardHTML(c) : ''}
+            ${isST && c.storytellers ? Transfers.storytellersHTML(c) : ''}
             ${isST && isActive ? DiscordCard.html() : ''}
             ${isActive ? `
             <div class="chronicle-join-block">
@@ -6350,7 +6357,8 @@ const Sheet = {
         ${isGuest ? '' : `<button class="btn-secondary sheet-share-btn" onclick="Sheet.shareSheet()">Share</button>`}
         ${overflow(
           (isGuest ? '' : menuItem('share', 'Share', ' sheet-menu-narrow-only'))
-            + menuItem('pdf', 'Download PDF sheet') + menuItem('obsidian', 'Export to Obsidian') + menuItem('print', 'Print'),
+            + menuItem('pdf', 'Download PDF sheet') + menuItem('obsidian', 'Export to Obsidian') + menuItem('print', 'Print')
+            + (isGuest || !Sheet.char?.id ? '' : menuItem('give', 'Give to another player…')),
           menuItem('delete', 'Delete character', ' sheet-menu-danger'))}
       `;
     } else if (mode === 'storyteller') {
@@ -6432,6 +6440,7 @@ const Sheet = {
       else if (act === 'print') window.print();
       else if (act === 'share') this.shareSheet();
       else if (act === 'delete') this.deleteCharacter();
+      else if (act === 'give') Transfers.giveCharacter(this.char);
     });
   },
 
@@ -16646,6 +16655,7 @@ const Settings = {
       const data = await r.json();
       $('#settings-content').innerHTML = this._html(data);
       this._attachListeners(data);
+      Transfers.wireCopy($('#settings-content'));
     } catch {
       $('#settings-content').innerHTML = `<p class="error-msg">Failed to load settings.</p>`;
     }
@@ -16683,6 +16693,7 @@ const Settings = {
             Signed in as <strong style="color:var(--text-mid)">${escHtml(data.username)}</strong>
             &nbsp;·&nbsp; ${escHtml(data.email)}
           </p>
+          ${data.role !== 'guest' ? Transfers.shareIdHTML(data.share_id, { hint: 'Give this to someone who wants to hand you a character or a chronicle, or add you as a Storyteller. It is not your username, and it doesn’t let anyone sign in.' }) : ''}
         </div>
 
         <!-- Appearance -->
