@@ -11892,3 +11892,74 @@ html[data-theme="light"] .health-box.dmg-bashing { color: #2e5a8a; border-color:
   .setting-ws.is-web .setting-shell .setting-tab.active { border-bottom-color: var(--gold-mid); background: none; }
 }
 .web-dir-field label, .web-panel-body .web-check { font-family: var(--font-body); font-variant-caps: normal; font-weight: normal; font-size: .93rem; color: var(--text-mid); letter-spacing: 0; text-transform: none; }
+
+/* ═══════════════════════════════════════════════════════════════
+   The Web on phones (setting-web-phone.js): a list, or one node
+   with its ties in a ring; forms open in a bottom sheet
+   ═══════════════════════════════════════════════════════════════ */
+.web-phone { scroll-margin-top: calc(var(--nav-h) + .5rem); }
+.web-ph-bar { display: flex; gap: .5rem; align-items: center; margin-bottom: .75rem; }
+.web-ph-bar .web-search { flex: 1; min-width: 0; }
+.web-ph-bar button { min-height: 44px; }
+.web-ph-bar .web-ph-add { margin-left: auto; flex: none; }
+.web-ph-back { max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.web-ph-group { margin-bottom: 1rem; }
+.web-ph-group h4 { margin: 0 0 .35rem; font-family: var(--font-heading); color: var(--gold-text, var(--gold-mid)); font-size: .95rem; }
+.web-ph-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border-dim); border-radius: 10px; overflow: hidden; background: var(--bg-card); }
+.web-ph-list li + li { border-top: 1px solid var(--border-dim); }
+.web-ph-row { display: flex; align-items: center; gap: .7rem; width: 100%; min-height: 56px; padding: .45rem .75rem; text-align: left;
+  background: none; border: 0; border-left: 3px solid var(--line-color, transparent); color: var(--text-bright); font: inherit; cursor: pointer; }
+.web-ph-row:active { background: var(--bg-hover, rgba(255,255,255,.04)); }
+.web-ph-row:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: -2px; }
+.web-ph-row.is-gone .web-ph-name { text-decoration: line-through; color: var(--text-dim); }
+.web-ph-badge { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; overflow: hidden;
+  background: var(--bg-deep); border: 1.4px solid var(--line-color, var(--border-bright)); color: var(--line-color, var(--gold-mid)); font-size: 17px; }
+.web-ph-badge img { width: 100%; height: 100%; object-fit: cover; }
+.web-ph-text { flex: 1; min-width: 0; display: grid; }
+.web-ph-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.web-ph-sub { color: var(--text-dim); font-size: .88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.web-ph-deg { flex: none; color: var(--text-dim); font-size: .85rem; font-variant-numeric: tabular-nums; }
+.web-ph-empty, .web-ph-none { padding: 1.25rem 1rem; border: 1px dashed var(--border-dim); border-radius: 10px; color: var(--text-mid); text-align: center; }
+
+/* The ring */
+.web-ring-wrap { background: var(--bg-card); border: 1px solid var(--border-dim); border-radius: 12px; padding: .25rem; margin-bottom: .75rem; }
+.web-ring { display: block; width: 100%; max-width: 440px; max-height: 62vh; margin: 0 auto; height: auto; animation: web-ring-in .22s ease-out; }
+@keyframes web-ring-in { from { opacity: 0; transform: scale(.94); } }
+@media (prefers-reduced-motion: reduce) { .web-ring { animation: none; } }
+.web-ring-spoke { stroke-linecap: round; }
+.web-ring-spoke.web-src-standing { opacity: .55; }
+.web-ring-center .web-badge { stroke-width: 2.5; stroke: var(--gold-bright); }
+.web-ring-node { cursor: pointer; outline: none; }
+.web-ring-hit { fill: transparent; }
+.web-ring-node:focus-visible .web-badge, .web-ring-node:active .web-badge { stroke: var(--gold-bright); stroke-width: 2.5; }
+.web-ring-node.is-gone { opacity: .55; }
+.web-ring-name { fill: var(--text-bright); font-family: var(--font-body); font-size: 15px; font-weight: 600; paint-order: stroke; stroke: var(--bg-card); stroke-width: 3px; }
+.web-ring-count circle { fill: var(--gold-mid); }
+.web-ring-count text { fill: var(--bg-deep); font-size: 10px; font-weight: 700; }
+.web-ring-hint { fill: var(--text-dim); font-size: 13px; }
+.web-ring-more { margin: 0 0 .25rem; text-align: center; color: var(--text-dim); font-size: .88rem; }
+
+/* The node's details under the ring: the side panel's content, in the page */
+.web-ph-node .web-panel-head { position: static; padding: 0 0 .5rem; background: none; border-bottom: 1px solid var(--border-dim); }
+.web-ph-node .web-panel-body { padding: .6rem 0 0; }
+.web-ph-node .web-node-acts { flex-wrap: wrap; }
+.web-ph-node .web-node-acts button, .web-ph-node .web-upload { min-height: 44px; }
+.web-ph-node .web-tie-name { min-height: 36px; }
+
+/* The bottom sheet */
+.web-sheet { position: fixed; inset: 0; z-index: 1100; display: flex; flex-direction: column; justify-content: flex-end; }
+.web-sheet[hidden] { display: none; }
+.web-sheet-scrim { position: absolute; inset: 0; background: rgba(0,0,0,.55); }
+.web-phone .web-sheet-body { position: relative; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; width: 100%;
+  border-radius: 14px 14px 0 0; border: 1px solid var(--border-bright); border-bottom: 0; background: var(--bg-panel, var(--bg-card));
+  box-shadow: 0 -12px 32px -12px rgba(0,0,0,.7); padding-bottom: env(safe-area-inset-bottom); animation: web-sheet-in .2s ease-out;
+  transform: none; visibility: visible; }
+.web-phone .web-sheet-body::before { content: ''; display: block; width: 40px; height: 4px; margin: .5rem auto .1rem; border-radius: 2px; background: var(--border-bright); }
+@keyframes web-sheet-in { from { transform: translateY(40%); opacity: .4; } }
+@media (prefers-reduced-motion: reduce) { .web-phone .web-sheet-body { animation: none; } }
+.web-phone .web-sheet-body .form-input { font-size: 16px; }   /* no zoom on focus in iOS */
+/* Radio and checkbox rows: the hint and the sentence wrap under the control, not beside it */
+.web-dir-field label { display: block; }
+.web-dir-field label input { margin-right: .35rem; vertical-align: -1px; }
+.web-panel-body .web-check { display: flex; flex-wrap: wrap; align-items: center; }
+.web-panel-body .web-check small { flex-basis: 100%; padding-left: 1.6rem; }

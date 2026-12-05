@@ -7,7 +7,7 @@ Object.assign(SettingUI, {
   _webState() {
     if (!this._web || this._web.sid !== this._c.id) {
       this._web = { sid: this._c.id, pos: null, scale: 0.8, tx: 0, ty: 0, fitted: false, sel: null, focus: true,
-        filter: WebModel.defaultFilter(), panel: null, undo: [], redo: [], showFilters: false };
+        filter: WebModel.defaultFilter(), panel: null, undo: [], redo: [], showFilters: false, focusKey: null, trail: [] };
     }
     return this._web;
   },
@@ -21,6 +21,8 @@ Object.assign(SettingUI, {
   // ── The tab ───────────────────────────────────────────────────────────────
   _webHTML() {
     const W = this._webState();
+    this._webPhone = this._webIsPhone();
+    if (this._webPhone) return this._webPhoneHTML();
     const f = W.filter, n = this._d;
     const lines = SettingData.LINE_ORDER.filter(l => [...n.factions, ...n.cast, ...(n.places || [])].some(x => x.line === l));
     const allTags = [...new Set([...n.factions, ...n.cast, ...(n.places || []), ...(n.threads || [])].flatMap(x => x.tags || []))].sort();
@@ -82,6 +84,8 @@ Object.assign(SettingUI, {
     }
     // Forget positions of nodes that are gone
     for (const k of [...W.pos.keys()]) if (!this._webAll.byKey.has(k)) W.pos.delete(k);
+    this._webWatchWidth();
+    if (this._webPhone) return this._wireWebPhone();   // setting-web-phone.js
     const fresh = WebModel.seed(this._webAll, W.pos);
     this._webDraw();
     this._webWireToolbar();
@@ -387,6 +391,12 @@ Object.assign(SettingUI, {
   },
   _webSelect(sel) {
     const W = this._web;
+    if (this._webPhone) {
+      // Closing the sheet goes back to the ring's node; closing the node goes back to the list
+      if (!sel && this._webSheetOpen() && W.focusKey && this._webAll.byKey.get(W.focusKey)) sel = { type: 'node', key: W.focusKey };
+      else if (!sel) { W.focusKey = null; W.trail = []; }
+      if (sel?.type === 'node' && W.focusKey && sel.key !== W.focusKey) { W.trail.push(W.focusKey); if (W.trail.length > 30) W.trail.shift(); }
+    }
     W.sel = sel; W.panel = null;
     $('#web-wrap')?.classList.toggle('has-sel', !!sel);
     this._webClasses();
@@ -428,6 +438,7 @@ Object.assign(SettingUI, {
 
   // ── The side panel ────────────────────────────────────────────────────────
   _webPanel() {
+    if (this._webPhone) return $('#web-phone') ? this._webPhonePanel() : undefined;
     const W = this._web, el = $('#web-panel'); if (!el) return;
     let html;
     if (W.panel?.mode === 'add') html = this._webAddHTML();
@@ -488,7 +499,7 @@ Object.assign(SettingUI, {
         <div class="web-node-acts">
           <button class="btn-primary btn-sm" id="web-node-link">＋ Link to…</button>
           <button class="btn-secondary btn-sm" id="web-node-edit">${n.kind === 'pc' ? 'Open sheet' : 'Edit details'}</button>
-          <button class="btn-ghost btn-sm" id="web-node-pin">${this._web.pos.get(key)?.pinned ? 'Unpin' : 'Pin here'}</button>
+          ${this._webPhone ? '' : `<button class="btn-ghost btn-sm" id="web-node-pin">${this._web.pos.get(key)?.pinned ? 'Unpin' : 'Pin here'}</button>`}
         </div>
         ${statusSel}
         ${rec && 'tags' in rec ? `<div class="web-tags"><span class="web-filter-h">Tags</span>
@@ -546,7 +557,7 @@ Object.assign(SettingUI, {
     if (id) W.sel = { type: 'edge', key: 'L:' + id };
     $('#web-wrap')?.classList.add('has-sel');
     this._webClasses(); this._webPanel();
-    $('#web-panel h3')?.focus();
+    this._webFocusHead();
   },
   _webLinkHTML() {
     const P = this._web.panel, l = P.id ? (this._d.links || []).find(x => x.id === P.id) : null;
@@ -567,7 +578,7 @@ Object.assign(SettingUI, {
         <label class="setting-block">Kind of link<select class="form-input" id="wl-type">${WebModel.TYPE_GROUPS.map(([g, ts]) => `<optgroup label="${g}">${ts.map(t => `<option value="${t}"${t === v.type ? ' selected' : ''}>${WebModel.TYPES[t].label}</option>`).join('')}</optgroup>`).join('')}</select></label>
         <fieldset class="web-dir-field"><legend>Direction</legend>
           <label><input type="radio" name="wl-dir" value="both"${dir === 'both' ? ' checked' : ''}> Both ways</label>
-          <label><input type="radio" name="wl-dir" value="forward"${dir === 'forward' ? ' checked' : ''}> One way: <span id="wl-reads">${name(v.a)} ${escHtml(T.from)} ${v.b ? name(v.b) : '…'}</span></label>
+          <label><input type="radio" name="wl-dir" value="forward"${dir === 'forward' ? ' checked' : ''}> <span>One way: <span id="wl-reads">${name(v.a)} ${escHtml(T.from)} ${v.b ? name(v.b) : '…'}</span></span></label>
           ${l && dir === 'forward' ? '<button type="button" class="btn-ghost btn-sm" id="wl-swap">Turn it around</button>' : ''}
         </fieldset>
         <div class="setting-block"><span>Strength</span> ${this._dotsInput('wl-strength', v.strength, 1, 5, 'How strong the tie is')}</div>
@@ -609,9 +620,9 @@ Object.assign(SettingUI, {
   },
 
   _webWirePanel() {
-    const W = this._web, root = $('#web-panel');
+    const W = this._web, root = this._webPanelEl(); if (!root) return;
     $('#web-panel-close')?.addEventListener('click', () => this._webSelect(null));
-    $$('[data-goto]', root).forEach(b => b.addEventListener('click', () => { const k = b.dataset.goto; this._webSelect({ type: 'node', key: k }); this._webCenterOn(k); $('#web-panel h3')?.focus(); }));
+    if (!this._webPhone) $$('[data-goto]', root).forEach(b => b.addEventListener('click', () => { const k = b.dataset.goto; this._webSelect({ type: 'node', key: k }); this._webCenterOn(k); this._webFocusHead(); }));
     $$('[data-edit-edge]', root).forEach(b => b.addEventListener('click', () => this._webSelect({ type: 'edge', key: b.dataset.editEdge })));
     $$('[data-edit-full]', root).forEach(b => b.addEventListener('click', () => this._webEditFull(b.dataset.editFull)));
     if (W.panel?.mode === 'add') return this._webWireAdd();
@@ -622,7 +633,7 @@ Object.assign(SettingUI, {
     const rec = this._webRecord(n), url = this._webEntityUrl(n);
     $('#web-node-link').addEventListener('click', () => this._webOpenLink(null, { a: n.key }));
     $('#web-node-edit').addEventListener('click', () => this._webEditFull(n.key));
-    $('#web-node-pin').addEventListener('click', () => { const p = W.pos.get(n.key); if (!p) return; p.pinned = !p.pinned; this._webSaveLayout([n.key]); this._webPanel(); });
+    $('#web-node-pin')?.addEventListener('click', () => { const p = W.pos.get(n.key); if (!p) return; p.pinned = !p.pinned; this._webSaveLayout([n.key]); this._webPanel(); });
     const saveTags = async tags => { try { await this._api('PUT', url, { tags }); await this._reload(); this._render(); } catch (err) { toast(err.message, 'error'); } };
     $$('[data-untag]', root).forEach(b => b.addEventListener('click', () => saveTags((rec.tags || []).filter(t => t !== b.dataset.untag))));
     $('#web-tag-in')?.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.value.trim()) { e.preventDefault(); saveTags([...(rec.tags || []), e.target.value.trim()]); } });
