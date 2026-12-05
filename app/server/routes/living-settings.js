@@ -13,6 +13,7 @@ const ST = require('../storytellers');
 const S       = require('../setting');
 const Wizard  = require('../setting-wizard');
 const Transfer = require('../setting-transfer');
+const Obsidian = require('../setting-obsidian');
 const workspace = require('./setting');
 
 const fail = (res, err) => { console.error(err); res.status(500).json({ error: 'Internal server error' }); };
@@ -101,9 +102,16 @@ settingsRouter.use('/:sid', (req, res, next) => {
   next();
 });
 
-// Export the whole setting as one JSON file; ?portraits=1 includes the pictures
+// Export the whole setting as one JSON file; ?portraits=1 includes the pictures.
+// ?format=obsidian sends a .zip of Markdown notes instead (WEB-PLAN step 7b).
 settingsRouter.get('/:sid/export', (req, res) => {
   try {
+    if (req.query.format === 'obsidian') {
+      const v = Obsidian.exportVault(req.setting.id, { portraits: req.query.portraits === '1' });
+      res.set('Content-Type', 'application/zip');
+      res.set('Content-Disposition', `attachment; filename="${v.filename}"`);
+      return res.send(v.buffer);
+    }
     const data = Transfer.exportSetting(req.setting.id, { portraits: req.query.portraits === '1' });
     const slug = (req.setting.name || 'setting').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'setting';
     res.set('Content-Type', 'application/json; charset=utf-8');

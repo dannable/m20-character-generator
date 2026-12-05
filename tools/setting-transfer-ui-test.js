@@ -1,6 +1,7 @@
 // End-to-end test for setting export and import (WEB-PLAN-2026-12-04.md,
 // step 7a): export a setting from its page, import the file from the main
-// page as a new setting, and check a bad file is refused, on desktop and phone.
+// page as a new setting, and check a bad file is refused, on desktop and phone;
+// and (step 7b) the dialog's choice of an Obsidian vault, which downloads a zip.
 // Starts the real server on a throwaway database.
 // Usage: node tools/setting-transfer-ui-test.js [app dir] [screenshot dir]
 const { chromium } = require('playwright');
@@ -59,6 +60,26 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
     const data = JSON.parse(fs.readFileSync(file, 'utf8'));
     ok(dl.suggestedFilename() === 'chicago-by-night.m20-setting.json' && data.factions.length === 2 && data.portraits.length === 1, 'Download saves the setting with its portrait');
     ok(!(await p.$('.modal-box:not([hidden])')) || !(await p.isVisible('.modal-box')), 'the dialog closes');
+
+    // ── Export as an Obsidian vault (step 7b) ──
+    await p.click('#setting-export'); await p.waitForSelector('#ex-format-obsidian');
+    ok(await p.isChecked('#ex-format-json') && !(await p.isChecked('#ex-format-obsidian')) && /Setting file \(JSON, can be imported\)/.test(await p.textContent('.modal-box'))
+      && /Obsidian vault \(\.zip of Markdown notes\)/.test(await p.textContent('.modal-box')), 'the dialog offers both formats, the setting file first');
+    ok(!(await p.isVisible('.setting-export-about[data-for="obsidian"]')), 'only the chosen format is explained');
+    await p.check('#ex-format-obsidian');
+    ok(await p.isVisible('.setting-export-about[data-for="obsidian"]') && !(await p.isVisible('.setting-export-about[data-for="json"]')), 'choosing Obsidian says what the vault is');
+    await p.shot('export-obsidian');
+    await p.check('#ex-pics');
+    const [dz] = await Promise.all([p.waitForEvent('download'), p.click('#modal-confirm')]);
+    const zf = path.join(dataDir, 'vault.zip'); await dz.saveAs(zf);
+    const zbuf = fs.readFileSync(zf);
+    ok(dz.suggestedFilename() === 'chicago-by-night.obsidian.zip' && zbuf.slice(0, 4).equals(Buffer.from([0x50, 0x4b, 0x03, 0x04])), 'Download saves a zip');
+    const list = require('child_process').execFileSync('python3', ['-I', '-m', 'zipfile', '-l', zf], { encoding: 'utf8' });
+    ok(/Chicago by Night\/Chicago by Night\.md/.test(list) && /Factions\/Camarilla\.md/.test(list) && /NPCs\/Lodin\.md/.test(list) && /Attachments\/Lodin\.png/.test(list), 'the zip holds the index, notes and portrait');
+    await p.waitForTimeout(100);
+    await p.click('#setting-export'); await p.waitForSelector('#ex-format-json');
+    ok(await p.isChecked('#ex-format-json'), 'the dialog opens on the setting file again');
+    await p.click('.modal-box .modal-close');
 
     // ── Import on the main page ──
     await p.goto(base + '/'); await p.waitForSelector('#btn-import-setting');
