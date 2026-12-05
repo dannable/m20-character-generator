@@ -163,12 +163,12 @@ const SettingUI = {
     const modes = [['web', 'Map', ''], ['factions', 'Factions', d.factions.filter(f => !f.archived).length], ['cast', 'Cast', d.cast.length],
       ['places', 'Places', (d.places || []).length], ['relations', 'Relations', d.relations.length]];
     const tabs = [['web', 'Web', ''],
-      ['goals', 'Goals', d.goals.filter(g => g.status === 'active').length], ['calendar', 'Calendar', ''], ['turns', draft ? 'Turns ●' : 'Turns', ''], ['players', 'Players', (d.players.actions || []).filter(a => a.status === 'submitted').length || ''], ['tables', 'Tables', ''], ['reference', 'Reference', '']];
+      ['goals', 'Goals', d.goals.filter(g => g.status === 'active').length], ['calendar', 'Calendar', ''], ['turns', draft ? 'Turns ●' : 'Turns', ''], ['journal', 'Journal', ''], ['players', 'Players', (d.players.actions || []).filter(a => a.status === 'submitted').length || ''], ['tables', 'Tables', ''], ['reference', 'Reference', '']];
     let body;
     if (this._view?.kind === 'faction') body = this._factionEditorHTML();
     else if (this._view?.kind === 'goal') body = this._goalEditorHTML();
     else body = { web: () => this._webHTML(), factions: () => this._factionsHTML(), goals: () => this._goalsHTML(), cast: () => this._castHTML(), places: () => this._placesHTML(), relations: () => this._relationsHTML(),
-      calendar: () => this._calendarHTML(), turns: () => this._turnsHTML(), players: () => this._playersHTML(), tables: () => this._tablesHTML(), reference: () => this._referenceHTML() }[this._tab]();
+      calendar: () => this._calendarHTML(), turns: () => this._turnsHTML(), journal: () => this._journalHTML(), players: () => this._playersHTML(), tables: () => this._tablesHTML(), reference: () => this._referenceHTML() }[this._tab]();
     const st = d.setting, from = this._from;
     const backLabel = this._view ? 'Back' : from ? 'Chronicle' : 'Home';
     const backTitle = this._view ? 'Back to the list' : from ? `Back to ${from.name}` : 'Back to the home page';
@@ -183,7 +183,7 @@ const SettingUI = {
         ${this._todayBarHTML()}
         <div class="setting-shell">
           <nav class="setting-tabs" role="tablist" aria-label="Setting">
-            ${[['The city', ['web', 'goals']], ['Time', ['calendar', 'turns']], ['The table', ['players', 'tables', 'reference']]].map(([h, keys]) => `
+            ${[['The city', ['web', 'goals']], ['Time', ['calendar', 'turns', 'journal']], ['The table', ['players', 'tables', 'reference']]].map(([h, keys]) => `
             <div class="setting-tab-group" role="presentation"><span class="setting-tab-group-h" aria-hidden="true">${h}</span>
               ${tabs.filter(t => keys.includes(t[0])).map(([k, label, n]) => { const on = (k === 'web' ? inWeb : this._tab === k) && !this._view;
                 return `<button class="setting-tab${on ? ' active' : ''}" data-tab="${k}" role="tab" aria-selected="${on}">${label}${n !== '' ? ` <span class="setting-count">${n}</span>` : ''}</button>`; }).join('')}
@@ -215,7 +215,7 @@ const SettingUI = {
     if (this._view?.kind === 'faction') return this._wireFactionEditor();
     if (this._view?.kind === 'goal') return this._wireGoalEditor();
     ({ web: () => this._wireWeb(), factions: () => this._wireFactions(), goals: () => this._wireGoals(), cast: () => this._wireCast(), places: () => this._wirePlaces(), relations: () => this._wireRelations(),
-      calendar: () => this._wireCalendar(), turns: () => this._wireTurns(), players: () => this._wirePlayers(), tables: () => this._wireTables(), reference: () => {} })[this._tab]();
+      calendar: () => this._wireCalendar(), turns: () => this._wireTurns(), journal: () => this._wireJournal(), players: () => this._wirePlayers(), tables: () => this._wireTables(), reference: () => {} })[this._tab]();
   },
 
   // ── The city and year: read-only text with ✎; inline inputs while editing ──

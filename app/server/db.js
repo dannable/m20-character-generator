@@ -864,6 +864,8 @@ try { db.exec(`ALTER TABLE chronicles ADD COLUMN calendar_start TEXT NOT NULL DE
 try { db.exec(`ALTER TABLE chronicles ADD COLUMN calendar_rules TEXT NOT NULL DEFAULT '{}'`); } catch {}
 try { db.exec(`ALTER TABLE chronicle_sessions ADD COLUMN ingame_start TEXT NOT NULL DEFAULT ''`); } catch {}
 try { db.exec(`ALTER TABLE chronicle_sessions ADD COLUMN ingame_end TEXT NOT NULL DEFAULT ''`); } catch {}
+// The session journal (WEB-PLAN step 6b): a recap can be shared with the players
+try { db.exec(`ALTER TABLE chronicle_sessions ADD COLUMN recap_shared INTEGER NOT NULL DEFAULT 0`); } catch {}
 db.exec(`
   CREATE TABLE IF NOT EXISTS setting_events (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,

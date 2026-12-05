@@ -43,7 +43,7 @@ const SettingPlayer = {
   _render() {
     const d = this._d, st = d.role === 'st';
     const pending = d.actions.filter(a => a.status === 'submitted').length;
-    const tabs = [['city', 'The City'], ['web', 'The Web'], ['news', 'News'], ['calendar', 'Calendar'], ['downtime', pending ? `Downtime (${pending})` : 'Downtime']];
+    const tabs = [['city', 'The City'], ['web', 'The Web'], ['news', 'News'], ['calendar', 'Calendar'], ['journal', d.journal?.length ? `Journal (${d.journal.length})` : 'Journal'], ['downtime', pending ? `Downtime (${pending})` : 'Downtime']];
     $('#chronicle-content').innerHTML = `<div class="setting-workspace setting-player${this._tab === 'web' ? ' is-web' : ''}">
       <div class="setting-head">
         <button class="btn-ghost btn-sm" id="sp-back">← Back</button>
@@ -53,7 +53,7 @@ const SettingPlayer = {
       </div>
       ${st ? `<div class="setting-preview-note">Preview: this is exactly what ${escHtml(d.character.name)}’s player sees.</div>` : ''}
       <div class="setting-tabs">${tabs.map(([k, l]) => `<button class="setting-tab${k === this._tab ? ' active' : ''}" data-tab="${k}">${escHtml(l)}</button>`).join('')}</div>
-      <div class="setting-body">${({ city: () => this._cityHTML(), web: () => '<div id="sp-web-host"></div>', news: () => this._newsHTML(), calendar: () => this._calendarHTML(), downtime: () => this._downtimeHTML() })[this._tab]()}</div>
+      <div class="setting-body">${({ city: () => this._cityHTML(), web: () => '<div id="sp-web-host"></div>', news: () => this._newsHTML(), calendar: () => this._calendarHTML(), journal: () => this._journalHTML(), downtime: () => this._downtimeHTML() })[this._tab]()}</div>
     </div>`;
     this._wire();
   },

@@ -12075,3 +12075,31 @@ html[data-theme="light"] .health-box.dmg-bashing { color: #2e5a8a; border-color:
   .session-inplay { padding: .7rem .7rem .8rem; }
   .session-inplay-add { flex: 1 1 100%; margin: 0; order: 3; }
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   The Web, step 6b: the session journal (setting-journal.js)
+   ═══════════════════════════════════════════════════════════════ */
+.journal-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
+.journal-toolbar .setting-hint { margin: 0; flex: 1 1 24rem; }
+.journal-toolbar select { flex: 0 1 16rem; margin: 0; }
+.journal-list { display: flex; flex-direction: column; gap: .9rem; max-width: 52rem; }
+.journal-entry { padding: .85rem 1rem; background: var(--bg-card); border: 1px solid var(--border-dim); border-left: 3px solid var(--gold-dim); border-radius: var(--radius-md); }
+.journal-entry header { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .75rem; margin-bottom: .5rem; }
+.journal-entry h3 { margin: 0; font-family: var(--font-heading); font-size: 1.05rem; color: var(--gold-text, var(--gold-bright)); letter-spacing: .03em; }
+.journal-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; font-size: .85rem; color: var(--text-dim); }
+.journal-entry header .btn-sm { margin-left: auto; }
+.journal-recap { color: var(--text-mid); line-height: 1.6; }
+.journal-recap p { margin: 0 0 .6rem; }
+.journal-recap p:last-child { margin-bottom: 0; }
+.journal-featured { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin-top: .65rem; padding-top: .55rem; border-top: 1px solid var(--border-dim); }
+.journal-featured .web-filter-h { margin-right: .2rem; }
+.journal-chip { color: var(--text-bright); }
+.journal-chip.setting-line-vampire, .journal-chip.setting-line-mage, .journal-chip.setting-line-werewolf, .journal-chip.setting-line-hunter,
+.journal-chip.setting-line-mortal, .journal-chip.setting-line-changeling, .journal-chip.setting-line-wraith { color: var(--text-bright); border-color: var(--line-color, var(--border-bright)); }
+.journal-node-list li { display: flex; flex-direction: column; align-items: flex-start; gap: .1rem; padding: .3rem 0; }
+.journal-node-recap { font-size: .84rem; color: var(--text-dim); line-height: 1.4; }
+.session-recap-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .3rem 1rem; }
+@media (max-width: 600px) {
+  .journal-entry { padding: .7rem .75rem; }
+  .journal-entry header .btn-sm { margin-left: 0; }
+}
