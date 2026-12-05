@@ -148,6 +148,8 @@ const stepsOut = s => { try { const a = JSON.parse(s || '[]'); return Array.isAr
 const threadOut = r => ({ ...r, tags: tagsOut(r.tags), steps: stepsOut(r.steps), deadline: r.deadline || '', deadline_shown: !!r.deadline_shown });
 
 // PUT /layout body: { nodes: [{ kind, id, x, y, pinned? }] } — positions on the map
+// How small and large a card on the Web can be made (pixels at 100%)
+const SIZE_LIMITS = { w: [150, 520], h: [50, 240] };
 function sanitizeLayout(body = {}) {
   const list = Array.isArray(body.nodes) ? body.nodes : null;
   if (!list) return { ok: false, error: 'Send the nodes to place.' };
@@ -161,13 +163,15 @@ function sanitizeLayout(body = {}) {
     if (seen.has(k)) continue;
     seen.add(k);
     const clamp = v => Math.max(-1e5, Math.min(1e5, Math.round(v * 10) / 10));
-    out.push({ ...node, x: clamp(x), y: clamp(y), pinned: n.pinned ? 1 : 0 });
+    // A size is optional: left out, the card keeps the size it has; 0 goes back to the kind's own
+    const size = (v, lo, hi) => (v === undefined || v === null ? null : Number(v) === 0 ? 0 : Number.isFinite(Number(v)) ? Math.max(lo, Math.min(hi, Math.round(Number(v)))) : null);
+    out.push({ ...node, x: clamp(x), y: clamp(y), pinned: n.pinned ? 1 : 0, w: size(n.w, SIZE_LIMITS.w[0], SIZE_LIMITS.w[1]), h: size(n.h, SIZE_LIMITS.h[0], SIZE_LIMITS.h[1]) });
   }
   return { ok: true, value: out };
 }
 
 module.exports = {
-  LIMITS, NODE_KINDS, LINK_TYPES, DIRECTIONS, THREAD_KINDS, THREAD_STATUS,
+  LIMITS, SIZE_LIMITS, NODE_KINDS, LINK_TYPES, DIRECTIONS, THREAD_KINDS, THREAD_STATUS,
   sanitizeTags, tagsOut, sanitizeNode, sameNode, sanitizeLink, linkOut, linkChange, historyOut,
   sanitizeThread, threadOut, stepsOut, sanitizeLayout,
 };

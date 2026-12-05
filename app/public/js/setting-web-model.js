@@ -42,7 +42,9 @@ const WebModel = {
   KINDS: { faction: 'Faction', cast: 'NPC', place: 'Place', thread: 'Thread', pc: 'Player character' },
   THREAD_KINDS: { plot: 'Plot', quest: 'Quest', secret: 'Secret', mystery: 'Mystery', prophecy: 'Prophecy', threat: 'Threat', rumour: 'Rumour' },
   THREAD_STATUS: { open: 'Open', dormant: 'Dormant', resolved: 'Resolved' },
-  SIZE: { faction: [214, 60], cast: [190, 54], place: [190, 54], thread: [190, 50], pc: [190, 54] },
+  SIZE: { faction: [236, 62], cast: [204, 56], place: [204, 56], thread: [204, 52], pc: [204, 56] },
+  // A card's size: the one the Storyteller dragged it to (kept with its position), else its kind's
+  sizeOf(n, p) { return p && p.w > 0 && p.h > 0 ? [p.w, p.h] : this.SIZE[n.kind]; },
 
   key: (kind, id) => kind + ':' + id,
   parseKey(k) { const i = k.indexOf(':'); return { kind: k.slice(0, i), id: +k.slice(i + 1) }; },
@@ -182,9 +184,9 @@ const WebModel = {
     }
     // Cards must not overlap: push overlapping pairs apart along the shorter axis
     for (let i = 0; i < ns.length; i++) {
-      const a = ns[i].p, [wa, ha] = this.SIZE[ns[i].n.kind];
+      const a = ns[i].p, [wa, ha] = this.sizeOf(ns[i].n, a);
       for (let j = i + 1; j < ns.length; j++) {
-        const b = ns[j].p, [wb, hb] = this.SIZE[ns[j].n.kind];
+        const b = ns[j].p, [wb, hb] = this.sizeOf(ns[j].n, b);
         const ox = (wa + wb) / 2 + 16 - Math.abs(a.x - b.x), oy = (ha + hb) / 2 + 14 - Math.abs(a.y - b.y);
         if (ox <= 0 || oy <= 0) continue;
         const sx = a.x < b.x ? -1 : 1, sy = a.y < b.y ? -1 : 1, wA = b.pinned ? 1 : a.pinned ? 0 : 0.5;
@@ -213,7 +215,7 @@ const WebModel = {
   },
   // Move overlapping cards straight apart (after the simulation has cooled)
   separate(g, pos, rounds = 30) {
-    const ns = g.nodes.map(n => ({ s: this.SIZE[n.kind], p: pos.get(n.key) })).filter(x => x.p);
+    const ns = g.nodes.map(n => ({ p: pos.get(n.key), n })).filter(x => x.p).map(x => ({ p: x.p, s: this.sizeOf(x.n, x.p) }));
     for (let r = 0; r < rounds; r++) {
       let any = false;
       for (let i = 0; i < ns.length; i++) for (let j = i + 1; j < ns.length; j++) {
@@ -234,7 +236,7 @@ const WebModel = {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const n of g.nodes) {
       const p = pos.get(n.key); if (!p) continue;
-      const [w, h] = this.SIZE[n.kind];
+      const [w, h] = this.sizeOf(n, p);
       x0 = Math.min(x0, p.x - w / 2); x1 = Math.max(x1, p.x + w / 2); y0 = Math.min(y0, p.y - h / 2); y1 = Math.max(y1, p.y + h / 2);
     }
     return x0 === Infinity ? { x0: -200, y0: -150, x1: 200, y1: 150 } : { x0, y0, x1, y1 };

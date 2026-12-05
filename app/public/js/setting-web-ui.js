@@ -86,7 +86,7 @@ Object.assign(SettingUI, {
     const first = !W.pos;
     if (first) {
       W.pos = new Map();
-      for (const p of this._d.layout || []) W.pos.set(WebModel.key(p.kind, p.id), { x: p.x, y: p.y, vx: 0, vy: 0, pinned: !!p.pinned });
+      for (const p of this._d.layout || []) W.pos.set(WebModel.key(p.kind, p.id), { x: p.x, y: p.y, vx: 0, vy: 0, pinned: !!p.pinned, w: p.w || 0, h: p.h || 0 });
     }
     // Forget positions of nodes that are gone
     for (const k of [...W.pos.keys()]) if (!this._webAll.byKey.has(k)) W.pos.delete(k);
@@ -129,6 +129,7 @@ Object.assign(SettingUI, {
     $('#web-labels').innerHTML = g.edges.filter(e => e.src === 'link').map(e => `
       <g class="web-label web-cat-${e.cat}${e.hidden ? ' is-hidden' : ''}" data-edge="${escHtml(e.key)}"><rect rx="9" ry="9"/><text text-anchor="middle" dy="0.35em">${escHtml(this._webShort(e.label, 22))}</text></g>`).join('');
     $('#web-nodes').innerHTML = g.nodes.map(n => this._webNodeSVG(n)).join('');
+    this._webFitText($('#web-nodes'));
     // Label widths, now the text exists
     $$('#web-labels .web-label').forEach(el => { const t = el.querySelector('text'), w = t.getComputedTextLength() + 16; el.querySelector('rect').setAttribute('width', w); el.querySelector('rect').setAttribute('height', 18); el.dataset.w = w; });
     this._webPositions();
@@ -136,22 +137,122 @@ Object.assign(SettingUI, {
   },
   _webShort(s, n) { s = String(s || ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; },
   _webNodeSVG(n) {
-    const [w, h] = WebModel.SIZE[n.kind];
+    const p = this._web.pos.get(n.key), custom = !!(p && p.w > 0 && p.h > 0);
+    const [w, h] = WebModel.sizeOf(n, p);
     const pic = this._portraitUrl(n.kind, n.id);
     const glyph = n.line ? (SettingData.LINES[n.line]?.glyph || '•') : n.kind === 'pc' ? '★' : n.kind === 'thread' ? '✧' : '•';
-    const r = h / 2 - 8, cx = -w / 2 + 8 + r;
+    const r = Math.min(h / 2 - 8, 24), cx = -w / 2 + 8 + r, tx = cx + r + 8, room = Math.floor(w / 2 - 10 - tx);
     const status = n.status ? ` · ${n.status}` : '';
     const nLinks = this._webAll.edges.filter(e => e.a === n.key || e.b === n.key).length;
     return `<g class="web-node web-kind-${n.kind}${n.line ? ' setting-line-' + n.line : ''}${n.gone ? ' is-gone' : ''}" data-node="${escHtml(n.key)}" tabindex="0" role="button"
+        data-h="${h}"${custom ? ' data-custom="1"' : ''}
         aria-label="${escHtml(`${n.name}, ${WebModel.KINDS[n.kind]}${n.sub && n.sub !== WebModel.KINDS[n.kind] ? ', ' + n.sub : ''}${status}. ${nLinks} tie${nLinks === 1 ? '' : 's'}.`)}">
-      <rect class="web-card" x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="${n.kind === 'cast' || n.kind === 'pc' ? h / 2 : 8}"/>
+      <title>${escHtml(n.name)}${n.sub ? ' · ' + escHtml(n.sub) : ''}${escHtml(status)}</title>
+      <rect class="web-card" x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="${n.kind === 'cast' || n.kind === 'pc' ? Math.min(h / 2, 28) : 8}"/>
       <rect class="web-bar" x="${-w / 2}" y="${-h / 2 + 6}" width="3" height="${h - 12}" rx="1.5"/>
       <circle class="web-badge" cx="${cx}" cy="0" r="${r}"/>
       ${pic ? `<image href="${escHtml(pic)}" x="${cx - r}" y="${-r}" width="${2 * r}" height="${2 * r}" clip-path="url(#web-portrait-clip)" preserveAspectRatio="xMidYMid slice"/>`
             : `<text class="web-glyph" x="${cx}" y="0" text-anchor="middle" dy="0.35em">${glyph}</text>`}
-      <text class="web-name" x="${cx + r + 8}" y="${-5}">${escHtml(this._webShort(n.name, n.kind === 'faction' ? 22 : 19))}</text>
-      <text class="web-sub" x="${cx + r + 8}" y="${13}">${escHtml(this._webShort(n.sub + status, 26))}</text>
+      <text class="web-name" x="${tx}" y="-5" data-fit="${room}" data-wrap="1">${escHtml(n.name)}</text>
+      <text class="web-sub" x="${tx}" y="13" data-fit="${room}">${escHtml(n.sub + status)}</text>
     </g>`;
+  },
+  // Back to the kind's own size, keeping the card's top-left corner where it is
+  _webResetSize(key) {
+    const W = this._web, q = W.pos.get(key), n = this._webG?.byKey.get(key);
+    if (!q || !n || !(q.w > 0)) return;
+    const before = this._webSnapshot([key]), [w, h] = this._webCardSize(key), left = q.x - w / 2, top = q.y - h / 2;
+    q.w = 0; q.h = 0;
+    const [w2, h2] = WebModel.SIZE[n.kind];
+    q.x = left + w2 / 2; q.y = top + h2 / 2;
+    this._webRedrawNode(key); this._webPositions(); this._webClasses();
+    this._webSaveLayout([key]); this._webPush('Resize', before);
+    if (W.sel?.key === key) this._webPanel();
+  },
+  // The size a card is drawn at: its own (or its kind's), plus any room a
+  // two-line name added
+  _webCardSize(key) {
+    const n = this._webAll?.byKey.get(key) || this._webG?.byKey.get(key);
+    if (!n) return [200, 56];
+    const [w, h] = WebModel.sizeOf(n, this._web.pos.get(key));
+    return [w, h + (this._webGrow?.get(key) || 0)];
+  },
+  // Draw one card again (after a resize) and lay out its text
+  _webRedrawNode(key) {
+    const el = $(`#web-nodes [data-node="${CSS.escape(key)}"]`), n = this._webG?.byKey.get(key);
+    if (!el || !n) return;
+    const tmp = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    tmp.innerHTML = this._webNodeSVG(n);
+    const fresh = tmp.firstElementChild;
+    for (const c of el.classList) fresh.classList.add(c);   // keep is-sel, is-dim…
+    el.replaceWith(fresh);
+    this._webFitText(fresh.parentNode, [fresh]);
+  },
+  // Lay out each card's text in the room it has, measured in its own font (a
+  // letter count can't know Cinzel's wide capitals). A name wraps at spaces
+  // onto as many lines as the card holds (two on a card of the usual size,
+  // which grows to fit them); only the last line is cut with "…". Results are
+  // cached, and everything is measured again once the web fonts have loaded.
+  _webFitText(root = document, nodes = null) {
+    const cache = this._webFitCache || (this._webFitCache = new Map());
+    const grow = this._webGrow || (this._webGrow = new Map());
+    const NS = 'http://www.w3.org/2000/svg', LINE = 17, SUB = 18, PAD = 8;
+    const width = (t, s) => { t.textContent = s; return t.getComputedTextLength(); };
+    // The longest start of s that fits in max, with … if cut
+    const cut = (t, s, max) => {
+      if (!s || width(t, s) <= max) return s;
+      let lo = 0, hi = s.length - 1;
+      while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (width(t, s.slice(0, mid).trimEnd() + '…') <= max) lo = mid; else hi = mid - 1; }
+      return s.slice(0, lo).trimEnd() + '…';
+    };
+    // Up to `most` lines, filled greedily word by word; the last takes the rest, cut
+    const wrap = (t, s, max, most) => {
+      if (!s || width(t, s) <= max || most < 2) return [cut(t, s, max)];
+      const words = s.split(' '), lines = [];
+      let i = 0;
+      while (i < words.length && lines.length < most - 1) {
+        let j = i + 1;
+        while (j < words.length && width(t, words.slice(i, j + 1).join(' ')) <= max) j++;
+        if (width(t, words.slice(i, j).join(' ')) > max) break;   // one word too long for a line: cut it below
+        lines.push(words.slice(i, j).join(' ')); i = j;
+      }
+      if (i < words.length) lines.push(cut(t, words.slice(i).join(' '), max));
+      return lines;
+    };
+    for (const g of nodes || root.querySelectorAll('.web-node')) {
+      const nm = g.querySelector('text.web-name'), sub = g.querySelector('text.web-sub'); if (!nm) continue;
+      const custom = g.dataset.custom === '1', h = +g.dataset.h, max = +nm.dataset.fit;
+      const full = nm.dataset.full ?? (nm.dataset.full = nm.textContent);
+      const subFull = sub ? (sub.dataset.full ?? (sub.dataset.full = sub.textContent)) : '';
+      const block = L => (L - 1) * LINE + (subFull ? SUB : 0) + 15;   // first name baseline's cap to the last line's foot
+      // How many lines the card holds: its own height if sized, else two (and it grows)
+      let most = 2;
+      if (custom) { most = 1; while (block(most + 1) + 2 * PAD <= h) most++; }
+      const key = `${nm.getAttribute('class')}|${max}|${most}|${full}|${subFull}|${sub?.dataset.fit}`;
+      let hit = cache.get(key);
+      if (!hit) {
+        const lines = wrap(nm, full, max, most);
+        hit = { lines, sub: sub ? cut(sub, subFull, +sub.dataset.fit) : '' };
+        if (nm.getComputedTextLength() > 0) cache.set(key, hit);   // not laid out yet (a hidden tab): measure next time
+      }
+      // Centre the block in the card
+      const L = hit.lines.length, top = -block(L) / 2 + 12;
+      nm.textContent = '';
+      if (L === 1) { nm.textContent = hit.lines[0]; nm.setAttribute('y', top); }
+      else hit.lines.forEach((l, i) => { const ts = document.createElementNS(NS, 'tspan'); ts.setAttribute('x', nm.getAttribute('x')); ts.setAttribute('y', top + i * LINE); ts.textContent = l; nm.appendChild(ts); });
+      if (sub) { sub.textContent = hit.sub; sub.setAttribute('y', top + (L - 1) * LINE + SUB); }
+      // A card of the usual size grows to hold a two-line name
+      const extra = custom ? 0 : Math.max(0, block(L) + 2 * PAD + 6 - h);
+      if (extra) grow.set(g.dataset.node, extra); else grow.delete(g.dataset.node);
+      for (const r of g.querySelectorAll('rect.web-card, rect.web-bar')) {
+        const bar = r.classList.contains('web-bar');
+        r.setAttribute('y', -(h + extra) / 2 + (bar ? 6 : 0)); r.setAttribute('height', h + extra - (bar ? 12 : 0));
+      }
+    }
+    if (!this._webFitFonts && document.fonts?.ready) {
+      this._webFitFonts = true;
+      document.fonts.ready.then(() => { this._webFitCache = new Map(); if ($('#web-nodes')) { this._webFitText($('#web-nodes')); this._webPositions(); this._webClasses(); } });
+    }
   },
   // Move everything to the current positions
   _webPositions() {
@@ -164,7 +265,7 @@ Object.assign(SettingUI, {
     const geo = new Map();
     for (const e of g.edges) {
       const pa = W.pos.get(e.a), pb = W.pos.get(e.b); if (!pa || !pb) continue;
-      const [wa, ha] = WebModel.SIZE[g.byKey.get(e.a).kind], [wb, hb] = WebModel.SIZE[g.byKey.get(e.b).kind];
+      const [wa, ha] = this._webCardSize(e.a), [wb, hb] = this._webCardSize(e.b);
       const mx = (pa.x + pb.x) / 2, my = (pa.y + pb.y) / 2, dx = pb.x - pa.x, dy = pb.y - pa.y, d = Math.hypot(dx, dy) || 1;
       const cx = mx - dy / d * (e.bend || 0) * 2, cy = my + dx / d * (e.bend || 0) * 2;   // the control point
       const s = WebModel.clip(pa.x, pa.y, cx, cy, wa, ha), t = WebModel.clip(pb.x, pb.y, cx, cy, wb, hb);
@@ -206,9 +307,12 @@ Object.assign(SettingUI, {
     // The link handle on the selected node
     $('#web-temp').innerHTML = '';
     if (!this._webRO && W.sel?.type === 'node' && g.byKey.get(W.sel.key) && W.pos.get(W.sel.key)) {
-      const n = g.byKey.get(W.sel.key), p = W.pos.get(W.sel.key), [w] = WebModel.SIZE[n.kind];
+      const n = g.byKey.get(W.sel.key), p = W.pos.get(W.sel.key), [w, h] = this._webCardSize(n.key);
       $('#web-temp').innerHTML = `<g class="web-handle" data-handle="${escHtml(n.key)}" transform="translate(${p.x + w / 2 + 14},${p.y})">
-        <title>Drag to another node to link them</title><circle r="11"/><text text-anchor="middle" dy="0.35em">＋</text></g>`;
+        <title>Drag to another node to link them</title><circle r="11"/><text text-anchor="middle" dy="0.35em">＋</text></g>
+        <g class="web-resize" data-resize="${escHtml(n.key)}" transform="translate(${p.x + w / 2},${p.y + h / 2})">
+          <title>Drag to resize the card; double-click to put it back to its usual size</title>
+          <rect x="-16" y="-16" width="20" height="20" class="web-resize-hit"/><path d="M-11,-2 L-2,-11 M-6,-2 L-2,-6"/></g>`;
     }
   },
   _webView() {
@@ -261,7 +365,7 @@ Object.assign(SettingUI, {
     const W = this._web, sid = this._c.id;
     this._webSaveT = setTimeout(() => {
       const nodes = [...W.pos.entries()].filter(([k]) => !keys || keys.includes(k))
-        .map(([k, p]) => ({ ...WebModel.parseKey(k), x: p.x, y: p.y, pinned: p.pinned }));
+        .map(([k, p]) => ({ ...WebModel.parseKey(k), x: p.x, y: p.y, pinned: p.pinned, w: p.w || 0, h: p.h || 0 }));
       if (nodes.length && this._c?.id === sid) this._api('PUT', `${this._base()}/layout`, { nodes }).catch(() => {});
     }, 600);
   },
@@ -330,8 +434,13 @@ Object.assign(SettingUI, {
         return;
       }
       const p = pt(e), handle = e.target.closest('[data-handle]'), node = e.target.closest('[data-node]'), edge = e.target.closest('[data-edge]');
+      const grip = e.target.closest('[data-resize]');
       svg.setPointerCapture(e.pointerId);
-      if (handle) drag = { kind: 'link', from: handle.dataset.handle, start: p };
+      if (grip) {   // resize from the bottom-right corner; the top-left stays put
+        const key = grip.dataset.resize, q = W.pos.get(key), [w, h] = this._webCardSize(key);
+        drag = { kind: 'resize', key, start: p, left: q.x - w / 2, top: q.y - h / 2, before: this._webSnapshot([key]) };
+      }
+      else if (handle) drag = { kind: 'link', from: handle.dataset.handle, start: p };
       else if (node) { const q = W.pos.get(node.dataset.node); drag = { kind: 'node', key: node.dataset.node, start: p, ox: q.x, oy: q.y, before: this._webSnapshot([node.dataset.node]) }; }
       else if (edge) drag = { kind: 'edge', key: edge.dataset.edge, start: p };
       else drag = { kind: 'pan', start: p, tx: W.tx, ty: W.ty };
@@ -349,11 +458,18 @@ Object.assign(SettingUI, {
       const dx = p.x - drag.start.x, dy = p.y - drag.start.y;
       if (Math.hypot(dx, dy) > 4) drag.moved = true;
       if (drag.kind === 'pan') { W.tx = drag.tx + dx; W.ty = drag.ty + dy; this._webView(); }
+      else if (drag.kind === 'resize' && drag.moved) {
+        const q = W.pos.get(drag.key), at = world(p);
+        q.w = Math.round(Math.max(150, Math.min(520, at.x - drag.left)));
+        q.h = Math.round(Math.max(50, Math.min(240, at.y - drag.top)));
+        q.x = drag.left + q.w / 2; q.y = drag.top + q.h / 2; q.pinned = true;
+        this._webRedrawNode(drag.key); this._webPositions(); this._webClasses();
+      }
       else if (drag.kind === 'node' && drag.moved) {
         const q = W.pos.get(drag.key); q.x = drag.ox + dx / W.scale; q.y = drag.oy + dy / W.scale; q.pinned = true;
         this._webPositions(); this._webClasses();
       } else if (drag.kind === 'link') {
-        const s = W.pos.get(drag.from), w = world(p), [nw] = WebModel.SIZE[this._webG.byKey.get(drag.from).kind];
+        const s = W.pos.get(drag.from), w = world(p), [nw] = this._webCardSize(drag.from);
         const over = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-node]');
         $$('.web-node.is-target').forEach(x => x.classList.remove('is-target'));
         if (over && over.dataset.node !== drag.from) over.classList.add('is-target');
@@ -368,6 +484,7 @@ Object.assign(SettingUI, {
       const d = drag; if (d.kind === 'pinch') { if (!ptrs.size) drag = null; return; }
       drag = null;
       if (d.kind === 'pan' && !d.moved) this._webSelect(null);
+      else if (d.kind === 'resize') { if (d.moved) { this._webSaveLayout([d.key]); this._webPush('Resize', d.before); } }
       else if (d.kind === 'node') {
         if (!d.moved) { this._webSelect({ type: 'node', key: d.key }); }
         else { this._webSaveLayout([d.key]); this._webPush('Move', d.before); }
@@ -383,6 +500,8 @@ Object.assign(SettingUI, {
     svg.addEventListener('pointercancel', end);
     svg.addEventListener('dblclick', e => {
       if (this._webRO) return;
+      const grip = e.target.closest('[data-resize]');
+      if (grip) return this._webResetSize(grip.dataset.resize);
       const node = e.target.closest('[data-node]');
       if (node) return this._webEditFull(node.dataset.node);
       if (e.target.closest('[data-edge]')) return;
@@ -401,6 +520,10 @@ Object.assign(SettingUI, {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? this._webRedo() : this._webUndo(); }
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); this._webRedo(); }
       else if (e.key === 'Escape' && W.sel) this._webSelect(null);
+      else if ((e.key === 'Delete' || e.key === 'Backspace') && W.sel && !this._webRO && $('#modal-overlay')?.style.display !== 'flex') {
+        const btn = $('#web-node-del, #wl-delete, #web-standing-del, #web-struct-del');
+        if (btn) { e.preventDefault(); btn.click(); }
+      }
       else if (e.key === '/') { e.preventDefault(); $('#web-q').focus(); }
     });
   },
@@ -422,7 +545,7 @@ Object.assign(SettingUI, {
   // Moves and tidies restore positions; link changes call the API back.
   _webSnapshot(keys = null) {
     const m = new Map();
-    for (const [k, p] of this._web.pos) if (!keys || keys.includes(k)) m.set(k, { x: p.x, y: p.y, pinned: p.pinned });
+    for (const [k, p] of this._web.pos) if (!keys || keys.includes(k)) m.set(k, { x: p.x, y: p.y, pinned: p.pinned, w: p.w || 0, h: p.h || 0 });
     return m;
   },
   _webPush(label, before, apiUndo = null, apiRedo = null) {
@@ -435,7 +558,12 @@ Object.assign(SettingUI, {
   _webUndoButtons() { const W = this._web; if ($('#web-undo')) { $('#web-undo').disabled = !W.undo.length; $('#web-redo').disabled = !W.redo.length; } },
   async _webApplyPos(snap) {
     if (!snap) return;
-    for (const [k, p] of snap) { const q = this._web.pos.get(k); if (q) Object.assign(q, p); }
+    for (const [k, p] of snap) {
+      const q = this._web.pos.get(k); if (!q) continue;
+      const resized = (q.w || 0) !== (p.w || 0) || (q.h || 0) !== (p.h || 0);
+      Object.assign(q, p);
+      if (resized) this._webRedrawNode(k);
+    }
     this._webPositions(); this._webClasses(); this._webSaveLayout([...snap.keys()]);
   },
   async _webUndo() {
@@ -536,6 +664,7 @@ Object.assign(SettingUI, {
           <button class="btn-primary btn-sm" id="web-node-link">＋ Link to…</button>
           <button class="btn-secondary btn-sm" id="web-node-edit">${n.kind === 'pc' ? 'Open sheet' : 'Edit details'}</button>
           ${this._webPhone ? '' : `<button class="btn-ghost btn-sm" id="web-node-pin">${this._web.pos.get(key)?.pinned ? 'Unpin' : 'Pin here'}</button>`}
+          ${!this._webPhone && this._web.pos.get(key)?.w > 0 ? '<button class="btn-ghost btn-sm" id="web-node-size" title="Put the card back to its usual size">Usual size</button>' : ''}
         </div>
         ${statusSel}
         ${rec && 'tags' in rec ? `<div class="web-tags"><span class="web-filter-h">Tags</span>
@@ -547,7 +676,7 @@ Object.assign(SettingUI, {
         ${this._webDescHTML(n, rec) ? `<h4>About</h4>${this._webDescHTML(n, rec)}` : ''}
         ${this._journalNodeHTML(n)}
         ${n.kind === 'thread' ? this._revealHTML('thread', n.id) : ''}
-        ${n.kind === 'thread' ? '<div class="web-danger-row"><button class="btn-danger btn-sm" id="web-thread-del">Delete thread</button></div>' : ''}
+        ${this._webEntityUrl(n) ? `<div class="web-danger-row"><button class="btn-danger btn-sm" id="web-node-del">Delete ${escHtml(WebModel.KINDS[n.kind].toLowerCase())}</button></div>` : ''}
       </div>`;
   },
   _webDescHTML(n, rec) {
@@ -579,6 +708,7 @@ Object.assign(SettingUI, {
           <label class="setting-block">Standing <select class="form-input" id="web-standing">${[3, 2, 1, 0, -1, -2, -3].map(v => `<option value="${v}"${v === r.value ? ' selected' : ''}>${this._signed(v)} ${SettingData.RELATION[v]}</option>`).join('')}</select></label>
           <label class="setting-block">Note<textarea class="form-input" id="web-standing-note" rows="3">${escHtml(r.note || '')}</textarea></label>
           <div class="web-save-row"><button class="btn-primary btn-sm" id="web-standing-save">Save</button></div>
+          <div class="web-danger-row"><button class="btn-danger btn-sm" id="web-standing-del">Remove standing</button></div>
         </div>`;
     }
     const owner = this._webAll.byKey.get(e.ref.owner);
@@ -586,6 +716,7 @@ Object.assign(SettingUI, {
       <div class="web-panel-body">
         <p class="setting-hint">This tie comes from ${escHtml(owner?.name || 'a record')}'s own details${e.type === 'tie' ? ' (a Background on the character sheet)' : ''}. Change it there.</p>
         ${owner && owner.kind !== 'pc' ? `<button class="btn-secondary btn-sm" data-edit-full="${escHtml(owner.key)}">Edit ${escHtml(owner.name)}</button>` : ''}
+        ${this._webStructRemoval(e) ? '<div class="web-danger-row"><button class="btn-danger btn-sm" id="web-struct-del">Remove this tie</button></div>' : ''}
       </div>`;
   },
 
@@ -682,6 +813,8 @@ Object.assign(SettingUI, {
     const rec = this._webRecord(n), url = this._webEntityUrl(n);
     $('#web-node-link').addEventListener('click', () => this._webOpenLink(null, { a: n.key }));
     $('#web-node-edit').addEventListener('click', () => this._webEditFull(n.key));
+    $('#web-node-del')?.addEventListener('click', () => this._webDeleteNode(n));
+    $('#web-node-size')?.addEventListener('click', () => this._webResetSize(n.key));
     $('#web-node-pin')?.addEventListener('click', () => { const p = W.pos.get(n.key); if (!p) return; p.pinned = !p.pinned; this._webSaveLayout([n.key]); this._webPanel(); });
     const saveTags = async tags => { try { await this._api('PUT', url, { tags }); await this._reload(); this._render(); } catch (err) { toast(err.message, 'error'); } };
     $$('[data-untag]', root).forEach(b => b.addEventListener('click', () => saveTags((rec.tags || []).filter(t => t !== b.dataset.untag))));
@@ -696,15 +829,75 @@ Object.assign(SettingUI, {
         try { await this._api('PUT', url, { description: $('#web-thread-desc').value, public_text: $('#web-thread-public').value, notes: $('#web-thread-notes').value }); await this._reload(); this._render(); toast('Thread saved'); }
         catch (err) { toast(err.message, 'error'); }
       });
-      $('#web-thread-del').addEventListener('click', async () => {
-        if (!confirm(`Delete the thread “${n.name}” and its links?`)) return;
-        try { await this._api('DELETE', url); this._web.sel = null; await this._reload(); this._render(); toast('Thread deleted'); } catch (err) { toast(err.message, 'error'); }
-      });
     }
+  },
+  // How to undo a membership or holding tie: the record that carries it, and
+  // what to send to cut it and to put it back. Background ties live on sheets.
+  _webStructRemoval(e) {
+    if (e?.src !== 'structure') return null;
+    const A = WebModel.parseKey(e.a), B = WebModel.parseKey(e.b), base = this._base();
+    const f = e.ref.field;
+    if (f === 'leader') return { url: `${base}/factions/${B.id}`, cut: { leader_cast_id: null }, back: { leader_cast_id: A.id } };
+    if (f === 'parent') return { url: `${base}/factions/${A.id}`, cut: { parent_id: null }, back: { parent_id: B.id } };
+    if (f === 'faction') return { url: `${base}/cast/${A.id}`, cut: { faction_id: null }, back: { faction_id: B.id } };
+    if (f === 'holder') return { url: `${base}/places/${B.id}`, cut: { controller_id: null }, back: { controller_id: A.id } };
+    if (f === 'contested') {
+      const pl = (this._d.places || []).find(p => p.id === B.id); if (!pl) return null;
+      return { url: `${base}/places/${B.id}`, cut: { contested: pl.contested.filter(x => x !== A.id) }, back: { contested: pl.contested } };
+    }
+    return null;
+  },
+  // Delete a faction, NPC, place or thread, after saying what goes with it
+  _webDeleteNode(n) {
+    const url = this._webEntityUrl(n); if (!url) return;
+    const d = this._d, kind = WebModel.KINDS[n.kind].toLowerCase();
+    const links = (d.links || []).filter(l => (l.a.kind === n.kind && l.a.id === n.id) || (l.b.kind === n.kind && l.b.id === n.id)).length;
+    const goes = [], stays = [];
+    if (links) goes.push(`its ${links} link${links === 1 ? '' : 's'}`);
+    if (n.kind === 'faction') {
+      const goals = (d.goals || []).filter(g => g.faction_id === n.id).length, rel = (d.relations || []).filter(r => r.faction_a === n.id || r.faction_b === n.id).length;
+      const npcs = (d.cast || []).filter(k => k.faction_id === n.id).length, places = (d.places || []).filter(p => p.controller_id === n.id).length;
+      if (goals) goes.push(`its ${goals} goal${goals === 1 ? '' : 's'}`);
+      if (rel) goes.push(`its standing with ${rel} other faction${rel === 1 ? '' : 's'}`);
+      if (npcs) stays.push(`its ${npcs} NPC${npcs === 1 ? '' : 's'}`);
+      if (places) stays.push(`the ${places} place${places === 1 ? '' : 's'} it holds`);
+    }
+    const list = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0];
+    this._modal(`Delete ${kind}`, `<div class="setting-link-form">
+        <p>Delete <strong>${escHtml(n.name)}</strong>?${goes.length ? ` ${escHtml(list(goes))} will be deleted with it.` : ''}${stays.length ? ` ${escHtml(list(stays)).replace(/^./, c => c.toUpperCase())} will stay, no longer tied to it.` : ''}</p>
+        <p class="web-delete-warn"><strong>This cannot be undone.</strong></p>
+      </div>`, async () => {
+      $('#modal-confirm').disabled = true;
+      try {
+        await this._api('DELETE', url);
+        App.closeModal();
+        this._web.sel = null; this._web.panel = null; this._web.pos.delete(n.key);
+        await this._reload(); this._render();
+        toast(`${n.name} deleted`);
+      } catch (err) { toast(err.message, 'error'); $('#modal-confirm').disabled = false; }
+      return false;
+    }, `Delete ${kind}`, 'btn-danger', 'min(520px, 100% - 24px)');
   },
   _webWireStanding() {
     const e = this._webAll.edges.find(x => x.key === this._web.sel.key);
+    const cut = this._webStructRemoval(e);
+    if (cut) $('#web-struct-del')?.addEventListener('click', async () => {
+      try {
+        await this._api('PUT', cut.url, cut.cut);
+        this._webPush('Remove tie', null, () => this._api('PUT', cut.url, cut.back), () => this._api('PUT', cut.url, cut.cut));
+        this._web.sel = null; await this._reload(); this._render(); toast('Tie removed. Ctrl+Z puts it back.');
+      } catch (err) { toast(err.message, 'error'); }
+    });
     if (!e || e.src !== 'standing') return;
+    $('#web-standing-del')?.addEventListener('click', async () => {
+      const old = { ...e.ref }, nu = { a: old.faction_a, b: old.faction_b, value: 0, note: '' };
+      try {
+        await this._api('PUT', `${this._base()}/relations`, nu);
+        this._webPush('Remove standing', null, () => this._api('PUT', `${this._base()}/relations`, { a: old.faction_a, b: old.faction_b, value: old.value, note: old.note }),
+          () => this._api('PUT', `${this._base()}/relations`, nu));
+        this._web.sel = null; await this._reload(); this._render(); toast('Standing removed. Ctrl+Z puts it back.');
+      } catch (err) { toast(err.message, 'error'); }
+    });
     $('#web-standing-save').addEventListener('click', async () => {
       const old = { ...e.ref }, nu = { a: old.faction_a, b: old.faction_b, value: +$('#web-standing').value, note: $('#web-standing-note').value };
       try {
