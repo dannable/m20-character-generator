@@ -292,7 +292,7 @@ function webPayload(cid) {
   const links = db.prepare('SELECT * FROM setting_links WHERE setting_id = ? ORDER BY id').all(cid)
     .filter(l => keys.has(l.a_kind + ':' + l.a_id) && keys.has(l.b_kind + ':' + l.b_id)).map(Web.linkOut);
   const threads = db.prepare('SELECT * FROM setting_threads WHERE setting_id = ? ORDER BY name').all(cid).map(Web.threadOut);
-  const layout = db.prepare('SELECT node_kind kind, node_id id, x, y, pinned FROM setting_layout WHERE setting_id = ?').all(cid)
+  const layout = db.prepare('SELECT node_kind kind, node_id id, x, y, pinned, w, h FROM setting_layout WHERE setting_id = ?').all(cid)
     .filter(n => keys.has(n.kind + ':' + n.id)).map(n => ({ ...n, pinned: !!n.pinned }));
   const portraits = Portraits.list(cid).filter(p => keys.has(p.kind + ':' + p.id));
   return { threads, links, layout, portraits };
@@ -422,7 +422,7 @@ router.get('/portraits/:kind/:nid', (req, res) => {
   } catch (err) { fail(res, err); }
 });
 
-// PUT /layout { nodes: [{ kind, id, x, y, pinned }] } — positions are upserted;
+// PUT /layout { nodes: [{ kind, id, x, y, pinned, w?, h? }] } — positions (and card sizes) are upserted;
 // nodes not in this setting are skipped
 router.put('/layout', (req, res) => {
   try {
@@ -431,9 +431,11 @@ router.put('/layout', (req, res) => {
     if (!r.ok) return res.status(400).json({ error: r.error });
     const keys = nodeKeys(c.id);
     const ok = r.value.filter(n => keys.has(n.kind + ':' + n.id));
-    const up = db.prepare(`INSERT INTO setting_layout (setting_id, node_kind, node_id, x, y, pinned) VALUES (?, ?, ?, ?, ?, ?)
-                           ON CONFLICT(setting_id, node_kind, node_id) DO UPDATE SET x = excluded.x, y = excluded.y, pinned = excluded.pinned`);
-    db.transaction(() => { for (const n of ok) up.run(c.id, n.kind, n.id, n.x, n.y, n.pinned); })();
+    // A size left out (null) keeps the card's size
+    const up = db.prepare(`INSERT INTO setting_layout (setting_id, node_kind, node_id, x, y, pinned, w, h) VALUES (?, ?, ?, ?, ?, ?, COALESCE(?, 0), COALESCE(?, 0))
+                           ON CONFLICT(setting_id, node_kind, node_id) DO UPDATE SET x = excluded.x, y = excluded.y, pinned = excluded.pinned,
+                             w = COALESCE(?, setting_layout.w), h = COALESCE(?, setting_layout.h)`);
+    db.transaction(() => { for (const n of ok) up.run(c.id, n.kind, n.id, n.x, n.y, n.pinned, n.w, n.h, n.w, n.h); })();
     res.json({ saved: ok.length, skipped: r.value.length - ok.length });
   } catch (err) { fail(res, err); }
 });

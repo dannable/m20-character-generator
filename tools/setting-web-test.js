@@ -133,6 +133,18 @@ const srv = app.listen(0, async () => {
     g = (await j('GET', P)).b;
     const pos = g.layout.find(n => n.kind === 'faction' && n.id === prince.id);
     ok(pos.x === 130 && pos.pinned === false && g.layout.length === 2, 'layout: positions are updated in place');
+    {
+      const at = async () => (await j('GET', P)).b.layout.find(n => n.kind === 'faction' && n.id === prince.id);
+      ok(pos.w === 0 && pos.h === 0, 'card size: 0 is the usual size');
+      await j('PUT', `${P}/layout`, { nodes: [{ kind: 'faction', id: prince.id, x: 130, y: -40, w: 300, h: 90 }] });
+      let q = await at(); ok(q.w === 300 && q.h === 90, 'card size: saved with the position');
+      await j('PUT', `${P}/layout`, { nodes: [{ kind: 'faction', id: prince.id, x: 150, y: -40 }] });
+      q = await at(); ok(q.x === 150 && q.w === 300 && q.h === 90, 'card size: a move that leaves it out keeps it');
+      await j('PUT', `${P}/layout`, { nodes: [{ kind: 'faction', id: prince.id, x: 150, y: -40, w: 5000, h: 1 }] });
+      q = await at(); ok(q.w === 520 && q.h === 50, 'card size: kept between 150×50 and 520×240');
+      await j('PUT', `${P}/layout`, { nodes: [{ kind: 'faction', id: prince.id, x: 130, y: -40, w: 0, h: 0 }] });
+      q = await at(); ok(q.w === 0 && q.h === 0, 'card size: 0 puts it back to the usual size');
+    }
 
     // Reveals of threads and links
     r = await j('PUT', `${P}/reveals`, { kind: 'thread', id: proph, characters: { [mira]: 1 } });

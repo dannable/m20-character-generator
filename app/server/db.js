@@ -1191,6 +1191,9 @@ for (const [kind, table] of [['faction', 'setting_factions'], ['cast', 'setting_
 try { db.exec(`ALTER TABLE setting_threads ADD COLUMN steps TEXT NOT NULL DEFAULT '[]'`); } catch {}
 try { db.exec(`ALTER TABLE setting_threads ADD COLUMN deadline TEXT NOT NULL DEFAULT ''`); } catch {}
 try { db.exec(`ALTER TABLE setting_threads ADD COLUMN deadline_shown INTEGER NOT NULL DEFAULT 0`); } catch {}
+// Card sizes on the Web: 0 is the kind's own size
+try { db.exec(`ALTER TABLE setting_layout ADD COLUMN w REAL NOT NULL DEFAULT 0`); } catch {}
+try { db.exec(`ALTER TABLE setting_layout ADD COLUMN h REAL NOT NULL DEFAULT 0`); } catch {}
 // Initiative tracker (WEB-PLAN step 6d): one per session, as JSON
 try { db.exec(`ALTER TABLE chronicle_sessions ADD COLUMN initiative TEXT NOT NULL DEFAULT ''`); } catch {}
 

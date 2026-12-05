@@ -67,6 +67,19 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
       'the Web tab is full width with the tabs in one row');
     ok(await p.isVisible('#web-panel') && /The web/.test(await p.textContent('#web-panel')), 'the panel starts with the overview and key');
     ok((await p.$$eval('#web-nodes .web-node', ns => ns.every(n => n.getAttribute('tabindex') === '0' && /tie/.test(n.getAttribute('aria-label'))))), 'nodes are focusable and named for screen readers');
+    // Long names end inside their cards, cut to the room the card has
+    const fit = await p.evaluate(() => {
+      const node = document.querySelector('#web-nodes .web-kind-faction'), nm = node.querySelector('.web-name'), sub = node.querySelector('.web-sub');
+      for (const [t, v] of [[nm, 'Council of Nine Mystic Traditions of the Western Reaches'], [sub, 'sect of the very long kind · active and growing']]) { t.textContent = v; delete t.dataset.full; }
+      SettingUI._webFitCache = new Map(); SettingUI._webFitText(node.parentNode, [node]);
+      const card = node.querySelector('.web-card').getBoundingClientRect();
+      const inside = [...document.querySelectorAll('#web-nodes .web-node')].every(n => { const c = n.querySelector('.web-card').getBoundingClientRect();
+        return [...n.querySelectorAll('.web-name, .web-sub')].every(t => { const r = t.getBoundingClientRect(); return r.right <= c.right - 4 && r.top >= c.top && r.bottom <= c.bottom; }); });
+      return { inside, name: [...nm.querySelectorAll('tspan')].map(t => t.textContent).join(' / '), lines: nm.querySelectorAll('tspan').length,
+        right: nm.getBoundingClientRect().right, card: card.right, title: !!node.querySelector('title') };
+    });
+    ok(fit.inside && fit.lines === 2 && /^Council of Nine.* \/ .*…$/.test(fit.name) && fit.right <= fit.card - 4 && fit.title,
+      `a long name wraps onto two lines inside its card and only then is cut, with the full name on hover (${fit.name})`);
 
     // ── Step 5: the City checklist and the list views ──
     ok(await p.$eval('#web-checklist', el => el.open) && /1 of 8/.test(await p.textContent('#web-checklist summary')), 'the City checklist opens on the overview, counting what is done');
@@ -211,11 +224,66 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
     const after = await p.evaluate(k => { const q = SettingUI._web.pos.get(k); return [Math.round(q.x), Math.round(q.y)]; }, VK);
     ok(after[0] === Math.round(moved.x) && after[1] === Math.round(moved.y), 'positions survive a reload');
 
-    // ── Deleting from the panel ──
+    // ── Resize a card from its bottom-right corner ──
+    await p.evaluate(k => SettingUI._webSelect({ type: 'node', key: k }), VK); await p.waitForTimeout(100);
+    // Sizes in map units (the zoom changes on a reload); x, y on screen
+    const card = () => p.evaluate(k => { const el = document.querySelector(`[data-node="${k}"] .web-card`), r = el.getBoundingClientRect(), s = SettingUI._web.scale;
+      return { w: r.width / s, h: r.height / s, x: r.x, y: r.y, sw: r.width, sh: r.height }; }, VK);
+    const c0 = await card(), grip = await p.$eval('[data-resize] .web-resize-hit', el => { const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+    ok(Math.abs(grip.x - (c0.x + c0.sw)) < 16 && Math.abs(grip.y - (c0.y + c0.sh)) < 16, 'a selected card shows a resize grip at its bottom-right corner');
+    // A long name, then drag the card narrower and taller: the name wraps onto more lines
+    await p.evaluate(k => { const t = document.querySelector(`[data-node="${k}"] .web-name`); t.dataset.full = 'Verbena chantry of the Seven Oaks by the Lake'; SettingUI._webFitCache = new Map(); SettingUI._webRedrawNode(k); }, VK);
+    await p.mouse.move(grip.x, grip.y); await p.mouse.down();
+    await p.mouse.move(grip.x - 50, grip.y + 60, { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(900);
+    const c1 = await card();
+    ok(c1.w < c0.w - 30 && c1.h > c0.h + 40 && Math.abs(c1.x - c0.x) < 2 && Math.abs(c1.y - c0.y) < 2, `dragging the grip resizes the card from its top-left corner (${Math.round(c0.w)}×${Math.round(c0.h)} → ${Math.round(c1.w)}×${Math.round(c1.h)})`);
+    const lay = (await p.api('GET', S)).b.layout.find(n => n.kind === 'faction' && n.id === chantry.id);
+    ok(lay.w > 0 && lay.h > 0, `the new size is saved (${lay.w}×${lay.h})`);
+    await p.reload(); await p.waitForSelector('#web-nodes .web-node'); await p.waitForTimeout(300);
+    const c2 = await card();
+    ok(Math.abs(c2.w - c1.w) < 2 && Math.abs(c2.h - c1.h) < 2, 'the size survives a reload');
+    const fits = await p.evaluate(k => { const g = document.querySelector(`[data-node="${k}"]`), c = g.querySelector('.web-card').getBoundingClientRect();
+      return [...g.querySelectorAll('.web-name, .web-sub')].every(t => { const r = t.getBoundingClientRect(); return r.right <= c.right && r.bottom <= c.bottom && r.top >= c.top; }); }, VK);
+    ok(fits, 'the text is laid out to the new size and stays inside the card');
+    await p.evaluate(k => SettingUI._webSelect({ type: 'node', key: k }), VK); await p.waitForSelector('#web-node-size');
+    await p.click('#web-node-size'); await p.waitForTimeout(900);
+    const c3 = await card(), lay2 = (await p.api('GET', S)).b.layout.find(n => n.kind === 'faction' && n.id === chantry.id);
+    ok(Math.abs(c3.w - c0.w) < 2 && lay2.w === 0 && !(await p.$('#web-node-size')), 'Usual size puts it back');
+    await p.keyboard.press('Control+z'); await p.waitForTimeout(400);
+    ok(Math.abs((await card()).w - c1.w) < 2, 'Ctrl+Z undoes a resize');
+    await p.keyboard.press('Control+z'); await p.waitForTimeout(400);
+
+    // ── Removing ties: standing and membership go, and Ctrl+Z puts them back ──
+    await p.evaluate(() => SettingUI._webSelect({ type: 'edge', key: SettingUI._webAll.edges.find(e => e.src === 'standing').key })); await p.waitForSelector('#web-standing-del');
+    const stand0 = (await p.api('GET', S)).b.relations[0].value;
+    await p.click('#web-standing-del'); await p.waitForTimeout(600);
+    ok(!(await p.api('GET', S)).b.relations.length, 'Remove standing clears it');
+    await p.keyboard.press('Control+z'); await p.waitForTimeout(600);
+    ok((await p.api('GET', S)).b.relations[0]?.value === stand0, '…and Ctrl+Z puts it back');
+    await p.evaluate(id => SettingUI._webSelect({ type: 'edge', key: 'M:hold:' + id }), ely.id); await p.waitForSelector('#web-struct-del');
+    await p.keyboard.press('Delete'); await p.waitForTimeout(600);
+    ok((await p.api('GET', S)).b.places.find(x => x.id === ely.id).controller_id === null, 'the Delete key removes a selected holding tie');
+    await p.keyboard.press('Control+z'); await p.waitForTimeout(600);
+    ok((await p.api('GET', S)).b.places.find(x => x.id === ely.id).controller_id === cam.id, '…and Ctrl+Z puts it back');
+
+    // ── Deleting nodes: a warning first, and it can't be undone ──
     await p.evaluate(() => { const t = SettingUI._d.threads[0]; SettingUI._webSelect({ type: 'node', key: 'thread:' + t.id }); });
-    await p.click('#web-thread-del'); await p.waitForTimeout(600);
+    await p.click('#web-node-del'); await p.waitForSelector('#modal-overlay[style*="flex"]');
+    ok(/cannot be undone/i.test(await p.textContent('#modal-body')) && /link/.test(await p.textContent('#modal-body')) && /Delete thread/.test(await p.textContent('#modal-confirm')),
+      'Delete thread asks first, says its links go too and that it cannot be undone');
+    await p.click('.modal-footer .btn-ghost'); await p.waitForTimeout(200);
+    ok((await p.api('GET', S)).b.threads.length === 1, 'Cancel keeps it');
+    await p.click('#web-node-del'); await p.waitForSelector('#modal-overlay[style*="flex"]');
+    await p.click('#modal-confirm'); await p.waitForTimeout(700);
     d = (await p.api('GET', S)).b;
-    ok(!d.threads.length && !d.links.some(l => l.a.kind === 'thread'), 'delete a thread and its links');
+    ok(!d.threads.length && !d.links.some(l => l.a.kind === 'thread' || l.b.kind === 'thread'), 'delete a thread and its links');
+    const spare = (await p.api('POST', `${S}/places`, { name: 'Spare warehouse', line: 'mortal' })).b;
+    await p.reload(); await p.waitForSelector('#web-nodes .web-node');
+    await p.evaluate(id => SettingUI._webSelect({ type: 'node', key: 'place:' + id }), spare.id); await p.waitForSelector('#web-node-del');
+    await p.keyboard.press('Delete'); await p.waitForSelector('#modal-overlay[style*="flex"]');
+    ok(/Spare warehouse/.test(await p.textContent('#modal-body')), 'the Delete key on a selected node asks first');
+    await p.click('#modal-confirm'); await p.waitForTimeout(700);
+    ok(!(await p.api('GET', S)).b.places.some(x => x.id === spare.id) && !(await p.$(`[data-node="place:${spare.id}"]`)), 'the place is deleted and leaves the map');
 
     // ── Phones: a list, one node in a ring, forms in a bottom sheet ──
     {
