@@ -943,6 +943,7 @@ const App = {
         <div class="dash-section-header">
           <span class="dash-section-title">Living settings</span>
           <div class="dash-section-actions">
+            <button class="btn-ghost btn-sm" id="btn-import-setting" onclick="SettingUI.pickImport()" title="Make a new setting from an exported file">Import</button>
             <button class="btn-ghost btn-sm" id="btn-new-setting" onclick="SettingUI.showCreate()">+ New Setting</button>
           </div>
         </div>

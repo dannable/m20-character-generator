@@ -178,6 +178,7 @@ const SettingUI = {
           <button class="btn-ghost" id="setting-back" title="${escHtml(backTitle)}" aria-label="${escHtml(backTitle)}">← ${escHtml(backLabel)}</button>
           <div class="setting-title" id="setting-title">${this._titleHTML()}</div>
           ${!d.factions.length ? '<button class="btn-secondary btn-sm" id="setting-wizard">Guided setup</button>' : ''}
+          <button class="btn-ghost btn-sm setting-export-btn" id="setting-export" title="Save the setting to a file">Export</button>
           <span class="setting-era">${d.chronicles.length ? 'Played in ' + d.chronicles.map(c => escHtml(c.name)).join(', ') : 'Not attached to a chronicle yet'}</span>
         </div>
         ${this._todayBarHTML()}
@@ -206,6 +207,7 @@ const SettingUI = {
       if (this._from) Chronicle.showDetail(this._from.id); else App.showDashboard();
     });
     $('#setting-wizard')?.addEventListener('click', () => SettingWizard.open(this._c.id, { from: this._from }));
+    $('#setting-export')?.addEventListener('click', () => this.showExport());
     this._wireTitle();
     $$('.setting-tab').forEach(b => b.addEventListener('click', () => {
       if (b.dataset.tab !== 'turns' && this._turn?.status !== 'draft') this._turn = null;

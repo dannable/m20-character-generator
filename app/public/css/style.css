@@ -12225,3 +12225,7 @@ html[data-theme="light"] .health-box.dmg-bashing { color: #2e5a8a; border-color:
 .web-gen-bar #wa-roll { white-space: nowrap; min-height: 2.6rem; }
 .web-gen-more { margin: .2rem 0 .6rem; }
 .web-gen-more > summary { cursor: pointer; font-size: .88rem; color: var(--text-dim); margin-bottom: .4rem; }
+
+/* ── Setting export and import (WEB-PLAN step 7a) ── */
+.setting-top .setting-export-btn { margin-left: auto; }
+.setting-import-skipped { margin: .5rem 0 0; padding-left: 1.2rem; max-height: 40vh; overflow: auto; font-size: .85rem; color: var(--text-dim); }
