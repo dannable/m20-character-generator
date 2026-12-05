@@ -54,7 +54,7 @@ function summaryOut(s) {
   const n = t => db.prepare(`SELECT COUNT(*) n FROM ${t} WHERE setting_id = ?`).get(s.id).n;
   return { ...S.settingOut(s), chronicles: chroniclesOf(s.id),
     counts: { factions: n('setting_factions'), cast: n('setting_cast'), places: n('setting_places') },
-    wizard_draft: !!s.wizard };
+    wizard_draft: !!s.wizard, archived: !!s.archived };
 }
 
 // ── /api/living-settings ────────────────────────────────────────────────────
@@ -123,6 +123,15 @@ settingsRouter.put('/:sid', (req, res) => {
         .run(...Object.values(r.value), req.setting.id);
       syncChronicles(req.setting.id);
     }
+    res.json(summaryOut(getSetting(req.setting.id)));
+  } catch (err) { fail(res, err); }
+});
+
+// Archive or unarchive: { archived: true|false }. Folds it away on the main
+// page; chronicles that use it carry on as before.
+settingsRouter.put('/:sid/archived', (req, res) => {
+  try {
+    db.prepare('UPDATE settings SET archived = ? WHERE id = ?').run(req.body?.archived ? 1 : 0, req.setting.id);
     res.json(summaryOut(getSetting(req.setting.id)));
   } catch (err) { fail(res, err); }
 });

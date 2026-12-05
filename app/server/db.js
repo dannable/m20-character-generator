@@ -742,6 +742,8 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_settings_user ON settings(user_id);
 `);
 try { db.exec(`ALTER TABLE chronicles ADD COLUMN setting_id INTEGER REFERENCES settings(id) ON DELETE SET NULL`); } catch {}
+// An archived setting is folded away on the main page; nothing else changes
+try { db.exec(`ALTER TABLE settings ADD COLUMN archived INTEGER NOT NULL DEFAULT 0`); } catch {}
 
 // Databases from before this change keyed every living-setting table by
 // chronicle_id. Give each chronicle that has any setting data its own setting,
