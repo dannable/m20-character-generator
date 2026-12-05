@@ -533,6 +533,22 @@ router.delete('/:id/storytellers/:uid', (req, res) => {
   } catch (err) { console.error(err); res.status(500).json({ error: 'Internal server error' }); }
 });
 
+// ── PUT /api/chronicles/:id/archived — { archived: true|false } ─────────────
+// Archiving keeps the members and everything else; it only stops the join code
+// and folds the chronicle away on the main page. Unarchiving undoes it.
+router.put('/:id/archived', (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const chronicle = db.prepare(`SELECT * FROM chronicles WHERE id = ?`).get(id);
+    if (!chronicle) return res.status(404).json({ error: 'Chronicle not found' });
+    if (!ST.isST(chronicle, req.session.userId) && req.session.role !== 'admin') {
+      return res.status(403).json({ error: 'Forbidden' });
+    }
+    db.prepare(`UPDATE chronicles SET is_active = ? WHERE id = ?`).run(req.body?.archived ? 0 : 1, id);
+    res.json({ ok: true, is_active: req.body?.archived ? 0 : 1 });
+  } catch (err) { console.error(err); res.status(500).json({ error: 'Internal server error' }); }
+});
+
 // ── DELETE /api/chronicles/:id — delete chronicle ────────────────────────────
 router.delete('/:id', (req, res) => {
   try {

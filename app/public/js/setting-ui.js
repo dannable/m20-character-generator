@@ -137,8 +137,8 @@ const SettingUI = {
     const host = $('#dashboard-setting-list'); if (!host) return;
     try {
       const list = await this._mySettings();
-      host.innerHTML = list.length ? `<div class="chronicle-card-grid">${list.map(s => `
-        <div class="chronicle-card setting-dash-card" data-sid="${s.id}" tabindex="0" role="button">
+      const card = s => `
+        <div class="chronicle-card chronicle-card-menu-host setting-dash-card${s.archived ? ' chronicle-card-inactive' : ''}" data-sid="${s.id}" tabindex="0" role="button">
           <div class="chronicle-card-name">${escHtml(s.name)}${!s.counts.factions && s.wizard_draft ? ' <span class="card-draft-badge">draft</span>' : ''}${s.mine === false ? ' <span class="card-draft-badge" title="You work on it as a Storyteller of a chronicle played in it">shared</span>' : ''}</div>
           ${!s.counts.factions && s.wizard_draft ? '<div class="setting-dash-resume">Continue the city wizard →</div>' : ''}
           <div class="chronicle-card-meta">${s.year ? `<span>${escHtml(s.year)}</span>` : ''}${s.calendar_now && typeof SettingAstro !== 'undefined' ? `<span>${escHtml(this._date(s.calendar_now))}</span>` : ''}</div>
@@ -146,14 +146,30 @@ const SettingUI = {
             <span class="chronicle-member-count">${s.counts.factions} faction${s.counts.factions === 1 ? '' : 's'} · ${s.counts.cast} cast</span>
             ${s.chronicles.length ? `<span class="chronicle-next-session">${escHtml(s.chronicles.map(c => c.name).join(', '))}</span>` : '<span class="chronicle-inactive-label">No chronicle</span>'}
           </div>
-          <div class="card-actions chronicle-card-actions">
-            <button class="btn-danger btn-sm" data-delete-setting="${s.id}" aria-label="Delete ${escHtml(s.name)}">Delete</button>
-          </div>
-        </div>`).join('')}</div>`
-        : '<p class="chronicle-empty-state">No settings yet. A setting is a city your chronicles can share: factions, people, places and a calendar that moves on between sessions.</p>';
-      $$('[data-delete-setting]', host).forEach(b => {
-        b.addEventListener('click', e => { e.stopPropagation(); this.confirmDelete(list.find(x => x.id === +b.dataset.deleteSetting)); });
-        b.addEventListener('keydown', e => e.stopPropagation());   // Enter on the button is not Enter on the card
+          ${App.cardMenuHTML(s.name, [
+            { act: 'open', label: 'Open' },
+            s.archived ? { act: 'unarchive', label: 'Unarchive' } : { act: 'archive', label: 'Archive' },
+            { act: 'delete', label: 'Delete…', danger: true },
+          ])}
+        </div>`;
+      const live = list.filter(s => !s.archived), archived = list.filter(s => s.archived);
+      host.innerHTML = (live.length ? `<div class="chronicle-card-grid">${live.map(card).join('')}</div>`
+        : '<p class="chronicle-empty-state">No settings yet. A setting is a city your chronicles can share: factions, people, places and a calendar that moves on between sessions.</p>')
+        + (archived.length ? `<details class="inactive-chronicles-accordion">
+            <summary class="inactive-chronicles-summary">Archived settings (${archived.length})</summary>
+            <div class="chronicle-card-grid" style="margin-top:0.75rem">${archived.map(card).join('')}</div>
+          </details>` : '');
+      App.wireCardMenus(host, async (act, wrap) => {
+        const s = list.find(x => x.id === +wrap.closest('[data-sid]').dataset.sid);
+        if (act === 'open') this.open(s.id);
+        else if (act === 'delete') this.confirmDelete(s);
+        else {
+          try {
+            await this._api('PUT', `/api/living-settings/${s.id}/archived`, { archived: act === 'archive' });
+            toast(act === 'archive' ? `${s.name} archived.` : `${s.name} is back with your settings.`, 'success');
+            this.loadDashboard();
+          } catch (err) { toast(err.message, 'error'); }
+        }
       });
       $$('.setting-dash-card', host).forEach(el => {
         const go = () => { const s = list.find(x => x.id === +el.dataset.sid); (!s.counts.factions && s.wizard_draft && typeof SettingWizard !== 'undefined') ? SettingWizard.open(s.id) : this.open(s.id); };

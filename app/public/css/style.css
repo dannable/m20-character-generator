@@ -12243,9 +12243,26 @@ html[data-theme="light"] .health-box.dmg-bashing { color: #2e5a8a; border-color:
 .delete-confirm-warn { color: var(--danger); }
 .delete-confirm-type { display: grid; gap: .35rem; margin-top: .4rem; font-size: .95rem; color: var(--text-dim); text-transform: none; letter-spacing: normal; font-family: var(--font-body); }
 .delete-confirm-type strong { color: var(--text-bright); }
-.chronicle-card-actions { display: flex; justify-content: flex-end; margin-top: .6rem; }
-.chronicle-card-actions .btn-sm { min-height: 32px; }
 .setting-top .setting-delete-btn { color: var(--danger); }
+
+/* ── The ⋯ menu on main-page cards (archive, delete) ── */
+.chronicle-card-menu-host { position: relative; padding-bottom: 2.6rem; }
+.card-menu { position: absolute; right: .45rem; bottom: .4rem; }
+.card-menu-btn {
+  width: 36px; height: 32px; display: grid; place-items: center;
+  background: transparent; border: 1px solid transparent; border-radius: var(--radius-sm);
+  color: var(--text-faint); font-size: 1.15rem; line-height: 1; cursor: pointer;
+}
+.card-menu-btn:hover, .card-menu-btn[aria-expanded="true"] { color: var(--gold-bright); background: var(--bg-hover); border-color: var(--border-bright); }
+.card-menu-btn:focus-visible { outline: 2px solid var(--purple-bright); outline-offset: 1px; }
+.card-menu-list {
+  position: absolute; right: 0; bottom: calc(100% + .3rem); z-index: var(--z-drawer);
+  min-width: 11rem; padding: .35rem; display: flex; flex-direction: column;
+  background: var(--bg-raised); border: 1px solid var(--border-bright); border-radius: var(--radius-md); box-shadow: var(--shadow-card);
+}
+.card-menu-list[hidden] { display: none; }
+.chronicle-card.card-menu-open { z-index: 5; }
+@media (pointer: coarse) { .card-menu-btn { width: 44px; height: 44px; } .chronicle-card-menu-host { padding-bottom: 3rem; } }
 
 /* ── Share IDs, offers and troupe Storytellers ── */
 .share-id-block { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin-top: .9rem; }
