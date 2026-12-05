@@ -185,6 +185,28 @@ const srv = app.listen(0, async () => {
     ok((await j('GET', PV)).s === 403 && (await fetch(`${host}${PV}/portraits/cast/${lodin.id}?character_id=${mira}`)).status === 403, 'someone outside the chronicle sees nothing');
     sess = { userId: stId, role: 'awakened' };
 
+    // ── Step 5: the wizard (and the starter web) build threads and links ──
+    {
+      const ns = (await j('POST', '/api/living-settings', { name: 'Boston', year: '2001' })).b;
+      const WB = `/api/living-settings/${ns.id}/wizard/build`;
+      const base = { city: { name: 'Boston', start_date: '2001-10-01' }, factions: [{ key: 'f1', name: 'Camarilla', line: 'vampire' }, { key: 'f2', name: 'Anarchs', line: 'vampire' }],
+        places: [{ key: 'p1', name: 'Elysium', holder: 'f1' }] };
+      r = await j('POST', WB, { ...base, links: [{ a: { kind: 'faction', key: 'f1' }, b: { kind: 'faction', key: 'nope' }, type: 'ally' }] });
+      ok(r.s === 400 && !(await j('GET', `/api/living-settings/${ns.id}/setting`)).b.factions.length, 'wizard: a link to an unknown key refuses the whole build');
+      r = await j('POST', WB, { ...base,
+        threads: [{ key: 't1', name: 'The missing ghoul', description: 'Nobody has seen her since the fire.' }],
+        links: [{ a: { kind: 'faction', key: 'f1' }, b: { kind: 'faction', key: 'f2' }, type: 'boon', notes: 'Prince’s favour' },
+          { a: { kind: 'faction', key: 'f2' }, b: { kind: 'faction', key: 'f1' }, type: 'ally', hidden: true, label: 'Secret pact' },
+          { a: { kind: 'faction', key: 'f2' }, b: { kind: 'thread', key: 't1' }, type: 'involved' },
+          { a: { kind: 'place', key: 'p1' }, b: { kind: 'thread', key: 't1' }, type: 'haunts' }] });
+      ok(r.s === 200 && r.b.threads === 1 && r.b.links === 4, `wizard: threads and links are built (${JSON.stringify(r.b)})`);
+      const nd = (await j('GET', `/api/living-settings/${ns.id}/setting`)).b;
+      const pact = nd.links.find(l => l.label === 'Secret pact'), boonL = nd.links.find(l => l.type === 'boon');
+      ok(pact.hidden === true && boonL.direction === 'forward' && boonL.notes === 'Prince’s favour' && nd.threads[0].name === 'The missing ghoul', 'wizard: links keep their type, direction, label and secrecy');
+      const hh = (await j('GET', `/api/living-settings/${ns.id}/setting/links/${boonL.id}/history`)).b;
+      ok(hh.length === 1 && hh[0].action === 'created' && hh[0].date === '2001-10-01', 'wizard: each link starts its history on the start date');
+    }
+
     // Deleting a node takes its links, position and reveals; links go with their history
     await j('DELETE', `${P}/threads/${proph}`);
     g = (await j('GET', P)).b;

@@ -7,6 +7,13 @@
 const { chromium } = require('playwright');
 const { spawn } = require('child_process'); const path = require('path'); const fs = require('fs'); const os = require('os');
 const root = path.resolve(process.argv[2] || path.join(__dirname, '..', 'app'));
+// Factions, Cast, Places and Relations are views of the Web tab (step 5): open it first
+const goTab = async (p, t) => {
+  if (['factions', 'cast', 'places', 'relations'].includes(t) && !(await p.$(`.web-modes .setting-tab[data-tab="${t}"]`))) {
+    await p.click('.setting-shell > .setting-tabs .setting-tab[data-tab="web"]'); await p.waitForSelector('.web-modes');
+  }
+  await p.click(`.setting-shell .setting-tab[data-tab="${t}"]`);
+};
 const shots = process.argv[3] ? path.resolve(process.argv[3]) : null;
 const PORT = 19000 + Math.floor(Math.random() * 1000);
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'setting-places-ui-'));
@@ -55,7 +62,7 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       await st.goto(base + '/'); await st.waitForTimeout(700);
       await st.evaluate(id => Chronicle.showDetail(id), cid); await st.waitForSelector('#btn-open-setting');
       await st.click('#btn-open-setting'); await st.waitForSelector('.setting-page');
-      await st.click('.setting-tab[data-tab="places"]'); await st.waitForSelector('#btn-place-new');
+      await goTab(st, 'places'); await st.waitForSelector('#btn-place-new');
       ok(/No places yet/.test(await st.textContent('#setting-body')), `${label}: Places tab explains itself when empty`);
       await st.click('#btn-place-new'); await st.waitForSelector('#spl-name');
       await st.fill('#spl-name', 'The Grove');
@@ -74,7 +81,7 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       ok(/Verbena chantry/.test(await st.textContent('.setting-place-group .chronicle-info-label')), `${label}: listed under its holder`);
 
       // Holdings show in the faction editor and the goal pool
-      await st.click('.setting-tab[data-tab="factions"]'); await st.waitForSelector(`.setting-faction-row[data-fid="${chantry}"]`);
+      await goTab(st, 'factions'); await st.waitForSelector(`.setting-faction-row[data-fid="${chantry}"]`);
       await st.click(`.setting-faction-row[data-fid="${chantry}"]`); await st.waitForSelector('.setting-side-place');
       ok(/\+2 Mystique/.test(await st.textContent('.setting-side-place')), `${label}: the faction editor shows the holding and its dice`);
       await st.evaluate(id => SettingUI._editGoal(null, id), chantry); await st.waitForSelector('#sg-pool');
@@ -82,7 +89,7 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       ok(/Holds The Grove/.test(await st.textContent('#sg-pool')), `${label}: the goal pool counts the holding`);
 
       // ── A Seize goal from the place editor ──
-      await st.click('.setting-tab[data-tab="places"]'); await st.waitForSelector('.setting-place-row');
+      await goTab(st, 'places'); await st.waitForSelector('.setting-place-row');
       await st.click('.setting-place-row'); await st.waitForSelector('#spl-seize');
       await st.click('#spl-seize'); await st.waitForSelector('#sg-kind');
       await st.selectOption('#sg-faction', String(nwo)); await st.waitForSelector('#sg-place');
@@ -93,7 +100,7 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       const seize = (await st.api('GET', S)).b.goals.find(g => g.kind === 'seize');
       ok(seize && seize.faction_id === nwo && seize.target_place_id === grove.id, `${label}: Seize goal saved`);
       ok(/The Grove/.test(await st.textContent('.setting-goal-card')), `${label}: the goal card names the place`);
-      await st.click('.setting-tab[data-tab="places"]'); await st.waitForSelector('.setting-place-row.contested');
+      await goTab(st, 'places'); await st.waitForSelector('.setting-place-row.contested');
       ok(/Being seized by New World Order/.test(await st.textContent('.setting-place-row')), `${label}: the place shows it is being seized`);
 
       // ── The player sees the place and ties their Node to it ──
@@ -130,7 +137,7 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       ok(after.controller_id === nwo, `${label}: committed: the NWO holds the Grove`);
 
       // ── New game lines in the template picker ──
-      await st.click('.setting-tab[data-tab="factions"]'); await st.waitForTimeout(200);
+      await goTab(st, 'factions'); await st.waitForTimeout(200);
       const lines = await st.evaluate(() => SettingData.LINE_ORDER);
       ok(lines.includes('changeling') && lines.includes('wraith') && !lines.includes('demon'), `${label}: Changeling and Wraith lines, no Demon`);
       const tpl = await st.evaluate(async () => { const d = await SettingData.loadTemplates(); return { c: d.factions.filter(f => f.line === 'changeling').length, w: d.factions.filter(f => f.line === 'wraith').length, pt: d.place_types.filter(p => p.line === 'changeling' || p.line === 'wraith').length }; });

@@ -6,7 +6,8 @@ const SettingUI = {
   _c: null,          // the setting { id, name, year, description }
   _from: null,       // the chronicle it was opened from ({ id, name }), or null
   _d: null,          // the workspace payload (GET /api/living-settings/:id/setting)
-  _tab: 'factions',
+  _tab: 'web',
+  WEB_MODES: ['web', 'factions', 'cast', 'places', 'relations'],
   _view: null,       // null = tab list; { kind: 'faction', id|null, draft }
   _filter: { line: '', q: '', archived: false, castQ: '', castFaction: '', castStatus: '', relLine: '' },
 
@@ -75,7 +76,7 @@ const SettingUI = {
         <div class="form-group"><label class="form-label" for="sl-name">City</label><input class="form-input" id="sl-name" placeholder="Chicago" value="${escHtml(cur ? '' : (c.setting || ''))}"></div>
         <div class="form-group"><label class="form-label" for="sl-year">Year</label><input class="form-input" id="sl-year" placeholder="1999" value="${escHtml(cur ? '' : (c.year || ''))}"></div>
       </div>
-      <label class="setting-check"><input type="checkbox" id="sl-wizard" checked> Build the new city with the wizard</label>
+      <div id="sl-start">${this._startFieldsHTML('sl')}</div>
       ${cur ? `<label class="setting-radio"><input type="radio" name="sl-mode" value="none"> Detach the current setting (it is kept, and can be attached again)</label>` : ''}
     </div>`;
     this._modal(cur ? 'Change the setting' : 'Attach a setting', html, async () => {
@@ -85,38 +86,20 @@ const SettingUI = {
       else if (mode === 'none') body = { setting_id: null };
       else body = { new_setting: { name: $('#sl-name').value.trim(), year: $('#sl-year').value.trim() } };
       if (mode === 'new' && !body.new_setting.name) { toast('Give the new setting a name.', 'error'); return false; }
+      const start = mode === 'new' ? this._readStart('sl') : null;
+      const bad = start && this._startProblem(start); if (bad) { toast(bad, 'error'); return false; }
       try {
         const r = await this._api('PUT', `/api/chronicles/${c.id}/setting-link`, body);
         App.closeModal();
-        if (mode === 'new' && $('#sl-wizard')?.checked !== false && r.setting && typeof SettingWizard !== 'undefined') {
-          SettingWizard.open(r.setting.id, { from: { id: c.id, name: c.name } });
-        } else Chronicle.showDetail(c.id);
+        if (start && r.setting) await this._startNew(r.setting, start, { id: c.id, name: c.name });
+        else Chronicle.showDetail(c.id);
       } catch (err) { toast(err.message, 'error'); }
       return false;
-    }, cur ? 'Save' : 'Attach');
-  },
-
-  // ── Create a setting from the main page ──────────────────────────────────
-  showCreate() {
-    this._modal('New setting', `<div class="setting-link-form">
-      <p class="setting-hint">A setting is the city your chronicles are played in: its factions, people, places and calendar. It can be attached to a chronicle now or later.</p>
-      <div class="chronicle-form-row">
-        <div class="form-group"><label class="form-label" for="ns-name">City</label><input class="form-input" id="ns-name" placeholder="Chicago"></div>
-        <div class="form-group"><label class="form-label" for="ns-year">Year</label><input class="form-input" id="ns-year" placeholder="1999"></div>
-      </div>
-      <label class="setting-check"><input type="checkbox" id="ns-wizard" checked> Build it with the city wizard</label>
-    </div>`, async () => {
-      const name = $('#ns-name').value.trim(), year = $('#ns-year').value.trim(), wiz = $('#ns-wizard').checked;
-      if (!name) { toast('Give the setting a name.', 'error'); return false; }
-      try {
-        const s = await this._api('POST', '/api/living-settings', { name, year });
-        App.closeModal();
-        if (wiz && typeof SettingWizard !== 'undefined') SettingWizard.open(s.id);
-        else this.open(s.id);
-      } catch (err) { toast(err.message, 'error'); }
-      return false;
-    }, 'Create');
-    setTimeout(() => $('#ns-name')?.focus(), 30);
+    }, cur ? 'Save' : 'Attach', 'btn-primary', 'min(640px, 100% - 24px)');
+    this._wireStartFields('sl');
+    // The start choices only matter for a new setting
+    const showStart = () => { $('#sl-start').hidden = document.querySelector('input[name="sl-mode"]:checked')?.value !== 'new'; };
+    $$('input[name="sl-mode"]').forEach(r => r.addEventListener('change', showStart)); showStart();
   },
 
   // ── The main page's list of settings ───────────────────────────────────────
@@ -175,9 +158,12 @@ const SettingUI = {
   _render() {
     const d = this._d;
     const draft = d.turns.find(t => t.status === 'draft');
-    const tabs = [['web', 'Web', ''], ['factions', 'Factions', d.factions.filter(f => !f.archived).length],
-      ['goals', 'Goals', d.goals.filter(g => g.status === 'active').length], ['cast', 'Cast', d.cast.length], ['places', 'Places', (d.places || []).length],
-      ['relations', 'Relations', d.relations.length], ['calendar', 'Calendar', ''], ['turns', draft ? 'Turns ●' : 'Turns', ''], ['players', 'Players', (d.players.actions || []).filter(a => a.status === 'submitted').length || ''], ['tables', 'Tables', ''], ['reference', 'Reference', '']];
+    // Factions, cast, places and relations are views of the Web (WEB-PLAN step 5)
+    const inWeb = this.WEB_MODES.includes(this._tab);
+    const modes = [['web', 'Map', ''], ['factions', 'Factions', d.factions.filter(f => !f.archived).length], ['cast', 'Cast', d.cast.length],
+      ['places', 'Places', (d.places || []).length], ['relations', 'Relations', d.relations.length]];
+    const tabs = [['web', 'Web', ''],
+      ['goals', 'Goals', d.goals.filter(g => g.status === 'active').length], ['calendar', 'Calendar', ''], ['turns', draft ? 'Turns ●' : 'Turns', ''], ['players', 'Players', (d.players.actions || []).filter(a => a.status === 'submitted').length || ''], ['tables', 'Tables', ''], ['reference', 'Reference', '']];
     let body;
     if (this._view?.kind === 'faction') body = this._factionEditorHTML();
     else if (this._view?.kind === 'goal') body = this._goalEditorHTML();
@@ -187,22 +173,28 @@ const SettingUI = {
     const backLabel = this._view ? 'Back' : from ? 'Chronicle' : 'Home';
     const backTitle = this._view ? 'Back to the list' : from ? `Back to ${from.name}` : 'Back to the home page';
     $('#chronicle-content').innerHTML = `
-      <div class="chronicle-page setting-page setting-ws${this._tab === 'web' && !this._view ? ' is-web' : ''}">
+      <div class="chronicle-page setting-page setting-ws${this._tab === 'web' && !this._view ? ' is-web' : ''}${inWeb && !this._view ? ' in-web' : ''}">
         <div class="session-top setting-top">
           <button class="btn-ghost" id="setting-back" title="${escHtml(backTitle)}" aria-label="${escHtml(backTitle)}">← ${escHtml(backLabel)}</button>
           <div class="setting-title" id="setting-title">${this._titleHTML()}</div>
-          ${!d.factions.length ? '<button class="btn-primary btn-sm" id="setting-wizard">City wizard</button>' : ''}
+          ${!d.factions.length ? '<button class="btn-secondary btn-sm" id="setting-wizard">Guided setup</button>' : ''}
           <span class="setting-era">${d.chronicles.length ? 'Played in ' + d.chronicles.map(c => escHtml(c.name)).join(', ') : 'Not attached to a chronicle yet'}</span>
         </div>
         ${this._todayBarHTML()}
         <div class="setting-shell">
           <nav class="setting-tabs" role="tablist" aria-label="Setting">
-            ${[['The city', ['web', 'factions', 'goals', 'cast', 'places', 'relations']], ['Time', ['calendar', 'turns']], ['The table', ['players', 'tables', 'reference']]].map(([h, keys]) => `
+            ${[['The city', ['web', 'goals']], ['Time', ['calendar', 'turns']], ['The table', ['players', 'tables', 'reference']]].map(([h, keys]) => `
             <div class="setting-tab-group" role="presentation"><span class="setting-tab-group-h" aria-hidden="true">${h}</span>
-              ${tabs.filter(t => keys.includes(t[0])).map(([k, label, n]) => `<button class="setting-tab${this._tab === k && !this._view ? ' active' : ''}" data-tab="${k}" role="tab" aria-selected="${this._tab === k && !this._view}">${label}${n !== '' ? ` <span class="setting-count">${n}</span>` : ''}</button>`).join('')}
+              ${tabs.filter(t => keys.includes(t[0])).map(([k, label, n]) => { const on = (k === 'web' ? inWeb : this._tab === k) && !this._view;
+                return `<button class="setting-tab${on ? ' active' : ''}" data-tab="${k}" role="tab" aria-selected="${on}">${label}${n !== '' ? ` <span class="setting-count">${n}</span>` : ''}</button>`; }).join('')}
             </div>`).join('')}
           </nav>
-          <div id="setting-body">${body}</div>
+          <div class="setting-main">
+            ${inWeb && !this._view ? `<div class="setting-tabs web-modes" role="tablist" aria-label="Show the city as">
+              ${modes.map(([k, label, n]) => `<button class="setting-tab web-mode${this._tab === k ? ' active' : ''}" data-tab="${k}" role="tab" aria-selected="${this._tab === k}">${label}${n !== '' ? ` <span class="setting-count">${n}</span>` : ''}</button>`).join('')}
+            </div>` : ''}
+            <div id="setting-body">${body}</div>
+          </div>
         </div>
       </div>`;
     this._wire();
@@ -400,7 +392,7 @@ const SettingUI = {
   // The city wizard's card browser: a tab per game line (the lines already in
   // the city first, the rest behind "More lines"), cards grouped under their
   // parent faction, and the picked card's sourcebook entry beside it.
-  async _templatePicker() {
+  async _templatePicker(opts = {}) {
     this._modal('Add a faction from the sourcebooks', '<div class="chronicle-loading">Loading templates…</div>', null, 'Add faction', 'btn-primary', 'min(1100px, 100% - 24px)');
     $('#modal-confirm').disabled = true;
     let data;
@@ -408,7 +400,7 @@ const SettingUI = {
     catch (err) { $('#modal-body').innerHTML = `<p class="error-msg">${escHtml(err.message)}</p>`; return; }
     const W = SettingWizard;
     const withTpl = SettingData.LINE_ORDER.filter(l => data.factions.some(t => t.line === l));
-    const inPlay = withTpl.filter(l => this._d.factions.some(f => !f.archived && f.line === l));
+    const inPlay = withTpl.filter(l => (opts.lines || []).includes(l) || this._d.factions.some(f => !f.archived && f.line === l));
     const st = { line: (this._filter.line && withTpl.includes(this._filter.line)) ? this._filter.line : (inPlay[0] || withTpl[0]), q: '', pick: null,
       more: !inPlay.length || (this._filter.line && !inPlay.includes(this._filter.line)) };
     const byId = Object.fromEntries(data.factions.map(t => [t.id, t]));
@@ -486,7 +478,9 @@ const SettingUI = {
         App.closeModal();
         toast(`${f.name} added`);
         await this._reload();
-        this._editFaction(f.id);
+        // From the map: stay on it, with the new faction picked; elsewhere, its editor
+        if (this._tab === 'web' && !this._view) { const W = this._webState(); W.sel = { type: 'node', key: WebModel.key('faction', f.id) }; W.panel = null; this._render(); this._webCenterOn?.(W.sel.key); }
+        else this._editFaction(f.id);
       } catch (err) { toast(err.message, 'error'); $('#modal-confirm').disabled = false; }
     };
   },
