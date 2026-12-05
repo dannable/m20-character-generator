@@ -5,6 +5,7 @@ const db       = require('./db');
 const S        = require('./setting');
 const Downtime = require('../public/js/setting-downtime');
 const Tables   = require('../public/js/setting-tables');
+const Portraits = require('./setting-portraits');
 
 const parse = (s, d) => { try { return JSON.parse(s || ''); } catch { return d; } };
 
@@ -140,17 +141,53 @@ function playerView(c, s, ch) {
   });
   const projects = db.prepare('SELECT * FROM pc_projects WHERE character_id = ? AND setting_id = ? ORDER BY status, id').all(ch.id, s.id).map(projectOut);
   const opts = options(s);
+  const web = playerWeb(c, s, ch, seen, { factions, cast, places, ties });
   return {
     chronicle: { id: c.id, name: c.name, year: s.year, setting: s.name, is_active: c.is_active },
     setting: { id: s.id, name: s.name, year: s.year },
     character: { id: ch.id, name: ch.name },
     calendar: { now: cal.now, rules: cal.rules },
-    factions, cast, goals, events, news, ties, actions, projects, places,
+    factions, cast, goals, events, news, ties, actions, projects, places, web,
     traits: Downtime.traits(ch),
     backgrounds: Object.fromEntries(Object.entries(parse(ch.backgrounds, {})).filter(([k, v]) => Downtime.TIE_BACKGROUNDS[k] && Number(v) > 0)),
     options: { actions_per_turn: opts.actions_per_turn },
     turn_waiting: !!db.prepare("SELECT 1 FROM setting_turns WHERE setting_id = ? AND status = 'draft'").get(s.id),
   };
+}
+
+// ── The player's web (WEB-PLAN step 4) ──
+// The map of what this character knows, shaped for WebModel.build. A node
+// shows once it is revealed (the chronicle's own player characters always
+// do). A link shows once both its ends show, unless it is Storyteller-only;
+// revealing the link itself shows a Storyteller-only one too. Allow-listed
+// fields only: no notes, tags, standing between factions or map positions.
+function playerWeb(c, s, ch, seen, known) {
+  const fset = new Set(known.factions.map(f => f.id)), kset = new Set(known.cast.map(k => k.id));
+  const raw = new Map(db.prepare('SELECT id, leader_cast_id, parent_id FROM setting_factions WHERE setting_id = ?').all(s.id).map(f => [f.id, f]));
+  const castLine = new Map(db.prepare('SELECT id, line FROM setting_cast WHERE setting_id = ?').all(s.id).map(k => [k.id, k.line]));
+  const factions = known.factions.map(f => {
+    const r = raw.get(f.id) || {};
+    return { id: f.id, name: f.name, line: f.line, kind: f.kind, public_text: f.public_text || '',
+      leader_cast_id: kset.has(r.leader_cast_id) ? r.leader_cast_id : null, parent_id: fset.has(r.parent_id) ? r.parent_id : null };
+  });
+  const cast = known.cast.map(k => ({ id: k.id, name: k.name, role: k.role, line: castLine.get(k.id) || null, faction_id: k.faction_id, public_text: k.public_text || '' }));
+  const places = known.places.map(p => ({ id: p.id, name: p.name, line: p.line, kind: p.kind, controller_id: p.controller_id, public_text: p.public_text || '' }));
+  const threads = db.prepare('SELECT * FROM setting_threads WHERE setting_id = ? ORDER BY name').all(s.id)
+    .filter(t => seen('thread', t.id))
+    .map(t => ({ id: t.id, name: t.name, kind: t.kind, status: t.status, public_text: t.public_text || '' }));
+  const pcsHere = pcs(s.id).filter(p => p.chronicle_id === c.id).map(p => ({ id: p.id, name: p.name, chronicle_id: p.chronicle_id }));
+  const keys = new Set([
+    ...factions.map(f => 'faction:' + f.id), ...cast.map(k => 'cast:' + k.id), ...places.map(p => 'place:' + p.id),
+    ...threads.map(t => 'thread:' + t.id), ...pcsHere.map(p => 'pc:' + p.id)]);
+  const links = db.prepare('SELECT * FROM setting_links WHERE setting_id = ? ORDER BY id').all(s.id)
+    .filter(l => keys.has(l.a_kind + ':' + l.a_id) && keys.has(l.b_kind + ':' + l.b_id) && (!l.hidden || seen('link', l.id)))
+    .map(l => ({ id: l.id, a: { kind: l.a_kind, id: l.a_id }, b: { kind: l.b_kind, id: l.b_id }, type: l.type,
+      direction: l.direction, strength: l.strength, label: l.label || '', hidden: false }));
+  // Only this character's own Background ties, to things they know
+  const ties = known.ties.filter(t => !t.hidden_target && (t.faction_id || t.cast_id || t.place_id))
+    .map(t => ({ id: t.id, character_id: t.character_id, background: t.background, dots: t.dots, faction_id: t.faction_id, cast_id: t.cast_id, place_id: t.place_id }));
+  const portraits = Portraits.list(s.id).filter(p => keys.has(p.kind + ':' + p.id));
+  return { setting: { id: s.id, name: s.name }, factions, cast, places, threads, links, players: { pcs: pcsHere, ties }, portraits };
 }
 
 module.exports = { access, characterFor, pcs, options, reveals, stageMap, tieOut, actionOut, projectOut, tiedDots, turnBase, playerView };

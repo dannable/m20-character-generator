@@ -11963,3 +11963,25 @@ html[data-theme="light"] .health-box.dmg-bashing { color: #2e5a8a; border-color:
 .web-dir-field label input { margin-right: .35rem; vertical-align: -1px; }
 .web-panel-body .web-check { display: flex; flex-wrap: wrap; align-items: center; }
 .web-panel-body .web-check small { flex-basis: 100%; padding-left: 1.6rem; }
+
+/* ═══════════════════════════════════════════════════════════════
+   The Web, read-only: the player's map and "See as player…" (WEB-PLAN step 4)
+   ═══════════════════════════════════════════════════════════════ */
+#app-main:has(.setting-player.is-web) { max-width: none; }
+.web-seeas { width: auto; max-width: 13rem; min-height: 34px; padding: .25rem .5rem; font-size: .9rem; }
+.web-asbar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin-bottom: .6rem; padding: .55rem .8rem;
+  border: 1px solid var(--gold-dim); border-left: 3px solid var(--gold-mid); border-radius: var(--radius-sm); background: var(--bg-surface); color: var(--text-mid); }
+.web-asbar > span { flex: 1 1 18rem; }
+.web-asbar strong { color: var(--text-bright); }
+.web-known { margin: 0 0 .6rem; }
+.web-view-reads { line-height: 1.7; }
+.web-view-reads .web-tie-name { font-size: inherit; }
+.web-ph-bar .web-seeas { flex: 1 1 100%; max-width: none; }
+.web-asbar-short { display: none; }
+@media (max-width: 600px) {
+  .web-asbar { padding: .5rem .65rem; gap: .45rem; }
+  .web-asbar > span { flex-basis: 100%; }
+  .web-asbar .web-seeas { flex: 1 1 8rem; max-width: none; }
+  .web-asbar-long { display: none; }
+  .web-asbar-short { display: inline; }
+}

@@ -1,8 +1,9 @@
-// End-to-end test for the Web tab (WEB-PLAN-2026-12-04.md, step 2): the map
+// End-to-end test for the Web tab (WEB-PLAN-2026-12-04.md, steps 2–4): the map
 // draws every node and tie, drag from the ＋ handle to link, edit a link and see
 // its history, undo and redo, add a node by double-click, threads, tags,
 // portraits, filters, focus and search, keyboard selection, the panel as an
-// overlay on narrower screens, and positions that survive a reload.
+// overlay on narrower screens, positions that survive a reload, phones, and
+// the player's read-only web with the Storyteller's "See as player…".
 // Starts the real server on a throwaway database and drives it in Chromium.
 // Usage: node tools/setting-web-ui-test.js [app dir]
 const { chromium } = require('playwright');
@@ -252,6 +253,53 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
       ok(await t.$eval('#web-panel', el => getComputedStyle(el).visibility === 'hidden'), `${w}px: ✕ closes it`);
       ok((await t.over()) <= 1, `${w}px: no sideways scroll`);
     }
+    // ── Step 4: the player's web and "See as player…" ──
+    {
+      const chron = (await p.api('POST', '/api/chronicles', { name: 'Chicago by Night', year: '1999', setting_id: s.id })).b;
+      const pl = await page({ width: 1280, height: 900 }, 'player');
+      await pl.goto(base + '/');
+      ok((await pl.api('POST', '/api/auth/signup', { username: 'mira', email: 'mira@example.test', password: 'pw-player' })).s === 201, 'player signs up');
+      const mira = (await pl.api('POST', '/api/characters', { name: 'Mira', character_type: 'awakened', is_draft: 1, join_code: chron.join_code })).b.id;
+      const L1 = (await p.api('POST', `${S}/links`, { a: { kind: 'cast', id: lodin.id }, b: { kind: 'pc', id: mira }, type: 'boon', hidden: true })).b.id;
+      const L2 = (await p.api('POST', `${S}/links`, { a: { kind: 'cast', id: lodin.id }, b: { kind: 'cast', id: ella.id }, type: 'lineage' })).b.id;
+      await p.api('PUT', `${S}/reveals`, { kind: 'cast', id: lodin.id, everyone: 1 });
+      await p.goto(`${base}/settings/${s.id}?tab=web`); await p.waitForSelector('#web-nodes .web-node');
+      await p.evaluate(id => SettingUI._webOpenLink(id), L1); await p.waitForSelector('#web-panel .setting-reveal[data-kind="link"]');
+      ok(/Lodin\s*→\s*Mira/.test(await p.textContent('#web-panel .web-panel-sub')), 'an open link names both its ends');
+      await p.selectOption(`#web-panel [data-rv-pc="${mira}"]`, '1'); await p.waitForTimeout(500);
+      ok((await p.api('GET', S)).b.players.reveals.some(r => r.kind === 'link' && r.entity_id === L1 && r.character_id === mira), 'ST: reveal a Storyteller-only link to one player from its panel');
+      await p.evaluate(() => SettingUI._webSelect(null));
+      await p.selectOption('#web-seeas', String(mira)); await p.waitForSelector('#web-view-host .web-node');
+      const seen = await p.$$eval('#web-view-host .web-node', ns => ns.map(n => n.dataset.node).sort());
+      ok(seen.join() === [`cast:${lodin.id}`, `pc:${mira}`].sort().join(), `See as player: only what Mira knows (${seen.join(', ')})`);
+      ok(!!(await p.$(`#web-view-host [data-edge="L:${L1}"]`)) && !(await p.$(`[data-edge="L:${L2}"]`)), 'See as player: the revealed link shows; a link to someone unknown does not');
+      ok(!(await p.$('#web-add')) && !(await p.$('#web-undo')) && /Mira/.test(await p.textContent('.web-asbar')), 'See as player: a banner and no editing tools');
+      const q0 = await at(p, `cast:${lodin.id}`); await p.mouse.click(q0.x, q0.y); await p.waitForTimeout(200);
+      ok(!(await p.$('.web-handle')) && !(await p.$('#web-panel .setting-reveal')) && /owes a boon to/.test(await p.textContent('#web-panel')), 'See as player: the panel reads the ties, nothing to change');
+      await p.click('#web-asback'); await p.waitForSelector('#web-add');
+      ok((await p.$$('#web-nodes .web-node')).length > seen.length, '← Back to the full web');
+      // The player's own page
+      const open = () => pl.evaluate(([c, m]) => { SettingPlayer._tab = 'web'; return SettingPlayer.open(c, m); }, [chron.id, mira]);
+      await pl.goto(base + '/'); await pl.waitForTimeout(800);   // the app picks up the new session
+      await open(); await pl.waitForSelector('#sp-web-host .web-node');
+      const mine = await pl.$$eval('#sp-web-host .web-node', ns => ns.map(n => n.dataset.node).sort());
+      ok(mine.join() === seen.join(), 'player: The Web tab shows the same map');
+      ok(!(await pl.$('#web-add')) && !(await pl.$('#web-undo')) && !(await pl.$('#web-seeas')), 'player: no editing tools');
+      const a = await at(pl, `cast:${lodin.id}`);
+      await pl.mouse.move(a.x, a.y); await pl.mouse.down(); await pl.mouse.move(a.x + 60, a.y + 90, { steps: 6 }); await pl.mouse.up(); await pl.waitForTimeout(900);
+      const before = await pl.evaluate(k => { const q = SettingPlayer._view._web.pos.get(k); return [Math.round(q.x), Math.round(q.y)]; }, `cast:${lodin.id}`);
+      await pl.reload(); await pl.waitForSelector('.setting-player'); await pl.waitForTimeout(400);
+      await open(); await pl.waitForTimeout(400);
+      await pl.waitForSelector('#sp-web-host .web-node');
+      const after = await pl.evaluate(k => { const q = SettingPlayer._view._web.pos.get(k); return [Math.round(q.x), Math.round(q.y)]; }, `cast:${lodin.id}`);
+      ok(before.join() === after.join(), `player: a node moved stays put in this browser (${before} / ${after})`);
+      ok((await pl.over()) <= 1, 'player: no sideways scroll');
+      await pl.setViewportSize({ width: 390, height: 844 }); await pl.waitForSelector('.web-ph-row');
+      ok((await pl.$$('.web-ph-row')).length === 2 && !(await pl.$('#web-ph-add')), 'player phone: the list of what they know, no ＋ Add');
+      await pl.click(`.web-ph-row[data-goto="cast:${lodin.id}"]`); await pl.waitForSelector('.web-ring');
+      ok(/owes a boon to/.test(await pl.textContent('.web-ph-node')) && (await pl.over()) <= 1, 'player phone: the ring and its ties');
+    }
+
     for (const theme of ['dark', 'light']) {
       await p.evaluate(t => App.applyTheme(t), theme); await p.waitForTimeout(100);
       ok((await p.over()) <= 1, `1440px ${theme}: no sideways scroll`);

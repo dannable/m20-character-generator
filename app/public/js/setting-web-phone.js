@@ -67,13 +67,15 @@ Object.assign(SettingUI, {
 
     // The bar: search and Add on the list; All, Back and Add on a node
     const prev = W.trail[W.trail.length - 1];
+    const add = this._webRO ? '' : '<button class="btn-primary btn-sm web-ph-add" id="web-ph-add">＋ Add</button>';
     $('#web-ph-bar').innerHTML = W.focusKey ? `
         <button class="btn-ghost btn-sm" id="web-ph-all">☰ All</button>
         ${prev ? `<button class="btn-ghost btn-sm web-ph-back" id="web-ph-back" aria-label="Back to ${escHtml(this._webNodeName(prev))}">‹ ${escHtml(this._webShort(this._webNodeName(prev), 16))}</button>` : ''}
-        <button class="btn-primary btn-sm web-ph-add" id="web-ph-add">＋ Add</button>` : `
+        ${add}` : `
         <input type="search" class="form-input web-search" id="web-q" placeholder="Find a faction, NPC, place…" aria-label="Find on the web" value="${escHtml(W.filter.q || '')}">
-        <button class="btn-primary btn-sm web-ph-add" id="web-ph-add">＋ Add</button>`;
-    $('#web-ph-add').addEventListener('click', () => this._webOpenAdd(this._webPhoneAddKind()));
+        ${add}${this._webRO ? '' : this._webSeeAsOptions()}`;
+    if (!this._webRO) this._webWireSeeAs();
+    $('#web-ph-add')?.addEventListener('click', () => this._webOpenAdd(this._webPhoneAddKind()));
     $('#web-ph-all')?.addEventListener('click', () => { W.focusKey = null; this._webSelect(null); $('#web-q')?.focus(); });
     $('#web-ph-back')?.addEventListener('click', () => {
       const k = W.trail.pop(); W.focusKey = k; W.sel = { type: 'node', key: k }; W.panel = null;
@@ -87,7 +89,7 @@ Object.assign(SettingUI, {
     // The page: the list, or the ring with the node's details under it
     const main = $('#web-ph-main');
     main.innerHTML = !W.focusKey ? this._webPhoneListHTML()
-      : `${this._webRingHTML(W.focusKey)}<div class="web-ph-node${sheet ? ' is-covered' : ''}">${sheet ? '' : this._webNodePanelHTML(W.focusKey)}</div>`;
+      : `${this._webRingHTML(W.focusKey)}<div class="web-ph-node${sheet ? ' is-covered' : ''}">${sheet ? '' : this._webRO ? this._webViewNodeHTML(W.focusKey) : this._webNodePanelHTML(W.focusKey)}</div>`;
 
     // The sheet
     const sh = $('#web-sheet'), panel = $('#web-panel');
@@ -106,6 +108,7 @@ Object.assign(SettingUI, {
   // ── The list ──────────────────────────────────────────────────────────────
   _webPhoneListHTML() {
     const g = this._webAll, q = (this._web.filter.q || '').trim().toLowerCase();
+    if (!g.nodes.length && this._webRO) return `<div class="web-ph-empty">${this._webViewEmptyHTML()}</div>`;
     if (!g.nodes.length) return `<div class="web-ph-empty"><p><strong>The web is empty.</strong></p>
       <p>Add a faction, an NPC, a place or a thread with <strong>＋ Add</strong>. The city wizard and “+ From a sourcebook” on the Factions tab fill it quickly.</p></div>`;
     const deg = new Map();
