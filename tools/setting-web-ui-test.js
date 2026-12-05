@@ -113,7 +113,9 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
     const lid = d.links[0].id;
 
     // ── Edit a link; history ──
-    await p.click(`#web-labels [data-edge="L:${lid}"]`, { force: true }); await p.waitForSelector('#wl-history li');
+    ok(await p.$eval(`#web-labels [data-edge="L:${lid}"]`, el => el.getAttribute('data-edge') !== null), 'the link has a clickable label on the map');
+    await p.evaluate(k => SettingUI._webSelect({ type: 'node', key: k }), LK);
+    await p.click(`#web-panel [data-edit-edge="L:${lid}"]`); await p.waitForSelector('#wl-history li');
     ok(/Link/.test(await p.textContent('#web-panel h3')) && await p.isVisible('#wl-delete'), 'click a link: its editor');
     await p.click('#web-panel .setting-dots .dot[data-v="2"]');
     await p.fill('#wl-hnote', 'She fled the city.');
@@ -127,7 +129,11 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
     ok((await p.api('GET', S)).b.links[0].strength === 5, 'Ctrl+Z undoes the strength change');
 
     // ── Standing ──
-    await p.click(`[data-edge="S:${Math.min(cam.id, sab.id)}:${Math.max(cam.id, sab.id)}"] .web-edge-hit`, { force: true }); await p.waitForSelector('#web-standing');
+    // Open the standing from the Camarilla's panel (a click on the line itself can land on a card)
+    await p.waitForTimeout(300);
+    await p.evaluate(k => SettingUI._webSelect({ type: 'node', key: k }), CK);
+    await p.click(`#web-panel [data-edit-edge="S:${Math.min(cam.id, sab.id)}:${Math.max(cam.id, sab.id)}"]`); await p.waitForSelector('#web-standing');
+    ok(await p.$eval(`[data-edge="S:${Math.min(cam.id, sab.id)}:${Math.max(cam.id, sab.id)}"]`, el => el.classList.contains('is-sel')), 'the standing line is highlighted while it is edited');
     await p.selectOption('#web-standing', '-2'); await p.click('#web-standing-save'); await p.waitForTimeout(500);
     ok((await p.api('GET', S)).b.relations[0].value === -2, 'edit a faction standing from the map');
 
@@ -192,6 +198,47 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
     await p.click('#web-thread-del'); await p.waitForTimeout(600);
     d = (await p.api('GET', S)).b;
     ok(!d.threads.length && !d.links.some(l => l.a.kind === 'thread'), 'delete a thread and its links');
+
+    // ── Phones: a list, one node in a ring, forms in a bottom sheet ──
+    {
+      const ph = await page({ width: 390, height: 844 }, 'phone');
+      const h3 = () => ph.textContent('.web-ph-node h3');
+      await ph.goto(base + '/'); await ph.api('POST', '/api/auth/login', { username: 'st', password: 'pw-web-test' });
+      await ph.goto(`${base}/settings/${s.id}?tab=web`); await ph.waitForSelector('.web-ph-row');
+      ok(!(await ph.$('#web-svg')) && (await ph.$$('.web-ph-row')).length === 6, 'phone: a list of every node instead of the map');
+      await ph.fill('#web-q', 'lod'); await ph.waitForTimeout(150);
+      ok((await ph.$$('.web-ph-row')).length === 1 && await ph.$eval('#web-q', el => document.activeElement === el), 'phone: the search narrows the list as you type');
+      await ph.click('.web-ph-row'); await ph.waitForSelector('.web-ring');
+      ok(/Lodin/.test(await h3()), 'phone: tapping a row shows that node');
+      const spots = await ph.$$eval('.web-ring-node', els => els.map(e => e.dataset.goto));
+      ok(spots.includes(CK) && spots.includes(EK) && spots.length === 2, `phone: its ties sit in a ring around it (${spots.join(', ')})`);
+      ok(!!(await ph.$('.web-ring-center image')), 'phone: the portrait sits in the middle');
+      ok(await ph.$$eval('.web-ring-node', els => els.every(e => e.getAttribute('tabindex') === '0' && /:/.test(e.getAttribute('aria-label')))), 'phone: ring nodes are focusable and say how they are tied');
+      await ph.click(`.web-ring-node[data-goto="${CK}"]`); await ph.waitForTimeout(150);
+      ok(/Camarilla/.test(await h3()) && /Lodin/.test(await ph.textContent('#web-ph-back')), 'phone: tapping a tie moves the ring there; ‹ Back names where you came from');
+      await ph.focus(`.web-ring-node[data-goto="${SK}"]`); await ph.keyboard.press('Enter'); await ph.waitForTimeout(150);
+      ok(/Sabbat/.test(await h3()), 'phone: Enter on a ring node moves too');
+      await ph.click('#web-ph-back'); await ph.waitForTimeout(150);
+      ok(/Camarilla/.test(await h3()), 'phone: ‹ Back goes back');
+      await ph.click('.web-ph-node [data-edit-edge^="S:"]'); await ph.waitForSelector('#web-standing');
+      ok(await ph.isVisible('#web-sheet') && !!(await ph.$('.web-ring')), 'phone: editing a tie opens a bottom sheet over the ring');
+      await ph.mouse.click(30, 30); await ph.waitForTimeout(150);
+      ok(!(await ph.isVisible('#web-sheet')) && /Camarilla/.test(await h3()), 'phone: tapping outside the sheet goes back to the node');
+      await ph.click('#web-node-link'); await ph.waitForSelector('#wl-b');
+      await ph.selectOption('#wl-b', `place:${ely.id}`); await ph.selectOption('#wl-type', 'secret'); await ph.click('#wl-save'); await ph.waitForTimeout(700);
+      ok((await ph.api('GET', S)).b.links.some(l => l.type === 'secret' && l.a.id === cam.id && l.b.kind === 'place'), 'phone: add a link from the sheet');
+      ok(!(await ph.isVisible('#web-sheet')) && /Camarilla/.test(await h3()), 'phone: …then land back on the node');
+      await ph.click('#web-ph-add'); await ph.waitForSelector('#wa-name');
+      ok(await ph.$eval('#wa-kind', el => el.value) === 'cast', 'phone: ＋ Add on a faction suggests an NPC');
+      await ph.fill('#wa-name', 'Annabelle'); await ph.click('#wa-save'); await ph.waitForTimeout(700);
+      ok(/Annabelle/.test(await h3()), 'phone: the new node opens in the ring');
+      ok((await ph.over()) <= 1, 'phone: no sideways scroll');
+      await ph.click('#web-ph-all'); await ph.waitForTimeout(150);
+      await ph.fill('#web-q', ''); await ph.waitForTimeout(150);
+      ok((await ph.$$('.web-ph-row')).length === 7, 'phone: ☰ All goes back to the whole list');
+      await ph.setViewportSize({ width: 1024, height: 768 });
+      ok(!!(await ph.waitForSelector('#web-svg', { timeout: 5000 }).catch(() => null)), 'turning the phone sideways switches to the map');
+    }
 
     // ── Narrower screens: the panel slides over the map ──
     for (const [w, hgt] of [[1024, 768], [768, 1024]]) {
