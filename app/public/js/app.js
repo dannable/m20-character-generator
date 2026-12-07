@@ -2555,12 +2555,24 @@ const App = {
         ${html || ''}
         <p class="delete-confirm-warn" role="alert"><strong>This cannot be undone.</strong></p>
         <label class="delete-confirm-type"><span>Type <strong>${escHtml(name)}</strong> to confirm</span>
-          <input type="text" id="modal-delete-name-input" class="form-input" autocomplete="off" spellcheck="false"></label>
+          <input type="text" id="modal-delete-name-input" class="form-input" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="modal-delete-name-state"></label>
+        <p class="delete-confirm-state" id="modal-delete-name-state" aria-live="polite"></p>
       </div>`, null, label, 'btn-danger');
-    const btn = $('#modal-confirm'), input = $('#modal-delete-name-input');
+    const btn = $('#modal-confirm'), input = $('#modal-delete-name-input'), state = $('#modal-delete-name-state');
+    // Forgiving match: case, runs of spaces and curly or straight quotes don't
+    // matter, so "toronto" confirms "Toronto". Checked on every way text can
+    // arrive (typing, paste, autofill, phone keyboards that compose words).
+    const norm = v => String(v || '').normalize('NFKC').replace(/[\u2018\u2019\u02bc]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/\s+/g, ' ').trim().toLocaleLowerCase();
+    const want = norm(name);
+    const check = () => {
+      const typed = norm(input.value), ok = !!want && typed === want;
+      btn.disabled = !ok;
+      state.textContent = ok ? 'That matches. The delete button is on.' : typed ? 'Not a match yet.' : '';
+      state.classList.toggle('is-match', ok);
+    };
     btn.disabled = true;
-    input.addEventListener('input', () => { btn.disabled = input.value.trim() !== name.trim(); });
-    input.addEventListener('keydown', e => { if (e.key === 'Enter' && !btn.disabled) btn.click(); });
+    for (const ev of ['input', 'keyup', 'change', 'paste', 'compositionend']) input.addEventListener(ev, () => setTimeout(check, 0));
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') { check(); if (!btn.disabled) btn.click(); } });
     btn.onclick = async () => {
       btn.disabled = true;
       try { await run(); this.closeModal(); }
