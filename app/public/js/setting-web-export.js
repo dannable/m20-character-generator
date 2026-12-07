@@ -71,7 +71,8 @@ Object.assign(SettingUI, {
     if (!svg || !vp || !this._webG?.nodes.length) throw new Error('There is nothing on the map to save.');
     const NS = 'http://www.w3.org/2000/svg';
     const root = document.documentElement, oldTheme = root.getAttribute('data-theme');
-    const groups = ['#web-edges', '#web-labels', '#web-nodes'].map(s => $(s));
+    // An inner map's border goes in too (on the city map there is none)
+    const groups = [...(W.scope ? ['#web-frame'] : []), '#web-edges', '#web-labels', '#web-nodes'].map(s => $(s)).filter(Boolean);
     // Drop on-screen-only states for the moment of copying (no repaint happens in between)
     const stripped = [];
     for (const g of groups) for (const el of g.querySelectorAll(this._WEB_EXPORT_TRANSIENT.map(c => '.' + c).join(','))) {
@@ -140,7 +141,8 @@ Object.assign(SettingUI, {
     const ox = (w - bounds.w) / 2;   // centre a narrow map under a wider title
     const year = s.year ? String(s.year) : '';
     const today = this._d.calendar?.now && this._date ? this._date(this._d.calendar.now) : '';
-    const subtitle = [year && !today ? year : '', today, this._opts?.who ? `as ${this._opts.who} knows it` : ''].filter(Boolean).join(' · ');
+    const where = W.scope ? `Inside ${this._webNodeName(W.scope)}` : '';
+    const subtitle = [where, year && !today ? year : '', today, this._opts?.who ? `as ${this._opts.who} knows it` : ''].filter(Boolean).join(' · ');
     const esc = t => escHtml(String(t ?? ''));
     let head = '', foot = '';
     if (key) {
@@ -193,7 +195,7 @@ Object.assign(SettingUI, {
         return val && val !== 'normal' && !(p === 'text-decoration' && /^none/.test(val)) ? `${p}:${val}` : '';
       }).filter(Boolean).join(';');
       if (style) c.setAttribute('style', style);
-      for (const att of ['class', 'tabindex', 'role', 'aria-label', 'data-node', 'data-edge', 'data-fit', 'data-wrap', 'data-full', 'data-h', 'data-custom', 'data-w']) c.removeAttribute(att);
+      for (const att of ['class', 'tabindex', 'role', 'aria-label', 'data-node', 'data-edge', 'data-fit', 'data-wrap', 'data-full', 'data-h', 'data-custom', 'data-w', 'data-ghost']) c.removeAttribute(att);
     }
     for (const c of drop) c.remove();
     return copy;

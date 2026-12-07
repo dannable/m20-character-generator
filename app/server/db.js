@@ -1196,6 +1196,11 @@ try { db.exec(`ALTER TABLE setting_threads ADD COLUMN deadline_shown INTEGER NOT
 // Card sizes on the Web: 0 is the kind's own size
 try { db.exec(`ALTER TABLE setting_layout ADD COLUMN w REAL NOT NULL DEFAULT 0`); } catch {}
 try { db.exec(`ALTER TABLE setting_layout ADD COLUMN h REAL NOT NULL DEFAULT 0`); } catch {}
+// Inner maps (a faction's own map, zoomed into from its card). scope: the map a
+// saved position belongs to ('' the city, 'faction:<id>' inside that faction);
+// home: where the Storyteller put the node by hand (NULL: with its faction).
+try { db.exec(`ALTER TABLE setting_layout ADD COLUMN scope TEXT NOT NULL DEFAULT ''`); } catch {}
+try { db.exec(`ALTER TABLE setting_layout ADD COLUMN home TEXT`); } catch {}
 // Initiative tracker (WEB-PLAN step 6d): one per session, as JSON
 try { db.exec(`ALTER TABLE chronicle_sessions ADD COLUMN initiative TEXT NOT NULL DEFAULT ''`); } catch {}
 

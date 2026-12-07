@@ -150,6 +150,8 @@ const threadOut = r => ({ ...r, tags: tagsOut(r.tags), steps: stepsOut(r.steps),
 // PUT /layout body: { nodes: [{ kind, id, x, y, pinned? }] } — positions on the map
 // How small and large a card on the Web can be made (pixels at 100%)
 const SIZE_LIMITS = { w: [150, 520], h: [50, 240] };
+// A map: '' is the city, 'faction:<id>' a faction's inner map
+const SCOPE_RE = /^(faction:[1-9]\d{0,9})?$/;
 function sanitizeLayout(body = {}) {
   const list = Array.isArray(body.nodes) ? body.nodes : null;
   if (!list) return { ok: false, error: 'Send the nodes to place.' };
@@ -158,14 +160,29 @@ function sanitizeLayout(body = {}) {
   for (const n of list) {
     const node = sanitizeNode(n);
     const x = Number(n?.x), y = Number(n?.y);
-    if (!node || !Number.isFinite(x) || !Number.isFinite(y)) continue;
+    if (!node) continue;
     const k = node.kind + ':' + node.id;
+    // Only where it shows (no position): { kind, id, home }
+    if (n.x === undefined && n.y === undefined && Object.prototype.hasOwnProperty.call(n, 'home')) {
+      const home = n.home === null ? null : (typeof n.home === 'string' && SCOPE_RE.test(n.home) ? n.home : undefined);
+      if (home === undefined || seen.has(k)) continue;
+      seen.add(k); out.push({ ...node, homeOnly: true, homeSet: true, home });
+      continue;
+    }
+    if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
     if (seen.has(k)) continue;
     seen.add(k);
     const clamp = v => Math.max(-1e5, Math.min(1e5, Math.round(v * 10) / 10));
     // A size is optional: left out, the card keeps the size it has; 0 goes back to the kind's own
     const size = (v, lo, hi) => (v === undefined || v === null ? null : Number(v) === 0 ? 0 : Number.isFinite(Number(v)) ? Math.max(lo, Math.min(hi, Math.round(Number(v)))) : null);
-    out.push({ ...node, x: clamp(x), y: clamp(y), pinned: n.pinned ? 1 : 0, w: size(n.w, SIZE_LIMITS.w[0], SIZE_LIMITS.w[1]), h: size(n.h, SIZE_LIMITS.h[0], SIZE_LIMITS.h[1]) });
+    // scope: which map the position is on (left out: unchanged). home: '' the
+    // city, 'faction:<id>' inside a faction, null back to automatic, left out unchanged
+    const scope = n.scope === undefined || n.scope === null ? null : (typeof n.scope === 'string' && SCOPE_RE.test(n.scope) ? n.scope : undefined);
+    if (scope === undefined) continue;
+    const homeSet = Object.prototype.hasOwnProperty.call(n || {}, 'home');
+    const home = homeSet && n.home !== null ? (typeof n.home === 'string' && SCOPE_RE.test(n.home) ? n.home : undefined) : null;
+    if (home === undefined) continue;
+    out.push({ ...node, x: clamp(x), y: clamp(y), pinned: n.pinned ? 1 : 0, w: size(n.w, SIZE_LIMITS.w[0], SIZE_LIMITS.w[1]), h: size(n.h, SIZE_LIMITS.h[0], SIZE_LIMITS.h[1]), scope, homeSet, home });
   }
   return { ok: true, value: out };
 }
@@ -173,5 +190,5 @@ function sanitizeLayout(body = {}) {
 module.exports = {
   LIMITS, SIZE_LIMITS, NODE_KINDS, LINK_TYPES, DIRECTIONS, THREAD_KINDS, THREAD_STATUS,
   sanitizeTags, tagsOut, sanitizeNode, sameNode, sanitizeLink, linkOut, linkChange, historyOut,
-  sanitizeThread, threadOut, stepsOut, sanitizeLayout,
+  sanitizeThread, threadOut, stepsOut, sanitizeLayout, SCOPE_RE,
 };

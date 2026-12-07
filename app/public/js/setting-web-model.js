@@ -44,7 +44,8 @@ const WebModel = {
   THREAD_STATUS: { open: 'Open', dormant: 'Dormant', resolved: 'Resolved' },
   SIZE: { faction: [236, 62], cast: [204, 56], place: [204, 56], thread: [204, 52], pc: [204, 56] },
   // A card's size: the one the Storyteller dragged it to (kept with its position), else its kind's
-  sizeOf(n, p) { return p && p.w > 0 && p.h > 0 ? [p.w, p.h] : this.SIZE[n.kind]; },
+  sizeOf(n, p) { return n.size ? n.size : p && p.w > 0 && p.h > 0 ? [p.w, p.h] : this.SIZE[n.kind]; },
+  GHOST: [184, 46],
 
   key: (kind, id) => kind + ':' + id,
   parseKey(k) { const i = k.indexOf(':'); return { kind: k.slice(0, i), id: +k.slice(i + 1) }; },
@@ -135,6 +136,148 @@ const WebModel = {
     }
     const t = this.TYPES[e.type] || this.TYPES.neutral;
     return !e.directed || outward ? t.from : t.to;
+  },
+
+  // ── Inner maps ────────────────────────────────────────────────────────────
+  // Every node lives on one map: '' (the city) or a faction's own map, named by
+  // that faction's key ('faction:12'). A sub-faction lives inside its parent; a
+  // person or place lives where its faction's card is (so the clans and their
+  // people are inside the Camarilla, while the Prince, a member of the
+  // Camarilla itself, stays on the city map with it). The Storyteller can put
+  // any node somewhere else by hand (layout.home). Returns Map key → map.
+  homes(d, g) {
+    const K = this.key, auto = new Map(), set = new Map();
+    for (const l of d.layout || []) if (l.home !== null && l.home !== undefined) set.set(K(l.kind, l.id), l.home);
+    for (const f of d.factions || []) auto.set(K('faction', f.id), f.parent_id ? K('faction', f.parent_id) : '');
+    const has = k => g.byKey.has(k);
+    const homes = new Map();
+    // A faction's map: its hand-picked one, else its parent's. One that is
+    // missing, or would put the faction inside itself, falls back to the city.
+    const raw = k => { const h = set.has(k) ? set.get(k) : auto.get(k) || ''; return h && h !== k && has(h) ? h : ''; };
+    for (const f of d.factions || []) {
+      const k = K('faction', f.id), h = raw(k), seen = new Set([k]);
+      let up = h, loop = false;
+      while (up) { if (seen.has(up)) { loop = true; break; } seen.add(up); up = raw(up); }
+      homes.set(k, loop ? '' : h);
+    }
+    const ownerHome = fid => (fid && has(K('faction', fid)) ? homes.get(K('faction', fid)) ?? '' : '');
+    const pick = (k, fallback) => { const h = set.get(k); return h !== undefined && (h === '' || has(h)) ? h : fallback; };
+    for (const k of d.cast || []) homes.set(K('cast', k.id), pick(K('cast', k.id), ownerHome(k.faction_id)));
+    for (const p of d.places || []) homes.set(K('place', p.id), pick(K('place', p.id), ownerHome(p.controller_id)));
+    for (const t of d.threads || []) homes.set(K('thread', t.id), pick(K('thread', t.id), ''));
+    for (const p of d.players?.pcs || []) homes.set(K('pc', p.id), '');
+    return homes;
+  },
+  // The maps from the city down to this one: ['', 'faction:3', 'faction:9']
+  chain(homes, scope) {
+    const out = [];
+    for (let s = scope, i = 0; s && i < 50; s = homes.get(s) || '', i++) out.unshift(s);
+    return ['', ...out];
+  },
+  // What a node looks like from a map: itself (it lives there), the card it is
+  // inside, or a ghost (it lives outside this map altogether)
+  rep(homes, key, scope) {
+    if (key === scope) return { kind: 'self', key };
+    for (let cur = key, i = 0; i < 50; i++) {
+      const h = homes.has(cur) ? homes.get(cur) : '';
+      if (h === scope) return cur === key ? { kind: 'here', key } : { kind: 'card', key: cur };
+      if (!h) return { kind: 'ghost', key: 'G:' + key, real: key };
+      cur = h;
+    }
+    return { kind: 'ghost', key: 'G:' + key, real: key };
+  },
+  // How many nodes live directly inside each faction's map
+  insideCounts(homes) {
+    const m = new Map();
+    for (const h of homes.values()) if (h) m.set(h, (m.get(h) || 0) + 1);
+    return m;
+  },
+  // The graph as seen from one map. g is the (filtered) whole graph; scope ''
+  // is the city. Ties from inside a card are gathered onto it, one line per
+  // pair ('V:' edges listing each tie in .via); ties to a node outside this map
+  // go to a ghost of it ('G:' keys) drawn round the edge.
+  level(g, homes, scope, all = g) {
+    const nodes = g.nodes.filter(n => (homes.get(n.key) ?? '') === scope);
+    const here = new Set(nodes.map(n => n.key));
+    const ghosts = new Map(), edges = [], via = new Map();
+    const where = k => { const h = homes.get(k); return h ? all.byKey.get(h)?.name || '' : ''; };
+    const ghostOf = k => {
+      if (!ghosts.has('G:' + k)) {
+        const n = all.byKey.get(k); if (!n) return null;
+        ghosts.set('G:' + k, { key: 'G:' + k, real: k, kind: n.kind, id: n.id, name: n.name, line: n.line, tags: [], gone: n.gone, status: '',
+          sub: k === scope ? 'This faction, as a whole' : `${n.sub && n.sub !== this.KINDS[n.kind] ? n.sub + ' · ' : ''}${where(k) ? 'in ' + where(k) : 'city map'}`, ghost: true, size: this.GHOST });
+      }
+      return 'G:' + k;
+    };
+    for (const e of g.edges) {
+      const ra = this.rep(homes, e.a, scope), rb = this.rep(homes, e.b, scope);
+      // A sub-faction's "part of" this faction, and membership in it, are what the map itself says
+      if ((ra.kind === 'self' || rb.kind === 'self') && e.src === 'structure') continue;
+      const outA = ra.kind === 'ghost' || ra.kind === 'self', outB = rb.kind === 'ghost' || rb.kind === 'self';
+      if (outA && outB) continue;
+      const inside = r => (here.has(r.key) ? r.key : null);
+      const a = outA ? 'G:' + (ra.real || ra.key) : inside(ra), b = outB ? 'G:' + (rb.real || rb.key) : inside(rb);
+      if (!a || !b || a === b) continue;
+      if (outA && !ghostOf(ra.real || ra.key)) continue;
+      if (outB && !ghostOf(rb.real || rb.key)) continue;
+      if (ra.kind === 'card' || rb.kind === 'card') {
+        const k = 'V:' + [a, b].sort().join('|');
+        if (!via.has(k)) via.set(k, { key: k, src: 'via', a, b, via: [] });
+        via.get(k).via.push(e);
+        continue;
+      }
+      edges.push(a === e.a && b === e.b ? e : { ...e, a, b, ghostOf: e });
+    }
+    for (const v of via.values()) {
+      const cats = new Map(); for (const e of v.via) cats.set(e.cat, (cats.get(e.cat) || 0) + 1);
+      const cat = [...cats.entries()].sort((x, y) => y[1] - x[1])[0][0];
+      const one = v.via.length === 1 ? v.via[0] : null;
+      edges.push({ ...v, cat, directed: false, strength: Math.min(5, v.via.length), hidden: v.via.every(e => e.hidden), value: one?.value,
+        label: one ? `⤷ ${this._inner(one, v, all)}: ${one.label}` : `⤷ ${v.via.length} ties from inside`, type: one?.type });
+    }
+    const gl = [...ghosts.values()];
+    const shown = [...nodes, ...gl];
+    // A search match inside a card lights the card up
+    let match = null;
+    if (g.match) {
+      match = new Set();
+      for (const k of g.match) { const r = this.rep(homes, k, scope); if (r.kind === 'here' || r.kind === 'card') match.add(r.key); }
+    }
+    return { nodes: shown, edges, byKey: new Map(shown.map(n => [n.key, n])), match, ghosts: gl, scope, real: nodes };
+  },
+  // The name at the inner end of a tie gathered onto a card
+  _inner(e, v, all) {
+    const k = e.a === v.a || e.a === v.b ? e.b : e.a;
+    const inner = [e.a, e.b].find(x => x !== v.a && x !== v.b && !('G:' + x === v.a || 'G:' + x === v.b)) || k;
+    return all.byKey.get(inner)?.name || '?';
+  },
+  // Where the ghosts go: round the outside of the map's own nodes, each on the
+  // side its partners are on, spread so they don't overlap. Returns Map key → {x, y}.
+  ghostLayout(lv, pos) {
+    const out = new Map(); if (!lv.ghosts.length) return out;
+    const b = this.bounds({ nodes: lv.real }, pos);
+    const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
+    const rx = (b.x1 - b.x0) / 2 + 190, ry = (b.y1 - b.y0) / 2 + 120;
+    const want = lv.ghosts.map((n, i) => {
+      let sx = 0, sy = 0, c = 0;
+      for (const e of lv.edges) {
+        const o = e.a === n.key ? e.b : e.b === n.key ? e.a : null; const p = o && pos.get(o);
+        if (p) { sx += p.x - cx; sy += p.y - cy; c++; }
+      }
+      const ang = c && (sx || sy) ? Math.atan2(sy / ry, sx / rx) : (i / lv.ghosts.length) * Math.PI * 2 - Math.PI / 2;
+      return { n, ang };
+    }).sort((p, q) => p.ang - q.ang);
+    // Keep neighbours on the ring at least a card apart
+    const gap = Math.min(Math.PI * 2 / want.length, (this.GHOST[0] + 24) / Math.max(rx, ry));
+    for (let r = 0; r < 4; r++) for (let i = 1; i < want.length; i++) if (want[i].ang - want[i - 1].ang < gap) want[i].ang = want[i - 1].ang + gap;
+    // On a rectangle just outside the faction's border (46 padding, 18 for its title), so
+    // a ghost never overlaps it, even at the corners
+    const hx = (b.x1 - b.x0) / 2 + 46 + this.GHOST[0] / 2 + 28, hy = (b.y1 - b.y0) / 2 + 64 + this.GHOST[1] / 2 + 24;
+    for (const w of want) {
+      const c = Math.cos(w.ang), sn = Math.sin(w.ang), t = Math.min(Math.abs(c) > 1e-6 ? hx / Math.abs(c) : Infinity, Math.abs(sn) > 1e-6 ? hy / Math.abs(sn) : Infinity);
+      out.set(w.n.key, { x: cx + c * t, y: cy + sn * t - 9, ghost: true });
+    }
+    return out;
   },
 
   // ── Layout ────────────────────────────────────────────────────────────────

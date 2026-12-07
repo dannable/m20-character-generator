@@ -55,7 +55,9 @@ const srv = app.listen(0, async () => {
     ok(r.s === 201, 'a goal with leverage, allies and targets');
     await j('POST', `${P}/events`, { title: 'Masquerade ball', date: '1999-10-31', kind: 'festival', faction_id: tor });
     await j('POST', `${P}/tables/entries`, { table: 'botch', line: 'vampire', text: '{self} is seen feeding.', weight: 2 });
-    await j('PUT', `${P}/layout`, { nodes: [{ kind: 'faction', id: cam, x: 120, y: -40, pinned: true }, { kind: 'pc', id: mira, x: 5, y: 5 }] });
+    await j('PUT', `${P}/layout`, { nodes: [{ kind: 'faction', id: cam, x: 120, y: -40, pinned: true }, { kind: 'pc', id: mira, x: 5, y: 5 },
+      { kind: 'faction', id: tor, x: 30, y: 30, scope: `faction:${cam}` }] });
+    await j('PUT', `${P}/layout`, { nodes: [{ kind: 'cast', id: lodin, home: `faction:${tor}` }] });
     const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
     ok((await j('PUT', `${P}/portraits/cast/${lodin}`, { data: 'data:image/png;base64,' + PNG })).s === 200, 'a portrait');
     const sid = db.prepare('SELECT setting_id FROM chronicles WHERE id = ?').get(c1).setting_id;
@@ -93,6 +95,8 @@ const srv = app.listen(0, async () => {
     ok(d.events.length === 1 && d.events[0].faction_id === F('Toreador').id, 'events');
     ok(d.calendar.now === '1999-10-12' && d.tables.custom.length === 1, 'calendar and the setting’s own table entries');
     ok(d.layout.some(n => n.kind === 'faction' && n.id === F('Camarilla').id && n.x === 120 && n.pinned), 'map layout');
+    ok(d.layout.some(n => n.kind === 'faction' && n.id === F('Toreador').id && n.scope === `faction:${F('Camarilla').id}`)
+      && d.layout.some(n => n.kind === 'cast' && n.home === `faction:${F('Toreador').id}`), 'inner maps: positions and hand-picked maps point at the new factions');
     ok(d.portraits?.some(p => p.kind === 'cast' && p.id === d.cast[0].id) ?? (await fetch(`${host}/api/living-settings/${nid}/setting/portraits/cast/${d.cast[0].id}`)).status === 200, 'the portrait came across');
     ok(db.prepare('SELECT COUNT(*) n FROM chronicles WHERE setting_id = ?').get(nid).n === 0 && db.prepare('SELECT COUNT(*) n FROM character_ties WHERE setting_id = ?').get(nid).n === 0, 'no chronicles or PC ties come with it');
     ok(db.prepare('SELECT COUNT(*) n FROM setting_factions WHERE setting_id = ?').get(sid).n === 3, 'the original is untouched');

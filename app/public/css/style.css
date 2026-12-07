@@ -12325,3 +12325,41 @@ html[data-theme="light"] .health-box.dmg-bashing { color: #2e5a8a; border-color:
 /* Typed-name delete: says whether what's typed matches yet */
 .delete-confirm-state { min-height: 1.3em; margin: .35rem 0 0; font-size: .9rem; color: var(--text-faint); }
 .delete-confirm-state.is-match { color: var(--danger); }
+
+/* ── The Web's inner maps (setting-web-levels.js) ─────────────────────────── */
+/* A faction with an inner map: a ▣ count on its top edge */
+.web-inner-badge rect { fill: var(--bg-deep); stroke: var(--line-color, var(--gold-mid)); stroke-width: 1.3; }
+.web-inner-badge text { fill: var(--line-color, var(--gold-mid)); font-family: var(--font-body); font-size: 11.5px; font-weight: 600; }
+.web-node:hover .web-inner-badge rect { fill: var(--bg-raised); }
+/* Outside this map: a dashed, paler card round the edge */
+.web-ghost .web-card { fill: var(--bg-deep); stroke-dasharray: 5 4; stroke: var(--line-color, var(--border-bright)); opacity: .9; }
+.web-ghost .web-name { font-size: 13.5px; fill: var(--text-mid); }
+.web-ghost .web-sub { font-size: 11.5px; font-style: italic; }
+.web-ghost .web-glyph { opacity: .8; }
+.web-ghost:hover .web-card, .web-ghost:focus-visible .web-card { stroke-dasharray: none; stroke: var(--gold-mid); }
+.web-ghost:focus-visible { outline: none; }
+.web-svg:not(.is-exporting) .web-ghost:focus-visible .web-card { stroke-width: 2.4; }
+.web-edge.is-out .web-edge-line { stroke-dasharray: 2 5; }
+.web-label.is-via rect { stroke-dasharray: 2 3; }
+.web-label.is-via text { font-style: italic; fill: var(--text-dim); }
+/* The faction's border on its own map */
+.web-frame-box { fill: var(--line-color, var(--gold-mid)); fill-opacity: .035; stroke: var(--line-color, var(--gold-mid)); stroke-opacity: .55; stroke-width: 1.6; stroke-dasharray: 10 6; }
+.web-frame-title { fill: var(--line-color, var(--gold-mid)); font-family: var(--font-heading); font-size: 16px; letter-spacing: .06em; opacity: .9; }
+/* The trail back out */
+.web-crumbs { position: absolute; left: .6rem; top: .6rem; display: flex; align-items: center; gap: .35rem; max-width: calc(100% - 1.2rem);
+  background: color-mix(in srgb, var(--bg-raised) 92%, transparent); border: 1px solid var(--border); border-radius: 999px; padding: .15rem .55rem .15rem .2rem; box-shadow: var(--shadow-sm, 0 2px 8px rgba(0,0,0,.25)); }
+.web-crumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.web-crumbs li { display: flex; align-items: center; min-width: 0; }
+.web-crumbs li + li::before { content: '›'; color: var(--text-faint); margin: 0 .35rem; }
+.web-crumb { background: none; border: 0; padding: .2rem .25rem; color: var(--gold-mid); font: inherit; font-size: .92rem; cursor: pointer; border-radius: 6px; min-height: 32px; }
+.web-crumb:hover, .web-crumb:focus-visible { color: var(--gold-bright); text-decoration: underline; }
+.web-crumb-here { color: var(--text-bright); font-weight: 600; font-size: .92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.web-crumb-up { display: inline-flex; align-items: center; justify-content: center; width: 32px; min-width: 32px; min-height: 32px; border-radius: 999px; padding: 0; font-size: 1.05rem; line-height: 1; letter-spacing: 0; text-transform: none; }
+.web-inner-row { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: .5rem .65rem; margin: .4rem 0 .6rem;
+  border: 1px dashed var(--line-color, var(--border-bright)); border-radius: 10px; }
+.web-shows-on { display: flex; align-items: center; gap: .5rem; margin: .2rem 0 .6rem; }
+.web-shows-on select { flex: 1 1 auto; min-width: 0; }
+.web-add-inside { margin: -.2rem 0 .5rem; }
+@media (prefers-reduced-motion: reduce) { #web-vp { transition: none; } }
+.web-ph-depth { padding-left: calc(var(--depth) * 1.1rem); position: relative; }
+.web-ph-depth::before { content: ''; position: absolute; left: calc(var(--depth) * 1.1rem - .55rem); top: .4rem; bottom: .4rem; border-left: 1px solid var(--border); }

@@ -7,7 +7,8 @@ Object.assign(SettingUI, {
   _webState() {
     if (!this._web || this._web.sid !== this._c.id) {
       this._web = { sid: this._c.id, pos: null, scale: 0.8, tx: 0, ty: 0, fitted: false, sel: null, focus: true,
-        filter: WebModel.defaultFilter(), panel: null, undo: [], redo: [], showFilters: false, focusKey: null, trail: [] };
+        filter: WebModel.defaultFilter(), panel: null, undo: [], redo: [], showFilters: false, focusKey: null, trail: [],
+        scope: '', ghost: new Map() };
     }
     return this._web;
   },
@@ -60,11 +61,12 @@ Object.assign(SettingUI, {
             ${this._webFilterCount() ? '<button class="btn-ghost btn-sm" id="web-filter-clear">Clear filters</button>' : ''}
           </div>
           <div class="web-canvas" id="web-canvas">
-            <svg id="web-svg" class="web-svg" role="group" aria-label="Map of ${escHtml(n.setting.name)}: drag to pan, scroll or pinch to zoom">
+            <svg id="web-svg" class="web-svg" role="group" aria-label="${escHtml(this._webMapLabel())}: drag to pan, scroll or pinch to zoom">
               <defs>${Object.keys(WebModel.CATS).map(c => `<marker id="web-arrow-${c}" class="web-arrow web-cat-${c}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>`).join('')}
                 <clipPath id="web-portrait-clip" clipPathUnits="objectBoundingBox"><circle cx=".5" cy=".5" r=".5"/></clipPath></defs>
-              <g id="web-vp"><g id="web-edges"></g><g id="web-labels"></g><g id="web-nodes"></g><g id="web-temp"></g></g>
+              <g id="web-vp"><g id="web-frame"></g><g id="web-edges"></g><g id="web-labels"></g><g id="web-nodes"></g><g id="web-temp"></g></g>
             </svg>
+            ${this._webCrumbsHTML()}
             <div class="web-empty" id="web-empty" hidden></div>
             <div class="web-zoom" aria-label="Zoom">
               <button class="btn-ghost btn-sm" id="web-zoom-in" aria-label="Zoom in">＋</button>
@@ -87,16 +89,18 @@ Object.assign(SettingUI, {
     const first = !W.pos;
     if (first) {
       W.pos = new Map();
-      for (const p of this._d.layout || []) W.pos.set(WebModel.key(p.kind, p.id), { x: p.x, y: p.y, vx: 0, vy: 0, pinned: !!p.pinned, w: p.w || 0, h: p.h || 0 });
+      for (const p of this._d.layout || []) W.pos.set(WebModel.key(p.kind, p.id), { x: p.x, y: p.y, vx: 0, vy: 0, pinned: !!p.pinned, w: p.w || 0, h: p.h || 0, scope: p.scope || '' });
     }
     // Forget positions of nodes that are gone
     for (const k of [...W.pos.keys()]) if (!this._webAll.byKey.has(k)) W.pos.delete(k);
+    this._webLevels();   // setting-web-levels.js: which map, and what is on it
     this._webWatchWidth();
     if (this._webPhone) return this._wireWebPhone();   // setting-web-phone.js
-    const fresh = WebModel.seed(this._webAll, W.pos);
+    const fresh = this._webSeedLevel();
     this._webDraw();
     this._webWireToolbar();
     this._webWireCanvas();
+    this._wireCrumbs();
     this._webPanel();
     if (fresh) this._webRun(fresh > 3 ? 320 : 120, true);
     else if (!W.fitted) this._webFit();
@@ -106,7 +110,7 @@ Object.assign(SettingUI, {
   // ── Drawing ───────────────────────────────────────────────────────────────
   _webDraw() {
     const W = this._web;
-    const g = this._webG = WebModel.filter(this._webAll, W.filter);
+    const g = this._webG = this._webLevelGraph();
     const empty = $('#web-empty');
     if (!this._webAll.nodes.length && this._webRO) {
       empty.hidden = false;
@@ -115,6 +119,8 @@ Object.assign(SettingUI, {
       empty.hidden = false;
       empty.innerHTML = `<p><strong>The map is empty.</strong> Add a faction, an NPC, a place or a thread with <strong>＋ Add</strong>, or double-click anywhere on the map.</p>
         <p class="setting-hint">The city wizard and "+ From a sourcebook" on the Factions tab fill it quickly.</p>`;
+    } else if (W.scope && !g.real.length && !this._webFilterCount()) {
+      empty.hidden = false; empty.innerHTML = this._webInnerEmptyHTML();
     } else if (!g.nodes.length) {
       empty.hidden = false; empty.innerHTML = '<p>Nothing matches the filters.</p>';
     } else empty.hidden = true;
@@ -123,12 +129,12 @@ Object.assign(SettingUI, {
     for (const e of g.edges) { const k = [e.a, e.b].sort().join('|'); if (!pairs.has(k)) pairs.set(k, []); pairs.get(k).push(e); }
     for (const list of pairs.values()) list.forEach((e, i) => { e.bend = (i - (list.length - 1) / 2) * 34 * (e.a < e.b ? 1 : -1); });
     $('#web-edges').innerHTML = g.edges.map(e => `
-      <g class="web-edge web-src-${e.src} web-cat-${e.cat}${e.hidden ? ' is-hidden' : ''}${e.value < 0 ? ' is-neg' : ''}" data-edge="${escHtml(e.key)}">
+      <g class="web-edge web-src-${e.src} web-cat-${e.cat}${e.hidden ? ' is-hidden' : ''}${e.value < 0 ? ' is-neg' : ''}${e.ghostOf ? ' is-out' : ''}" data-edge="${escHtml(e.key)}">
         <path class="web-edge-line" style="stroke-width:${e.src === 'structure' ? 1.4 : 1 + e.strength * 0.55}px"${e.directed ? ` marker-end="url(#web-arrow-${e.cat})"` : ''}/>
         <path class="web-edge-hit"/>
       </g>`).join('');
-    $('#web-labels').innerHTML = g.edges.filter(e => e.src === 'link').map(e => `
-      <g class="web-label web-cat-${e.cat}${e.hidden ? ' is-hidden' : ''}" data-edge="${escHtml(e.key)}"><rect rx="9" ry="9"/><text text-anchor="middle" dy="0.35em">${escHtml(this._webShort(e.label, 22))}</text></g>`).join('');
+    $('#web-labels').innerHTML = g.edges.filter(e => e.src === 'link' || e.src === 'via').map(e => `
+      <g class="web-label web-cat-${e.cat}${e.hidden ? ' is-hidden' : ''}${e.src === 'via' ? ' is-via' : ''}" data-edge="${escHtml(e.key)}"><rect rx="9" ry="9"/><text text-anchor="middle" dy="0.35em">${escHtml(this._webShort(e.label, e.src === 'via' ? 30 : 22))}</text>${e.src === 'via' ? `<title>${escHtml(this._webViaTitle(e))}</title>` : ''}</g>`).join('');
     $('#web-nodes').innerHTML = g.nodes.map(n => this._webNodeSVG(n)).join('');
     this._webFitText($('#web-nodes'));
     // Label widths, now the text exists
@@ -138,6 +144,7 @@ Object.assign(SettingUI, {
   },
   _webShort(s, n) { s = String(s || ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; },
   _webNodeSVG(n) {
+    if (n.ghost) return this._webGhostSVG(n);   // setting-web-levels.js
     const p = this._web.pos.get(n.key), custom = !!(p && p.w > 0 && p.h > 0);
     const [w, h] = WebModel.sizeOf(n, p);
     const pic = this._portraitUrl(n.kind, n.id);
@@ -156,6 +163,7 @@ Object.assign(SettingUI, {
             : `<text class="web-glyph" x="${cx}" y="0" text-anchor="middle" dy="0.35em">${glyph}</text>`}
       <text class="web-name" x="${tx}" y="-5" data-fit="${room}" data-wrap="1">${escHtml(n.name)}</text>
       <text class="web-sub" x="${tx}" y="13" data-fit="${room}">${escHtml(n.sub + status)}</text>
+      ${this._webInnerBadgeSVG(n, w, h)}
     </g>`;
   },
   // Back to the kind's own size, keeping the card's top-left corner where it is
@@ -259,13 +267,15 @@ Object.assign(SettingUI, {
   _webPositions() {
     const W = this._web, g = this._webG;
     if (!$('#web-svg')) return;   // the tab was left mid-animation
+    this._webPlaceGhosts();   // setting-web-levels.js
+    const at = k => W.pos.get(k) || W.ghost.get(k);
     for (const el of $$('#web-nodes .web-node')) {
-      const p = W.pos.get(el.dataset.node);
+      const p = at(el.dataset.node);
       if (p) el.setAttribute('transform', `translate(${p.x.toFixed(1)},${p.y.toFixed(1)})`);
     }
     const geo = new Map();
     for (const e of g.edges) {
-      const pa = W.pos.get(e.a), pb = W.pos.get(e.b); if (!pa || !pb) continue;
+      const pa = at(e.a), pb = at(e.b); if (!pa || !pb) continue;
       const [wa, ha] = this._webCardSize(e.a), [wb, hb] = this._webCardSize(e.b);
       const mx = (pa.x + pb.x) / 2, my = (pa.y + pb.y) / 2, dx = pb.x - pa.x, dy = pb.y - pa.y, d = Math.hypot(dx, dy) || 1;
       const cx = mx - dy / d * (e.bend || 0) * 2, cy = my + dx / d * (e.bend || 0) * 2;   // the control point
@@ -324,9 +334,12 @@ Object.assign(SettingUI, {
   _webFit(min = 0.6) {
     const W = this._web, svg = $('#web-svg'); if (!svg) return;
     const r = svg.getBoundingClientRect(); if (!r.width) return;
-    const b = WebModel.bounds(this._webG, W.pos), pad = 40;
-    W.scale = Math.max(min, Math.min(1.1, Math.min((r.width - pad * 2) / (b.x1 - b.x0 || 1), (r.height - pad * 2) / (b.y1 - b.y0 || 1))));
-    W.tx = r.width / 2 - (b.x0 + b.x1) / 2 * W.scale; W.ty = r.height / 2 - (b.y0 + b.y1) / 2 * W.scale;
+    const b = WebModel.bounds(this._webG, { get: k => W.pos.get(k) || W.ghost.get(k) }), pad = 40;
+    // On an inner map the border and its title reach past the cards, and the trail sits on top
+    if (W.scope && this._webG?.real?.length) { b.x0 -= 50; b.x1 += 50; b.y0 -= 70; b.y1 += 50; }
+    const top = W.scope ? 56 : 0;
+    W.scale = Math.max(min, Math.min(1.1, Math.min((r.width - pad * 2) / (b.x1 - b.x0 || 1), (r.height - top - pad * 2) / (b.y1 - b.y0 || 1))));
+    W.tx = r.width / 2 - (b.x0 + b.x1) / 2 * W.scale; W.ty = top + (r.height - top) / 2 - (b.y0 + b.y1) / 2 * W.scale;
     W.fitted = true;
     this._webView();
   },
@@ -345,8 +358,9 @@ Object.assign(SettingUI, {
     const W = this._web;
     cancelAnimationFrame(this._webRaf);
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduce || this._webAll.nodes.length > 250) {
-      WebModel.settle(this._webAll, W.pos, ticks); this._webPositions(); this._webClasses();
+    const lv = this._webLv;
+    if (reduce || lv.nodes.length > 250) {
+      WebModel.settle(lv, W.pos, ticks); this._webPositions(); this._webClasses();
       if (fitAfter) this._webFit(); this._webSaveLayout(); return;
     }
     let i = 0;
@@ -354,10 +368,10 @@ Object.assign(SettingUI, {
     const frame = () => {
       if (!$('#web-svg')) return;
       let moved = 0;
-      for (let k = 0; k < 3 && i < ticks; k++, i++) moved = WebModel.tick(this._webAll, W.pos, 1 - i / (ticks * 1.2));
+      for (let k = 0; k < 3 && i < ticks; k++, i++) moved = WebModel.tick(lv, W.pos, 1 - i / (ticks * 1.2));
       this._webPositions(); this._webClasses();
-      if (i < ticks && moved > 0.5 * this._webAll.nodes.length && $('#web-svg')) this._webRaf = requestAnimationFrame(frame);
-      else { WebModel.separate(this._webAll, W.pos); this._webPositions(); this._webClasses(); if (fitAfter) this._webFit(); this._webSaveLayout(); }
+      if (i < ticks && moved > 0.5 * lv.nodes.length && $('#web-svg')) this._webRaf = requestAnimationFrame(frame);
+      else { WebModel.separate(lv, W.pos); this._webPositions(); this._webClasses(); if (fitAfter) this._webFit(); this._webSaveLayout(); }
     };
     this._webRaf = requestAnimationFrame(frame);
   },
@@ -366,7 +380,7 @@ Object.assign(SettingUI, {
     const W = this._web, sid = this._c.id;
     this._webSaveT = setTimeout(() => {
       const nodes = [...W.pos.entries()].filter(([k]) => !keys || keys.includes(k))
-        .map(([k, p]) => ({ ...WebModel.parseKey(k), x: p.x, y: p.y, pinned: p.pinned, w: p.w || 0, h: p.h || 0 }));
+        .map(([k, p]) => ({ ...WebModel.parseKey(k), x: p.x, y: p.y, pinned: p.pinned, w: p.w || 0, h: p.h || 0, scope: p.scope || '' }));
       if (nodes.length && this._c?.id === sid) this._api('PUT', `${this._base()}/layout`, { nodes }).catch(() => {});
     }, 600);
   },
@@ -385,7 +399,7 @@ Object.assign(SettingUI, {
     }
     $('#web-save-img')?.addEventListener('click', () => this._webExportDialog());   // setting-web-export.js
     let qt;
-    $('#web-q').addEventListener('input', e => { clearTimeout(qt); qt = setTimeout(() => { W.filter.q = e.target.value; this._webG = WebModel.filter(this._webAll, W.filter); this._webClasses(); }, 120); });
+    $('#web-q').addEventListener('input', e => { clearTimeout(qt); qt = setTimeout(() => { W.filter.q = e.target.value; this._webG = this._webLevelGraph(); this._webClasses(); }, 120); });
     $('#web-q').addEventListener('keydown', e => {
       if (e.key !== 'Enter') return;
       const m = this._webG.match && [...this._webG.match][0];
@@ -405,7 +419,7 @@ Object.assign(SettingUI, {
     this._webWireSeeAs();
     $('#web-tidy').addEventListener('click', () => {
       const before = this._webSnapshot();
-      for (const p of W.pos.values()) if (!p.pinned) { p.x *= 0.3; p.y *= 0.3; }
+      for (const n of this._webLv.nodes) { const p = W.pos.get(n.key); if (p && !p.pinned) { p.x *= 0.3; p.y *= 0.3; } }
       this._webRun(300, true);
       this._webPush('Tidy', before);
     });
@@ -443,6 +457,7 @@ Object.assign(SettingUI, {
         drag = { kind: 'resize', key, start: p, left: q.x - w / 2, top: q.y - h / 2, before: this._webSnapshot([key]) };
       }
       else if (handle) drag = { kind: 'link', from: handle.dataset.handle, start: p };
+      else if (node && node.dataset.ghost) drag = { kind: 'ghost', key: node.dataset.ghost, start: p };
       else if (node) { const q = W.pos.get(node.dataset.node); drag = { kind: 'node', key: node.dataset.node, start: p, ox: q.x, oy: q.y, before: this._webSnapshot([node.dataset.node]) }; }
       else if (edge) drag = { kind: 'edge', key: edge.dataset.edge, start: p };
       else drag = { kind: 'pan', start: p, tx: W.tx, ty: W.ty };
@@ -486,6 +501,7 @@ Object.assign(SettingUI, {
       const d = drag; if (d.kind === 'pinch') { if (!ptrs.size) drag = null; return; }
       drag = null;
       if (d.kind === 'pan' && !d.moved) this._webSelect(null);
+      else if (d.kind === 'ghost') { if (!d.moved) this._webGoTo(d.key); }
       else if (d.kind === 'resize') { if (d.moved) { this._webSaveLayout([d.key]); this._webPush('Resize', d.before); } }
       else if (d.kind === 'node') {
         if (!d.moved) { this._webSelect({ type: 'node', key: d.key }); }
@@ -495,22 +511,29 @@ Object.assign(SettingUI, {
         $('#web-temp .web-temp-line')?.remove();
         const over = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-node]');
         $$('.web-node.is-target').forEach(x => x.classList.remove('is-target'));
-        if (over && over.dataset.node !== d.from) this._webOpenLink(null, { a: d.from, b: over.dataset.node });
+        const to = over && (over.dataset.ghost || over.dataset.node);
+        if (to && to !== d.from) this._webOpenLink(null, { a: d.from, b: to });
       }
     };
     svg.addEventListener('pointerup', end);
     svg.addEventListener('pointercancel', end);
     svg.addEventListener('dblclick', e => {
-      if (this._webRO) return;
-      const grip = e.target.closest('[data-resize]');
+      // The pointer was captured on press, so the event's target is the map
+      // itself: look up what is actually under the pointer
+      const under = document.elementFromPoint(e.clientX, e.clientY), hit = under && svg.contains(under) ? under : e.target;
+      const node = hit.closest('[data-node]');
+      if (this._webRO) { if (node && !node.dataset.ghost && this._webInsideOf(node.dataset.node)) this._webGo(node.dataset.node); return; }
+      const grip = hit.closest('[data-resize]');
       if (grip) return this._webResetSize(grip.dataset.resize);
-      const node = e.target.closest('[data-node]');
+      if (node?.dataset.ghost) return;
+      if (node && this._webInsideOf(node.dataset.node)) return this._webGo(node.dataset.node);   // into its inner map
       if (node) return this._webEditFull(node.dataset.node);
-      if (e.target.closest('[data-edge]')) return;
+      if (hit.closest('[data-edge]')) return;
       this._webOpenAdd('cast', world(pt(e)));
     });
     svg.addEventListener('keydown', e => {
       const node = e.target.closest?.('[data-node]');
+      if (node?.dataset.ghost && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); this._webGoTo(node.dataset.ghost); return; }
       if (node && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); this._webSelect({ type: 'node', key: node.dataset.node }); $('#web-panel')?.querySelector('h3')?.focus(); }
     });
     if (this._webKeys) document.removeEventListener('keydown', this._webKeys);
@@ -521,7 +544,8 @@ Object.assign(SettingUI, {
       if (this._webRO && (e.ctrlKey || e.metaKey)) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? this._webRedo() : this._webUndo(); }
       else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); this._webRedo(); }
-      else if (e.key === 'Escape' && W.sel) this._webSelect(null);
+      else if (e.key === 'Escape' && (W.sel || W.panel)) this._webSelect(null);
+      else if (e.key === 'Escape' && W.scope) this._webGo(this._webHomes.get(W.scope) || '', { from: W.scope });
       else if ((e.key === 'Delete' || e.key === 'Backspace') && W.sel && !this._webRO && $('#modal-overlay')?.style.display !== 'flex') {
         const btn = $('#web-node-del, #wl-delete, #web-standing-del, #web-struct-del');
         if (btn) { e.preventDefault(); btn.click(); }
@@ -618,6 +642,7 @@ Object.assign(SettingUI, {
   _webOverviewHTML() {
     const g = this._webAll, count = k => g.nodes.filter(n => n.kind === k).length;
     const alone = g.nodes.filter(n => !g.edges.some(e => e.a === n.key || e.b === n.key)).slice(0, 8);
+    if (this._web.scope) return this._webInnerOverviewHTML();   // setting-web-levels.js
     return `<div class="web-panel-body">
       ${this._webChecklistHTML()}
       <h3 tabindex="-1">The web</h3>
@@ -628,6 +653,7 @@ Object.assign(SettingUI, {
         <li>Click a node to see its ties. <strong>Drag</strong> it to move it; it stays where you put it.</li>
         <li>Drag from the <strong>＋</strong> beside a selected node onto another to link them.</li>
         <li>Double-click empty space to add a node there; double-click a node to edit it in full.</li>
+        <li>A faction marked <strong>▣</strong> has an inner map: double-click it to go inside. <kbd>Esc</kbd> comes back out.</li>
         <li>Scroll or pinch to zoom, drag the background to pan. <kbd>/</kbd> finds, <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes.</li>
       </ul>
       <h4>Key</h4>
@@ -662,6 +688,7 @@ Object.assign(SettingUI, {
         </div>
         ${['faction', 'cast', 'place', 'thread'].includes(n.kind) ? `<p class="web-known">${this._revealBadge(n.kind, n.id) || '<span class="setting-badge">Hidden from players</span>'}</p>` : ''}
         ${this._prepNodeHTML(n)}
+        ${this._webInnerNodeHTML(n)}
         <div class="web-node-acts">
           <button class="btn-primary btn-sm" id="web-node-link">＋ Link to…</button>
           <button class="btn-secondary btn-sm" id="web-node-edit">${n.kind === 'pc' ? 'Open sheet' : 'Edit details'}</button>
@@ -698,6 +725,7 @@ Object.assign(SettingUI, {
   },
   _webEntityUrl(n) { return { faction: 'factions', cast: 'cast', place: 'places', thread: 'threads' }[n.kind] ? `${this._base()}/${{ faction: 'factions', cast: 'cast', place: 'places', thread: 'threads' }[n.kind]}/${n.id}` : null; },
   _webEdgePanelHTML(key) {
+    if (key.startsWith('V:')) return this._webViaPanelHTML(key);   // setting-web-levels.js
     const e = this._webAll.edges.find(x => x.key === key);
     if (!e) return this._webOverviewHTML();
     if (e.src === 'link') { this._web.panel = { mode: 'link', id: e.ref.id }; return this._webLinkHTML(); }
@@ -785,10 +813,11 @@ Object.assign(SettingUI, {
         <label class="setting-block">Name<input class="form-input" id="wa-name" maxlength="120"></label>
         ${k === 'thread' ? `<label class="setting-block">Kind<select class="form-input" id="wa-tkind">${Object.entries(WebModel.THREAD_KINDS).map(([x, l]) => `<option value="${x}">${l}</option>`).join('')}</select></label>`
           : `<label class="setting-block">Game line${this._lineSelect('wa-line', this._web.filter.lines[0] || fs[0]?.line || 'mortal')}</label>`}
-        ${k === 'cast' ? `<label class="setting-block">Faction<select class="form-input" id="wa-faction"><option value="">— None —</option>${fs.map(f => `<option value="${f.id}">${escHtml(f.name)}</option>`).join('')}</select></label>
+        ${this._webAddInsideHTML(k)}
+        ${k === 'cast' ? `<label class="setting-block">Faction<select class="form-input" id="wa-faction"><option value="">— None —</option>${fs.map(f => `<option value="${f.id}"${f.id === this._webScopeId() ? ' selected' : ''}>${escHtml(f.name)}</option>`).join('')}</select></label>
           <label class="setting-block">Role or title<input class="form-input" id="wa-role" maxlength="120" placeholder="Prince, Sheriff, Acolyte…"></label>` : ''}
         ${k === 'faction' || k === 'place' ? `<label class="setting-block">Kind <small class="setting-hint">Optional</small><input class="form-input" id="wa-sub" maxlength="60" placeholder="${k === 'faction' ? 'Sect, clan, cabal, pack…' : 'Elysium, Node, caern, haven…'}"></label>` : ''}
-        ${k === 'place' ? `<label class="setting-block">Held by<select class="form-input" id="wa-holder"><option value="">— Nobody —</option>${fs.map(f => `<option value="${f.id}">${escHtml(f.name)}</option>`).join('')}</select></label>` : ''}
+        ${k === 'place' ? `<label class="setting-block">Held by<select class="form-input" id="wa-holder"><option value="">— Nobody —</option>${fs.map(f => `<option value="${f.id}"${f.id === this._webScopeId() ? ' selected' : ''}>${escHtml(f.name)}</option>`).join('')}</select></label>` : ''}
         ${k === 'cast' || k === 'place' ? this._genTextHTML(k) : ''}
         <div class="web-save-row"><button class="btn-primary" id="wa-save">Add</button><button class="btn-ghost" id="wa-cancel">Cancel</button></div>
         <p class="setting-hint">You can fill in the rest later with <strong>Edit details</strong>.</p>
@@ -798,7 +827,7 @@ Object.assign(SettingUI, {
   _webWirePanel() {
     const W = this._web, root = this._webPanelEl(); if (!root) return;
     $('#web-panel-close')?.addEventListener('click', () => this._webSelect(null));
-    if (!this._webPhone) $$('[data-goto]', root).forEach(b => b.addEventListener('click', () => { const k = b.dataset.goto; this._webSelect({ type: 'node', key: k }); this._webCenterOn(k); this._webFocusHead(); }));
+    if (!this._webPhone) $$('[data-goto]', root).forEach(b => b.addEventListener('click', () => this._webGoTo(b.dataset.goto)));
     if (this._webRO) return;
     this._wireChecklist();
     this._wirePrep();
@@ -809,6 +838,7 @@ Object.assign(SettingUI, {
     this._wireQuestSummary(root);
     if (W.panel?.mode === 'add') return this._webWireAdd();
     if (W.panel?.mode === 'link') return this._webWireLink();
+    this._wireInnerPanel(root);
     if (W.sel?.type === 'edge') return this._webWireStanding();
     if (W.sel?.type !== 'node') return;
     const n = this._webAll.byKey.get(W.sel.key); if (!n) return;
@@ -818,6 +848,7 @@ Object.assign(SettingUI, {
     $('#web-node-del')?.addEventListener('click', () => this._webDeleteNode(n));
     $('#web-node-size')?.addEventListener('click', () => this._webResetSize(n.key));
     $('#web-node-pin')?.addEventListener('click', () => { const p = W.pos.get(n.key); if (!p) return; p.pinned = !p.pinned; this._webSaveLayout([n.key]); this._webPanel(); });
+    this._wireInnerNode(n, root);
     const saveTags = async tags => { try { await this._api('PUT', url, { tags }); await this._reload(); this._render(); } catch (err) { toast(err.message, 'error'); } };
     $$('[data-untag]', root).forEach(b => b.addEventListener('click', () => saveTags((rec.tags || []).filter(t => t !== b.dataset.untag))));
     $('#web-tag-in')?.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.value.trim()) { e.preventDefault(); saveTags([...(rec.tags || []), e.target.value.trim()]); } });
@@ -927,12 +958,17 @@ Object.assign(SettingUI, {
       if (k === 'cast') { body.faction_id = $('#wa-faction').value || null; body.role = $('#wa-role').value; }
       if (k === 'faction' || k === 'place') body.kind = $('#wa-sub').value;
       if (k === 'place') body.controller_id = $('#wa-holder').value || null;
+      if (k === 'faction' && this._webScopeId()) body.parent_id = this._webScopeId();   // a sub-faction of the map's faction
       Object.assign(body, this._genTextBody(k));
       $('#wa-save').disabled = true;
       try {
         const r = await this._api('POST', `${this._base()}/${{ faction: 'factions', cast: 'cast', place: 'places', thread: 'threads' }[k]}`, body);
-        const key = WebModel.key(k, r.id);
-        if (P.at) { this._web.pos.set(key, { x: P.at.x, y: P.at.y, vx: 0, vy: 0, pinned: true }); await this._api('PUT', `${this._base()}/layout`, { nodes: [{ kind: k, id: r.id, ...P.at, pinned: true }] }).catch(() => {}); }
+        const key = WebModel.key(k, r.id), scope = this._web.scope;
+        // Added while inside a faction: it stays on this map, whatever its own faction says
+        const home = scope && k !== 'faction' ? { home: scope } : {};
+        if (P.at) { this._web.pos.set(key, { x: P.at.x, y: P.at.y, vx: 0, vy: 0, pinned: true, scope }); await this._api('PUT', `${this._base()}/layout`, { nodes: [{ kind: k, id: r.id, ...P.at, pinned: true, scope, ...home }] }).catch(() => {}); }
+        else if (home.home) await this._api('PUT', `${this._base()}/layout`, { nodes: [{ kind: k, id: r.id, ...home }] }).catch(() => {});
+        if (!P.at && home.home) this._web.pos.delete(key);
         this._web.panel = null; this._web.sel = { type: 'node', key };
         await this._reload(); this._render();
         this._webCenterOn(key);

@@ -393,7 +393,10 @@ function build(id, { name = '', year = '' } = {}) {
     goals: (s.goals || []).map(g => ({ faction_id: id_(g.faction), title: g.title, kind: g.kind || 'standard', scope: g.scope || 'significant',
       asset: g.asset, method: g.method, status: 'active', target_faction_id: g.target_faction ? id_(g.target_faction) : null,
       target_place_id: g.target_place ? id_(g.target_place) : null })),
-    layout: Object.entries(s.layout || {}).filter(([k]) => kindOf.has(k)).map(([k, [x, y]]) => ({ kind: kindOf.get(k), id: id_(k), x, y, pinned: 0 })),
+    // Hand-placed on the city map: a sub-faction placed there (Riven Stone's mill) stays
+    // there, not inside its parent, and its people and places follow it
+    layout: Object.entries(s.layout || {}).filter(([k]) => kindOf.has(k)).map(([k, [x, y]]) => ({ kind: kindOf.get(k), id: id_(k), x, y, pinned: 0,
+      ...(kindOf.get(k) === 'faction' && s.factions.find(f => f.key === k)?.parent ? { home: '' } : {}) })),
   };
 }
 
