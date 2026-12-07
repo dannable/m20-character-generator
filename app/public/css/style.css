@@ -12363,3 +12363,46 @@ html[data-theme="light"] .health-box.dmg-bashing { color: #2e5a8a; border-color:
 @media (prefers-reduced-motion: reduce) { #web-vp { transition: none; } }
 .web-ph-depth { padding-left: calc(var(--depth) * 1.1rem); position: relative; }
 .web-ph-depth::before { content: ''; position: absolute; left: calc(var(--depth) * 1.1rem - .55rem); top: .4rem; bottom: .4rem; border-left: 1px solid var(--border); }
+
+/* City wizard: sub-factions as folding trees (setting-wizard.js) */
+.wizard-cardwrap { position: relative; display: flex; flex-direction: column; min-width: 0; }
+.wizard-cardwrap[hidden] { display: none; }
+.wizard-cardwrap > .wizard-card { flex: 1 1 auto; }
+.wizard-cardwrap.has-kids > .wizard-card { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.wizard-cardwrap.is-context > .wizard-card { opacity: .6; }
+.wizard-fold { display: inline-flex; align-items: center; gap: .35rem; background: none; border: 0; color: var(--gold-mid); font: inherit; cursor: pointer; }
+.wizard-fold:hover, .wizard-fold:focus-visible { color: var(--gold-bright); }
+.wizard-fold:focus-visible { outline: 2px solid var(--gold-mid); outline-offset: 1px; border-radius: 4px; }
+.wizard-fold-i { display: inline-block; transition: transform .15s; font-size: .8em; }
+.wizard-fold[aria-expanded="true"] .wizard-fold-i { transform: rotate(90deg); }
+.wizard-card-fold { justify-content: flex-start; min-height: 36px; padding: .3rem .65rem; font-size: .82rem; background: var(--bg-deep);
+  border: 1px solid var(--border-dim); border-top: 0; border-radius: 0 0 var(--radius-sm) var(--radius-sm); }
+.wizard-cardwrap.has-kids > .wizard-card.picked + .wizard-card-fold { border-color: var(--gold-mid); }
+.wizard-fold-p { color: var(--text-dim); }
+.wizard-subtree { grid-column: 1 / -1; margin: .1rem 0 .35rem .6rem; padding: .5rem 0 .3rem .8rem; border-left: 2px solid var(--line-color, var(--border-bright)); }
+.wizard-subtree[hidden] { display: none; }
+/* The picked list */
+.wizard-pick-node { display: contents; }
+.wizard-pick-sub { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr)); gap: .4rem;
+  margin: 0 0 .2rem .5rem; padding: .35rem 0 .2rem .7rem; border-left: 2px solid var(--border-bright); }
+.wizard-pick-sub[hidden] { display: none; }
+.wizard-pick .wizard-fold { flex: none; min-width: 2.4rem; min-height: 36px; padding: 0 .3rem; font-size: .8rem; border-radius: var(--radius-sm); }
+.wizard-pick .wizard-fold-n { font-variant-numeric: tabular-nums; }
+/* Faces and goals: a faction's sub-factions, under its tab */
+.wizard-ftab-under { margin-left: .35rem; font-size: .72rem; color: var(--text-dim); }
+.wizard-subtabs { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin: .6rem 0 .2rem; padding: .5rem .6rem; background: var(--bg-deep); border: 1px solid var(--border-dim); border-radius: var(--radius-sm); }
+.wizard-subtabs-h { font-size: .8rem; color: var(--text-dim); margin-right: .25rem; }
+.wizard-subtab { background: var(--bg-raised); border: 1px solid var(--border-dim); border-radius: 999px; padding: .25rem .7rem; min-height: 32px; color: var(--text-mid); font: inherit; font-size: .85rem; cursor: pointer; }
+.wizard-subtab:hover { border-color: var(--gold-dim); }
+.wizard-subtab.active { border-color: var(--gold-mid); background: var(--gold-faint); color: var(--text-bright); }
+/* Standing: sub-factions folded under their faction */
+.wizard-rel-sub { grid-column: 1 / -1; margin: .2rem 0 .4rem; border-left: 2px solid var(--border-bright); padding-left: .7rem; }
+.wizard-rel-sub > summary { cursor: pointer; color: var(--gold-mid); font-size: .85rem; padding: .35rem 0; min-height: 32px; }
+.wizard-rel-subrows { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); column-gap: 1.5rem; }
+@media (max-width: 600px) {
+  .wizard-subtabs { display: none; }   /* the faction menu lists them all, nested */
+  .wizard-subtree { margin-left: .2rem; padding-left: .5rem; }
+  .wizard-pick-sub { margin-left: .2rem; padding-left: .45rem; }
+}
+@media (prefers-reduced-motion: reduce) { .wizard-fold-i { transition: none; } }
+.wizard-pick-node.has-kids > .wizard-pick { grid-column: 1 / -1; }   /* room for the fold beside a long name */

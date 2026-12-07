@@ -94,8 +94,34 @@ const SettingWizard = {
   _pick(list) { return list[Math.floor(Math.random() * list.length)]; },
   _lineOpts(sel) { return SettingData.LINE_ORDER.map(l => `<option value="${l}"${l === sel ? ' selected' : ''}>${escHtml(SettingData.LINES[l].label)}</option>`).join(''); },
   _facOpts(sel, blank = '—') {
-    return `<option value="">${escHtml(blank)}</option>` + this._w.factions.map(f => `<option value="${f.key}"${f.key === sel ? ' selected' : ''}>${escHtml(f.name)}</option>`).join('');
+    return `<option value="">${escHtml(blank)}</option>` + this._tree().map(([f, d]) => `<option value="${f.key}"${f.key === sel ? ' selected' : ''}>${'\u00a0\u00a0\u00a0'.repeat(d)}${escHtml(f.name)}</option>`).join('');
   },
+  // The picked factions as a tree: each sub-faction under the faction it is part
+  // of. [[faction, depth], …] in order; kids: parent key → its sub-factions.
+  _kidsMap() {
+    const m = new Map();
+    for (const f of this._w.factions) { const p = this._parentKey(f); if (p) { if (!m.has(p)) m.set(p, []); m.get(p).push(f); } }
+    return m;
+  },
+  _top() { return this._w.factions.filter(f => !this._parentKey(f)); },
+  _tree() {
+    const kids = this._kidsMap(), out = [], seen = new Set();
+    const walk = (f, d) => { if (seen.has(f.key)) return; seen.add(f.key); out.push([f, d]); (kids.get(f.key) || []).forEach(k => walk(k, d + 1)); };
+    this._top().forEach(f => walk(f, 0));
+    for (const f of this._w.factions) if (!seen.has(f.key)) walk(f, 0);
+    return out;
+  },
+  // Everything under a picked faction, at every level
+  _below(key) {
+    const kids = this._kidsMap(), out = [];
+    const walk = k => (kids.get(k) || []).forEach(f => { out.push(f); walk(f.key); });
+    walk(key);
+    return out;
+  },
+  _rootOf(key) { let f = this._fac(key); for (let i = 0; f && i < 20; i++) { const p = this._parentKey(f); if (!p) return f; f = this._fac(p); } return f; },
+  // The sourcebook factions under a template, at every level
+  _tplKids(id) { return SettingData._templates.factions.filter(t => t.parent === id && t.id !== id); },
+  _tplBelow(id) { const out = [], walk = i => this._tplKids(i).forEach(t => { if (!out.includes(t)) { out.push(t); walk(t.id); } }); walk(id); return out; },
   _assetOpts(sel, blank) {
     return (blank ? `<option value="">${escHtml(blank)}</option>` : '') + SettingData.ASSET_ORDER.map(a => `<option value="${a}"${a === sel ? ' selected' : ''}>${escHtml(SettingData.ASSETS[a].label)}</option>`).join('');
   },
@@ -213,10 +239,10 @@ const SettingWizard = {
       for (const l of w.city.lines) for (const id of this.CORE[l] || []) if (this._tpl(id)) this._addTemplate(id);
     }
     if (key === 'faces') {
-      for (const f of w.factions) if (!w.cast.some(k => k.faction === f.key && k.leader)) w.cast.push(this._sketch(f, true, false));
+      for (const f of this._top()) if (!w.cast.some(k => k.faction === f.key && k.leader)) w.cast.push(this._sketch(f, true, false));
     }
     if (key === 'goals') {
-      for (const f of w.factions) if (!w.goals[f.key]) w.goals[f.key] = this._defaultGoal(f);
+      for (const f of this._top()) if (!w.goals[f.key]) w.goals[f.key] = this._defaultGoal(f);
     }
   },
   _leave() {
@@ -224,12 +250,19 @@ const SettingWizard = {
   },
 
   // A row of tabs, one per faction, for the steps that work faction by faction
+  // Top-level factions only; the sub-factions of the one open sit in a row under it
   _facTabs(badge) {
-    const w = this._w;
-    if (!w.factions.some(f => f.key === this._tab)) this._tab = w.factions[0]?.key || '';
-    return `<div class="setting-tabs wizard-ftabs" role="tablist" aria-label="Factions">${w.factions.map(f => `<button class="setting-tab${f.key === this._tab ? ' active' : ''}" role="tab"
-      aria-selected="${f.key === this._tab}" data-ftab="${f.key}">${SettingUI._glyph(f.line)} ${escHtml(f.name)} <span class="wizard-ftab-badge">${badge(f)}</span></button>`).join('')}</div>
-      <div class="wizard-ftab-pick"><select class="form-input" id="wz-ftab-pick" aria-label="Faction">${w.factions.map(f => `<option value="${f.key}"${f.key === this._tab ? ' selected' : ''}>${escHtml(f.name)} (${badge(f)})</option>`).join('')}</select></div>`;
+    const w = this._w, top = this._top();
+    if (!w.factions.some(f => f.key === this._tab)) this._tab = top[0]?.key || w.factions[0]?.key || '';
+    const root = this._rootOf(this._tab), under = root ? this._tree().filter(([f]) => this._rootOf(f.key) === root && f !== root) : [];
+    return `<div class="setting-tabs wizard-ftabs" role="tablist" aria-label="Factions">${top.map(f => `<button class="setting-tab${f === root ? ' active' : ''}" role="tab"
+      aria-selected="${f === root}" data-ftab="${f.key}">${SettingUI._glyph(f.line)} ${escHtml(f.name)} <span class="wizard-ftab-badge">${badge(f)}</span>${this._below(f.key).length ? `<span class="wizard-ftab-under" title="${this._below(f.key).length} sub-factions">▣ ${this._below(f.key).length}</span>` : ''}</button>`).join('')}</div>
+      ${under.length ? `<div class="wizard-subtabs" role="group" aria-label="Inside ${escHtml(root.name)}">
+        <span class="wizard-subtabs-h">Inside ${escHtml(root.name)}</span>
+        <button class="wizard-subtab${root.key === this._tab ? ' active' : ''}" data-ftab="${root.key}" aria-pressed="${root.key === this._tab}">${escHtml(root.name)} itself <span class="wizard-ftab-badge">${badge(root)}</span></button>
+        ${under.map(([f, d]) => `<button class="wizard-subtab${f.key === this._tab ? ' active' : ''}" data-ftab="${f.key}" aria-pressed="${f.key === this._tab}" style="--depth:${d - 1}">${d > 1 ? '<span aria-hidden="true">› </span>' : ''}${escHtml(f.name)} <span class="wizard-ftab-badge">${badge(f)}</span></button>`).join('')}
+      </div>` : ''}
+      <div class="wizard-ftab-pick"><select class="form-input" id="wz-ftab-pick" aria-label="Faction">${this._tree().map(([f, d]) => `<option value="${f.key}"${f.key === this._tab ? ' selected' : ''}>${'\u00a0\u00a0\u00a0'.repeat(d)}${escHtml(f.name)} (${badge(f)})</option>`).join('')}</select></div>`;
   },
 
   // ── 1. The city ────────────────────────────────────────────────────────────
@@ -261,10 +294,24 @@ const SettingWizard = {
   },
 
   // ── 2. Who holds power ─────────────────────────────────────────────────────
-  _addTemplate(id) {
-    const t = this._tpl(id); if (!t || this._w.factions.some(f => f.template_id === id)) return;
-    const [lo, hi] = t.tier_range || [1, 3];
-    this._w.factions.push({ key: this._key('f'), template_id: id, name: t.name, line: t.line, kind: t.kind || '', tier: Math.round((lo + hi) / 2), stability_drop: 0 });
+  // Picking a faction picks its sub-factions too, at every level
+  _addTemplate(id, below = true) {
+    const t = this._tpl(id); if (!t) return 0;
+    let n = 0;
+    if (!this._w.factions.some(f => f.template_id === id)) {
+      const [lo, hi] = t.tier_range || [1, 3];
+      this._w.factions.push({ key: this._key('f'), template_id: id, name: t.name, line: t.line, kind: t.kind || '', tier: Math.round((lo + hi) / 2), stability_drop: 0 });
+      n++;
+    }
+    if (below) for (const k of this._tplBelow(id)) n += this._addTemplate(k.id, false);
+    return n;
+  },
+  // …and taking one away takes them with it
+  _removeTree(key) {
+    const under = this._below(key);
+    for (const f of under) this._removeFaction(f.key);
+    this._removeFaction(key);
+    return under.length;
   },
   _parentKey(f) {
     const t = this._tpl(f.template_id); if (!t?.parent) return '';
@@ -288,22 +335,30 @@ const SettingWizard = {
     return groups;
   },
   _pickedHTML() {
-    const w = this._w, n = w.factions.length;
+    const w = this._w, top = this._top(), n = top.length, all = w.factions.length, kids = this._kidsMap();
+    this._listOpen = this._listOpen || new Set();
+    const row = f => {
+      const t = this._tpl(f.template_id), [lo, hi] = t?.tier_range || [1, 5], under = this._below(f.key).length, open = this._listOpen.has(f.key);
+      return `<div class="wizard-pick wizard-chosen" data-fkey="${f.key}">
+            ${under ? `<button type="button" class="wizard-fold" data-lfold="${f.key}" aria-expanded="${open}" aria-controls="wz-lsub-${f.key}" title="${open ? 'Fold away' : 'Show'} its ${under} sub-faction${under === 1 ? '' : 's'}"><span class="wizard-fold-i" aria-hidden="true">▸</span><span class="wizard-fold-n">${under}</span></button>` : ''}
+            ${SettingUI._glyph(f.line)}
+            <input class="form-input" data-fname="${f.key}" value="${escHtml(f.name)}" maxlength="120" aria-label="Faction name">
+            <select class="form-input" data-ftier="${f.key}" aria-label="Tier" title="${t ? `Sourcebook size: Tier ${lo}${hi !== lo ? '–' + hi : ''}` : 'Tier'}">${[1, 2, 3, 4, 5].map(i => `<option value="${i}"${i === f.tier ? ' selected' : ''}${t && (i < lo || i > hi) ? ' class="wizard-off"' : ''}>T${i}</option>`).join('')}</select>
+            <button class="btn-ghost btn-sm wizard-x" data-fremove="${f.key}" aria-label="Remove ${escHtml(f.name)}${under ? ` and its ${under} sub-faction${under === 1 ? '' : 's'}` : ''}">✕</button>
+          </div>`;
+    };
+    const node = f => {
+      const ks = kids.get(f.key) || [];
+      return `<div class="wizard-pick-node${ks.length ? ' has-kids' : ''}">${row(f)}${ks.length ? `<div class="wizard-pick-sub" id="wz-lsub-${f.key}"${this._listOpen.has(f.key) ? '' : ' hidden'}>${ks.map(node).join('')}</div>` : ''}</div>`;
+    };
     return `<div class="wizard-picked-head">
         <h4 class="wizard-sub">In the city <span class="setting-count">${n}</span></h4>
+        ${all > n ? `<span class="setting-hint">and ${all - n} sub-faction${all - n === 1 ? '' : 's'} inside them</span>` : ''}
         ${n && n < 4 ? '<span class="setting-hint">Fewer than four: maybe not enough sides for a good conflict.</span>' : ''}
         ${n > 10 ? '<span class="setting-hint">More than ten is a lot to keep moving. Consider leaving some for later.</span>' : ''}
       </div>
       <div class="wizard-picked">
-        ${w.factions.map(f => {
-          const t = this._tpl(f.template_id), [lo, hi] = t?.tier_range || [1, 5];
-          return `<div class="wizard-pick wizard-chosen" data-fkey="${f.key}">
-            ${SettingUI._glyph(f.line)}
-            <input class="form-input" data-fname="${f.key}" value="${escHtml(f.name)}" maxlength="120" aria-label="Faction name">
-            <select class="form-input" data-ftier="${f.key}" aria-label="Tier" title="${t ? `Sourcebook size: Tier ${lo}${hi !== lo ? '–' + hi : ''}` : 'Tier'}">${[1, 2, 3, 4, 5].map(i => `<option value="${i}"${i === f.tier ? ' selected' : ''}${t && (i < lo || i > hi) ? ' class="wizard-off"' : ''}>T${i}</option>`).join('')}</select>
-            <button class="btn-ghost btn-sm wizard-x" data-fremove="${f.key}" aria-label="Remove ${escHtml(f.name)}">✕</button>
-          </div>`;
-        }).join('') || '<p class="setting-hint">None yet. Pick from the sourcebooks below, or add your own.</p>'}
+        ${top.map(node).join('') || '<p class="setting-hint">None yet. Pick from the sourcebooks below, or add your own.</p>'}
       </div>
       <div class="wizard-row wizard-custom">
         <input class="form-input" id="wz-cname" placeholder="Your own faction, e.g. the dockworkers’ union" maxlength="120" aria-label="Your own faction">
@@ -323,11 +378,23 @@ const SettingWizard = {
       <span class="wizard-card-sum">${escHtml(sum)}</span>
     </button>`;
   },
+  // The fold under a card: how many it holds, and how many of those are picked
+  _foldHTML(t, open, chosen) {
+    const below = this._tplBelow(t.id), n = below.length, p = below.filter(k => chosen.has(k.id)).length;
+    return `<button type="button" class="wizard-fold wizard-card-fold" data-fold="${t.id}" aria-expanded="${open}" aria-controls="wz-sub-${t.id}">
+      <span class="wizard-fold-i" aria-hidden="true">▸</span> ${n} inside<span class="wizard-fold-p" data-foldp="${t.id}">${p ? ` · ${p} picked` : ''}</span></button>`;
+  },
   _factionsHTML() {
     const w = this._w;
     const chosen = new Set(w.factions.map(f => f.template_id).filter(Boolean));
     if (!w.city.lines.includes(this._fline)) this._fline = w.city.lines[0];
-    const card = (t, depth, head, line) => this._cardHTML(t, depth, line, chosen.has(t.id));
+    this._pickOpen = this._pickOpen || new Set();
+    // A card, and under it (folded until opened) the factions it holds
+    const node = (t, d, l) => {
+      const kids = d < 6 ? this._tplKids(t.id) : [], open = this._pickOpen.has(t.id);
+      return `<div class="wizard-cardwrap${kids.length ? ' has-kids' : ''}">${this._cardHTML(t, 0, l, chosen.has(t.id))}${kids.length ? this._foldHTML(t, open, chosen) : ''}</div>
+        ${kids.length ? `<div class="wizard-subtree" id="wz-sub-${t.id}" data-sub="${t.id}"${open ? '' : ' hidden'}><div class="wizard-cards">${kids.map(k => node(k, d + 1, l)).join('')}</div></div>` : ''}`;
+    };
     const panes = w.city.lines.map(l => {
       const groups = this._groups(l);
       const total = groups.reduce((s, g) => s + g.members.length, 0);
@@ -335,7 +402,7 @@ const SettingWizard = {
         <h4 class="wizard-pane-h">${SettingUI._glyph(l)} ${escHtml(SettingData.LINES[l].label)}</h4>
         ${groups.map(g => `<section class="wizard-group">
           <h5 class="wizard-group-h">${g.head ? escHtml(g.head.name) + ' and its parts' : (groups.length > 1 ? 'Standing alone' : '')}</h5>
-          <div class="wizard-cards">${g.members.map(([t, d]) => card(t, d, g.head, l)).join('')}</div>
+          <div class="wizard-cards">${g.head ? node(g.head, 0, l) : g.members.map(([t]) => node(t, 0, l)).join('')}</div>
         </section>`).join('') || `<p class="setting-hint">No sourcebook factions for this line (${total}).</p>`}
       </div>`;
     }).join('');
@@ -360,8 +427,16 @@ const SettingWizard = {
       let any = false;
       $$('.wizard-pane', panes).forEach(p => {
         let n = 0;
-        $$('.wizard-card', p).forEach(c => { const hit = !q || c.dataset.search.includes(q); c.hidden = !hit; if (hit) n++; });
-        $$('.wizard-group', p).forEach(g => { g.hidden = !$$('.wizard-card', g).some(c => !c.hidden); });
+        $$('.wizard-cardwrap', p).forEach(c => { const card = $('.wizard-card', c), hit = !q || card.dataset.search.includes(q); c.hidden = !hit; c.classList.remove('is-context'); if (hit) n++; });
+        // Deepest first: a fold opens while searching if anything inside matches, and its card shows for context
+        [...$$('.wizard-subtree', p)].reverse().forEach(sub => {
+          const has = [...sub.querySelectorAll('.wizard-cardwrap')].some(c => !c.hidden);
+          sub.hidden = q ? !has : !this._pickOpen.has(sub.dataset.sub);
+          const wrap = sub.previousElementSibling;
+          if (q && has && wrap?.hidden) { wrap.hidden = false; wrap.classList.add('is-context'); }
+          const fold = wrap && $('[data-fold]', wrap); if (fold) fold.setAttribute('aria-expanded', !sub.hidden);
+        });
+        $$('.wizard-group', p).forEach(g => { g.hidden = !$$('.wizard-cardwrap', g).some(c => !c.hidden); });
         p.hidden = q ? !n : p.dataset.line !== this._fline;
         if (!p.hidden && n) any = true;
       });
@@ -377,18 +452,40 @@ const SettingWizard = {
     };
     // The picked strip redraws on its own so the browser keeps its place
     const redrawPicked = () => { $('#wz-picked').innerHTML = this._pickedHTML(); wirePicked(); counts(); };
-    const syncCard = id => { const c = $(`.wizard-card[data-tid="${id}"]`); if (c) { const on = w.factions.some(f => f.template_id === id); c.classList.toggle('picked', on); c.setAttribute('aria-pressed', on); } };
+    // Every card and fold count, after a pick that may have changed many at once
+    const syncCard = () => {
+      const chosen = new Set(w.factions.map(f => f.template_id).filter(Boolean));
+      $$('.wizard-card', panes).forEach(c => { const on = chosen.has(c.dataset.tid); c.classList.toggle('picked', on); c.setAttribute('aria-pressed', on); });
+      $$('[data-foldp]', panes).forEach(s => { const p = this._tplBelow(s.dataset.foldp).filter(k => chosen.has(k.id)).length; s.textContent = p ? ` · ${p} picked` : ''; });
+    };
     $$('.wizard-card', panes).forEach(c => c.addEventListener('click', () => {
-      const id = c.dataset.tid, have = w.factions.find(f => f.template_id === id);
-      if (have) this._removeFaction(have.key); else this._addTemplate(id);
-      syncCard(id); this._save(); redrawPicked();
+      const id = c.dataset.tid, have = w.factions.find(f => f.template_id === id), t = this._tpl(id);
+      if (have) {
+        const n = this._removeTree(have.key);
+        if (n) toast(`Removed ${t?.name || 'it'} and ${n} sub-faction${n === 1 ? '' : 's'} under it.`);
+      } else {
+        const n = this._addTemplate(id) - 1;
+        if (n > 0) toast(`Added ${t?.name || 'it'} with ${n} sub-faction${n === 1 ? '' : 's'}. Open “${this._tplBelow(id).length} inside” to leave some out.`);
+      }
+      syncCard(); this._save(); redrawPicked();
+    }));
+    $$('[data-fold]', panes).forEach(b => b.addEventListener('click', () => {
+      const id = b.dataset.fold, sub = $(`#wz-sub-${CSS.escape(id)}`); if (!sub) return;
+      const open = sub.hidden;
+      sub.hidden = !open; b.setAttribute('aria-expanded', open);
+      if (open) this._pickOpen.add(id); else this._pickOpen.delete(id);
     }));
     const wirePicked = () => {
       $$('[data-fname]').forEach(el => el.addEventListener('input', () => { this._fac(el.dataset.fname).name = el.value; this._save(); }));
       $$('[data-ftier]').forEach(el => el.addEventListener('change', () => { this._fac(el.dataset.ftier).tier = +el.value; this._save(); }));
       $$('[data-fremove]').forEach(b => b.addEventListener('click', () => {
-        const tid = this._fac(b.dataset.fremove)?.template_id;
-        this._removeFaction(b.dataset.fremove); this._save(); redrawPicked(); if (tid) syncCard(tid);
+        this._removeTree(b.dataset.fremove); this._save(); redrawPicked(); syncCard();
+      }));
+      $$('[data-lfold]').forEach(b => b.addEventListener('click', () => {
+        const k = b.dataset.lfold, sub = $(`#wz-lsub-${CSS.escape(k)}`); if (!sub) return;
+        const open = sub.hidden;
+        sub.hidden = !open; b.setAttribute('aria-expanded', open);
+        if (open) this._listOpen.add(k); else this._listOpen.delete(k);
       }));
       const add = () => {
         const name = $('#wz-cname').value.trim();
@@ -432,9 +529,11 @@ const SettingWizard = {
     if ((pa && (has(pa, 'allies', tb.id) || (pb && has(pa, 'allies', pb.id)))) || (pb && has(pb, 'allies', ta.id))) return { value: 1, why: 'their parents are allies' };
     return null;
   },
+  // The pairs worth a word from the books: top-level factions with each other, and
+  // sub-factions with their siblings (the clans with each other, not with every Tradition)
   _pairs() {
-    const f = this._w.factions, out = [];
-    for (let i = 0; i < f.length; i++) for (let j = i + 1; j < f.length; j++) out.push([f[i], f[j]]);
+    const f = this._w.factions, par = new Map(f.map(x => [x.key, this._parentKey(x)])), out = [];
+    for (let i = 0; i < f.length; i++) for (let j = i + 1; j < f.length; j++) if (par.get(f[i].key) === par.get(f[j].key)) out.push([f[i], f[j]]);
     return out;
   },
   THREADS: {
@@ -487,18 +586,30 @@ const SettingWizard = {
   _relPanelHTML() {
     const w = this._w, me = this._fac(this._focus);
     if (!me) return '<p class="setting-hint">No factions yet.</p>';
-    const others = w.factions.filter(f => f.key !== me.key).map(f => ({ f, r: this._rel(me.key, f.key) }))
-      .sort((x, y) => (Math.abs(y.r.value) - Math.abs(x.r.value)) || (y.r.value - x.r.value) || (!!y.r.note - !!x.r.note));
+    const order = (a, b) => (Math.abs(b.r.value) - Math.abs(a.r.value)) || (b.r.value - a.r.value) || (!!b.r.note - !!a.r.note);
+    const top = this._top().filter(f => f.key !== me.key).map(f => ({ f, r: this._rel(me.key, f.key) })).sort(order);
     const central = k => w.central.a && w.central.b && [w.central.a, w.central.b].includes(me.key) && [w.central.a, w.central.b].includes(k);
+    const rel = ({ f, r }) => `<div class="wizard-rel" data-other="${f.key}">
+        <button type="button" class="wizard-rel-name" data-goto="${f.key}" title="See it from ${escHtml(f.name)}">${SettingUI._glyph(f.line)} ${escHtml(f.name)}${central(f.key) ? ' <span class="wizard-tag wizard-tag-war">central conflict</span>' : ''}</button>
+        <select class="form-input wizard-rel-v ${SettingUI._relClass(r.value)}" data-relv aria-label="${escHtml(me.name)} and ${escHtml(f.name)}">${[3, 2, 1, 0, -1, -2, -3].map(n => `<option value="${n}"${n === r.value ? ' selected' : ''}>${SettingUI._signed(n)} ${SettingData.RELATION[n]}</option>`).join('')}</select>
+        <input class="form-input wizard-rel-note" data-reln value="${escHtml(r.note)}" placeholder="Why?" maxlength="300" aria-label="Why, ${escHtml(f.name)}">
+      </div>`;
+    // Under each faction, folded: its sub-factions (open if any is already set, or holds the one seen from)
+    const sub = (f, label = `inside ${f.name}`) => {
+      const under = this._below(f.key).filter(x => x.key !== me.key).map(x => ({ f: x, r: this._rel(me.key, x.key) })).sort(order);
+      if (!under.length) return '';
+      const set = under.filter(o => o.r.value || o.r.note).length;
+      return `<details class="wizard-rel-sub"${set || this._below(f.key).some(x => x.key === me.key) ? ' open' : ''}>
+        <summary>${under.length} ${escHtml(label)}${set ? ` <span class="setting-hint">· ${set} set</span>` : ''}</summary>
+        <div class="wizard-rel-subrows">${under.map(rel).join('')}</div></details>`;
+    };
+    // The one seen from, if it heads a tree: how it stands with its own sub-factions
+    const mine = this._parentKey(me) ? '' : sub(me, `inside ${me.name} itself`);
     return `<div class="wizard-focus">
         <label class="form-label" for="wz-focus">Seen from</label>
         <select class="form-input" id="wz-focus">${this._facOpts(me.key, '').replace('<option value="">' + '</option>', '')}</select>
       </div>
-      <div class="wizard-rels">${others.map(({ f, r }) => `<div class="wizard-rel" data-other="${f.key}">
-        <button type="button" class="wizard-rel-name" data-goto="${f.key}" title="See it from ${escHtml(f.name)}">${SettingUI._glyph(f.line)} ${escHtml(f.name)}${central(f.key) ? ' <span class="wizard-tag wizard-tag-war">central conflict</span>' : ''}</button>
-        <select class="form-input wizard-rel-v ${SettingUI._relClass(r.value)}" data-relv aria-label="${escHtml(me.name)} and ${escHtml(f.name)}">${[3, 2, 1, 0, -1, -2, -3].map(n => `<option value="${n}"${n === r.value ? ' selected' : ''}>${SettingUI._signed(n)} ${SettingData.RELATION[n]}</option>`).join('')}</select>
-        <input class="form-input wizard-rel-note" data-reln value="${escHtml(r.note)}" placeholder="Why?" maxlength="300" aria-label="Why, ${escHtml(f.name)}">
-      </div>`).join('') || '<p class="setting-hint">Add another faction to set how they get along.</p>'}</div>`;
+      <div class="wizard-rels">${top.map(o => rel(o) + sub(o.f)).join('') || (w.factions.length > 1 ? '' : '<p class="setting-hint">Add another faction to set how they get along.</p>')}${mine}</div>`;
   },
   _wireConflict() {
     const w = this._w;
@@ -656,6 +767,7 @@ const SettingWizard = {
     </div>`;
     const tabs = this._facTabs(f => { const n = w.cast.filter(k => k.faction === f.key && k.name.trim()).length; return n ? n : '–'; });
     const f = this._fac(this._tab);
+    if (f && !w.cast.some(k => k.faction === f.key && k.leader)) w.cast.push(this._sketch(f, true, false));
     const ks = f ? w.cast.filter(k => k.faction === f.key) : [];
     return `<p class="setting-hint">A face for each faction: its leader, and up to two others worth knowing. A name, a role and a line each of what they want, fear and hide is enough; flesh them out later in the Cast tab. <strong>Suggest</strong> fills any blanks, and a leader with no name is left out.</p>
       ${tabs}

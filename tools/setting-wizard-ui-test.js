@@ -75,14 +75,36 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       ok(await st.$eval('.wizard-card-sum', el => getComputedStyle(el).textTransform) === 'none', `${label}: faction summaries are not in capitals`);
       ok(parseFloat(await st.$eval('.wizard-card .wizard-tag', el => getComputedStyle(el).borderTopLeftRadius)) > 5, `${label}: a faction's kind reads as a tag`);
       ok(!(await st.$('.wizard-tier-hint')), `${label}: no tier descriptions in the list`);
-      await st.fill('#wz-fq', 'Brujah'); await st.waitForTimeout(150);
-      const brujah = await st.$('.wizard-card:visible');
-      ok(!!brujah, `${label}: the sourcebook search finds templates`);
-      if (brujah) {
-        const tid = await brujah.getAttribute('data-tid');
-        await brujah.click(); await st.waitForTimeout(150);
-        ok(await st.inputValue('#wz-fq') === 'Brujah' && await st.isVisible(`.wizard-card.picked[data-tid="${tid}"]`), `${label}: picking a faction keeps the search and the list where they were`);
-      }
+      // Sub-factions: the core's come with it, folded in the picker and the list
+      const tids = () => st.evaluate(() => SettingWizard._w.factions.map(f => f.template_id));
+      let have = await tids();
+      ok(['brujah', 'tremere', 'ventrue'].every(t => have.includes(t)), `${label}: the Camarilla arrives with its clans`);
+      ok(!(await st.isVisible('.wizard-card[data-tid="brujah"]')) && await st.getAttribute('[data-fold="camarilla"]', 'aria-expanded') === 'false', `${label}: the picker folds a faction's sub-factions away`);
+      ok(/12 inside · 12 picked/.test(await st.textContent('[data-fold="camarilla"]')), `${label}: the fold says how many are inside and picked`);
+      await st.click('[data-fold="camarilla"]');
+      ok(await st.isVisible('.wizard-card[data-tid="brujah"]') && await st.getAttribute('[data-fold="camarilla"]', 'aria-expanded') === 'true', `${label}: opening the fold shows them`);
+      await st.click('.wizard-card[data-tid="gargoyles"]'); await st.waitForTimeout(100);
+      ok(!(await tids()).includes('gargoyles') && /11 picked/.test(await st.textContent('[data-fold="camarilla"]')), `${label}: one sub-faction can be left out`);
+      const camKey = await st.evaluate(() => SettingWizard._w.factions.find(f => f.template_id === 'camarilla').key);
+      ok(!(await st.isVisible(`.wizard-chosen:has(input[value^="Brujah"])`)) && /11/.test(await st.textContent(`[data-lfold="${camKey}"]`)), `${label}: the list folds them under the Camarilla too`);
+      await st.click(`[data-lfold="${camKey}"]`);
+      ok(await st.isVisible(`.wizard-chosen:has(input[value^="Brujah"])`), `${label}: and opens to show them`);
+      ok(/sub-faction/.test(await st.textContent('.wizard-picked-head')), `${label}: the count says how many sub-factions are inside`);
+      // Picking a faction picks everything under it; taking it away takes them too
+      await st.click('[data-fline="vampire"]').catch(() => {});
+      await st.click('.wizard-card[data-tid="independents"]'); await st.waitForTimeout(150);
+      have = await tids();
+      ok(['independents', 'giovanni', 'true-brujah', 'ravnos'].every(t => have.includes(t)), `${label}: picking the Independents picks their clans`);
+      await st.click('.wizard-card[data-tid="independents"]'); await st.waitForTimeout(150);
+      have = await tids();
+      ok(!['independents', 'giovanni', 'ravnos'].some(t => have.includes(t)), `${label}: un-picking takes them away again`);
+      await st.click(`[data-fold="camarilla"]`);
+      await st.fill('#wz-fq', 'Giovanni'); await st.waitForTimeout(150);
+      ok(await st.isVisible('.wizard-card[data-tid="giovanni"]') && await st.$eval('.wizard-card[data-tid="independents"]', el => !el.closest('.wizard-cardwrap').hidden), `${label}: the search opens folds to its hits, showing where they sit`);
+      ok(!(await st.isVisible('.wizard-card[data-tid="brujah"]')), `${label}: …and hides what does not match`);
+      await st.click('.wizard-card[data-tid="giovanni"]'); await st.waitForTimeout(150);
+      ok(await st.inputValue('#wz-fq') === 'Giovanni' && await st.isVisible('.wizard-card.picked[data-tid="giovanni"]'), `${label}: picking a faction keeps the search and the list where they were`);
+      await st.click('.wizard-card[data-tid="giovanni"]'); await st.waitForTimeout(100);
       await st.fill('#wz-fq', '');
       await st.click('[data-fline="mortal"]'); await st.waitForTimeout(100);
       ok(await st.isVisible('.wizard-pane[data-line="mortal"]') && !(await st.isVisible('.wizard-pane[data-line="vampire"]')), `${label}: tabs switch between the game lines`);
@@ -145,8 +167,16 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       await next();
 
       // ── 5. Faces: each faction has a leader slot; Suggest fills it ──
-      ok((await st.$$('.wizard-ftabs [data-ftab]')).length === await st.$$eval('#wz-ftab-pick option', o => o.length) && (await st.$$('.wizard-ftabs [data-ftab]')).length === await st.evaluate(() => SettingWizard._w.factions.length), `${label}: a tab per faction`);
-      ok(await st.evaluate(() => SettingWizard._w.factions.every(f => SettingWizard._w.cast.some(k => k.faction === f.key && k.leader))), `${label}: a leader slot per faction`);
+      const tops = await st.evaluate(() => SettingWizard._top().length), alls = await st.evaluate(() => SettingWizard._w.factions.length);
+      ok((await st.$$('.wizard-ftabs [data-ftab]')).length === tops && await st.$$eval('#wz-ftab-pick option', o => o.length) === alls, `${label}: a tab per top-level faction`);
+      ok(await st.evaluate(() => SettingWizard._top().every(f => SettingWizard._w.cast.some(k => k.faction === f.key && k.leader))), `${label}: a leader slot per top-level faction`);
+      if (label === 'desktop') {
+        await st.click(`.wizard-ftabs [data-ftab="${camKey}"]`); await st.waitForTimeout(100);
+        ok(await st.isVisible('.wizard-subtabs') && (await st.$$('.wizard-subtabs [data-ftab]')).length === 12, `${label}: the Camarilla's tab shows its clans in a row under it`);
+        await st.click('.wizard-subtabs .wizard-subtab:has-text("Tremere")'); await st.waitForTimeout(100);
+        ok(await st.evaluate(() => { const f = SettingWizard._fac(SettingWizard._tab); return /Tremere/.test(f.name) && SettingWizard._w.cast.some(k => k.faction === f.key && k.leader); }), `${label}: opening a clan gives it a leader slot too`);
+        ok(await st.$eval('.wizard-ftabs .setting-tab.active', el => /Camarilla/.test(el.textContent)), `${label}: the Camarilla's tab stays lit`);
+      }
       ok((await st.$$('.wizard-face')).length === 1, `${label}: one faction's faces at a time`);
       await st.click('.wizard-face [data-ksuggest]'); await st.waitForTimeout(150);
       const first = await st.$eval('.wizard-face', el => ({ name: el.querySelector('[data-kf="name"]').value, wants: el.querySelector('[data-kf="wants"]').value }));
@@ -173,7 +203,7 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       await st.click('#wz-build'); await st.waitForSelector('.setting-page:not(.wizard-page)');
       const d = (await api('GET', `/api/living-settings/${sid}/setting`)).b;
       ok(d.factions.length >= 5 && d.places.length === 1 && d.cast.some(k => k.name === 'Ruth Abernathy'), `${label}: the city is built (${d.factions.length} factions, ${d.cast.length} cast)`);
-      const camF = d.factions.find(f => /Camarilla/.test(f.name)), anF = d.factions.find(f => /Anarch/.test(f.name));
+      const camF = d.factions.find(f => /Camarilla/.test(f.name) && !f.parent_id), anF = d.factions.find(f => /Anarch Movement/.test(f.name) && !f.parent_id);
       const war = d.relations.find(r => [r.faction_a, r.faction_b].sort().join() === [camF.id, anF.id].sort().join());
       ok(war?.value === -3 && /central conflict/.test(war.note), `${label}: the central conflict is a war`);
       ok(d.goals.some(g => g.faction_id === camF.id && g.target_faction_id === anF.id), `${label}: with goals aimed at each other`);

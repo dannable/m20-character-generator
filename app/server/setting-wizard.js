@@ -19,8 +19,9 @@ const S      = require('./setting');
 const Engine = require('../public/js/setting-engine');
 const Web    = require('./setting-web');
 
-const LIMITS = { factions: 40, relations: 400, places: 60, cast: 150, goals: 80, threads: 60, links: 400 };
-const MAX_DRAFT_BYTES = 400000;
+// Room for every sub-faction of a line's usual core (the Garou Nation alone holds 53)
+const LIMITS = { factions: 500, relations: 4000, places: 60, cast: 600, goals: 500, threads: 60, links: 400 };
+const MAX_DRAFT_BYTES = 1500000;
 
 const isEmpty = sid => !db.prepare('SELECT 1 FROM setting_factions WHERE setting_id = ? LIMIT 1').get(sid);
 
