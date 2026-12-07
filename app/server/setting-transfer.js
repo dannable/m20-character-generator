@@ -91,7 +91,7 @@ function exportSetting(sid, { portraits = false } = {}) {
 
 // ── Import ───────────────────────────────────────────────────────────────────
 // Returns { ok: true, id, skipped } or { ok: false, error }
-function importSetting(userId, data) {
+function importSetting(userId, data, { into = null } = {}) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return { ok: false, error: 'That is not a setting file.' };
   if (data.format !== FORMAT) return { ok: false, error: 'That is not a setting exported from this site.' };
   if (data.version !== VERSION) return { ok: false, error: `That file is from a newer version of the site (version ${data.version}).` };
@@ -103,7 +103,7 @@ function importSetting(userId, data) {
   const st = S.sanitizeSetting({ name: data.setting?.name, year: data.setting?.year, description: data.setting?.description });
   if (!st.ok) return st;
   // A copy beside the original is told apart by its name
-  const taken = new Set(db.prepare('SELECT name FROM settings WHERE user_id = ?').all(userId).map(r => r.name));
+  const taken = into ? new Set() : new Set(db.prepare('SELECT name FROM settings WHERE user_id = ?').all(userId).map(r => r.name));
   if (taken.has(st.value.name)) {
     const stem = st.value.name.slice(0, S.SETTING_LIMITS.name - 16);
     let n = 1, name = `${stem} (imported)`;
@@ -127,7 +127,12 @@ function importSetting(userId, data) {
     const cal = S.sanitizeCalendarRules(data.setting?.calendar_rules || {});
     const opts = Tables.sanitizeOptions(data.setting?.setting_options || {});
     const date = d => (S.sanitizeDate(d) || '');
-    newId = Number(db.prepare(`INSERT INTO settings (user_id, name, year, description, calendar_now, calendar_start, calendar_rules, setting_options)
+    if (into) {
+      // Into an existing setting (a starter city, step 7d): it keeps its own
+      // name, year, calendar and options; an empty description is filled
+      newId = into;
+      if (st.value.description) db.prepare(`UPDATE settings SET description = ? WHERE id = ? AND (description IS NULL OR description = '')`).run(st.value.description, into);
+    } else newId = Number(db.prepare(`INSERT INTO settings (user_id, name, year, description, calendar_now, calendar_start, calendar_rules, setting_options)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(userId, st.value.name, st.value.year || '', st.value.description || '',
       date(data.setting?.calendar_now), date(data.setting?.calendar_start), JSON.stringify(cal), JSON.stringify(opts)).lastInsertRowid);
     const sid = newId;

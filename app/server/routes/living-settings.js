@@ -14,6 +14,7 @@ const S       = require('../setting');
 const Wizard  = require('../setting-wizard');
 const Transfer = require('../setting-transfer');
 const Obsidian = require('../setting-obsidian');
+const Starters = require('../setting-starters');
 const workspace = require('./setting');
 
 const fail = (res, err) => { console.error(err); res.status(500).json({ error: 'Internal server error' }); };
@@ -93,6 +94,11 @@ settingsRouter.post('/import', express.json({ limit: '40mb', type: 'application/
   } catch (err) { fail(res, err); }
 });
 
+// Starter cities to begin a setting from (WEB-PLAN step 7d)
+settingsRouter.get('/starters', (req, res) => {
+  try { res.json(Starters.list()); } catch (err) { fail(res, err); }
+});
+
 // Every route below works on one setting the user may use
 settingsRouter.use('/:sid', (req, res, next) => {
   const s = getSetting(parseInt(req.params.sid, 10));
@@ -117,6 +123,23 @@ settingsRouter.get('/:sid/export', (req, res) => {
     res.set('Content-Type', 'application/json; charset=utf-8');
     res.set('Content-Disposition', `attachment; filename="${slug}.m20-setting.json"`);
     res.send(JSON.stringify(data, null, 1));
+  } catch (err) { fail(res, err); }
+});
+
+// Fill an empty setting from a starter city: POST { id }
+settingsRouter.post('/:sid/starter', (req, res) => {
+  try {
+    const data = Starters.build(String(req.body?.id || ''), { name: req.setting.name, year: req.setting.year || '' });
+    if (!data) return res.status(404).json({ error: 'There is no starter city by that name.' });
+    const sid = req.setting.id;
+    const used = ['setting_factions', 'setting_cast', 'setting_places', 'setting_threads']
+      .some(t => db.prepare(`SELECT 1 FROM ${t} WHERE setting_id = ? LIMIT 1`).get(sid));
+    if (used) return res.status(409).json({ error: 'A starter city only goes into an empty setting. This one already has factions, people, places or threads.' });
+    const r = Transfer.importSetting(req.session.userId, data, { into: sid });
+    if (!r.ok) return res.status(400).json({ error: r.error });
+    const count = t => db.prepare(`SELECT COUNT(*) AS n FROM ${t} WHERE setting_id = ?`).get(sid).n;
+    res.status(201).json({ ...summaryOut(getSetting(sid)), skipped: r.skipped,
+      added: { factions: count('setting_factions'), cast: count('setting_cast'), places: count('setting_places'), threads: count('setting_threads'), links: count('setting_links'), goals: count('setting_goals') } });
   } catch (err) { fail(res, err); }
 });
 

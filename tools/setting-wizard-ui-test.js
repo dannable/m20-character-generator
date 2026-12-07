@@ -48,7 +48,7 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       if (label === "desktop") ok(/No settings yet/.test(await st.textContent("#dashboard-setting-list")), `${label}: My Settings explains itself when empty`);
       await st.click('#btn-new-setting'); await st.waitForSelector('#ns-name');
       await st.fill('#ns-name', `Chicago ${label}`); await st.fill('#ns-year', '1999');
-      ok(await st.isChecked('input[name="ns-start"][value="starter"]') && await st.$$eval('input[name="ns-start"]', r => r.map(x => x.value).join()) === 'starter,books,empty,guided',
+      ok(await st.isChecked('input[name="ns-start"][value="starter"]') && await st.$$eval('input[name="ns-start"]', r => r.map(x => x.value).join()) === 'starter,city,books,empty,guided',
         `${label}: new settings start from the usual factions, with the sourcebooks, an empty map or the guided setup offered`);
       await st.check('input[name="ns-start"][value="guided"]');
       await st.click('#modal-confirm'); await st.waitForSelector('.wizard-page');

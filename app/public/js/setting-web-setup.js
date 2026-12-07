@@ -9,6 +9,7 @@ Object.assign(SettingUI, {
   // ── Starting a new setting ────────────────────────────────────────────────
   START_MODES: [
     ['starter', 'The usual factions', 'The core factions of each line, already standing with each other as the sourcebooks have it. You fill in the rest on the map.'],
+    ['city', 'A starter city', 'A small, ready-made city to make your own: factions, people, places, ties and a few plots to pull on.'],
     ['books', 'Pick from the sourcebooks', 'An empty map, with the sourcebook browser open on your lines.'],
     ['empty', 'An empty map', 'Start from nothing and add as you go.'],
     ['guided', 'Guided setup', 'The city wizard walks you through factions, conflicts, places, faces and goals, one step at a time.'],
@@ -20,18 +21,54 @@ Object.assign(SettingUI, {
       </fieldset>
       <fieldset class="form-group setting-start-modes"><legend class="form-label">How do you want to start?</legend>
         ${this.START_MODES.map(([k, label, hint], i) => `<label class="setting-start-mode"><input type="radio" name="${p}-start" value="${k}"${i === 0 ? ' checked' : ''}>
-          <span><strong>${escHtml(label)}</strong><small>${escHtml(hint)}</small></span></label>`).join('')}
+          <span><strong>${escHtml(label)}</strong><small>${escHtml(hint)}</small></span></label>
+          ${k === 'city' ? `<div class="setting-starters" id="${p}-cities" role="radiogroup" aria-label="Starter cities" hidden><p class="setting-hint">Loading…</p></div>` : ''}`).join('')}
       </fieldset>`;
+  },
+  // The starter cities (step 7d), as cards; the lines ticked above come first
+  async _startCitiesHTML(p) {
+    if (!this._starters) this._starters = await this._api('GET', '/api/living-settings/starters');
+    const want = $$(`input[name="${p}-line"]:checked`).map(x => x.value);
+    const score = s => s.lines.filter(l => want.includes(l)).length;
+    const list = [...this._starters].sort((a, b) => score(b) - score(a));
+    const c = s => [`${s.counts.factions} factions`, `${s.counts.cast} people`, `${s.counts.places} places`, `${s.counts.threads} plots`].join(' · ');
+    const lineLabel = l => SettingData.LINES[l]?.label || l;
+    return `<p class="setting-hint">Original cities, set wherever you named yours. Everything in them can be changed, and nothing is shown to players until you reveal it.</p>
+      <div class="setting-starter-list">${list.map(s => `<label class="setting-starter">
+        <input type="radio" name="${p}-city" value="${escHtml(s.id)}">
+        <span class="setting-starter-body"><strong class="setting-starter-title">${escHtml(s.title)}</strong>
+          <span class="setting-starter-lines">${s.lines.map(l => `<span class="setting-starter-line">${this._glyph(l)} ${escHtml(lineLabel(l))}</span>`).join('')}</span>
+          <span class="setting-starter-blurb">${escHtml(s.blurb)}</span>
+          <small class="setting-starter-counts">${c(s)}</small></span>
+      </label>`).join('')}</div>`;
   },
   _wireStartFields(p) {
     $$(`input[name="${p}-line"]`).forEach(cb => cb.addEventListener('change', () => cb.closest('.setting-start-line').classList.toggle('active', cb.checked)));
+    const box = $(`#${p}-cities`), lines = box?.closest('.setting-start-modes')?.parentElement.querySelector('.setting-start-lines');
+    if (!box) return;
+    const show = async () => {
+      const city = $(`input[name="${p}-start"]:checked`)?.value === 'city';
+      box.hidden = !city;
+      if (lines) lines.hidden = city;   // a starter city brings its own lines
+      if (!city) return;
+      if (box.dataset.ready) { (box.previousElementSibling || box).scrollIntoView({ block: 'start' }); return; }
+      try {
+        box.innerHTML = await this._startCitiesHTML(p); box.dataset.ready = '1';
+        (box.previousElementSibling || box).scrollIntoView({ block: 'start' });
+        $$(`input[name="${p}-city"]`, box).forEach(r => r.addEventListener('change', () =>
+          $$('.setting-starter', box).forEach(l => l.classList.toggle('active', l.querySelector('input').checked))));
+      } catch (err) { box.innerHTML = `<p class="error-msg">${escHtml(err.message)}</p>`; }
+    };
+    $$(`input[name="${p}-start"]`).forEach(r => r.addEventListener('change', show));
   },
   _readStart(p) {
-    return { lines: $$(`input[name="${p}-line"]:checked`).map(x => x.value), mode: $(`input[name="${p}-start"]:checked`)?.value || 'empty' };
+    return { lines: $$(`input[name="${p}-line"]:checked`).map(x => x.value), mode: $(`input[name="${p}-start"]:checked`)?.value || 'empty',
+      city: $(`input[name="${p}-city"]:checked`)?.value || '' };
   },
   // Problems with the choice, before anything is created
   _startProblem(st) {
     if ((st.mode === 'starter' || st.mode === 'books') && !st.lines.length) return 'Pick at least one game line, or start with an empty map.';
+    if (st.mode === 'city' && !st.city) return 'Choose a starter city.';
     return '';
   },
   // After the setting exists: fill it as chosen, then open it
@@ -42,6 +79,13 @@ Object.assign(SettingUI, {
         await SettingData.loadTemplates();
         const r = await this._api('POST', `/api/living-settings/${s.id}/wizard/build`, SettingWizard.starterPayload({ name: s.name, year: s.year || '', lines: st.lines }));
         toast(`Started with ${r.factions} faction${r.factions === 1 ? '' : 's'} and ${r.relations} standing${r.relations === 1 ? '' : 's'}.`, 'success');
+      } catch (err) { toast(err.message, 'error'); }
+    }
+    if (st.mode === 'city') {
+      try {
+        const r = await this._api('POST', `/api/living-settings/${s.id}/starter`, { id: st.city });
+        const t = this._starters?.find(x => x.id === st.city)?.title || 'the starter city', a = r.added;
+        toast(`Started from “${t}”: ${a.factions} factions, ${a.cast} people, ${a.places} places and ${a.threads} plots.`, 'success');
       } catch (err) { toast(err.message, 'error'); }
     }
     await this.open(s.id, { from, tab: 'web' });
