@@ -57,6 +57,18 @@ const srv = app.listen(0, async () => {
       const tpl = db.prepare("SELECT COUNT(*) n FROM setting_factions WHERE setting_id = ? AND template_id != ''").get(s.id).n;
       ok(tpl === src.factions.filter(f => f.template).length, `${st.id}: sourcebook factions keep their template`);
       ok(st.lines.every(l => settingLines.has(l)), `${st.id}: its lines are real game lines`);
+      // Hand-placed map: every node has a place, none overlaps another, and the setting keeps them
+      const SIZE = { faction: [236, 62], cast: [204, 56], place: [204, 56], thread: [204, 52] };
+      const nodes = [...src.factions.map(f => [f.key, 'faction']), ...src.cast.map(c => [c.key, 'cast']), ...src.places.map(x => [x.key, 'place']), ...src.threads.map(t => [t.key, 'thread'])];
+      ok(nodes.every(([k]) => Array.isArray(src.layout?.[k])) && Object.keys(src.layout).length === nodes.length, `${st.id}: every node has a hand-placed position`);
+      const box = ([k, kind]) => { const [w, h] = SIZE[kind], [x, y] = src.layout[k]; return [x - w / 2 - 8, x + w / 2 + 8, y - h / 2 - 8, y + h / 2 + 8]; };
+      const clash = [];
+      for (let i = 0; i < nodes.length; i++) for (let k = i + 1; k < nodes.length; k++) {
+        const A = box(nodes[i]), B = box(nodes[k]);
+        if (A[0] < B[1] && B[0] < A[1] && A[2] < B[3] && B[2] < A[3]) clash.push(`${nodes[i][0]}/${nodes[k][0]}`);
+      }
+      ok(!clash.length, `${st.id}: no two cards overlap${clash.length ? ' (' + clash.join(', ') + ')' : ''}`);
+      ok(db.prepare('SELECT COUNT(*) n FROM setting_layout WHERE setting_id = ? AND pinned = 0').get(s.id).n === nodes.length, `${st.id}: the map layout is saved, not pinned`);
       const again = await j('POST', `/api/living-settings/${s.id}/starter`, { id: st.id });
       ok(again.s === 409 && db.prepare('SELECT COUNT(*) n FROM setting_factions WHERE setting_id = ?').get(s.id).n === src.factions.length, `${st.id}: a second starter is refused, nothing doubles`);
     }

@@ -72,6 +72,10 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
         const n = await p.$$eval('#web-nodes .web-node', ns => ns.length);
         ok(n === 17, `${label}: the Web opens with the city on it (${n} nodes)`);
         ok(/Hal Dunmore/.test(await p.textContent('#web-nodes')) && /Started from “Crossroads”/.test(await p.textContent('body')), `${label}: the people are there, and a note says where they came from`);
+        const sid0 = await p.evaluate(() => SettingUI._c.id);
+        const lay = (await p.api('GET', `/api/living-settings/${sid0}/setting`)).b.layout;
+        const same = await p.evaluate(rows => rows.every(r => { const q = SettingUI._web.pos.get(r.kind + ':' + r.id); return q && Math.abs(q.x - r.x) < 0.5 && Math.abs(q.y - r.y) < 0.5; }), lay);
+        ok(lay.length === 17 && same, `${label}: the map opens with the hand-placed layout, not a fresh one`);
         await p.shot('web');
       } else {
         await p.waitForSelector('.web-ph-row, #web-nodes .web-node', { timeout: 15000 });
