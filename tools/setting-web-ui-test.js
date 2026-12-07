@@ -169,7 +169,7 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
     ok((await p.api('GET', S)).b.relations[0].value === -2, 'edit a faction standing from the map');
 
     // ── Add by double-click; threads; tags ──
-    const box = await p.$eval('#web-svg', el => { const r = el.getBoundingClientRect(); return { x: r.x + 40, y: r.y + r.height - 40 }; });
+    const box = await p.$eval('#web-svg', el => { el.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = el.getBoundingClientRect(); return { x: r.x + 40, y: r.y + r.height - 40 }; });
     await p.mouse.dblclick(box.x, box.y); await p.waitForSelector('#wa-name');
     await p.selectOption('#wa-kind', 'thread'); await p.waitForSelector('#wa-tkind');
     await p.fill('#wa-name', 'The missing Methuselah'); await p.selectOption('#wa-tkind', 'mystery');

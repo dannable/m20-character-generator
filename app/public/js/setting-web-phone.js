@@ -115,12 +115,22 @@ Object.assign(SettingUI, {
     for (const e of g.edges) { deg.set(e.a, (deg.get(e.a) || 0) + 1); deg.set(e.b, (deg.get(e.b) || 0) + 1); }
     const hit = n => !q || [n.name, n.sub, ...(n.tags || [])].some(s => String(s || '').toLowerCase().includes(q));
     const groups = Object.entries(WebModel.KINDS).map(([k, label]) => {
-      const ns = g.nodes.filter(n => n.kind === k && hit(n)).sort((a, b) => (a.gone - b.gone) || a.name.localeCompare(b.name));
+      let ns = g.nodes.filter(n => n.kind === k && hit(n)).sort((a, b) => (a.gone - b.gone) || a.name.localeCompare(b.name));
       if (!ns.length) return '';
+      // Factions as a tree: each sub-faction under the faction it lives inside
+      const homes = this._webHomes || WebModel.homes(this._d, g), depth = new Map();
+      if (k === 'faction') {
+        const set = new Set(ns.map(n => n.key)), out = [];
+        const walk = (parent, dp) => ns.filter(n => (homes.get(n.key) || '') === parent && !depth.has(n.key)).forEach(n => { depth.set(n.key, dp); out.push(n); walk(n.key, dp + 1); });
+        walk('', 0);
+        for (const n of ns) if (!depth.has(n.key)) { const h = homes.get(n.key); depth.set(n.key, set.has(h) ? 1 : 0); out.push(n); }
+        ns = out;
+      }
       return `<section class="web-ph-group"><h4>${label}s <span class="setting-count">${ns.length}</span></h4>
         <ul class="web-ph-list">${ns.map(n => {
           const d = deg.get(n.key) || 0;
-          return `<li><button class="web-ph-row${n.line ? ' setting-line-' + n.line : ''}${n.gone ? ' is-gone' : ''}" data-goto="${escHtml(n.key)}">
+          const dp = Math.min(depth.get(n.key) || 0, 4);
+          return `<li${dp ? ` class="web-ph-depth" style="--depth:${dp}"` : ''}><button class="web-ph-row${n.line ? ' setting-line-' + n.line : ''}${n.gone ? ' is-gone' : ''}" data-goto="${escHtml(n.key)}">
             ${this._webPhoneBadge(n)}
             <span class="web-ph-text"><span class="web-ph-name">${escHtml(n.name)}</span>${n.sub ? `<span class="web-ph-sub">${escHtml(n.sub)}${n.status ? ' · ' + escHtml(n.status) : ''}</span>` : ''}</span>
             <span class="web-ph-deg">${d ? `${d} tie${d === 1 ? '' : 's'}` : 'no ties'}</span></button></li>`;

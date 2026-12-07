@@ -145,6 +145,23 @@ const srv = app.listen(0, async () => {
       await j('PUT', `${P}/layout`, { nodes: [{ kind: 'faction', id: prince.id, x: 130, y: -40, w: 0, h: 0 }] });
       q = await at(); ok(q.w === 0 && q.h === 0, 'card size: 0 puts it back to the usual size');
     }
+    {
+      // Inner maps: which map a position is on, and a node's map picked by hand
+      const row = async (k, id) => (await j('GET', P)).b.layout.find(n => n.kind === k && n.id === id);
+      await j('PUT', `${P}/layout`, { nodes: [{ kind: 'cast', id: lodin.id, x: 10, y: 20, scope: `faction:${anarchs}` }] });
+      let q = await row('cast', lodin.id); ok(q.scope === `faction:${anarchs}` && q.home === null, 'layout: a position remembers its map; the map it shows on is automatic');
+      await j('PUT', `${P}/layout`, { nodes: [{ kind: 'cast', id: lodin.id, x: 11, y: 20 }] });
+      q = await row('cast', lodin.id); ok(q.x === 11 && q.scope === `faction:${anarchs}`, 'layout: moving it keeps its map');
+      r = await j('PUT', `${P}/layout`, { nodes: [{ kind: 'cast', id: lodin.id, home: `faction:${prince.id}` }] });
+      q = await row('cast', lodin.id); ok(r.b.saved === 1 && q.home === `faction:${prince.id}` && q.scope === '-' && q.x === 11, 'shows on: moved by hand; its old position no longer belongs to a map');
+      await j('PUT', `${P}/layout`, { nodes: [{ kind: 'cast', id: lodin.id, home: '' }] });
+      q = await row('cast', lodin.id); ok(q.home === '', 'shows on: the city map, by hand');
+      await j('PUT', `${P}/layout`, { nodes: [{ kind: 'cast', id: lodin.id, home: null }] });
+      q = await row('cast', lodin.id); ok(q.home === null, 'shows on: back to automatic');
+      r = await j('PUT', `${P}/layout`, { nodes: [{ kind: 'cast', id: lodin.id, home: 'faction:99999' }, { kind: 'faction', id: prince.id, home: `faction:${prince.id}` },
+        { kind: 'cast', id: lodin.id, x: 0, y: 0, scope: 'pc:3' }, { kind: 'cast', id: lodin.id, home: 'somewhere' }] });
+      ok(r.b.saved === 0, 'shows on: not a faction in this setting, the faction itself, or nonsense');
+    }
 
     // Reveals of threads and links
     r = await j('PUT', `${P}/reveals`, { kind: 'thread', id: proph, characters: { [mira]: 1 } });

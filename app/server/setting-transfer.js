@@ -76,7 +76,7 @@ function exportSetting(sid, { portraits = false } = {}) {
     events: all('setting_events', sid).map(e => pick(e, ['date', 'end_date', 'repeat', 'kind', 'title', 'body', 'public_text', 'faction_id'])),
     table_entries: all('setting_table_entries', sid).map(e => ({ table: e.table_key, line: e.line, text: e.text, weight: e.weight,
       methods: parse(e.methods, []), level: e.level, effects: parse(e.effects, []) })),
-    layout: db.prepare("SELECT node_kind kind, node_id id, x, y, pinned, w, h FROM setting_layout WHERE setting_id = ? AND node_kind != 'pc'").all(sid).map(r => ({ ...r, pinned: !!r.pinned })),
+    layout: db.prepare("SELECT node_kind kind, node_id id, x, y, pinned, w, h, scope, home FROM setting_layout WHERE setting_id = ? AND node_kind != 'pc'").all(sid).map(r => ({ ...r, pinned: !!r.pinned })),
   };
   if (portraits) {
     out.portraits = [];
@@ -220,8 +220,11 @@ function importSetting(userId, data, { into = null } = {}) {
       if (!id || !Number.isFinite(x) || !Number.isFinite(y) || placed.has(n.kind + id)) continue;
       placed.add(n.kind + id);
       const size = (v, [lo, hi]) => { v = Number(v); return Number.isFinite(v) && v > 0 ? Math.max(lo, Math.min(hi, Math.round(v))) : 0; };
-      db.prepare('INSERT INTO setting_layout (setting_id, node_kind, node_id, x, y, pinned, w, h) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-        .run(sid, n.kind, id, Math.max(-1e5, Math.min(1e5, x)), Math.max(-1e5, Math.min(1e5, y)), n.pinned ? 1 : 0, size(n.w, Web.SIZE_LIMITS.w), size(n.h, Web.SIZE_LIMITS.h));
+      // A map ('faction:<old id>') points at the new faction; one that isn't in the file falls back
+      const mapOf = v => { if (typeof v !== 'string' || !Web.SCOPE_RE.test(v)) return null; if (!v) return ''; const f = to('faction', +v.slice(8)); return f && !(n.kind === 'faction' && f === id) ? 'faction:' + f : null; };
+      const scope = n.scope === '-' ? '-' : mapOf(n.scope) ?? '', home = n.home === null || n.home === undefined ? null : mapOf(n.home);
+      db.prepare('INSERT INTO setting_layout (setting_id, node_kind, node_id, x, y, pinned, w, h, scope, home) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(sid, n.kind, id, Math.max(-1e5, Math.min(1e5, x)), Math.max(-1e5, Math.min(1e5, y)), n.pinned ? 1 : 0, size(n.w, Web.SIZE_LIMITS.w), size(n.h, Web.SIZE_LIMITS.h), scope, home);
     }
     return map;
   });

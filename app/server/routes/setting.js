@@ -292,7 +292,7 @@ function webPayload(cid) {
   const links = db.prepare('SELECT * FROM setting_links WHERE setting_id = ? ORDER BY id').all(cid)
     .filter(l => keys.has(l.a_kind + ':' + l.a_id) && keys.has(l.b_kind + ':' + l.b_id)).map(Web.linkOut);
   const threads = db.prepare('SELECT * FROM setting_threads WHERE setting_id = ? ORDER BY name').all(cid).map(Web.threadOut);
-  const layout = db.prepare('SELECT node_kind kind, node_id id, x, y, pinned, w, h FROM setting_layout WHERE setting_id = ?').all(cid)
+  const layout = db.prepare('SELECT node_kind kind, node_id id, x, y, pinned, w, h, scope, home FROM setting_layout WHERE setting_id = ?').all(cid)
     .filter(n => keys.has(n.kind + ':' + n.id)).map(n => ({ ...n, pinned: !!n.pinned }));
   const portraits = Portraits.list(cid).filter(p => keys.has(p.kind + ':' + p.id));
   return { threads, links, layout, portraits };
@@ -422,20 +422,31 @@ router.get('/portraits/:kind/:nid', (req, res) => {
   } catch (err) { fail(res, err); }
 });
 
-// PUT /layout { nodes: [{ kind, id, x, y, pinned, w?, h? }] } — positions (and card sizes) are upserted;
-// nodes not in this setting are skipped
+// PUT /layout { nodes: [{ kind, id, x, y, pinned, w?, h?, scope?, home? }] } — positions (and card
+// sizes) are upserted; nodes not in this setting are skipped. scope is the map the position is on;
+// home puts a node on a map by hand ('' the city, 'faction:<id>' inside one, null automatic).
 router.put('/layout', (req, res) => {
   try {
     const c = loadSetting(req); if (!c) return;
     const r = Web.sanitizeLayout(req.body);
     if (!r.ok) return res.status(400).json({ error: r.error });
     const keys = nodeKeys(c.id);
-    const ok = r.value.filter(n => keys.has(n.kind + ':' + n.id));
-    // A size left out (null) keeps the card's size
-    const up = db.prepare(`INSERT INTO setting_layout (setting_id, node_kind, node_id, x, y, pinned, w, h) VALUES (?, ?, ?, ?, ?, ?, COALESCE(?, 0), COALESCE(?, 0))
+    // A map must be one of this setting's factions (and a faction can't sit inside itself)
+    const mapOk = (s, n) => !s || (keys.has(s) && !(n.kind === 'faction' && s === 'faction:' + n.id));
+    const ok = r.value.filter(n => keys.has(n.kind + ':' + n.id) && mapOk(n.scope, n) && (!n.homeSet || n.home === null || mapOk(n.home, n)));
+    // A size or scope left out (null) keeps what the node has
+    const up = db.prepare(`INSERT INTO setting_layout (setting_id, node_kind, node_id, x, y, pinned, w, h, scope) VALUES (?, ?, ?, ?, ?, ?, COALESCE(?, 0), COALESCE(?, 0), COALESCE(?, ''))
                            ON CONFLICT(setting_id, node_kind, node_id) DO UPDATE SET x = excluded.x, y = excluded.y, pinned = excluded.pinned,
-                             w = COALESCE(?, setting_layout.w), h = COALESCE(?, setting_layout.h)`);
-    db.transaction(() => { for (const n of ok) up.run(c.id, n.kind, n.id, n.x, n.y, n.pinned, n.w, n.h, n.w, n.h); })();
+                             w = COALESCE(?, setting_layout.w), h = COALESCE(?, setting_layout.h), scope = COALESCE(?, setting_layout.scope)`);
+    const home = db.prepare('UPDATE setting_layout SET home = ? WHERE setting_id = ? AND node_kind = ? AND node_id = ?');
+    // Moved to another map by hand: its old position ('-') belongs to no map, so it is laid out afresh there
+    const moved = db.prepare(`INSERT INTO setting_layout (setting_id, node_kind, node_id, x, y, pinned, scope, home) VALUES (?, ?, ?, 0, 0, 0, '-', ?)
+                              ON CONFLICT(setting_id, node_kind, node_id) DO UPDATE SET scope = '-', pinned = 0, home = excluded.home`);
+    db.transaction(() => { for (const n of ok) {
+      if (n.homeOnly) { moved.run(c.id, n.kind, n.id, n.home); continue; }
+      up.run(c.id, n.kind, n.id, n.x, n.y, n.pinned, n.w, n.h, n.scope, n.w, n.h, n.scope);
+      if (n.homeSet) home.run(n.home, c.id, n.kind, n.id);
+    } })();
     res.json({ saved: ok.length, skipped: r.value.length - ok.length });
   } catch (err) { fail(res, err); }
 });

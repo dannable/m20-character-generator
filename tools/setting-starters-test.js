@@ -69,6 +69,9 @@ const srv = app.listen(0, async () => {
       }
       ok(!clash.length, `${st.id}: no two cards overlap${clash.length ? ' (' + clash.join(', ') + ')' : ''}`);
       ok(db.prepare('SELECT COUNT(*) n FROM setting_layout WHERE setting_id = ? AND pinned = 0').get(s.id).n === nodes.length, `${st.id}: the map layout is saved, not pinned`);
+      // A sub-faction hand-placed on the city map stays there, not folded into its parent
+      const subs = src.factions.filter(f => f.parent);
+      ok(!subs.length || db.prepare("SELECT COUNT(*) n FROM setting_layout WHERE setting_id = ? AND node_kind = 'faction' AND home = ''").get(s.id).n === subs.length, `${st.id}: its sub-factions stay on the city map`);
       const again = await j('POST', `/api/living-settings/${s.id}/starter`, { id: st.id });
       ok(again.s === 409 && db.prepare('SELECT COUNT(*) n FROM setting_factions WHERE setting_id = ?').get(s.id).n === src.factions.length, `${st.id}: a second starter is refused, nothing doubles`);
     }

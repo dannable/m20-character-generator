@@ -29,7 +29,7 @@ const WebView = {
         if (!opts.store) return;
         clearTimeout(this._webSaveT);
         this._webSaveT = setTimeout(() => {
-          const nodes = [...this._web.pos.entries()].filter(([, p]) => p.pinned).map(([k, p]) => ({ ...WebModel.parseKey(k), x: Math.round(p.x), y: Math.round(p.y), pinned: true }));
+          const nodes = [...this._web.pos.entries()].filter(([, p]) => p.pinned).map(([k, p]) => ({ ...WebModel.parseKey(k), x: Math.round(p.x), y: Math.round(p.y), pinned: true, scope: p.scope || '' }));
           try { localStorage.setItem('m20-web-view:' + key, JSON.stringify(nodes.slice(0, 400))); } catch {}
         }, 600);
       },
