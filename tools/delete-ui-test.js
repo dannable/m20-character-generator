@@ -127,6 +127,20 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
     await p.fill('#modal-delete-name-input', 'Lonely City'); await p.click('#modal-confirm'); await p.waitForTimeout(800);
     ok((await p.api('GET', `/api/living-settings/${lone.id}`)).s === 404 && !(await p.$(sett(lone.id))), 'the setting is deleted and its card goes');
 
+    // ── A setting with a city in it, from its own page, typed key by key ──
+    const city = (await p.api('POST', '/api/living-settings', { name: 'Toronto', year: '1999' })).b;
+    await p.api('POST', `/api/living-settings/${city.id}/starter`, { id: 'crossroads' });
+    await p.goto(`${base}/settings/${city.id}`); await p.waitForSelector('#setting-delete'); await p.waitForTimeout(500);
+    await p.click('#setting-delete'); await p.waitForSelector('#modal-delete-name-input');
+    const btnOff = () => p.$eval('#modal-confirm', b => b.disabled);
+    ok(await btnOff() && await p.evaluate(() => document.activeElement?.id) === 'modal-delete-name-input', 'setting page: the button starts off, and the name box has focus');
+    await p.keyboard.type('Toron', { delay: 20 });
+    ok(await btnOff() && /not a match/i.test(await p.textContent('#modal-delete-name-state')), 'part of the name: still off, and it says so');
+    await p.fill('#modal-delete-name-input', ''); await p.keyboard.type('  toronto ', { delay: 20 });
+    ok(!(await btnOff()) && /matches/i.test(await p.textContent('#modal-delete-name-state')), 'the name in lower case, with stray spaces, turns the button on');
+    await p.keyboard.press('Enter'); await p.waitForTimeout(900);
+    ok((await p.api('GET', `/api/living-settings/${city.id}`)).s === 404 && new URL(p.url()).pathname === '/', 'Enter deletes it and goes back to the main page');
+
     // ── A chronicle (still active) from its own page ──
     await p.goto(`${base}/chronicles/${kept.id}`); await p.waitForSelector('#btn-delete-chronicle');
     await p.click('#btn-delete-chronicle'); await p.waitForSelector('#modal-delete-name-input');

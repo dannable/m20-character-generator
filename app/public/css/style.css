@@ -12321,3 +12321,7 @@ html[data-theme="light"] .health-box.dmg-bashing { color: #2e5a8a; border-color:
 .setting-starter-blurb { color: var(--text-mid); line-height: 1.45; }
 .setting-starter-counts { color: var(--text-faint); }
 @media (max-width: 600px) { .setting-starters { margin-left: .4rem; } }
+
+/* Typed-name delete: says whether what's typed matches yet */
+.delete-confirm-state { min-height: 1.3em; margin: .35rem 0 0; font-size: .9rem; color: var(--text-faint); }
+.delete-confirm-state.is-match { color: var(--danger); }
