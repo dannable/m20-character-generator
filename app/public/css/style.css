@@ -11718,7 +11718,7 @@ html[data-theme="light"] .health-box.dmg-bashing { color: #2e5a8a; border-color:
   border-radius: var(--radius-lg); overflow: hidden; background: var(--bg-deep); }
 .web-main { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .web-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .5rem; padding: .5rem .6rem; border-bottom: 1px solid var(--border-dim); background: var(--bg-surface); }
-.web-search { flex: 1 1 12rem; max-width: 18rem; min-height: 34px; padding: .3rem .6rem; }
+.web-search { flex: 1 1 8rem; min-width: 7rem; max-width: 18rem; min-height: 34px; padding: .3rem .6rem; }
 .web-tool-sep { flex: 1 1 auto; }
 .web-add { position: relative; }
 .web-menu { position: absolute; left: 0; top: calc(100% + .3rem); z-index: var(--z-drawer, 50); display: flex; flex-direction: column; min-width: 10rem;
@@ -11751,8 +11751,8 @@ html[data-theme="light"] .health-box.dmg-bashing { color: #2e5a8a; border-color:
 .web-name { fill: var(--text-bright); font-family: var(--font-body); font-size: 15.5px; font-weight: 600; }
 .web-sub { fill: var(--text-dim); font-family: var(--font-body); font-size: 12.5px; }
 .web-kind-faction .web-name { font-family: var(--font-heading); font-size: 14px; letter-spacing: .02em; fill: var(--gold-bright); }
-.web-node:hover .web-card { stroke: var(--gold-mid); }
-.web-node:focus-visible .web-card { stroke: var(--gold-bright); stroke-width: 2.5; }
+.web-svg:not(.is-exporting) .web-node:hover .web-card { stroke: var(--gold-mid); }
+.web-svg:not(.is-exporting) .web-node:focus-visible .web-card { stroke: var(--gold-bright); stroke-width: 2.5; }
 .web-node.is-sel .web-card { stroke: var(--gold-bright); stroke-width: 2.5; filter: drop-shadow(0 0 6px rgba(var(--gold-rgb, 201, 168, 76), .45)); }
 .web-node.is-target .web-card { stroke: var(--success); stroke-width: 2.5; }
 .web-node.is-gone { opacity: .55; }
@@ -12296,3 +12296,9 @@ html[data-theme="light"] .health-box.dmg-bashing { color: #2e5a8a; border-color:
 .chron-st-remove { margin-left: auto; font-size: .85rem; }
 .chron-st-pending .chron-st-name { font-style: italic; }
 .chron-st-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+
+/* ── The Web map as an image (step 7c) ── */
+.web-export-form { display: grid; gap: .8rem; }
+.web-export-set { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; align-items: center; }
+.web-export-set legend { width: 100%; margin-bottom: .2rem; }
+.web-export-form .settings-hint { margin: 0; }

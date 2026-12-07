@@ -49,6 +49,7 @@ Object.assign(SettingUI, {
             <button class="btn-ghost btn-sm" id="web-redo" title="Redo (Ctrl+Y)" aria-label="Redo"${W.redo.length ? '' : ' disabled'}>↷</button>`}
             <button class="btn-ghost btn-sm" id="web-tidy" title="Lay out the nodes you haven't placed yourself">Tidy</button>
             <button class="btn-ghost btn-sm" id="web-fit" title="Fit the map to the screen">Fit</button>
+            <button class="btn-ghost btn-sm" id="web-save-img" title="Save the map as a PNG image or a PDF">Save image…</button>
             ${ro ? '' : this._webSeeAsOptions()}
           </div>
           <div class="web-filters" id="web-filters"${W.showFilters ? '' : ' hidden'}>
@@ -382,6 +383,7 @@ Object.assign(SettingUI, {
       if (this._webMenuOut) document.removeEventListener('click', this._webMenuOut);
       document.addEventListener('click', this._webMenuOut = e => { if (!e.target.closest('.web-add') && $('#web-add-menu')) { $('#web-add-menu').hidden = true; $('#web-add')?.setAttribute('aria-expanded', 'false'); } });
     }
+    $('#web-save-img')?.addEventListener('click', () => this._webExportDialog());   // setting-web-export.js
     let qt;
     $('#web-q').addEventListener('input', e => { clearTimeout(qt); qt = setTimeout(() => { W.filter.q = e.target.value; this._webG = WebModel.filter(this._webAll, W.filter); this._webClasses(); }, 120); });
     $('#web-q').addEventListener('keydown', e => {
