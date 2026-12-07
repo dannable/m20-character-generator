@@ -332,7 +332,7 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
       await t.goto(base + '/'); await t.api('POST', '/api/auth/login', { username: 'st', password: 'pw-web-test' });
       await t.goto(`${base}/settings/${s.id}?tab=web`); await t.waitForSelector('#web-nodes .web-node'); await t.waitForTimeout(300);
       ok(!(await t.$eval('#web-panel', el => el.getBoundingClientRect().left < innerWidth && getComputedStyle(el).visibility === 'visible')), `${w}px: no panel until something is selected`);
-      const q = await at(t, CK); await t.mouse.click(q.x, q.y); await t.waitForTimeout(350);
+      await t.click(`[data-node="${CK}"] .web-card`); await t.waitForTimeout(350);   // waits until the card stops moving
       ok(await t.$eval('#web-panel', el => getComputedStyle(el).visibility === 'visible' && el.getBoundingClientRect().right <= innerWidth + 1), `${w}px: selecting slides the panel in`);
       await t.click('#web-panel-close'); await t.waitForTimeout(300);
       ok(await t.$eval('#web-panel', el => getComputedStyle(el).visibility === 'hidden'), `${w}px: ✕ closes it`);
