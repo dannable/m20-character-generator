@@ -294,6 +294,64 @@ const STARTERS = [
   },
 ];
 
+// Hand-placed positions for each starter's map (card centres, in map units),
+// so a new city opens laid out by faction rather than in a tangle. Arranged so
+// no card overlaps another and no tie runs through a card that is not one of
+// its ends. They are ordinary positions: Tidy or a drag moves them as usual.
+const LAYOUTS = {
+  'princes-last-winter': {
+    ninth: [0, 0], tower: [250, 0], opera: [500, 0], wren: [750, 0], lantern: [1200, 0],
+    police: [0, 140], cam: [500, 140], anarch: [1150, 140], missing: [1460, 140],
+    quill: [1460, 230],
+    imari: [0, 280], vance: [330, 280], rook: [730, 280],
+    okafor: [1150, 330],
+    sun: [230, 420], leopold: [1460, 420],
+    holt: [500, 440], succession: [1150, 440],
+    ash: [470, 580], sabbat: [770, 580],
+    bribe: [470, 720], church: [770, 720],
+  },
+  'chantry-town': {
+    map: [0, 0], node: [450, 0], park: [1300, 0],
+    council: [200, 150], tech: [900, 150],
+    lennox: [650, 200],
+    coyle: [1100, 300],
+    sorell: [0, 350], bram: [350, 350],
+    drying: [800, 400],
+    arden: [300, 450],
+    gift: [0, 500],
+    library: [0, 600], bride: [700, 600], maraud: [950, 600], quarry: [1200, 600],
+    neph: [150, 700],
+    jun: [450, 750], wedding: [950, 750],
+  },
+  'riven-stone': {
+    millsite: [900, 0],
+    caern: [200, 50], vote: [600, 50],
+    marr: [1050, 100],
+    winters: [0, 150], mill: [750, 150],
+    pentex: [1300, 200],
+    sept: [250, 250],
+    wrecks: [500, 300],
+    halvorsen: [800, 350],
+    kestrel: [200, 500], achterberg: [800, 500], county: [1200, 500], court: [1450, 500],
+    calling: [200, 650], teeth: [500, 650], river: [1050, 650], oduya: [1350, 650],
+    bsd: [750, 700],
+    mine: [750, 800],
+  },
+  crossroads: {
+    hotel: [0, 0], council: [650, 0], shop: [950, 0], bridge: [1300, 0],
+    moss: [650, 150],
+    cam: [150, 200], sept: [1250, 200],
+    dunmore: [450, 250], ironjaw: [1000, 250],
+    pike: [0, 300],
+    truce: [600, 350],
+    killing: [650, 450],
+    ferrante: [350, 600], reyes: [1000, 600],
+    crew: [250, 750], yard: [650, 750],
+    cell: [950, 800],
+  },
+};
+for (const s of STARTERS) s.layout = LAYOUTS[s.id] || null;
+
 // The list shown when starting a setting
 function list() {
   return STARTERS.map(s => ({ id: s.id, title: s.title, lines: s.lines, blurb: s.blurb,
@@ -335,6 +393,7 @@ function build(id, { name = '', year = '' } = {}) {
     goals: (s.goals || []).map(g => ({ faction_id: id_(g.faction), title: g.title, kind: g.kind || 'standard', scope: g.scope || 'significant',
       asset: g.asset, method: g.method, status: 'active', target_faction_id: g.target_faction ? id_(g.target_faction) : null,
       target_place_id: g.target_place ? id_(g.target_place) : null })),
+    layout: Object.entries(s.layout || {}).filter(([k]) => kindOf.has(k)).map(([k, [x, y]]) => ({ kind: kindOf.get(k), id: id_(k), x, y, pinned: 0 })),
   };
 }
 
