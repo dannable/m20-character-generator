@@ -12406,3 +12406,66 @@ html[data-theme="light"] .health-box.dmg-bashing { color: #2e5a8a; border-color:
 }
 @media (prefers-reduced-motion: reduce) { .wizard-fold-i { transition: none; } }
 .wizard-pick-node.has-kids > .wizard-pick { grid-column: 1 / -1; }   /* room for the fold beside a long name */
+
+/* ═══════════════════════════════════════════════════════════════
+   Worlds of Darkness (WORLDS-PLAN-2026-12-07, phase 1)
+   ═══════════════════════════════════════════════════════════════ */
+.world-glyph { color: var(--purple-mid); }
+.world-role-chip {
+  display: inline-block; margin-left: .35em; padding: 0 .45rem; border-radius: 999px;
+  font-family: var(--font-ui, inherit); font-size: .68rem; font-weight: 600; letter-spacing: .02em;
+  vertical-align: middle; border: 1px solid var(--border-bright); color: var(--text-mid); background: var(--bg-raised);
+}
+.world-role-editor   { border-color: var(--purple-dim); color: var(--purple-bright); }
+.world-role-approver { border-color: var(--gold-dim); color: var(--gold-bright); }
+.world-role-owner    { border-color: var(--gold-mid); color: var(--bg-deep); background: var(--gold-mid); }
+.world-chip {
+  display: inline-flex; align-items: center; gap: .3em; padding: .05rem .5rem; min-height: 24px;
+  border: 1px solid var(--purple-dim); border-radius: 999px; background: var(--purple-faint);
+  color: var(--purple-bright); font: inherit; font-size: .78rem; cursor: pointer;
+}
+.world-chip:hover, .world-chip:focus-visible { border-color: var(--purple-bright); }
+.world-card-desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.chronicle-world-line { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .35rem; }
+.chronicle-world-line:empty { display: none; }
+
+.world-head { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-start; justify-content: space-between; }
+.world-head-meta { margin-top: .35rem; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.world-head-meta .world-role-chip { margin-left: 0; }
+.world-desc { margin: .6rem 0 0; color: var(--text-mid); max-width: 70ch; white-space: pre-line; }
+.world-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 360px); gap: 1.5rem; margin-top: 1.25rem; align-items: start; }
+.world-section { margin-bottom: 1.5rem; }
+.world-section-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: .6rem; }
+.world-h { margin: 0; font-size: 1rem; color: var(--gold-bright); }
+.world-item:not(.is-openable) { cursor: default; }
+.world-item:not(.is-openable):hover { transform: none; }
+.world-members { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .35rem; }
+.world-member {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name role" "share act";
+  gap: .2rem .6rem; align-items: center; padding: .5rem .65rem;
+  border: 1px solid var(--border-dim); border-radius: var(--radius-md); background: var(--bg-card);
+}
+.world-member.is-me { border-color: var(--gold-faint); }
+.world-member-name { grid-area: name; overflow-wrap: anywhere; color: var(--text-bright); }
+.world-member .share-id-inline { grid-area: share; justify-self: start; }
+.world-member-role { grid-area: role; justify-self: end; }
+.world-member-act { grid-area: act; justify-self: end; }
+.world-member-act:empty { display: none; }
+.world-role-select { width: auto; min-height: 32px; padding: .15rem .4rem; font-size: .85rem; }
+.world-link-row { display: flex; gap: .5rem; }
+.world-link { flex: 1; min-width: 0; font-family: ui-monospace, monospace; font-size: .8rem; }
+.world-link-actions { display: flex; gap: .5rem; margin-top: .5rem; }
+.world-log { list-style: none; margin: 0; padding: 0; border-left: 2px solid var(--border-bright); }
+.world-log li { padding: .3rem 0 .3rem .8rem; color: var(--text-mid); font-size: .9rem; }
+.world-log-when { color: var(--text-faint); font-size: .78rem; white-space: nowrap; }
+.world-move-list { border: 0; margin: 0 0 .75rem; padding: 0; display: flex; flex-direction: column; gap: .35rem; }
+.world-move-opt { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; min-height: 40px; padding: .35rem .6rem;
+  border: 1px solid var(--border-dim); border-radius: var(--radius-md); cursor: pointer; }
+.world-move-opt:has(input:checked) { border-color: var(--gold-mid); background: var(--gold-faint); }
+.world-move-setting { display: flex; align-items: center; gap: .5rem; margin: .25rem 0 .5rem; }
+.world-join-card { border: 1px solid var(--purple-dim); border-radius: var(--radius-md); padding: .75rem 1rem; background: var(--purple-faint); }
+.world-join-name { font-size: 1.1rem; color: var(--text-bright); }
+.world-join-card p { margin: .4rem 0 0; }
+@media (max-width: 900px) {
+  .world-grid { grid-template-columns: minmax(0, 1fr); }
+}

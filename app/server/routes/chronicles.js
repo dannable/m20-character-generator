@@ -18,6 +18,8 @@ function sanitizeChronicleRules(rules) {
 }
 const Rules = require('../validate');
 const router  = express.Router();
+const Worlds  = require('../worlds');
+const worldBrief = id => (id ? db.prepare('SELECT id, name FROM worlds WHERE id = ?').get(id) || null : null);
 
 // Guests may not create or join chronicles
 function noGuests(req, res, next) {
@@ -70,7 +72,7 @@ router.get('/', (req, res) => {
       ORDER BY c.is_active DESC, c.updated_at DESC
     `).all(req.session.userId, req.session.userId);
     // Who else runs each one (troupe play)
-    rows.forEach(r => { r.storytellers = ST.storytellersOf(r.id).map(u => ({ username: u.username, owner: u.owner, me: u.id === req.session.userId })); });
+    rows.forEach(r => { r.storytellers = ST.storytellersOf(r.id).map(u => ({ username: u.username, owner: u.owner, me: u.id === req.session.userId })); r.world = worldBrief(r.world_id); });
     res.json(rows);
   } catch (err) { console.error(err); res.status(500).json({ error: 'Internal server error' }); }
 });
@@ -81,7 +83,7 @@ router.get('/', (req, res) => {
 router.get('/playing', (req, res) => {
   try {
     const rows = db.prepare(`
-      SELECT c.id, c.name, c.setting, c.year, c.is_active, c.setting_id, u.username AS storyteller, u.share_id AS storyteller_share_id,
+      SELECT c.id, c.name, c.setting, c.year, c.is_active, c.setting_id, c.world_id, u.username AS storyteller, u.share_id AS storyteller_share_id,
              (SELECT s.id FROM chronicle_sessions s WHERE s.chronicle_id = c.id AND s.status = 'active' ORDER BY s.id DESC LIMIT 1) AS live_session_id,
              (SELECT s.number FROM chronicle_sessions s WHERE s.chronicle_id = c.id AND s.status = 'active' ORDER BY s.id DESC LIMIT 1) AS live_session_number,
              json_group_array(json_object('id', ch.id, 'name', ch.name)) AS my_characters
@@ -92,7 +94,7 @@ router.get('/playing', (req, res) => {
       GROUP BY c.id
       ORDER BY c.is_active DESC, (live_session_id IS NULL), c.updated_at DESC
     `).all(req.session.userId, req.session.userId, req.session.userId);
-    res.json(rows.map(r => ({ ...r, my_characters: JSON.parse(r.my_characters),
+    res.json(rows.map(r => ({ ...r, my_characters: JSON.parse(r.my_characters), world: worldBrief(r.world_id),
       storyteller_share_id: ST.fmtShareId(r.storyteller_share_id),
       storytellers: ST.storytellersOf(r.id).map(u => ({ username: u.username, share_id: ST.fmtShareId(u.share_id), owner: u.owner })) })));
   } catch (err) { console.error(err); res.status(500).json({ error: 'Internal server error' }); }
@@ -168,15 +170,17 @@ router.get('/:id', (req, res) => {
     const setting_info = st ? { id: st.id, name: st.name, year: st.year, calendar_now: st.calendar_now,
       shared_with: db.prepare('SELECT id, name FROM chronicles WHERE setting_id = ? AND id != ? ORDER BY name').all(st.id, id) } : null;
     const storytellers = ST.storytellersOf(id).map(u => ({ id: u.id, username: u.username, share_id: ST.fmtShareId(u.share_id), owner: u.owner, me: u.id === req.session.userId }));
-    res.json({ ...chronicle, rules: parsedRules, members, customContent, setting_info, storytellers, is_st: isST });
+    res.json({ ...chronicle, rules: parsedRules, members, customContent, setting_info, storytellers, is_st: isST, world: worldBrief(chronicle.world_id) });
   } catch (err) { console.error(err); res.status(500).json({ error: 'Internal server error' }); }
 });
 
 // ── POST /api/chronicles — create ────────────────────────────────────────────
 router.post('/', noGuests, (req, res) => {
   try {
-    let { name, setting, year, themes, notes, next_session, rules, setting_id, new_setting } = req.body;
+    let { name, setting, year, themes, notes, next_session, rules, setting_id, new_setting, world_id } = req.body;
     if (!name?.trim()) return res.status(400).json({ error: 'Chronicle name is required' });
+    const wid = world_id ? parseInt(world_id, 10) : null;
+    if (wid && !Worlds.atLeast(wid, req.session.userId, 'approver')) return res.status(403).json({ error: 'Only approvers and owners can start a chronicle in that world.' });
     // The setting it is played in: one of the Storyteller's, or a new one
     const LS = require('./living-settings');
     let sid = null;
@@ -207,6 +211,12 @@ router.post('/', noGuests, (req, res) => {
     if (sid) {
       db.prepare('UPDATE chronicles SET setting_id = ? WHERE id = ?').run(sid, result.lastInsertRowid);
       LS.syncChronicles(sid);
+    }
+    if (wid) {
+      db.prepare('UPDATE chronicles SET world_id = ? WHERE id = ?').run(wid, result.lastInsertRowid);
+      Worlds.log(wid, req.session.userId, 'chronicle-in', { id: Number(result.lastInsertRowid), name: name.trim(), created: true });
+      // A brand-new setting made with it starts in the same world
+      if (new_setting && sid) db.prepare('UPDATE settings SET world_id = ? WHERE id = ? AND world_id IS NULL').run(wid, sid);
     }
     const created = db.prepare(`SELECT * FROM chronicles WHERE id = ?`).get(result.lastInsertRowid);
     res.status(201).json(created);

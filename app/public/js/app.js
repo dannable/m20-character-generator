@@ -918,6 +918,7 @@ const App = {
 
       <!-- ── Chronicles ── -->
       ${!isGuest ? `
+      ${Worlds.sectionHTML()}
       <div class="dash-section" id="dash-playing-section">
         <div class="dash-section-header">
           <span class="dash-section-title">Chronicles I play in</span>
@@ -963,6 +964,7 @@ const App = {
       !isGuest ? SettingUI.loadDashboard()       : Promise.resolve(),
       !isGuest ? this._loadDashboardAttention()  : Promise.resolve(),
       !isGuest ? Transfers.loadDashboard()       : Promise.resolve(),
+      !isGuest ? Worlds.loadDashboard()          : Promise.resolve(),
     ]);
   },
 
@@ -1827,9 +1829,10 @@ const App = {
       const id = +$('#join-char').value;
       btn.disabled = true;
       try {
-        await API.update(id, { join_code: found.join_code });
+        const res = await API.update(id, { join_code: found.join_code });
         this.closeModal();
         toast(`Joined ${found.name}.`);
+        Worlds.noteJoined(res);
         this.showDashboard();
       } catch (e) {
         btn.disabled = false;
@@ -4589,8 +4592,10 @@ const Chronicle = {
         const c = chronicles.find(x => x.id === +wrap.closest('[data-chronicle-id]').dataset.chronicleId);
         if (act === 'open') this.showDetail(c.id);
         else if (act === 'archive' || act === 'unarchive') this.setArchived(c, act === 'archive');
+        else if (act === 'world') Worlds.showMove('chronicle', c, () => App.showDashboard());
         else if (act === 'delete') this.confirmDelete(c);
       });
+      Worlds.wireChips(list);
     } catch { list.innerHTML = ''; }
   },
 
@@ -4634,6 +4639,7 @@ const Chronicle = {
           ${c.setting ? `<span>${escHtml(c.setting)}</span>` : ''}
           ${c.year    ? `<span>${escHtml(c.year)}</span>` : ''}
           ${(c.storytellers || []).length > 1 ? `<span class="chronicle-card-troupe">with ${c.storytellers.filter(u => !u.me).map(u => escHtml(u.username)).join(', ')}</span>` : ''}
+          ${Worlds.chipHTML(c.world)}
         </div>
         <div class="chronicle-card-footer">
           ${isActive
@@ -4646,6 +4652,7 @@ const Chronicle = {
         ${App.cardMenuHTML(c.name, [
           { act: 'open', label: 'Open' },
           isActive ? { act: 'archive', label: 'Archive' } : { act: 'unarchive', label: 'Unarchive' },
+          { act: 'world', label: c.world ? 'Move to another world…' : 'Move to a world…' },
           { act: 'delete', label: 'Delete…', danger: true },
         ])}
       </div>`;
@@ -4675,6 +4682,7 @@ const Chronicle = {
             ${(c.storytellers || []).length ? `<span>Storyteller${c.storytellers.length === 1 ? '' : 's'}: ${c.storytellers.map(u => escHtml(u.username)).join(', ')}</span>`
               : c.storyteller ? `<span>Storyteller: ${escHtml(c.storyteller)}</span>` : ''}
             ${c.setting ? `<span>${escHtml(c.setting)}</span>` : ''}${c.year ? `<span>${escHtml(c.year)}</span>` : ''}
+            ${Worlds.chipHTML(c.world)}
           </div>
           <div class="chronicle-card-chars">${c.my_characters.map(ch =>
             `<button class="chronicle-card-char" onclick="App.viewCharacter(${ch.id})">${escHtml(ch.name)}</button>`).join('')}</div>
@@ -4684,6 +4692,7 @@ const Chronicle = {
             ${c.setting_id ? `<button class="btn-secondary btn-sm" onclick="SettingPlayer.open(${c.id}, ${c.my_characters[0]?.id ?? 'null'})">The setting</button>` : ''}
           </div>
         </div>`).join('')}</div>`;
+      Worlds.wireChips(list);
     } catch { list.innerHTML = ''; }
   },
 
@@ -4693,6 +4702,15 @@ const Chronicle = {
     Router.set('/chronicles/new', { view: 'chronicle-new' });
     $('#chronicle-content').innerHTML = this._formHTML(null);
     this._attachFormListeners(null);
+    // Worlds this Storyteller can start a chronicle in
+    fetch('/api/worlds/mine/targets').then(r => (r.ok ? r.json() : [])).then(list => {
+      const name = $('#chron-name')?.closest('.form-group');
+      if (!list.length || !name || $('#chron-world')) return;
+      const pre = new URLSearchParams(location.search).get('world');
+      name.insertAdjacentHTML('afterend', `<div class="form-group"><label class="form-label" for="chron-world">World</label>
+        <select id="chron-world" class="form-input"><option value="">No world</option>${list.map(w => `<option value="${w.id}" ${String(w.id) === pre ? 'selected' : ''}>◈ ${escHtml(w.name)}</option>`).join('')}</select>
+        <div class="form-hint">Its players join the world as participants. A new setting made with it starts there too.</div></div>`);
+    }).catch(() => {});
   },
 
   // ── Show detail / edit for existing chronicle ────────────────────────────
@@ -5028,6 +5046,7 @@ const Chronicle = {
             ${escHtml(c.name)}
             ${!isActive ? '<span class="chronicle-inactive-badge">Archived</span>' : ''}
           </h2>
+          <div class="chronicle-world-line">${Worlds.chipHTML(c.world)}${isST ? `<button class="btn-ghost btn-sm" id="btn-chronicle-world">${c.world ? 'Move to another world…' : 'Move to a world…'}</button>` : ''}</div>
         </div>
 
         ${!isActive ? `<div class="chronicle-inactive-notice">
@@ -5797,6 +5816,7 @@ const Chronicle = {
         year:         mode === 'existing' ? '' : year,
         ...(mode === 'existing' ? { setting_id: +$('#chron-setting-existing').value } : {}),
         ...(mode === 'new' && city ? { new_setting: { name: city, year } } : {}),
+        ...(!isEdit && $('#chron-world')?.value ? { world_id: +$('#chron-world').value } : {}),
         themes:       $('#chron-themes')?.value || '',
         notes:        $('#chron-notes')?.value || '',
         next_session: $('#chron-next-session')?.value || '',
@@ -5832,6 +5852,8 @@ const Chronicle = {
 
   // ── Detail listeners ─────────────────────────────────────────────────────
   _attachDetailListeners(c, notes = []) {
+    Worlds.wireChips($('#chronicle-content'));
+    $('#btn-chronicle-world')?.addEventListener('click', () => Worlds.showMove('chronicle', c, () => this.showDetail(c.id)));
     RulesUI.loadPanel(c.id);
     // Update Chronicle → switch to form view (active only)
     $('#btn-edit-chronicle')?.addEventListener('click', () => {
@@ -9853,6 +9875,7 @@ const Creator = {
       } else {
         char = await API.create(payload);
         toast('Character created. The Awakening is complete.');
+        Worlds.noteJoined(char);
       }
       this._markClean();
       App.currentCharId = char.id;
@@ -16170,6 +16193,7 @@ const FreeEdit = {
         });
         if (!upd.ok) throw new Error((await upd.json()).error || 'Failed to join');
         toast(`Joined ${chronicle.name}!`);
+        Worlds.noteJoined(await upd.json().catch(() => null));
         App.viewCharacter(App.currentCharId);
       } catch (err) {
         status.textContent = err.message;

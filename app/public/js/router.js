@@ -20,6 +20,8 @@
 //   /chronicles/:id/setting?char=  the setting, as a player sees it
 //   /settings/:id[?tab=]           living setting workspace
 //   /settings/:id/wizard           the city wizard
+//   /worlds/:id                    a world
+//   /worlds/join/:code             a world's join link
 //   /account  /admin  /about  /grimoire
 //   /s/:token                      shared sheet (handled before login)
 const Router = {
@@ -72,6 +74,8 @@ const Router = {
       if (step && $('#page-creator')?.classList.contains('active') && Creator.step !== step) { Creator.step = step; Creator.renderStep(); }
       return true;
     }
+    if ((m = p.match(/^\/worlds\/join\/([A-Za-z0-9]+)$/))) { await App.showDashboard(); Worlds.showJoin(m[1]); return true; }
+    if ((m = p.match(/^\/worlds\/(\d+)$/)))   return await Worlds.open(+m[1]), true;
     if (p === '/chronicles/new')                return Chronicle.showCreate(), true;
     if ((m = p.match(/^\/chronicles\/(\d+)$/)))  return await Chronicle.showDetail(+m[1]), true;
     if ((m = p.match(/^\/chronicles\/(\d+)\/sessions\/(\d+)$/))) {

@@ -1304,4 +1304,48 @@ db.exec(`
   END;
 `);
 
+// ── Worlds of Darkness ───────────────────────────────────────────────────────
+// A world groups chronicles and settings that span users, with its own members
+// and roles (participant < editor < approver < owner). Chronicles and settings
+// belong to at most one world; a character's world is its chronicle's.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS worlds (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    name         TEXT NOT NULL,
+    description  TEXT NOT NULL DEFAULT '',
+    join_code    TEXT,
+    join_enabled INTEGER NOT NULL DEFAULT 1,
+    archived     INTEGER NOT NULL DEFAULT 0,
+    created_by   INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    created_at   DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at   DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_worlds_join_code ON worlds(join_code);
+  CREATE TABLE IF NOT EXISTS world_members (
+    world_id  INTEGER NOT NULL REFERENCES worlds(id) ON DELETE CASCADE,
+    user_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    role      TEXT NOT NULL CHECK (role IN ('participant', 'editor', 'approver', 'owner')),
+    via       TEXT NOT NULL DEFAULT 'added',
+    joined_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (world_id, user_id)
+  );
+  CREATE INDEX IF NOT EXISTS idx_world_members_user ON world_members(user_id);
+  -- What happened in a world, newest last: joins, roles, things moved in or out
+  CREATE TABLE IF NOT EXISTS world_log (
+    id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    world_id  INTEGER NOT NULL REFERENCES worlds(id) ON DELETE CASCADE,
+    user_id   INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    action    TEXT NOT NULL,
+    detail    TEXT NOT NULL DEFAULT '{}',
+    at        DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE INDEX IF NOT EXISTS idx_world_log_world ON world_log(world_id, id);
+`);
+try { db.exec(`ALTER TABLE chronicles ADD COLUMN world_id INTEGER REFERENCES worlds(id) ON DELETE SET NULL`); } catch {}
+try { db.exec(`ALTER TABLE settings ADD COLUMN world_id INTEGER REFERENCES worlds(id) ON DELETE SET NULL`); } catch {}
+db.exec(`
+  CREATE INDEX IF NOT EXISTS idx_chronicles_world ON chronicles(world_id);
+  CREATE INDEX IF NOT EXISTS idx_settings_world ON settings(world_id);
+`);
+
 module.exports = db;

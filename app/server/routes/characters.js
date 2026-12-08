@@ -1,3 +1,4 @@
+const Worlds = require('../worlds');
 const express = require('express');
 const router  = express.Router();
 const db      = require('../db');
@@ -400,8 +401,10 @@ router.post('/', (req, res) => {
     if (joinChronicleId) {
       db.prepare('UPDATE characters SET chronicle_id = ? WHERE id = ?').run(joinChronicleId, result.lastInsertRowid);
     }
+    // Joining a chronicle in a world makes its player a member of the world
+    const joinedWorld = joinChronicleId ? Worlds.onCharacterJoined(joinChronicleId, data.user_id || req.session.userId) : null;
     const created = db.prepare('SELECT * FROM characters WHERE id = ?').get(result.lastInsertRowid);
-    res.status(201).json({ ...parseCharacter(created), _violations: { errors: check.errors, warnings: check.warnings } });
+    res.status(201).json({ ...parseCharacter(created), _violations: { errors: check.errors, warnings: check.warnings }, ...(joinedWorld ? { _joined_world: joinedWorld } : {}) });
   } catch (err) { console.error(err); res.status(500).json({ error: 'Internal server error' }); }
 });
 
@@ -440,6 +443,7 @@ router.put('/:id', (req, res) => {
     if (rejected) return res.status(400).json(rejected);
     if (chronicleChange !== null) {
       db.prepare('UPDATE characters SET chronicle_id = ? WHERE id = ?').run(chronicleChange || null, req.params.id);
+      if (chronicleChange) res.locals.joinedWorld = Worlds.onCharacterJoined(chronicleChange, existing.user_id);
     }
     const violations = { errors: check.errors, warnings: check.warnings };
 
@@ -457,7 +461,7 @@ router.put('/:id', (req, res) => {
     if (direct) {
       applyDirect(pickFields(data, WRITABLE_FIELDS));
       const updated = db.prepare('SELECT * FROM characters WHERE id = ?').get(existing.id);
-      return res.json({ ...parseCharacter(updated), _violations: violations });
+      return res.json({ ...parseCharacter(updated), _violations: violations, ...(res.locals.joinedWorld ? { _joined_world: res.locals.joinedWorld } : {}) });
     }
 
     // Finalized chronicle-linked character owned by a player: in-play sheet state
@@ -494,6 +498,7 @@ router.put('/:id', (req, res) => {
       `SELECT id, submitted_at, status FROM pending_edits WHERE character_id = ? AND status = 'pending' ORDER BY submitted_at DESC LIMIT 1`
     ).get(existing.id) || null;
     if (queued) updated.pending_edit_queued = true;
+    if (res.locals.joinedWorld) updated._joined_world = res.locals.joinedWorld;
     res.json(updated);
   } catch (err) { console.error(err); res.status(500).json({ error: 'Internal server error' }); }
 });
