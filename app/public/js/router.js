@@ -22,6 +22,7 @@
 //   /settings/:id/wizard           the city wizard
 //   /worlds/:id                    a world
 //   /worlds/join/:code             a world's join link
+//   /encyclopedia[/<entry id>]     the encyclopedia
 //   /account  /admin  /about  /grimoire
 //   /s/:token                      shared sheet (handled before login)
 const Router = {
@@ -39,6 +40,7 @@ const Router = {
       case 'admin':      return '/admin';
       case 'about':      return '/about';
       case 'grimoire':   return '/grimoire';
+      case 'encyclopedia': return '/encyclopedia';
       default:           return null;   // 'chronicle' views name themselves via set()
     }
   },
@@ -65,6 +67,8 @@ const Router = {
     if (p === '/admin')          return App.currentUser?.role === 'admin' ? App.showAdmin() : App.showDashboard(), true;
     if (p === '/about')          return App.showAbout(), true;
     if (p === '/grimoire')       return App.showGrimoire(), true;
+    if (p === '/encyclopedia')   return App.showEncyclopedia(), true;
+    if ((m = p.match(/^\/encyclopedia\/(.+)$/))) return App.showEncyclopedia({ entry: decodeURIComponent(m[1]) }), true;
     if ((m = p.match(/^\/c\/(\d+)$/)))         return await App.viewCharacter(+m[1]), true;
     if ((m = p.match(/^\/c\/(\d+)\/advance$/))) return await App.openAdvancement(+m[1]), true;
     if ((m = p.match(/^\/c\/(\d+)\/edit$/)))    return await App.editCharacter(+m[1]), true;

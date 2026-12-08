@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Chantry" />
-  <link rel="stylesheet" href="/css/style.css?v=129" />
+  <link rel="stylesheet" href="/css/style.css?v=130" />
 <link rel="stylesheet" href="/css/nephandi.css?v=5" />
   <!-- Quill (Storyteller notes editor) is injected by loadQuill() in app.js the first time a note form opens -->
   <script>
@@ -53,8 +53,8 @@
       <button class="nav-btn" id="nav-admin" onclick="App.showAdmin()" style="display:none;">
         <span class="nav-icon" aria-hidden="true">⚙︎</span> Admin
       </button>
-      <button class="nav-btn" id="nav-grimoire" onclick="App.showGrimoire()" style="display:none;">
-        Grimoire
+      <button class="nav-btn" id="nav-grimoire" onclick="App.showEncyclopedia()" style="display:none;">
+        Encyclopedia
       </button>
       <button class="nav-btn nav-btn-icon" id="btn-theme" onclick="App.toggleTheme()" title="Toggle light/dark mode" aria-label="Switch to light mode">☽</button>
       <div class="nav-hamburger-wrap">
@@ -473,6 +473,11 @@
     <div id="free-edit-content"></div>
   </section>
 
+  <!-- ─── ENCYCLOPEDIA PAGE ──────────────────────────────────────── -->
+  <section id="page-encyclopedia" class="page">
+    <div id="encyclopedia-content"></div>
+  </section>
+
   <!-- ─── GRIMOIRE PAGE ──────────────────────────────────────────── -->
   <section id="page-grimoire" class="page">
     <div id="grimoire-content"></div>
@@ -514,8 +519,8 @@
 <script src="/js/build-xp.js?v=1"></script>
 <script src="/js/validate-character.js?v=4"></script>
 <script src="/js/tarot.js?v=5"></script>
-<script src="/js/router.js?v=2"></script>
-<script src="/js/app.js?v=111"></script>
+<script src="/js/router.js?v=3"></script>
+<script src="/js/app.js?v=112"></script>
 <script src="/js/a11y.js?v=1"></script>
 <script src="/js/session-ui.js?v=10"></script>
 <script src="/js/session-prep-ui.js?v=1"></script>
@@ -525,6 +530,7 @@
 <script src="/js/setting-engine.js?v=2"></script>
 <script src="/js/transfers-ui.js?v=1"></script>
 <script src="/js/worlds-ui.js?v=1"></script>
+<script src="/js/encyclopedia-ui.js?v=1"></script>
 <script src="/js/setting-ui.js?v=20"></script>
 <script src="/js/setting-web-model.js?v=4"></script>
 <script src="/js/setting-web-ui.js?v=12"></script>

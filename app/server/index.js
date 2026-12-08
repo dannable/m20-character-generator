@@ -91,6 +91,7 @@ app.use('/api/living-settings', requireAuth, require('./routes/living-settings')
 app.use('/api/settings',  requireAuth, require('./routes/settings'));
 app.use('/api/transfers', requireAuth, require('./routes/transfers'));
 app.use('/api/worlds',    requireAuth, require('./routes/worlds'));
+app.use('/api/codex',     requireAuth, require('./routes/codex'));
 app.use('/api/feedback',  requireAuth, require('./routes/feedback'));
 app.use('/api/export',     require('./routes/export'));
 app.use('/api/share',      require('./routes/share'));
