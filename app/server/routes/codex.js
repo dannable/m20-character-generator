@@ -66,7 +66,7 @@ function brief(e) {
   const s = e.summary || e.text || '';
   return { id: e.id, type: e.type, title: e.title, line: e.line, group: e.group,
     summary: s.length > 220 ? s.slice(0, 210).replace(/\s+\S*$/, '') + '…' : s,
-    refs: refsOut(e.refs, e.id).slice(0, 2) };
+    refs: refsOut(e.refs, e.id).slice(0, 2), ...(e.world ? { world: e.world } : {}) };
 }
 
 router.get('/meta', (req, res) => {
@@ -97,16 +97,15 @@ function parseQuery(q) {
   return { tags, words };
 }
 
-router.get('/search', (req, res) => {
-  try {
-    const { list } = C.entries();
-    const { tags: qTags, words } = parseQuery(req.query.q);
-    const tags = [...qTags, ...String(req.query.tags || '').split(',').map(s => s.trim()).filter(Boolean)];
-    const type = String(req.query.type || ''), line = String(req.query.line || ''), book = String(req.query.book || '');
+// Search any list of entries (the baseline, or a world's pages over it)
+function runSearch(list, query) {
+    const { tags: qTags, words } = parseQuery(query.q);
+    const tags = [...qTags, ...String(query.tags || '').split(',').map(s => s.trim()).filter(Boolean)];
+    const type = String(query.type || ''), line = String(query.line || ''), book = String(query.book || '');
     let can = null;
-    if (req.query.can) { try { can = JSON.parse(req.query.can); } catch { can = null; } }
-    const limit = Math.min(200, Math.max(1, parseInt(req.query.limit, 10) || 40));
-    const offset = Math.max(0, parseInt(req.query.offset, 10) || 0);
+    if (query.can) { try { can = JSON.parse(query.can); } catch { can = null; } }
+    const limit = Math.min(200, Math.max(1, parseInt(query.limit, 10) || 40));
+    const offset = Math.max(0, parseInt(query.offset, 10) || 0);
 
     // Everything but the facet being counted narrows the facet counts
     const matchesWords = e => {
@@ -137,17 +136,21 @@ router.get('/search', (req, res) => {
     const tagFacets = Object.entries(tagCount).filter(([t, n]) => n < hits.length || tags.includes(t))
       .sort((a, b) => b[1] - a[1]).slice(0, 60).map(([tag, count]) => ({ tag, count }));
 
-    const fallen = req.query.fallen === '1';
+    const fallen = query.fallen === '1';
     hits.sort((a, b) => (b.s - a.s)
       || (!fallen && (isNephandi(a.e) - isNephandi(b.e)))
       || a.e.title.localeCompare(b.e.title));
-    res.json({
+    return ({
       total: hits.length, offset, limit,
       results: hits.slice(offset, offset + limit).map(({ e }) => brief(e)),
       facets: { type: facet(byType, e => e.type), line: facet(byLine, e => e.line), tags: tagFacets },
       tags,
     });
-  } catch (err) { fail(res, err); }
+}
+
+router.get('/search', (req, res) => {
+  try { res.json(runSearch(C.entries().list, req.query)); }
+  catch (err) { fail(res, err); }
 });
 
 // Titles of the entries trait names on the sheet and in the creator can
@@ -186,3 +189,4 @@ router.get('/entry/:id', (req, res) => {
 module.exports = router;
 module.exports.castable = castable;
 module.exports.hasBookText = hasBookText;
+Object.assign(module.exports, { runSearch, brief, refsOut, bodyOf, bookTextFor, bookTitle, mayReadBooks, LINKABLE });

@@ -92,6 +92,7 @@ app.use('/api/settings',  requireAuth, require('./routes/settings'));
 app.use('/api/transfers', requireAuth, require('./routes/transfers'));
 app.use('/api/worlds',    requireAuth, require('./routes/worlds'));
 app.use('/api/codex',     requireAuth, require('./routes/codex'));
+app.use('/api/wiki',      requireAuth, require('./routes/wiki'));
 app.use('/api/feedback',  requireAuth, require('./routes/feedback'));
 app.use('/api/export',     require('./routes/export'));
 app.use('/api/share',      require('./routes/share'));

@@ -64,6 +64,11 @@
    parents, diffs, revert, proposals and the approval queue (three-way diff when
    the page moved on), hidden pages and sections, Markdown with `[[links]]`,
    new pages of any type, everything in the world's change log.
+   *As built:* hidden "sections" are one Storytellers-only section per page
+   (a separate field) rather than markers inside the text, so an editor, who
+   never sees it, can propose changes without wiping it; approving keeps it.
+   Stale proposals show what changed on the page meanwhile, and "Edit, then
+   approve" lets the approver combine the two.
 5. **Rules from the wiki** — world merits and flaws, rotes, Backgrounds and
    wonders feed the creator, Advancement and sheet; chronicle custom content is
    copied in when a chronicle joins. Characters keep what they already paid.

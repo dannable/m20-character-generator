@@ -1340,6 +1340,58 @@ db.exec(`
     at        DATETIME DEFAULT CURRENT_TIMESTAMP
   );
   CREATE INDEX IF NOT EXISTS idx_world_log_world ON world_log(world_id, id);
+
+  -- Each world's encyclopedia (WORLDS-PLAN-2026-12-07, phase 4). A world keeps
+  -- only the pages it has changed or added; the rest follow the baseline.
+  -- page_id is the baseline entry id ('merit:lucky') or a new one
+  -- ('article:house-rules'). head_rev is the current revision; deleted pages
+  -- hide the baseline entry in this world.
+  CREATE TABLE IF NOT EXISTS world_pages (
+    world_id   INTEGER NOT NULL REFERENCES worlds(id) ON DELETE CASCADE,
+    page_id    TEXT NOT NULL,
+    head_rev   INTEGER,
+    deleted    INTEGER NOT NULL DEFAULT 0,
+    hidden     INTEGER NOT NULL DEFAULT 0,
+    title      TEXT NOT NULL DEFAULT '',
+    type       TEXT NOT NULL DEFAULT 'article',
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (world_id, page_id)
+  );
+  -- Every change, git style: content is the whole page after the change;
+  -- base_snapshot is the baseline entry as it stood then, so a later change
+  -- in the books can be shown and taken.
+  CREATE TABLE IF NOT EXISTS world_revisions (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    world_id      INTEGER NOT NULL REFERENCES worlds(id) ON DELETE CASCADE,
+    page_id       TEXT NOT NULL,
+    parent_id     INTEGER,
+    author_id     INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    kind          TEXT NOT NULL DEFAULT 'edit',
+    message       TEXT NOT NULL DEFAULT '',
+    content       TEXT NOT NULL DEFAULT '{}',
+    base_hash     TEXT,
+    base_snapshot TEXT,
+    proposal_id   INTEGER,
+    at            DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE INDEX IF NOT EXISTS idx_world_rev_page ON world_revisions(world_id, page_id, id);
+  -- Editors' changes wait here until an approver decides.
+  CREATE TABLE IF NOT EXISTS world_proposals (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    world_id    INTEGER NOT NULL REFERENCES worlds(id) ON DELETE CASCADE,
+    page_id     TEXT NOT NULL,
+    kind        TEXT NOT NULL DEFAULT 'edit',
+    base_rev    INTEGER,
+    author_id   INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    message     TEXT NOT NULL DEFAULT '',
+    content     TEXT NOT NULL DEFAULT '{}',
+    status      TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'approved', 'rejected', 'withdrawn')),
+    decided_by  INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    decided_at  DATETIME,
+    note        TEXT NOT NULL DEFAULT '',
+    created_at  DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE INDEX IF NOT EXISTS idx_world_prop_open ON world_proposals(world_id, status, id);
 `);
 try { db.exec(`ALTER TABLE chronicles ADD COLUMN world_id INTEGER REFERENCES worlds(id) ON DELETE SET NULL`); } catch {}
 try { db.exec(`ALTER TABLE settings ADD COLUMN world_id INTEGER REFERENCES worlds(id) ON DELETE SET NULL`); } catch {}
