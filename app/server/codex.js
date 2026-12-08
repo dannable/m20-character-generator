@@ -126,7 +126,7 @@ function build() {
     const t = new Set([`type:${e.type}`, ...(e.line ? [tag('line', e.line)] : []), ...(e.tags || [])]);
     (e.refs || []).forEach(r => t.add(tag('book', r.book)));
     const entry = {
-      id, type: e.type, title: clean(e.title), line: e.line || null, group: e.group || null,
+      id, src: e.key || null, type: e.type, title: clean(e.title), line: e.line || null, group: e.group || null,
       tags: [...t], summary: clean(e.summary), text: clean(e.text),
       stats: (e.stats || []).filter(s => s && clean(s[1]) !== ''),
       levels: (e.levels || []).filter(l => l && clean(l.text)),

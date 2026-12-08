@@ -286,6 +286,7 @@ const Worlds = {
       case 'wiki-proposed': return `${who} proposed ${d.kind === 'create' ? 'a new page' : d.kind === 'delete' ? 'deleting' : 'a change to'} ${escHtml(d.title || '')}`;
       case 'wiki-approved': return `${who} approved ${escHtml(d.author || 'a')}’s ${d.kind === 'create' ? 'new page' : d.kind === 'delete' ? 'deletion of' : 'change to'} ${this._pageLink(l)}`;
       case 'wiki-rejected': return `${who} turned down ${escHtml(d.author || 'a')}’s change to ${escHtml(d.title || '')}${d.note ? ` (“${escHtml(d.note)}”)` : ''}`;
+      case 'wiki-imported': return `${who} copied ${d.count} page${d.count === 1 ? '' : 's'} in from ${escHtml(d.chronicle || 'a chronicle')}${(d.titles || []).length ? `: ${d.titles.map(escHtml).join(', ')}${d.count > d.titles.length ? '…' : ''}` : ''}`;
       case 'wiki-withdrawn': return `${who} withdrew a change to ${escHtml(d.title || '')}`;
       default: return `${who} ${escHtml(l.action)}`;
     }

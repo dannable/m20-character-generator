@@ -12681,3 +12681,7 @@ html.codex-overlay body { overflow: hidden; }
   .wiki-row > :nth-child(3) { grid-row: 1 / 3; grid-column: 2; }
 }
 .codex-world-pick .form-hint { white-space: nowrap; }
+/* World rules (phase 5) */
+.wiki-rule-hint { margin: 0 0 .5rem; padding: .35rem .6rem; border-left: 3px solid var(--gold-mid); background: var(--gold-faint); color: var(--text-mid); }
+.chron-cc-world { padding: .55rem .8rem; border: 1px solid var(--gold-dim); border-radius: var(--radius-md); background: var(--bg-card); }
+.chron-cc-world a { color: var(--gold-bright); }

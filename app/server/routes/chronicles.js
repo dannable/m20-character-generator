@@ -17,6 +17,9 @@ function sanitizeChronicleRules(rules) {
   return r;
 }
 const Rules = require('../validate');
+const WorldRules = require('../world-rules');
+// A chronicle in a world: new house rules and custom content join the world's encyclopedia
+const reimport = (cid, uid) => { try { const c = db.prepare('SELECT world_id FROM chronicles WHERE id = ?').get(cid); if (c && c.world_id) WorldRules.importChronicle(c.world_id, cid, uid); } catch (e) { console.error('world import', e.message); } };
 const router  = express.Router();
 const Worlds  = require('../worlds');
 const worldBrief = id => (id ? db.prepare('SELECT id, name FROM worlds WHERE id = ?').get(id) || null : null);
@@ -50,11 +53,12 @@ function uniqueJoinCode() {
 // Placed before /:id so it isn't swallowed by the id route
 router.get('/join/:code', (req, res) => {
   const chronicle = db.prepare(
-    `SELECT id, name, join_code, rules FROM chronicles WHERE join_code = ? AND is_active = 1`
+    `SELECT id, name, join_code, rules, world_id FROM chronicles WHERE join_code = ? AND is_active = 1`
   ).get(req.params.code.toUpperCase().trim());
   if (!chronicle) return res.status(404).json({ error: 'Invalid join code' });
   // Parse rules JSON so the client gets a plain object, not a raw string
   try { chronicle.rules = JSON.parse(chronicle.rules || '{}'); } catch { chronicle.rules = {}; }
+  chronicle.world_rules = chronicle.world_id ? WorldRules.forWorld(chronicle.world_id) : null;
   res.json(chronicle);
 });
 
@@ -112,14 +116,22 @@ router.get('/custom/member-content', (req, res) => {
       WHERE ch.user_id = ?
     `).all(req.session.userId);
 
-    const result = chronicles.map(chr => ({
+    // A chronicle in a world uses the world's pages instead of its own content
+    const worlds = new Set();
+    const result = [];
+    for (const chr of chronicles) {
+      const w = db.prepare('SELECT world_id FROM chronicles WHERE id = ?').get(chr.id).world_id;
+      if (w) { if (!worlds.has(w)) { worlds.add(w); const cc = WorldRules.asCustomContent(w); if (cc) result.push(cc); } continue; }
+      result.push(own(chr));
+    }
+    function own(chr) { return ({
       id:          chr.id,
       name:        chr.name,
       merits_flaws: db.prepare(`SELECT * FROM chronicle_custom_merits_flaws WHERE chronicle_id = ? ORDER BY kind, name`).all(chr.id),
       rotes:        db.prepare(`SELECT * FROM chronicle_custom_rotes       WHERE chronicle_id = ? ORDER BY name`).all(chr.id),
       backgrounds:  db.prepare(`SELECT * FROM chronicle_custom_backgrounds WHERE chronicle_id = ? ORDER BY name`).all(chr.id),
       wonders:      db.prepare(`SELECT * FROM chronicle_custom_wonders      WHERE chronicle_id = ? ORDER BY name`).all(chr.id),
-    }));
+    }); }
 
     res.json({ chronicles: result });
   } catch (err) { console.error(err); res.status(500).json({ error: 'Internal server error' }); }
@@ -170,7 +182,8 @@ router.get('/:id', (req, res) => {
     const setting_info = st ? { id: st.id, name: st.name, year: st.year, calendar_now: st.calendar_now,
       shared_with: db.prepare('SELECT id, name FROM chronicles WHERE setting_id = ? AND id != ? ORDER BY name').all(st.id, id) } : null;
     const storytellers = ST.storytellersOf(id).map(u => ({ id: u.id, username: u.username, share_id: ST.fmtShareId(u.share_id), owner: u.owner, me: u.id === req.session.userId }));
-    res.json({ ...chronicle, rules: parsedRules, members, customContent, setting_info, storytellers, is_st: isST, world: worldBrief(chronicle.world_id) });
+    res.json({ ...chronicle, rules: parsedRules, members, customContent, setting_info, storytellers, is_st: isST, world: worldBrief(chronicle.world_id),
+      world_rules: chronicle.world_id ? WorldRules.forWorld(chronicle.world_id) : null });
   } catch (err) { console.error(err); res.status(500).json({ error: 'Internal server error' }); }
 });
 
@@ -217,6 +230,7 @@ router.post('/', noGuests, (req, res) => {
       Worlds.log(wid, req.session.userId, 'chronicle-in', { id: Number(result.lastInsertRowid), name: name.trim(), created: true });
       // A brand-new setting made with it starts in the same world
       if (new_setting && sid) db.prepare('UPDATE settings SET world_id = ? WHERE id = ? AND world_id IS NULL').run(wid, sid);
+      reimport(Number(result.lastInsertRowid), req.session.userId);
     }
     const created = db.prepare(`SELECT * FROM chronicles WHERE id = ?`).get(result.lastInsertRowid);
     res.status(201).json(created);
@@ -225,6 +239,7 @@ router.post('/', noGuests, (req, res) => {
 
 // ── PUT /api/chronicles/:id — update ─────────────────────────────────────────
 router.put('/:id', (req, res) => {
+  res.on('finish', () => { if (res.statusCode < 300 && req.body && req.body.rules) reimport(parseInt(req.params.id), req.session.userId); });
   try {
     const id = parseInt(req.params.id);
     const chronicle = db.prepare(`SELECT * FROM chronicles WHERE id = ?`).get(id);
@@ -741,6 +756,7 @@ function requireChronST(req, res, next) {
   }
   req._chronicle = chronicle;
   req._chronicleId = id;
+  if (req.method === 'POST') res.on('finish', () => { if (res.statusCode < 300) reimport(id, req.session.userId); });
   next();
 }
 

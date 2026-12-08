@@ -51,7 +51,7 @@ function serializeCharacter(data) {
   // Strip computed fields added by GET handler
   delete out.pending_edit;
   // Strip client-side ephemeral fields (prefixed _)
-  delete out._chronicleRules;
+  for (const k of Object.keys(out)) if (k.startsWith('_')) delete out[k];
   // Strip derived in-memory fields that have no DB column
   delete out.practices;  // in-memory string[]; DB uses `practice` (TEXT, comma-separated)
   return out;
@@ -348,6 +348,8 @@ router.get('/:id', (req, res) => {
         `SELECT id, submitted_at, status FROM pending_edits WHERE character_id = ? AND status = 'pending' ORDER BY submitted_at DESC LIMIT 1`
       ).get(row.id);
       parsed.pending_edit = pe || null;
+      // Its world's encyclopedia may change merits, flaws, Backgrounds and wonders
+      parsed._worldRules = require('../world-rules').forChronicle(row.chronicle_id);
     } else {
       parsed.pending_edit = null;
     }

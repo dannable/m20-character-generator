@@ -116,6 +116,8 @@ app.use((err, req, res, _next) => {
 
 // Build the encyclopedia now, so the first request for it doesn't stall others
 try { require('./codex').entries(); } catch (err) { console.error('Encyclopedia build failed:', err); }
+// Chronicles already in a world: copy their own merits, flaws and so on into its encyclopedia once
+try { const n = require('./world-rules').backfill(); if (n) console.log(`Copied ${n} chronicle(s)' custom content into their worlds' encyclopedias`); } catch (err) { console.error('World import failed:', err); }
 
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`M20 Character Generator running on port ${PORT}`);

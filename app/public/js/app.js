@@ -5208,7 +5208,10 @@ const Chronicle = {
     return `
       <div class="chron-cc-section">
         <div class="ornate-divider" style="margin:1.5rem 0 1rem">— Chronicle Custom Content —</div>
-        <p class="chron-cc-intro">Content created here is available to all members of this chronicle in their Grimoire.</p>
+        ${c.world ? `<p class="chron-cc-intro chron-cc-world" id="chron-cc-world">This chronicle is in <strong>${escHtml(c.world.name)}</strong>, so its players use that world’s
+          <a href="/worlds/${c.world.id}/encyclopedia" onclick="event.preventDefault(); App.showEncyclopedia({ world: ${c.world.id}, changed: true })">encyclopedia</a>
+          for merits, flaws, Backgrounds, rotes and wonders. What was here has been copied in; anything new you add here is copied in too. Change or remove them in the encyclopedia.</p>`
+        : '<p class="chron-cc-intro">Content created here is available to all members of this chronicle in their Grimoire.</p>'}
         ${section('Merits &amp; Flaws', 'chron-cc-mf', mf, _mfItem,
             `<button class="btn-secondary btn-sm chron-cc-add-btn" data-type="mf" data-kind="merit">＋ Merit</button>
              <button class="btn-secondary btn-sm chron-cc-add-btn" data-type="mf" data-kind="flaw">＋ Flaw</button>`)}
@@ -6636,8 +6639,8 @@ const Sheet = {
     const bgs = Object.entries(char.backgrounds || {})
       .filter(([k, v]) => v > 0 && k !== 'wonder')
       .map(([k, v]) => {
-        const bg = M20.BACKGROUNDS.find(b => b.id === k);
-        return bg ? `<div class="sheet-trait-row"><span class="sheet-trait-name">${bgDisplayName(bg, char.affiliation)}</span>${dots(v, 5, 'readonly')}</div>` : '';
+        const bg = WorldRules.apply(M20.BACKGROUNDS, 'background', char._worldRules, char.backgrounds).find(b => b.id === k);
+        return bg ? `<div class="sheet-trait-row"><span class="sheet-trait-name">${escHtml(bgDisplayName(bg, char.affiliation))}</span>${dots(v, Math.max(5, bg.max || 5), 'readonly')}</div>` : '';
       }).join('');
     // Wonder instances (each as its own row)
     const _wCat = getMergedWonders();
@@ -6662,13 +6665,13 @@ const Sheet = {
           return `<div class="sheet-trait-row"><span class="sheet-trait-name">${label}</span>${dots(cost, 5, 'readonly')}</div>`;
         }).join('');
       }
-      const name = k.replace(/_/g,' ').replace(/\b\w/g, l => l.toUpperCase());
+      const name = escHtml(WorldRules.name(char, 'merit', k));
       return `<div class="sheet-trait-row"><span class="sheet-trait-name">${name}</span>${dots(v, 5, 'readonly')}</div>`;
     }).join('');
 
     // Flaws
     const flawsHTML = Object.entries(char.flaws || {}).map(([k, v]) => {
-      const name = k.replace(/_/g,' ').replace(/\b\w/g, l => l.toUpperCase());
+      const name = escHtml(WorldRules.name(char, 'flaw', k));
       return `<div class="sheet-trait-row"><span class="sheet-trait-name">${name}</span>${dots(v, 5, 'readonly')}</div>`;
     }).join('');
 
@@ -12520,6 +12523,7 @@ const Creator = {
             }
             // Apply chronicle customizations immediately so steps 1-6 reflect them
             c._chronicleRules    = result.rules || {};
+            c._worldRules        = result.world_rules || null;
             c.chronicle_id       = result.id;
             Creator._lockedBaselines = null; // force recompute with new rules when step 6 is entered
             // Show customization summary popup if the chronicle has any
@@ -14813,10 +14817,12 @@ const Creator = {
   },
 
   effectiveBackgrounds() {
-    const customs = (this.char._chronicleRules?.customBackgrounds || [])
+    // A chronicle in a world: the world's encyclopedia has its custom Backgrounds
+    const wr = this.char._worldRules;
+    const customs = wr ? [] : (this.char._chronicleRules?.customBackgrounds || [])
       .filter(bg => bg.name)
       .map(bg => ({ id: bg.id, name: bg.name, description: bg.description || '', max: bg.max || 5, doubleCost: false }));
-    return [...M20.BACKGROUNDS, ...customs];
+    return [...WorldRules.apply(M20.BACKGROUNDS, 'background', wr, this.char.backgrounds), ...customs];
   },
 
   effectiveMerits() {
@@ -14828,13 +14834,14 @@ const Creator = {
     // offered only on the Fallen path.
     const fallenMerits = this._isNephandi() && FALLEN ? FALLEN.meritRows() : [];
     const builtins = restrict ? SorcererUI.merits() : [...M20.MERITS.filter(m => (isMortal || isSorc) ? true : !m.mortalOnly), ...(isSorc ? SorcererUI.merits() : []), ...fallenMerits];
-    const chronicleCustoms = (this.char._chronicleRules?.customMerits || [])
+    const wr = this.char._worldRules;
+    const chronicleCustoms = wr ? [] : (this.char._chronicleRules?.customMerits || [])
       .filter(m => m.name)
       .map(m => ({ id: m.id, name: m.name, cost: m.cost || 1, category: m.category || 'Social', description: m.description || '', custom: true }));
     const userCustoms = _getUserCustomMF()
       .filter(m => m.kind === 'merit')
       .map(m => ({ id: 'ucmf_' + m.id, name: m.name, cost: m.cost, category: m.category || 'Social', description: m.description || '', repeatable: !!m.repeatable, custom: true, customDbId: m.id }));
-    return [...builtins, ...chronicleCustoms, ...userCustoms];
+    return [...WorldRules.apply(builtins, 'merit', wr, this.char.merits), ...chronicleCustoms, ...userCustoms];
   },
 
   effectiveFlaws() {
@@ -14847,13 +14854,14 @@ const Creator = {
       : this._isNephandi() ? FALLEN.flawRows()
       : FALLEN.flawRows().filter(f => f.id === 'neph_widderslainte');
     const builtins = restrict ? SorcererUI.flaws() : [...M20.FLAWS.filter(f => (isMortal || isSorc) ? true : !f.mortalOnly), ...(isSorc ? SorcererUI.flaws() : []), ...(isMortal || isSorc ? [] : fallenFlaws)];
-    const chronicleCustoms = (this.char._chronicleRules?.customFlaws || [])
+    const wr = this.char._worldRules;
+    const chronicleCustoms = wr ? [] : (this.char._chronicleRules?.customFlaws || [])
       .filter(f => f.name)
       .map(f => ({ id: f.id, name: f.name, cost: f.cost || 1, category: f.category || 'Social', description: f.description || '', custom: true }));
     const userCustoms = _getUserCustomMF()
       .filter(f => f.kind === 'flaw')
       .map(f => ({ id: 'ucmf_' + f.id, name: f.name, cost: f.cost, category: f.category || 'Social', description: f.description || '', repeatable: !!f.repeatable, custom: true, customDbId: f.id }));
-    return [...builtins, ...chronicleCustoms, ...userCustoms];
+    return [...WorldRules.apply(builtins, 'flaw', wr, this.char.flaws), ...chronicleCustoms, ...userCustoms];
   },
 
   effectiveCustomAbilities(category) {
@@ -15472,8 +15480,8 @@ const FreeEdit = {
     const bgAff = c.affiliation || 'Traditions';
     const allBgs = c.character_type === 'sorcerer' ? SorcererUI.backgrounds(c)
       : M20.BACKGROUNDS.filter(b => !b.multiInstance && (!b.factionOnly || !b.factionOnly.length || b.factionOnly.includes(bgAff)));
-    const chronBgs = (c._chronicleRules?.customBackgrounds || []).filter(b => b.name);
-    const bgRows = [...allBgs, ...chronBgs.map(b => ({ id: b.id, name: b.name, max: b.max || 5 }))].map(bg => bgRow(bg.name || bg.id, bg.id, bg.max || 5)).join('');
+    const chronBgs = c._worldRules ? [] : (c._chronicleRules?.customBackgrounds || []).filter(b => b.name);
+    const bgRows = [...WorldRules.apply(allBgs, 'background', c._worldRules, c.backgrounds), ...chronBgs.map(b => ({ id: b.id, name: b.name, max: b.max || 5 }))].map(bg => bgRow(bg.name || bg.id, bg.id, bg.max || 5)).join('');
     // Wonder instances (read-only display — managed via the wonder section)
     const _feWData = getMergedWonders();
     const feWonderRows = (c.wonders || []).filter(w => !!w.name).map((w) => {
@@ -15857,10 +15865,16 @@ const FreeEdit = {
     return [1];
   },
 
+  // The book's merits or flaws with the character's world laid over them
+  _feMFDefs(kind) {
+    const c = this.char;
+    return WorldRules.apply(kind === 'merit' ? M20.MERITS : M20.FLAWS, kind, c._worldRules, kind === 'merit' ? c.merits : c.flaws);
+  },
+
   _feMFList(kind) {
     const c      = this.char;
     const obj    = kind === 'merit' ? (c.merits || {}) : (c.flaws || {});
-    const defs   = kind === 'merit' ? M20.MERITS : M20.FLAWS;
+    const defs   = this._feMFDefs(kind);
     const labels = kind === 'merit' ? (c.merit_labels || {}) : {};
     const entries = Object.entries(obj);
     if (!entries.length) return `<p class="fe-mf-empty">None selected.</p>`;
@@ -15888,7 +15902,7 @@ const FreeEdit = {
 
   _feMFAdder(kind) {
     const c    = this.char;
-    const defs = kind === 'merit' ? M20.MERITS : M20.FLAWS;
+    const defs = this._feMFDefs(kind);
     const active = kind === 'merit' ? (c.merits || {}) : (c.flaws || {});
     const cats = ['Physical', 'Social', 'Mental', 'Supernatural'];
     const groups = cats.map(cat => {
@@ -15947,7 +15961,7 @@ const FreeEdit = {
   _feMFAdd(kind, id, cost) {
     const c   = this.char;
     const obj = kind === 'merit' ? (c.merits ||= {}) : (c.flaws ||= {});
-    const defs = kind === 'merit' ? M20.MERITS : M20.FLAWS;
+    const defs = this._feMFDefs(kind);
     const def  = defs.find(d => d.id === id);
     if (!def) return;
     if (def.repeatable) {
@@ -15970,7 +15984,7 @@ const FreeEdit = {
       const id   = picker.value;
       const panel = $(`#fe-${kind}-cost-panel`);
       if (!id) { if (panel) panel.style.display = 'none'; return; }
-      const defs  = kind === 'merit' ? M20.MERITS : M20.FLAWS;
+      const defs  = this._feMFDefs(kind);
       const def   = defs.find(d => d.id === id);
       const costs = this._parseMFCosts(def?.cost || 1);
       if (costs.length === 1) {
@@ -16561,7 +16575,7 @@ const Obsidian = {
         meritEntries.forEach(([id, val]) => {
           const instances = Array.isArray(val) ? val : [val];
           instances.forEach((cost, idx) => {
-            let name = id.replace(/_/g,' ').replace(/\b\w/g, c => c.toUpperCase());
+            let name = WorldRules.name(char, 'merit', id);
             if (id === 'language') { const lang = (char.merit_labels || {})['language:' + idx]; if (lang) name = `Language (${lang})`; }
             md += `- ${name} (${cost})\n`;
           });
@@ -16570,7 +16584,7 @@ const Obsidian = {
       if (flawEntries.length) {
         md += '\n**Flaws:**\n';
         flawEntries.forEach(([id, val]) => {
-          md += `- ${id.replace(/_/g,' ').replace(/\b\w/g, c => c.toUpperCase())} (${val})\n`;
+          md += `- ${WorldRules.name(char, 'flaw', id)} (${val})\n`;
         });
       }
       md += '\n';
@@ -17250,7 +17264,7 @@ const Advancement = {
       // Sorcerer p. 105: Backgrounds cost current rating x3
       return SorcererUI.backgrounds(char).map(bg => this._advRow('background_sorcerer', 'backgrounds', bg.id, bg.name, (char.backgrounds || {})[bg.id] || 0, bg.max || 5, rem)).join('');
     }
-    const bgs  = filteredBackgrounds(char.affiliation || 'Traditions');
+    const bgs  = WorldRules.apply(filteredBackgrounds(char.affiliation || 'Traditions'), 'background', char._worldRules, char.backgrounds);
     const dict = char.backgrounds || {};
     // Backgrounds the character has, plus any picked from the list; the
     // thirty-odd others wait behind "Learn a new Background".
@@ -17258,7 +17272,7 @@ const Advancement = {
     const shown = bgs.filter(bg => (dict[bg.id] || 0) > 0 || this._bgShown.has(bg.id));
     const rest  = bgs.filter(bg => !shown.includes(bg));
     const newCost = xpCost('background', 0);
-    return shown.map(bg => this._advRow('background', 'backgrounds', bg.id, bgDisplayName(bg, char.affiliation), dict[bg.id] || 0, 5, rem)).join('')
+    return shown.map(bg => this._advRow('background', 'backgrounds', bg.id, bgDisplayName(bg, char.affiliation), dict[bg.id] || 0, bg.max || 5, rem)).join('')
       + (rest.length ? `<div class="adv-trait-row adv-learn-row">
           <select class="adv-bg-learn" aria-label="Learn a new Background">
             <option value="">＋ Learn a new Background… (${newCost} XP)</option>

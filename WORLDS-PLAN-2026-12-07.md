@@ -72,6 +72,17 @@
 5. **Rules from the wiki** — world merits and flaws, rotes, Backgrounds and
    wonders feed the creator, Advancement and sheet; chronicle custom content is
    copied in when a chronicle joins. Characters keep what they already paid.
+   *As built:* a changed book merit or flaw overrides its cost, category and
+   text, and a changed Background its maximum; deleted ones are no longer
+   offered (characters who have one keep it); the world's new merits, flaws,
+   Backgrounds, rotes and wonders are offered like the book's. Hidden pages
+   and open proposals never feed the rules. The stats the app reads are Cost,
+   Category, Maximum, Background cost and Spheres; a new page of those kinds
+   starts with them. Copied-in content keeps the ids characters already hold;
+   one named like an existing page or book entry points at that instead.
+   While a chronicle is in a world its own content steps aside (it comes back
+   if the chronicle leaves); anything new added to it is copied in. Changes to
+   book rotes and wonders show in the encyclopedia only.
 6. **Settings under world roles** — approvers and owners see and edit every
    setting and NPC in the world; editors propose public-facing changes;
    setting changes in the change log.

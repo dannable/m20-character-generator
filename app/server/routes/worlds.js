@@ -296,6 +296,7 @@ function moveChronicle(req, c, to, withSetting) {
       }
     }
   })();
+  if (to && from !== to) { try { require('../world-rules').importChronicle(to, c.id, uid(req)); } catch (e) { console.error('world import', e.message); } }
   return { ok: true, setting };
 }
 
