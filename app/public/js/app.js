@@ -879,10 +879,10 @@ const App = {
           <span class="dash-nav-label">Chronicles</span>
           <span class="dash-nav-sub">Your ongoing stories</span>
         </button>` : ''}
-        ${!isGuest ? `<button class="dash-nav-tile" onclick="App.showGrimoire()">
+        ${!isGuest ? `<button class="dash-nav-tile" onclick="App.showEncyclopedia()">
           <span class="dash-nav-icon">☽</span>
-          <span class="dash-nav-label">Grimoire</span>
-          <span class="dash-nav-sub">Rotes &amp; lore</span>
+          <span class="dash-nav-label">Encyclopedia</span>
+          <span class="dash-nav-sub">Traits, rotes &amp; lore</span>
         </button>` : ''}
       </nav>
 
@@ -2032,7 +2032,7 @@ const App = {
     if (id === 'dashboard') $('#nav-dashboard').classList.add('active');
     if (id === 'admin')     $('#nav-admin').classList.add('active');
     if (id === 'about')     $('#nav-about').classList.add('active');
-    if (id === 'grimoire')  $('#nav-grimoire').classList.add('active');
+    if (id === 'grimoire' || id === 'encyclopedia')  $('#nav-grimoire').classList.add('active');
     // Push browser history state (skip during popstate restoration)
     if (!this._popping && id !== 'auth') {
       const state = { page: id };
@@ -2060,6 +2060,12 @@ const App = {
   // App.showGrimoire({ forChar: char })  — opened from a sheet: the rotes this
   //   character can cast, Nephandi rotes last unless the character is Fallen
   // A bare spheres object ({ forces: 3, … }) still works as before.
+  // App.showEncyclopedia({ q, type, tags, entry, forChar })
+  showEncyclopedia(opts = {}) {
+    this.showPage('encyclopedia');
+    Codex.init(opts || {});
+  },
+
   showGrimoire(opts = null) {
     this.showPage('grimoire');
     const forChar = opts && opts.forChar ? opts.forChar : null;
@@ -17657,6 +17663,8 @@ window.addEventListener('DOMContentLoaded', async () => {
         App.showAbout();
       } else if (state.page === 'grimoire') {
         App.showGrimoire();
+      } else if (state.page === 'encyclopedia') {
+        App.showEncyclopedia({ entry: state.entry || null });
       } else if (state.page === 'free-edit' && state.charId) {
         await App.editCharacter(state.charId);
       } else if (state.page === 'shared' && state.token) {
