@@ -141,7 +141,7 @@ const SettingUI = {
         <div class="chronicle-card chronicle-card-menu-host setting-dash-card${s.archived ? ' chronicle-card-inactive' : ''}" data-sid="${s.id}" tabindex="0" role="button">
           <div class="chronicle-card-name">${escHtml(s.name)}${!s.counts.factions && s.wizard_draft ? ' <span class="card-draft-badge">draft</span>' : ''}${s.mine === false ? ' <span class="card-draft-badge" title="You work on it as a Storyteller of a chronicle played in it">shared</span>' : ''}</div>
           ${!s.counts.factions && s.wizard_draft ? '<div class="setting-dash-resume">Continue the city wizard →</div>' : ''}
-          <div class="chronicle-card-meta">${s.year ? `<span>${escHtml(s.year)}</span>` : ''}${s.calendar_now && typeof SettingAstro !== 'undefined' ? `<span>${escHtml(this._date(s.calendar_now))}</span>` : ''}</div>
+          <div class="chronicle-card-meta">${s.year ? `<span>${escHtml(s.year)}</span>` : ''}${s.calendar_now && typeof SettingAstro !== 'undefined' ? `<span>${escHtml(this._date(s.calendar_now))}</span>` : ''}${Worlds.chipHTML(s.world)}</div>
           <div class="chronicle-card-footer">
             <span class="chronicle-member-count">${s.counts.factions} faction${s.counts.factions === 1 ? '' : 's'} · ${s.counts.cast} cast</span>
             ${s.chronicles.length ? `<span class="chronicle-next-session">${escHtml(s.chronicles.map(c => c.name).join(', '))}</span>` : '<span class="chronicle-inactive-label">No chronicle</span>'}
@@ -149,6 +149,7 @@ const SettingUI = {
           ${App.cardMenuHTML(s.name, [
             { act: 'open', label: 'Open' },
             s.archived ? { act: 'unarchive', label: 'Unarchive' } : { act: 'archive', label: 'Archive' },
+            { act: 'world', label: s.world ? 'Move to another world…' : 'Move to a world…' },
             { act: 'delete', label: 'Delete…', danger: true },
           ])}
         </div>`;
@@ -163,6 +164,7 @@ const SettingUI = {
         const s = list.find(x => x.id === +wrap.closest('[data-sid]').dataset.sid);
         if (act === 'open') this.open(s.id);
         else if (act === 'delete') this.confirmDelete(s);
+        else if (act === 'world') Worlds.showMove('setting', s, () => App.showDashboard());
         else {
           try {
             await this._api('PUT', `/api/living-settings/${s.id}/archived`, { archived: act === 'archive' });
@@ -171,6 +173,7 @@ const SettingUI = {
           } catch (err) { toast(err.message, 'error'); }
         }
       });
+      Worlds.wireChips(host);
       $$('.setting-dash-card', host).forEach(el => {
         const go = () => { const s = list.find(x => x.id === +el.dataset.sid); (!s.counts.factions && s.wizard_draft && typeof SettingWizard !== 'undefined') ? SettingWizard.open(s.id) : this.open(s.id); };
         el.addEventListener('click', go);

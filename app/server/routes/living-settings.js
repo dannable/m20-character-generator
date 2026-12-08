@@ -1,3 +1,4 @@
+const Worlds = require('../worlds');
 // Standalone settings (SETTING-WIZARD-PLAN-2026-12-02.md). A setting is the
 // city a chronicle is played in; it belongs to a Storyteller and can serve
 // several chronicles. This file has two routers:
@@ -57,7 +58,8 @@ function summaryOut(s) {
   const n = t => db.prepare(`SELECT COUNT(*) n FROM ${t} WHERE setting_id = ?`).get(s.id).n;
   return { ...S.settingOut(s), chronicles: chroniclesOf(s.id),
     counts: { factions: n('setting_factions'), cast: n('setting_cast'), places: n('setting_places') },
-    wizard_draft: !!s.wizard, archived: !!s.archived };
+    wizard_draft: !!s.wizard, archived: !!s.archived,
+    world: s.world_id ? db.prepare('SELECT id, name FROM worlds WHERE id = ?').get(s.world_id) || null : null };
 }
 
 // ── /api/living-settings ────────────────────────────────────────────────────
@@ -77,8 +79,14 @@ settingsRouter.get('/', (req, res) => {
 
 settingsRouter.post('/', (req, res) => {
   try {
+    const wid = req.body?.world_id ? parseInt(req.body.world_id, 10) : null;
+    if (wid && !Worlds.atLeast(wid, req.session.userId, 'approver')) return res.status(403).json({ error: 'Only approvers and owners can start a setting in that world.' });
     const r = createSetting(req.session.userId, req.body || {});
     if (!r.ok) return res.status(400).json({ error: r.error });
+    if (wid) {
+      db.prepare('UPDATE settings SET world_id = ? WHERE id = ?').run(wid, r.id);
+      Worlds.log(wid, req.session.userId, 'setting-in', { id: r.id, name: getSetting(r.id).name, created: true });
+    }
     res.status(201).json(summaryOut(getSetting(r.id)));
   } catch (err) { fail(res, err); }
 });

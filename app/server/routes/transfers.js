@@ -1,3 +1,4 @@
+const Worlds = require('../worlds');
 // Offers between users, addressed by share ID (never by username):
 //   character   — give a character to another player
 //   chronicle   — hand my Storyteller place in a chronicle to someone else
@@ -115,6 +116,8 @@ router.post('/:id/accept', (req, res) => {
           db.prepare('DELETE FROM chronicle_storytellers WHERE chronicle_id = ? AND user_id = ?').run(c.id, o.from_user);
           if (!ST.isST(c, o.to_user)) db.prepare('INSERT OR IGNORE INTO chronicle_storytellers (chronicle_id, user_id) VALUES (?, ?)').run(c.id, o.to_user);
         }
+        // Whoever runs a chronicle in a world is an approver there
+        Worlds.onStorytellerAdded(c.id, o.to_user);
         // Invites or hand-overs to someone who now runs it are moot
         db.prepare(`DELETE FROM transfer_offers WHERE kind IN ('chronicle','storyteller') AND item_id = ? AND to_user = ?`).run(c.id, o.to_user);
         if (o.kind === 'chronicle') db.prepare(`DELETE FROM transfer_offers WHERE kind IN ('chronicle','storyteller') AND item_id = ? AND from_user = ?`).run(c.id, o.from_user);
