@@ -113,6 +113,9 @@ app.use((err, req, res, _next) => {
   res.status(500).json({ error: 'Internal server error' });
 });
 
+// Build the encyclopedia now, so the first request for it doesn't stall others
+try { require('./codex').entries(); } catch (err) { console.error('Encyclopedia build failed:', err); }
+
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`M20 Character Generator running on port ${PORT}`);
 });

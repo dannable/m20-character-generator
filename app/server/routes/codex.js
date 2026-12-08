@@ -150,6 +150,22 @@ router.get('/search', (req, res) => {
   } catch (err) { fail(res, err); }
 });
 
+// Titles of the entries trait names on the sheet and in the creator can
+// link to: [id, title, type, line, aka[]]. Cached by the client per version.
+const LINKABLE = new Set(['attribute', 'ability', 'background', 'sphere', 'virtue', 'merit', 'flaw', 'archetype', 'essence',
+  'paradigm', 'practice', 'instrument', 'tenet', 'rote', 'wonder', 'numina', 'path', 'qlipha', 'heresy', 'origin', 'pact']);
+let titlesCache = null;
+router.get('/titles', (req, res) => {
+  try {
+    const { list, version } = C.entries();
+    if (!titlesCache || titlesCache.version !== version) {
+      titlesCache = { version, items: list.filter(e => LINKABLE.has(e.type)).map(e => [e.id, e.title, e.type, e.line || '', e.aka || []]) };
+    }
+    res.set('Cache-Control', 'private, max-age=3600');
+    res.json(titlesCache);
+  } catch (err) { fail(res, err); }
+});
+
 router.get('/entry/:id', (req, res) => {
   try {
     const { byId } = C.entries();
