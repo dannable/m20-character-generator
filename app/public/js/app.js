@@ -674,6 +674,8 @@ const App = {
     $('#nav-dashboard').style.display = '';
     $('#nav-logout').style.display = '';
     $('#nav-grimoire').style.display  = isGuest ? 'none' : '';
+    $('#nav-codex-panel').style.display = isGuest ? 'none' : '';
+    if (!isGuest && typeof CodexPanel !== 'undefined') CodexPanel.init();
     $('#nav-settings').style.display  = isGuest ? 'none' : '';
     $('#nav-feedback').style.display  = isGuest ? 'none' : '';
     if (user.role === 'admin') {
@@ -705,7 +707,8 @@ const App = {
     _invalidateUserCustomBg();
     _invalidateChronicleCustom();
     $('#user-info').style.display = 'none';
-    ['nav-dashboard','nav-admin','nav-logout','nav-grimoire','nav-settings','nav-feedback'].forEach(id => {
+    if (typeof CodexPanel !== 'undefined' && CodexPanel.isOpen()) CodexPanel.close();
+    ['nav-dashboard','nav-admin','nav-logout','nav-grimoire','nav-codex-panel','nav-settings','nav-feedback'].forEach(id => {
       $(`#${id}`).style.display = 'none';
     });
     $('#admin-badge').style.display = 'none';
