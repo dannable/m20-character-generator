@@ -1399,5 +1399,23 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_chronicles_world ON chronicles(world_id);
   CREATE INDEX IF NOT EXISTS idx_settings_world ON settings(world_id);
 `);
+// Worlds phase 5: the id a character keeps for a merit, flaw or Background
+// that came in from a chronicle's own rules, so it still matches once the
+// world's page takes over; and which chronicles have been copied in.
+try { db.exec(`ALTER TABLE world_pages ADD COLUMN rule_id TEXT`); } catch {}
+db.exec(`
+  CREATE TABLE IF NOT EXISTS world_rule_aliases (
+    world_id INTEGER NOT NULL REFERENCES worlds(id) ON DELETE CASCADE,
+    rule_id  TEXT NOT NULL,
+    page_id  TEXT NOT NULL,
+    PRIMARY KEY (world_id, rule_id)
+  );
+  CREATE TABLE IF NOT EXISTS world_imports (
+    world_id     INTEGER NOT NULL REFERENCES worlds(id) ON DELETE CASCADE,
+    chronicle_id INTEGER NOT NULL REFERENCES chronicles(id) ON DELETE CASCADE,
+    at           DATETIME DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (world_id, chronicle_id)
+  );
+`);
 
 module.exports = db;

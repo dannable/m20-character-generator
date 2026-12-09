@@ -48,6 +48,11 @@ const userName = id => id ? (db.prepare('SELECT username FROM users WHERE id = ?
 const openCount = wid => db.prepare(`SELECT COUNT(*) n FROM world_proposals WHERE world_id = ? AND status = 'open'`).get(wid).n;
 const strip = (c, role) => W.canSeeSecrets(role) ? c : { ...c, secret: undefined };
 
+// What this world's pages change in the rules (merits, flaws, Backgrounds, rotes, wonders)
+router.get('/:wid/rules', (req, res) => {
+  try { res.json(require('../world-rules').forWorld(req.wid)); } catch (err) { fail(res, err); }
+});
+
 router.get('/:wid/meta', (req, res) => {
   try {
     const { list } = W.effective(req.wid, { secrets: W.canSeeSecrets(req.role) });

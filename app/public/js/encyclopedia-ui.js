@@ -63,6 +63,7 @@ const Codex = {
     if (opts.q !== undefined) s.q = opts.q;
     if (opts.type !== undefined) s.type = opts.type;
     if (opts.tags) s.tags = opts.tags;
+    if (opts.changed !== undefined) s.changed = !!opts.changed;
     if (this._metaFor !== s.world || !this._meta) {
       root.innerHTML = '<div class="grimoire-loading">Opening the encyclopedia…</div>';
       try { await this.loadMeta(true); }

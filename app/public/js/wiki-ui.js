@@ -142,6 +142,20 @@ const Wiki = {
   },
 
   // ── Editing (or proposing) a page, or making a new one ──
+  // Stats the creator and sheet read from a world's page (server/world-rules.js)
+  RULE_STATS: {
+    merit: [['Cost', '1'], ['Category', 'Social']], flaw: [['Cost', '1'], ['Category', 'Social']],
+    background: [['Maximum', '5']], wonder: [['Background cost', '1']], rote: [['Spheres', 'Forces 2']],
+  },
+  RULE_HINT: {
+    merit: 'Cost and Category (Physical, Social, Mental or Supernatural) are what the creator uses for characters in this world.',
+    flaw: 'Cost and Category (Physical, Social, Mental or Supernatural) are what the creator uses for characters in this world.',
+    background: 'Maximum is the most dots a character in this world can have.',
+    wonder: 'Background cost is what the wonder costs characters in this world.',
+    rote: 'Spheres, e.g. “Forces 2, Prime 1”, decide who in this world can cast it.',
+  },
+  _ruleHint(type) { const h = this.RULE_HINT[type]; return h ? `<p class="form-hint wiki-rule-hint" id="wiki-rule-hint">${escHtml(h)}</p>` : ''; },
+
   // mode: 'page' (e = entry or null for new) | 'approve' (proposal detail)
   edit(e, { proposal = null } = {}) {
     const m = Codex._meta, c = m.can;
@@ -173,6 +187,7 @@ const Wiki = {
           <textarea id="wiki-body" class="form-input wiki-body" rows="12" maxlength="40000" aria-describedby="wiki-md-hint">${escHtml(src.body || '')}</textarea>
           <p class="form-hint" id="wiki-md-hint">**bold**, *italic*, lines starting “- ” make a list, “## ” a heading, [[Page title]] links to another page.</p></div>
         <fieldset class="wiki-fieldset"><legend class="form-label">Stats</legend>
+          <div id="wiki-hint-box">${this._ruleHint(e?.type || proposal?.content?.type)}</div>
           <div id="wiki-stats">${(src.stats || []).map(statRow).join('')}</div>
           <button type="button" class="btn-ghost btn-sm" id="wiki-add-stat">＋ Add a line</button></fieldset>
         <fieldset class="wiki-fieldset"><legend class="form-label">Levels</legend>
@@ -193,6 +208,16 @@ const Wiki = {
     if (!el) return;
     const add = (box, html) => { $(box, el).insertAdjacentHTML('beforeend', html); };
     $('#wiki-add-stat', el).addEventListener('click', () => add('#wiki-stats', statRow()));
+    // A new merit, flaw, Background, rote or wonder starts with the lines the creator reads
+    $('#wiki-type', el)?.addEventListener('change', ev => {
+      const t = ev.target.value;
+      $('#wiki-hint-box', el).innerHTML = this._ruleHint(t);
+      const box = $('#wiki-stats', el);
+      const rows = $$('.wiki-row', box);
+      if (!rows.every(r => !$('[data-f="stat-v"]', r).value.trim() || r.dataset.preset)) return;
+      box.innerHTML = '';
+      (this.RULE_STATS[t] || []).forEach(s => { add('#wiki-stats', statRow(s)); box.lastElementChild.dataset.preset = '1'; });
+    });
     $('#wiki-add-lvl', el).addEventListener('click', () => add('#wiki-levels', lvlRow()));
     el.addEventListener('click', ev => { const d = ev.target.closest('[data-row-del]'); if (d) d.closest('.wiki-row').remove(); });
     $('#wiki-cancel', el).addEventListener('click', () => proposal ? this.proposal(proposal.proposal.id) : e ? Codex.openEntry(e.id) : Codex.closeEntry());
