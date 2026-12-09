@@ -58,6 +58,21 @@ const Wiki = {
   },
 
   // ── Diffs: a page flattened into lines, compared line by line ──
+  // In-game dates: YYYY, YYYY-MM or YYYY-MM-DD, a leading - before the common era
+  MONTHS: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+  dateText(v, { short = false } = {}) {
+    const m = String(v || '').match(/^(-?)(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/);
+    if (!m) return '';
+    const y = m[1] ? `${+m[2]} BCE` : String(+m[2]);
+    const mon = m[3] ? this.MONTHS[+m[3] - 1] : '';
+    const mm = short && mon ? mon.slice(0, 3) : mon;
+    return m[4] ? `${+m[4]} ${mm} ${y}` : mon ? `${mm} ${y}` : y;
+  },
+  whenText(w) {
+    if (!w?.date) return '';
+    return w.end ? `${this.dateText(w.date)} – ${this.dateText(w.end)}` : this.dateText(w.date);
+  },
+
   flatten(c) {
     if (!c) return [];
     if (c.setting) {
@@ -71,6 +86,7 @@ const Wiki = {
     if (c.stats?.length) { L.push('Stats:'); c.stats.forEach(([k, v]) => L.push(`  ${k}: ${v}`)); }
     if (c.levels?.length) { L.push('Levels:'); c.levels.forEach(l => L.push(`  ${l.label}: ${l.text}`)); }
     if (c.tags?.length) L.push(`Tags: ${c.tags.join(', ')}`);
+    if (c.when?.date) L.push(`When: ${this.whenText(c.when)}${c.when.sid ? ` (${(Codex._meta?.settings || []).find(s => s.id === c.when.sid)?.name || 'a setting'})` : ''}`);
     block('Storytellers only', c.secret);
     return L;
   },
@@ -162,13 +178,26 @@ const Wiki = {
   _ruleHint(type) { const h = this.RULE_HINT[type]; return h ? `<p class="form-hint wiki-rule-hint" id="wiki-rule-hint">${escHtml(h)}</p>` : ''; },
 
   // mode: 'page' (e = entry or null for new) | 'approve' (proposal detail)
-  edit(e, { proposal = null } = {}) {
+  // draft: a new page started from elsewhere (the timeline): { type, title, summary, when, subject }
+  edit(e, { proposal = null, draft = null } = {}) {
     const m = Codex._meta, c = m.can;
     const isNew = !e && !proposal;
     const src = proposal ? proposal.content : e ? {
       title: e.title, summary: e.summary, body: e.text, stats: e.stats, levels: e.levels,
-      tags: e.tags.filter(t => !/^(type|line):/.test(t)), secret: e.secret || '',
-    } : { title: '', summary: '', body: '', stats: [], levels: [], tags: [], secret: '' };
+      tags: e.tags.filter(t => !/^(type|line):/.test(t)), secret: e.secret || '', when: e.when, subject: e.subject,
+    } : { title: '', summary: '', body: '', stats: [], levels: [], tags: [], secret: '', ...(draft || {}) };
+    const type0 = e?.type || proposal?.content?.type || draft?.type || 'article';
+    const settings = m.settings || [];
+    const whenHTML = `<fieldset class="wiki-fieldset wiki-when" id="wiki-when" ${type0 === 'event' || src.when?.date ? '' : 'hidden'}><legend class="form-label">When <span class="form-hint">in the story; puts it on the world’s timeline</span></legend>
+      <div class="wiki-two">
+        <div class="form-group"><label class="form-label" for="wiki-when-date">Date</label>
+          <input id="wiki-when-date" class="form-input" inputmode="numeric" maxlength="11" placeholder="1999-10-31" value="${escHtml(src.when?.date || '')}" aria-describedby="wiki-when-hint"></div>
+        <div class="form-group"><label class="form-label" for="wiki-when-end">Until <span class="form-hint">optional</span></label>
+          <input id="wiki-when-end" class="form-input" inputmode="numeric" maxlength="11" placeholder="1999-11-02" value="${escHtml(src.when?.end || '')}"></div></div>
+      <p class="form-hint" id="wiki-when-hint">A year (1692), a month (1692-03) or a day (1692-03-01). Before the common era, start with a minus: -44-03-15.</p>
+      <div class="form-group"><label class="form-label" for="wiki-when-sid">Line</label>
+        <select id="wiki-when-sid" class="form-select"><option value="">The world as a whole</option>${settings.map(s => `<option value="${s.id}" ${src.when?.sid === s.id ? 'selected' : ''}>${escHtml(s.name)}</option>`).join('')}</select></div>
+    </fieldset>`;
     const verb = proposal ? 'Approve with these changes' : c.edit ? (isNew ? 'Create page' : 'Save') : (isNew ? 'Propose this page' : 'Propose this change');
     const statRow = ([k, v] = ['', '']) => `<div class="wiki-row"><input class="form-input" data-f="stat-k" maxlength="60" value="${escHtml(k)}" aria-label="Label" placeholder="Cost">
       <input class="form-input" data-f="stat-v" maxlength="300" value="${escHtml(v)}" aria-label="Value" placeholder="3"><button type="button" class="btn-ghost btn-sm" data-row-del aria-label="Remove this line">✕</button></div>`;
@@ -181,13 +210,14 @@ const Wiki = {
         ${!c.edit ? '<p class="wiki-note">An approver will look at your change before it appears.</p>' : ''}
         ${isNew ? `<div class="wiki-two">
           <div class="form-group"><label class="form-label" for="wiki-type">Kind of page</label>
-            <select id="wiki-type" class="form-select">${m.all_types.map(t => `<option value="${t.id}" ${t.id === 'article' ? 'selected' : ''}>${escHtml(t.label)}</option>`).join('')}</select></div>
+            <select id="wiki-type" class="form-select">${m.all_types.map(t => `<option value="${t.id}" ${t.id === type0 ? 'selected' : ''}>${escHtml(t.label)}</option>`).join('')}</select></div>
           <div class="form-group"><label class="form-label" for="wiki-line">Game line <span class="form-hint">optional</span></label>
             <select id="wiki-line" class="form-select"><option value="">None</option>${lines.map(([k, v]) => `<option value="${k}">${escHtml(v)}</option>`).join('')}</select></div></div>` : ''}
         <div class="form-group"><label class="form-label" for="wiki-title">Title</label>
           <input id="wiki-title" class="form-input" maxlength="120" required value="${escHtml(src.title)}"></div>
         <div class="form-group"><label class="form-label" for="wiki-summary">Summary <span class="form-hint">a line or two, shown in search results</span></label>
           <textarea id="wiki-summary" class="form-input" rows="3" maxlength="2000">${escHtml(src.summary || '')}</textarea></div>
+        ${whenHTML}
         <div class="form-group"><label class="form-label" for="wiki-body">Text</label>
           <textarea id="wiki-body" class="form-input wiki-body" rows="12" maxlength="40000" aria-describedby="wiki-md-hint">${escHtml(src.body || '')}</textarea>
           <p class="form-hint" id="wiki-md-hint">**bold**, *italic*, lines starting “- ” make a list, “## ” a heading, [[Page title]] links to another page.</p></div>
@@ -216,6 +246,7 @@ const Wiki = {
     // A new merit, flaw, Background, rote or wonder starts with the lines the creator reads
     $('#wiki-type', el)?.addEventListener('change', ev => {
       const t = ev.target.value;
+      if (t === 'event') $('#wiki-when', el).hidden = false;
       $('#wiki-hint-box', el).innerHTML = this._ruleHint(t);
       const box = $('#wiki-stats', el);
       const rows = $$('.wiki-row', box);
@@ -236,6 +267,11 @@ const Wiki = {
         levels: $$('#wiki-levels .wiki-row', el).map(r => ({ label: $('[data-f="lvl-l"]', r).value, text: $('[data-f="lvl-t"]', r).value })),
       };
       if (!content.title.trim()) { toast('A page needs a title.', 'error'); $('#wiki-title', el).focus(); return; }
+      const wd = $('#wiki-when-date', el).value.trim();
+      const isEvent = ($('#wiki-type', el)?.value || type0) === 'event';
+      if (isEvent && !wd) { toast('An event needs a date.', 'error'); $('#wiki-when-date', el).focus(); return; }
+      if (wd || src.when) content.when = wd ? { date: wd, end: $('#wiki-when-end', el).value.trim(), sid: +$('#wiki-when-sid', el).value || null } : {};
+      if (src.subject) content.subject = src.subject;
       if (c.secrets) content.secret = $('#wiki-secret', el).value;
       const message = $('#wiki-msg', el).value;
       const hidden = c.secrets && $('#wiki-hidden', el) ? $('#wiki-hidden', el).checked : undefined;

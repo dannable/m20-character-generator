@@ -290,7 +290,7 @@ const Codex = {
       ${e.wiki ? Wiki.bannerHTML(e, { actions }) : ''}
       <header class="codex-entry-head">
         <div class="codex-entry-kicker"><span class="codex-type-chip codex-type-${escHtml(e.type)}">${escHtml(e.type_label)}</span>
-          ${e.line ? `<span class="codex-line">${escHtml(this.LINE_LABEL[e.line] || e.line)}</span>` : ''}${e.group ? `<span class="codex-group">${escHtml(e.group)}</span>` : ''}</div>
+          ${e.line ? `<span class="codex-line">${escHtml(this.LINE_LABEL[e.line] || e.line)}</span>` : ''}${e.when?.date ? `<span class="codex-when">${escHtml(Wiki.whenText(e.when))}</span>` : ''}${e.group ? `<span class="codex-group">${escHtml(e.group)}</span>` : ''}</div>
         <h3 class="codex-entry-title" tabindex="-1">${escHtml(e.title)}</h3>
         ${e.aka?.length ? `<div class="codex-aka">Also: ${e.aka.map(escHtml).join(', ')}</div>` : ''}
         ${e.refs.length ? `<div class="codex-refs">${e.refs.map(r => `<span class="codex-ref" title="${escHtml(r.title)}">📖 ${escHtml(this.refText(r))}</span>`).join('')}</div>` : ''}

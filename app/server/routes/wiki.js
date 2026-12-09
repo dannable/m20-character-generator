@@ -52,6 +52,12 @@ router.get('/:wid/rules', (req, res) => {
   try { res.json(require('../world-rules').forWorld(req.wid)); } catch (err) { fail(res, err); }
 });
 
+// The world's timeline (TIMELINE-PLAN-2026-12-08)
+router.get('/:wid/timeline', (req, res) => {
+  try { res.json({ world: { id: req.world.id, name: req.world.name }, role: req.role, can: can(req.role), ...require('../timeline').build(req.wid, req.role) }); }
+  catch (err) { fail(res, err); }
+});
+
 router.get('/:wid/meta', (req, res) => {
   try {
     const { list } = W.effective(req.wid, { secrets: W.canSeeSecrets(req.role) });
@@ -64,6 +70,7 @@ router.get('/:wid/meta', (req, res) => {
       all_types: Object.entries(C.TYPES).map(([id, t]) => ({ id, label: t.label })),
       lines, book_text: Codex.mayReadBooks(req),
       open_proposals: Worlds.openProposals(req.wid, req.role),
+      settings: db.prepare('SELECT id, name FROM settings WHERE world_id = ? ORDER BY name COLLATE NOCASE').all(req.wid),
       changed: db.prepare('SELECT COUNT(*) n FROM world_pages WHERE world_id = ?').get(req.wid).n,
     });
   } catch (err) { fail(res, err); }
