@@ -86,6 +86,18 @@
 6. **Settings under world roles** — approvers and owners see and edit every
    setting and NPC in the world; editors propose public-facing changes;
    setting changes in the change log.
+   *As built:* approvers and owners open every setting in the world (the
+   same access a chronicle's Storytellers have) and every NPC sheet in its
+   chronicles, listed on the world page; player characters stay with their
+   players. Editors get each setting's "what players know" page: the
+   factions, NPCs and places some player has been told about, with their
+   public text only. They propose changes to a name or what players know,
+   or a new faction, NPC or place; these wait in Needs approval with the wiki
+   proposals, and approving writes them into the setting (Storyteller notes
+   untouched). Setting work goes in the change log, one line per person,
+   setting and half hour, seen by approvers and up; proposals and approvals
+   are seen by editors and up. Participants see none of it, and the "waiting"
+   count leaves out what a role cannot open.
 
 ## Phase 1 notes
 

@@ -45,7 +45,6 @@ const can = role => ({
   secrets: W.canSeeSecrets(role),
 });
 const userName = id => id ? (db.prepare('SELECT username FROM users WHERE id = ?').get(id)?.username || 'someone') : 'someone';
-const openCount = wid => db.prepare(`SELECT COUNT(*) n FROM world_proposals WHERE world_id = ? AND status = 'open'`).get(wid).n;
 const strip = (c, role) => W.canSeeSecrets(role) ? c : { ...c, secret: undefined };
 
 // What this world's pages change in the rules (merits, flaws, Backgrounds, rotes, wonders)
@@ -64,7 +63,7 @@ router.get('/:wid/meta', (req, res) => {
       types: Object.entries(C.TYPES).map(([id, t]) => ({ id, ...t, count: n[id] || 0 })).filter(t => t.count),
       all_types: Object.entries(C.TYPES).map(([id, t]) => ({ id, label: t.label })),
       lines, book_text: Codex.mayReadBooks(req),
-      open_proposals: openCount(req.wid),
+      open_proposals: Worlds.openProposals(req.wid, req.role),
       changed: db.prepare('SELECT COUNT(*) n FROM world_pages WHERE world_id = ?').get(req.wid).n,
     });
   } catch (err) { fail(res, err); }
@@ -260,20 +259,123 @@ router.get('/:wid/proposals', (req, res) => {
       ? db.prepare('SELECT * FROM world_proposals WHERE world_id = ? ORDER BY id DESC LIMIT 200').all(req.wid)
       : db.prepare('SELECT * FROM world_proposals WHERE world_id = ? AND status = ? ORDER BY id DESC LIMIT 200').all(req.wid, status);
     // Proposals about hidden pages stay with those who can see them
-    const visible = rows.filter(x => W.canSeeSecrets(req.role) || !W.pageRow(req.wid, x.page_id)?.hidden);
+    const visible = rows.filter(x => (W.canSeeSecrets(req.role) || !W.pageRow(req.wid, x.page_id)?.hidden)
+      && (!isSettingProp(x) || Worlds.rank(req.role) >= Worlds.rank('editor')));
     res.json({ proposals: visible.map(proposalBrief), can: can(req.role) });
   } catch (err) { fail(res, err); }
 });
 
+// ── Settings in a world (worlds phase 6) ──
+// Approvers and owners open a world's settings like their own. Editors see
+// each setting's public face: the factions, NPCs and places some player has
+// been told about, with what players know of them, and may propose changes
+// to that (or a new NPC, place or faction) for an approver to accept.
+const SET_KINDS = { faction: { table: 'setting_factions', label: 'Faction' }, cast: { table: 'setting_cast', label: 'NPC' }, place: { table: 'setting_places', label: 'Place' } };
+const isSettingProp = x => /^setting-/.test(x.kind);
+function worldSetting(req, res) {
+  const s = db.prepare('SELECT id, name, year, world_id FROM settings WHERE id = ? AND world_id = ?').get(parseInt(req.params.sid, 10), req.wid);
+  if (!s) { res.status(404).json({ error: 'That setting is not in this world.' }); return null; }
+  return s;
+}
+const revealedIds = (sid, kind) => new Set(db.prepare('SELECT DISTINCT entity_id FROM setting_reveals WHERE setting_id = ? AND entity_kind = ?').all(sid, kind).map(r => r.entity_id));
+function nodeRow(sid, kind, id) {
+  const k = SET_KINDS[kind];
+  return k ? db.prepare(`SELECT * FROM ${k.table} WHERE id = ? AND setting_id = ?`).get(id, sid) : null;
+}
+const nodeContent = (s, kind, row, extra = {}) => ({
+  title: row ? row.name : '', summary: row ? (row.public_text || '') : '', body: '', tags: [], levels: [],
+  stats: [['Setting', s.name], ['Kind', SET_KINDS[kind].label]], setting: { sid: s.id, name: s.name, kind, id: row ? row.id : null }, ...extra,
+});
+
+router.get('/:wid/settings', (req, res) => {
+  try {
+    const rank = Worlds.rank(req.role);
+    const rows = db.prepare('SELECT id, name, year FROM settings WHERE world_id = ? ORDER BY name').all(req.wid);
+    res.json({ settings: rows.map(s => ({ ...s, open: rank >= Worlds.rank('approver'), public: rank >= Worlds.rank('editor') })), role: req.role });
+  } catch (err) { fail(res, err); }
+});
+
+router.get('/:wid/settings/:sid/public', (req, res) => {
+  try {
+    if (Worlds.rank(req.role) < Worlds.rank('editor')) return res.status(403).json({ error: 'Editors, approvers and owners can see this.' });
+    const s = worldSetting(req, res); if (!s) return;
+    const all = Worlds.rank(req.role) >= Worlds.rank('approver');
+    const pick = kind => {
+      const shown = revealedIds(s.id, kind);
+      return db.prepare(`SELECT * FROM ${SET_KINDS[kind].table} WHERE setting_id = ? ORDER BY name`).all(s.id)
+        .filter(r => all || shown.has(r.id))
+        .map(r => ({ id: r.id, name: r.name, line: r.line || '', public_text: r.public_text || '',
+          role: kind === 'cast' ? (r.role || '') : undefined, kind: kind !== 'cast' ? (r.kind || '') : undefined,
+          faction: kind === 'cast' && r.faction_id ? (db.prepare('SELECT name FROM setting_factions WHERE id = ?').get(r.faction_id)?.name || '') : undefined }));
+    };
+    const mine = db.prepare(`SELECT id, page_id, kind, content FROM world_proposals WHERE world_id = ? AND status = 'open' AND page_id LIKE ?`)
+      .all(req.wid, `setting:${s.id}:%`).map(x => ({ id: x.id, page_id: x.page_id, kind: x.kind, title: W.parse(x.content).title }));
+    res.json({ setting: s, factions: pick('faction'), cast: pick('cast'), places: pick('place'), waiting: mine, can: can(req.role) });
+  } catch (err) { fail(res, err); }
+});
+
+// POST { kind: faction|cast|place, id?: number, name, public_text, message }
+router.post('/:wid/settings/:sid/proposals', (req, res) => {
+  try {
+    if (Worlds.rank(req.role) < Worlds.rank('editor')) return res.status(403).json({ error: 'Editors, approvers and owners can propose changes.' });
+    const s = worldSetting(req, res); if (!s) return;
+    const b = req.body || {};
+    if (!SET_KINDS[b.kind]) return res.status(400).json({ error: 'Choose a faction, NPC or place.' });
+    const name = String(b.name || '').trim().slice(0, 120);
+    const pub = String(b.public_text || '').replace(/\r\n/g, '\n').trim().slice(0, 4000);
+    if (!name) return res.status(400).json({ error: 'It needs a name.' });
+    let row = null;
+    if (b.id) {
+      row = nodeRow(s.id, b.kind, parseInt(b.id, 10));
+      const all = Worlds.rank(req.role) >= Worlds.rank('approver');
+      if (!row || (!all && !revealedIds(s.id, b.kind).has(row.id))) return res.status(404).json({ error: 'No such entry in this setting.' });
+      if (row.name === name && (row.public_text || '') === pub) return res.status(400).json({ error: 'Nothing has changed.' });
+    }
+    const before = row ? nodeContent(s, b.kind, row) : null;
+    const content = nodeContent(s, b.kind, row, { title: name, summary: pub, base: before ? { title: before.title, summary: before.summary } : null });
+    if (!row) content.setting.id = null;
+    const pageId = `setting:${s.id}:${b.kind}:${row ? row.id : 'new'}`;
+    const info = db.prepare(`INSERT INTO world_proposals (world_id, page_id, kind, base_rev, author_id, message, content) VALUES (?, ?, ?, NULL, ?, ?, ?)`)
+      .run(req.wid, pageId, row ? 'setting-edit' : 'setting-create', req.session.userId, String(b.message || '').slice(0, 300), JSON.stringify(content));
+    Worlds.log(req.wid, req.session.userId, 'setting-proposed', { sid: s.id, setting: s.name, kind: b.kind, title: name, created: !row });
+    res.status(201).json({ ok: true, proposal: Number(info.lastInsertRowid) });
+  } catch (err) { fail(res, err); }
+});
+
+function applySettingProposal(x, content, userId) {
+  const sp = content.setting || {};
+  const k = SET_KINDS[sp.kind];
+  const s = db.prepare('SELECT * FROM settings WHERE id = ? AND world_id = ?').get(sp.sid, x.world_id);
+  if (!k || !s) throw Object.assign(new Error('gone'), { status: 409 });
+  if (x.kind === 'setting-edit') {
+    const row = nodeRow(s.id, sp.kind, sp.id);
+    if (!row) throw Object.assign(new Error('gone'), { status: 409 });
+    db.prepare(`UPDATE ${k.table} SET name = ?, public_text = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`).run(content.title, content.summary || '', row.id);
+    return row.id;
+  }
+  const info = db.prepare(`INSERT INTO ${k.table} (setting_id, name, public_text) VALUES (?, ?, ?)`).run(s.id, content.title, content.summary || '');
+  return Number(info.lastInsertRowid);
+}
+
 function loadProposal(req, res) {
   const x = db.prepare('SELECT * FROM world_proposals WHERE id = ? AND world_id = ?').get(parseInt(req.params.id, 10), req.wid);
-  if (!x || (!W.canSeeSecrets(req.role) && W.pageRow(req.wid, x.page_id)?.hidden)) { res.status(404).json({ error: 'No such proposal.' }); return null; }
+  if (!x || (!W.canSeeSecrets(req.role) && W.pageRow(req.wid, x.page_id)?.hidden)
+    || (isSettingProp(x) && Worlds.rank(req.role) < Worlds.rank('editor'))) { res.status(404).json({ error: 'No such proposal.' }); return null; }
   return x;
 }
 
 router.get('/:wid/proposals/:id', (req, res) => {
   try {
     const x = loadProposal(req, res); if (!x) return;
+    if (isSettingProp(x)) {
+      const content = W.parse(x.content), sp = content.setting || {};
+      const s = db.prepare('SELECT * FROM settings WHERE id = ?').get(sp.sid);
+      const row = s && x.kind === 'setting-edit' ? nodeRow(s.id, sp.kind, sp.id) : null;
+      const was = content.base ? { ...content, title: content.base.title, summary: content.base.summary } : null;
+      const now = row ? nodeContent(s, sp.kind, row) : null;
+      return res.json({ proposal: proposalBrief(x), content, was, now, can: can(req.role), mine: x.author_id === req.session.userId,
+        stale: !!(now && was && (now.title !== was.title || now.summary !== was.summary)), gone: x.kind === 'setting-edit' && !row });
+    }
     const p = x.kind === 'create' ? null : W.page(req.wid, x.page_id, 'owner');
     const baseRev = W.revRow(x.base_rev);
     const was = baseRev ? W.parse(baseRev.content) : (p?.base ? W.contentOf(p.base) : null);
@@ -298,6 +400,23 @@ router.post('/:wid/proposals/:id/approve', (req, res) => {
     if (x.status !== 'open') return res.status(409).json({ error: 'This proposal has already been decided.' });
     const note = String(req.body?.note || '').slice(0, 500);
     let content = W.parse(x.content);
+    if (isSettingProp(x)) {
+      if (req.body?.content) {
+        const t = String(req.body.content.title || '').trim().slice(0, 120);
+        if (!t) return res.status(400).json({ error: 'It needs a name.' });
+        content = { ...content, title: t, summary: String(req.body.content.summary ?? content.summary).trim().slice(0, 4000) };
+      }
+      let nodeId;
+      try { nodeId = db.transaction(() => {
+        const id = applySettingProposal(x, content, req.session.userId);
+        db.prepare(`UPDATE world_proposals SET status = 'approved', decided_by = ?, decided_at = CURRENT_TIMESTAMP, note = ?, content = ? WHERE id = ?`)
+          .run(req.session.userId, note, JSON.stringify(content), x.id);
+        return id;
+      })(); } catch (e) { if (e.status === 409) return res.status(409).json({ error: 'That setting or entry is gone.' }); throw e; }
+      const sp = content.setting;
+      Worlds.log(req.wid, req.session.userId, 'setting-approved', { sid: sp.sid, setting: sp.name, kind: sp.kind, id: nodeId, title: content.title, created: x.kind === 'setting-create', author: userName(x.author_id) });
+      return res.json({ ok: true, setting_id: sp.sid, kind: sp.kind, id: nodeId });
+    }
     if (req.body?.content) {
       const s = W.sanitize({ ...req.body.content, type: content.type, line: content.line }, { isNew: x.kind === 'create' });
       if (s.error) return res.status(400).json({ error: s.error });

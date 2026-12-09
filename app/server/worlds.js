@@ -38,6 +38,15 @@ function roleOf(worldId, userId) {
 // Does userId hold at least `min` in the world?
 const atLeast = (worldId, userId, min) => rank(roleOf(worldId, userId)) >= rank(min);
 
+// Changes waiting for approval that this role may see: proposals about hidden
+// pages stay with approvers; proposals about settings with editors and up
+function openProposals(worldId, role) {
+  const r = rank(role);
+  return db.prepare(`SELECT COUNT(*) n FROM world_proposals x WHERE x.world_id = ? AND x.status = 'open'
+    AND (? >= ? OR NOT EXISTS (SELECT 1 FROM world_pages p WHERE p.world_id = x.world_id AND p.page_id = x.page_id AND p.hidden = 1))
+    AND (? >= ? OR x.kind NOT LIKE 'setting-%')`).get(worldId, r, rank('approver'), r, rank('editor')).n;
+}
+
 function log(worldId, userId, action, detail = {}) {
   db.prepare('INSERT INTO world_log (world_id, user_id, action, detail) VALUES (?, ?, ?, ?)')
     .run(worldId, userId || null, action, JSON.stringify(detail));
@@ -98,5 +107,5 @@ function worldOfCharacter(charId) {
 
 const fmtShare = v => ST.fmtShareId(v);
 
-module.exports = { ROLES, rank, newJoinCode, getWorld, roleOf, atLeast, log, ensureMember, ownerCount,
+module.exports = { openProposals, ROLES, rank, newJoinCode, getWorld, roleOf, atLeast, log, ensureMember, ownerCount,
   enrolChronicle, onCharacterJoined, onStorytellerAdded, worldOfCharacter, fmtShare };
