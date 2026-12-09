@@ -78,6 +78,7 @@ const TYPES = {
   heresy:      { label: 'Heresy', plural: 'Heresies', group: 'The Fallen' },
   origin:      { label: 'Origin', plural: 'Origins', group: 'The Fallen' },
   pact:        { label: 'Pact level', plural: 'Pact levels', group: 'The Fallen' },
+  article:     { label: 'Article', plural: 'Articles', group: 'Lore' },
 };
 
 const slug = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '')

@@ -21,6 +21,8 @@
 //   /settings/:id[?tab=]           living setting workspace
 //   /settings/:id/wizard           the city wizard
 //   /worlds/:id                    a world
+//   /worlds/:id/encyclopedia[/<entry id>]  its own encyclopedia
+//   /worlds/:id/approvals          its changes waiting for approval
 //   /worlds/join/:code             a world's join link
 //   /encyclopedia[/<entry id>]     the encyclopedia
 //   /account  /admin  /about  /grimoire
@@ -67,8 +69,8 @@ const Router = {
     if (p === '/admin')          return App.currentUser?.role === 'admin' ? App.showAdmin() : App.showDashboard(), true;
     if (p === '/about')          return App.showAbout(), true;
     if (p === '/grimoire')       return App.showGrimoire(), true;
-    if (p === '/encyclopedia')   return App.showEncyclopedia(), true;
-    if ((m = p.match(/^\/encyclopedia\/(.+)$/))) return App.showEncyclopedia({ entry: decodeURIComponent(m[1]) }), true;
+    if (p === '/encyclopedia')   return App.showEncyclopedia({ world: 0 }), true;
+    if ((m = p.match(/^\/encyclopedia\/(.+)$/))) return App.showEncyclopedia({ entry: decodeURIComponent(m[1]), world: 0 }), true;
     if ((m = p.match(/^\/c\/(\d+)$/)))         return await App.viewCharacter(+m[1]), true;
     if ((m = p.match(/^\/c\/(\d+)\/advance$/))) return await App.openAdvancement(+m[1]), true;
     if ((m = p.match(/^\/c\/(\d+)\/edit$/)))    return await App.editCharacter(+m[1]), true;
@@ -80,6 +82,8 @@ const Router = {
     }
     if ((m = p.match(/^\/worlds\/join\/([A-Za-z0-9]+)$/))) { await App.showDashboard(); Worlds.showJoin(m[1]); return true; }
     if ((m = p.match(/^\/worlds\/(\d+)$/)))   return await Worlds.open(+m[1]), true;
+    if ((m = p.match(/^\/worlds\/(\d+)\/encyclopedia(?:\/(.+))?$/))) return App.showEncyclopedia({ world: +m[1], entry: m[2] ? decodeURIComponent(m[2]) : null }), true;
+    if ((m = p.match(/^\/worlds\/(\d+)\/approvals$/))) return App.showEncyclopedia({ world: +m[1], view: 'approvals' }), true;
     if (p === '/chronicles/new')                return Chronicle.showCreate(), true;
     if ((m = p.match(/^\/chronicles\/(\d+)$/)))  return await Chronicle.showDetail(+m[1]), true;
     if ((m = p.match(/^\/chronicles\/(\d+)\/sessions\/(\d+)$/))) {

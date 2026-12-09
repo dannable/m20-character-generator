@@ -140,7 +140,7 @@ const CodexPanel = {
       e.preventDefault();
       const id = this._stack[this._stack.length - 1];
       if (this._overlay()) this.close();
-      App.showEncyclopedia(id ? { entry: id } : { q: $('#codex-panel-q').value });
+      App.showEncyclopedia(id ? { entry: id, world: Codex.state.world || 0 } : { q: $('#codex-panel-q').value, world: Codex.state.world || 0 });
     });
     let t = null;
     $('#codex-panel-q', el).addEventListener('input', e => { clearTimeout(t); t = setTimeout(() => { this._stack = []; this.search(e.target.value); }, 200); });
@@ -197,7 +197,14 @@ const CodexPanel = {
     this.el.hidden = false;
     this._layout();
     if (!restore) localStorage.setItem('m20.codexPanel.open', '1');
-    if (!Codex._meta) { try { Codex._meta = await Codex._get('/api/codex/meta'); } catch { /* entryHTML copes */ } }
+    if (Codex.state.world === null && !Codex._worldChecked) {
+      Codex._worldChecked = true;
+      const w = +localStorage.getItem('m20.codex.world'); if (w) Codex.state.world = w;
+    }
+    try { await Codex.loadMeta(); }
+    catch { await Codex.setWorld(null); try { await Codex.loadMeta(true); } catch { /* entryHTML copes */ } }
+    const t = this.el.querySelector('.codex-panel-title');
+    if (t) t.textContent = Codex._meta?.world ? Codex._meta.world.name : 'Encyclopedia';
     if (id) { this._stack = this._stack[this._stack.length - 1] === id ? this._stack : [...this._stack, id]; await this.show(id); }
     else if (!was) await this.search($('#codex-panel-q').value);
     if (!restore) (id ? this.el.querySelector('.codex-entry-title') : $('#codex-panel-q'))?.focus({ preventScroll: true });
@@ -224,7 +231,7 @@ const CodexPanel = {
     const p = new URLSearchParams({ limit: 40 });
     if (q) p.set('q', q);
     let d;
-    try { const r = await fetch(`/api/codex/search?${p}`); d = await r.json(); if (!r.ok) throw new Error(d.error); }
+    try { const r = await fetch(Codex.api(`/search?${p}`)); d = await r.json(); if (!r.ok) throw new Error(d.error); }
     catch { body.innerHTML = '<p class="error-msg">The encyclopedia could not be reached.</p>'; return; }
     if (seq !== this._seq) return;
     body.innerHTML = d.results.length ? `
@@ -240,10 +247,18 @@ const CodexPanel = {
   async show(id) {
     const seq = ++this._seq, body = $('#codex-panel-body');
     let e;
-    try { e = await Codex._get(`/api/codex/entry/${encodeURIComponent(id)}`); }
+    try { e = await Codex._get(Codex.api(`/entry/${encodeURIComponent(id)}`)); }
     catch (err) { body.innerHTML = `<p class="error-msg">${escHtml(err.message)}</p>`; return; }
     if (seq !== this._seq) return;
     body.innerHTML = `<article class="codex-panel-entry">${Codex.entryHTML(e)}</article>`;
+    $$('[data-wikilink]', body).forEach(b => b.addEventListener('click', async () => {
+      const t = b.dataset.wikilink;
+      try {
+        const d = /^[a-z]+:[a-z0-9-]+$/.test(t) ? { results: [{ id: t, title: t }] } : await Codex._get(Codex.api(`/search?q=${encodeURIComponent(`"${t}"`)}&limit=10`));
+        const hit = d.results.find(r => r.title.toLowerCase() === t.toLowerCase()) || d.results[0];
+        if (hit) { this._stack.push(hit.id); this.show(hit.id); } else toast(`No page called “${t}” yet.`, 'error');
+      } catch { toast(`No page called “${t}” yet.`, 'error'); }
+    }));
     $('#codex-panel-back').hidden = false;
     body.scrollTop = 0;
     $$('[data-related]', body).forEach(b => b.addEventListener('click', () => { this._stack.push(b.dataset.related); this.show(b.dataset.related); }));

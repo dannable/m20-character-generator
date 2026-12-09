@@ -242,6 +242,7 @@ const Worlds = {
 
   // ── The world page ────────────────────────────────────────────────────────
   async open(id) {
+    this._openId = id;
     App.showPage('chronicle');
     Router.set(`/worlds/${id}`, { view: 'world', id });
     const root = $('#chronicle-content');
@@ -249,6 +250,13 @@ const Worlds = {
     try { this._w = await this._api('GET', `/api/worlds/${id}`); }
     catch (err) { root.innerHTML = `<p class="error-msg">${escHtml(err.message)}</p>`; return; }
     this._render();
+  },
+
+  _pageLink(l) {
+    const d = l.detail || {};
+    const w = this._openId;
+    return d.page ? `<a href="/worlds/${w}/encyclopedia/${encodeURIComponent(d.page)}" class="world-log-page" data-page="${escHtml(d.page)}"
+      onclick="event.preventDefault(); App.showEncyclopedia({ world: ${w}, entry: this.dataset.page })">${escHtml(d.title || d.page)}</a>` : escHtml(d.title || '');
   },
 
   _logLine(l) {
@@ -269,6 +277,16 @@ const Worlds = {
       case 'join-link': return `${who} ${d.change === 'new' ? 'made a new join link' : d.change === 'off' ? 'turned the join link off' : 'turned the join link on'}`;
       case 'archived': return `${who} archived the world`;
       case 'unarchived': return `${who} unarchived the world`;
+      case 'wiki-edit': return `${who} edited ${this._pageLink(l)}`;
+      case 'wiki-created': return `${who} added the page ${this._pageLink(l)}`;
+      case 'wiki-deleted': return `${who} deleted the page ${escHtml(d.title || '')}`;
+      case 'wiki-reverted': return `${who} restored an earlier version of ${this._pageLink(l)}`;
+      case 'wiki-took-book': return `${who} took the book’s new version of ${this._pageLink(l)}`;
+      case 'wiki-kept': return `${who} kept this world’s version of ${this._pageLink(l)} after the book changed`;
+      case 'wiki-proposed': return `${who} proposed ${d.kind === 'create' ? 'a new page' : d.kind === 'delete' ? 'deleting' : 'a change to'} ${escHtml(d.title || '')}`;
+      case 'wiki-approved': return `${who} approved ${escHtml(d.author || 'a')}’s ${d.kind === 'create' ? 'new page' : d.kind === 'delete' ? 'deletion of' : 'change to'} ${this._pageLink(l)}`;
+      case 'wiki-rejected': return `${who} turned down ${escHtml(d.author || 'a')}’s change to ${escHtml(d.title || '')}${d.note ? ` (“${escHtml(d.note)}”)` : ''}`;
+      case 'wiki-withdrawn': return `${who} withdrew a change to ${escHtml(d.title || '')}`;
       default: return `${who} ${escHtml(l.action)}`;
     }
   },
@@ -317,6 +335,8 @@ const Worlds = {
             ${w.description ? `<p class="world-desc">${escHtml(w.description)}</p>` : ''}
           </div>
           <div class="world-head-actions">
+            <button class="btn-secondary btn-sm" id="world-codex" onclick="App.showEncyclopedia({ world: ${w.id} })">Encyclopedia</button>
+            ${w.open_proposals ? `<button class="btn-ghost btn-sm" id="world-approvals" onclick="App.showEncyclopedia({ world: ${w.id}, view: 'approvals' })">Needs approval <span class="codex-badge">${w.open_proposals}</span></button>` : ''}
             ${owner ? '<button class="btn-secondary btn-sm" id="world-edit">✎ Edit</button>' : ''}
           </div>
         </div>

@@ -115,11 +115,16 @@ router.get('/:id', (req, res) => {
       if (d.user_id) d.user = nameOf(d.user_id);
       return { id: r.id, action: r.action, detail: d, at: r.at, by: nameOf(r.user_id) };
     });
+    // Encyclopedia changes to hidden pages stay with approvers and owners
+    const seesHidden = W.rank(role) >= W.rank('approver');
+    const hidden = seesHidden ? new Set() : new Set(db.prepare('SELECT page_id FROM world_pages WHERE world_id = ? AND hidden = 1').all(w.id).map(x => x.page_id));
+    const log = logRows.filter(l => !(l.action.startsWith('wiki-') && l.detail.page && hidden.has(l.detail.page)));
     res.json({
       ...summary(w, me), my_role: role, created_at: w.created_at,
       join_code: W.rank(role) >= W.rank('approver') ? w.join_code : null,
       join_enabled: !!w.join_enabled,
-      members, chronicles, settings, log: logRows,
+      members, chronicles, settings, log,
+      open_proposals: db.prepare(`SELECT COUNT(*) n FROM world_proposals WHERE world_id = ? AND status = 'open'`).get(w.id).n,
     });
   } catch (err) { fail(res, err); }
 });
