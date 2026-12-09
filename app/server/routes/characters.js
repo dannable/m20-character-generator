@@ -340,7 +340,7 @@ router.get('/:id', (req, res) => {
     `).get(req.params.id);
     if (!row) return res.status(404).json({ error: 'Character not found' });
     const isAdmin = req.session.role === 'admin';
-    if (!isAdmin && row.user_id !== req.session.userId) return res.status(403).json({ error: 'Access denied' });
+    if (!isAdmin && row.user_id !== req.session.userId && !ST.mayNpc(row, req.session.userId)) return res.status(403).json({ error: 'Access denied' });
     const parsed = parseCharacter(row);
     // Attach pending_edit info for chronicle characters
     if (row.chronicle_id) {
@@ -416,7 +416,7 @@ router.put('/:id', (req, res) => {
     const existing = db.prepare('SELECT * FROM characters WHERE id = ?').get(req.params.id);
     if (!existing) return res.status(404).json({ error: 'Character not found' });
     const isAdmin = req.session.role === 'admin';
-    if (!isAdmin && existing.user_id !== req.session.userId) return res.status(403).json({ error: 'Access denied' });
+    if (!isAdmin && existing.user_id !== req.session.userId && !ST.mayNpc(existing, req.session.userId)) return res.status(403).json({ error: 'Access denied' });
 
     // Extract chronicle fields before serializing — not character columns
     const { join_code, chronicle_id: _ignored, _join_code: _jc, override: _ov, ...rest } = req.body;
@@ -459,7 +459,8 @@ router.put('/:id', (req, res) => {
 
     // Owners of unlinked characters, drafts still in the creation wizard, the
     // chronicle's Storyteller and admins write directly (whitelisted columns only).
-    const direct = isAdmin || !existing.chronicle_id || !!existing.is_draft || isChronicleST(req, existing.chronicle_id);
+    const direct = isAdmin || !existing.chronicle_id || !!existing.is_draft || isChronicleST(req, existing.chronicle_id)
+      || (!!existing.is_npc && ST.mayNpc(existing, req.session.userId));  // a world's approvers on its NPC sheets
     if (direct) {
       applyDirect(pickFields(data, WRITABLE_FIELDS));
       const updated = db.prepare('SELECT * FROM characters WHERE id = ?').get(existing.id);
@@ -511,7 +512,7 @@ router.delete('/:id', (req, res) => {
     const existing = db.prepare('SELECT * FROM characters WHERE id = ?').get(req.params.id);
     if (!existing) return res.status(404).json({ error: 'Character not found' });
     const isAdmin = req.session.role === 'admin';
-    if (!isAdmin && existing.user_id !== req.session.userId) return res.status(403).json({ error: 'Access denied' });
+    if (!isAdmin && existing.user_id !== req.session.userId && !ST.mayNpc(existing, req.session.userId)) return res.status(403).json({ error: 'Access denied' });
     db.prepare('DELETE FROM characters WHERE id = ?').run(req.params.id);
     res.json({ deleted: true });
   } catch (err) { console.error(err); res.status(500).json({ error: 'Internal server error' }); }

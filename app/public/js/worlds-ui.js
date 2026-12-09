@@ -252,8 +252,73 @@ const Worlds = {
     this._render();
   },
 
+  AREA: { factions: 'factions', cast: 'NPCs', places: 'places', threads: 'threads', links: 'ties', relations: 'standing', goals: 'goals',
+    events: 'calendar', calendar: 'calendar', turns: 'turns', tables: 'tables', reveals: 'what players know', ties: 'character ties', portraits: 'portraits', prep: 'session prep' },
+  NODE: { faction: 'faction', cast: 'NPC', place: 'place' },
+
+  // ── A setting's public face, for editors (worlds phase 6) ──
+  async publicFace(wid, sid) {
+    let d;
+    try { const r = await fetch(`/api/wiki/${wid}/settings/${sid}/public`); d = await r.json(); if (!r.ok) throw new Error(d.error); }
+    catch (err) { toast(err.message || 'Could not load the setting.', 'error'); return; }
+    this._openId = wid;
+    App.showPage('chronicle');
+    Router.set(`/worlds/${wid}/settings/${sid}`, { view: 'world-setting', id: wid, sid });
+    const waiting = new Map(d.waiting.map(x => [x.page_id, x]));
+    const group = (kind, title, rows) => `
+      <section class="world-section" aria-labelledby="pf-${kind}-h">
+        <div class="world-section-head"><h3 id="pf-${kind}-h" class="world-h">${title} <span class="form-hint">${rows.length}</span></h3>
+          <button class="btn-ghost btn-sm" data-pf-new="${kind}">＋ Propose a new ${this.NODE[kind]}</button></div>
+        ${rows.length ? `<ul class="pf-list">${rows.map(r => {
+          const wait = waiting.get(`setting:${sid}:${kind}:${r.id}`);
+          const sub = [r.role, r.faction, r.kind].filter(Boolean).map(escHtml).join(' · ');
+          return `<li class="pf-item" data-kind="${kind}" data-id="${r.id}">
+            <div class="pf-head"><strong class="pf-name">${escHtml(r.name)}</strong>${sub ? ` <span class="form-hint">${sub}</span>` : ''}</div>
+            <p class="pf-text">${r.public_text ? escHtml(r.public_text) : '<span class="form-hint">Nothing written for players yet.</span>'}</p>
+            ${wait ? '<p class="wiki-note">A change is waiting for approval.</p>' : `<button class="btn-ghost btn-sm" data-pf-edit>Propose a change</button>`}
+          </li>`; }).join('')}</ul>` : '<p class="chronicle-empty-state">Nothing here has been shown to players yet.</p>'}
+      </section>`;
+    $('#chronicle-content').innerHTML = `
+      <div class="chronicle-page world-page pf-page">
+        <nav class="page-breadcrumb" aria-label="Breadcrumb"><button class="btn-link" id="pf-back">← Back to the world</button></nav>
+        <div class="chronicle-page-header"><div><h2 class="section-title" style="margin:0">${escHtml(d.setting.name)}: what players know</h2>
+          <p class="setting-hint">The factions, NPCs and places some player has been told about, as players know them. Your changes and additions go to an approver.</p></div></div>
+        ${group('faction', 'Factions', d.factions)}${group('cast', 'NPCs', d.cast)}${group('place', 'Places', d.places)}
+      </div>`;
+    $('#pf-back').addEventListener('click', () => this.open(wid));
+    const all = { faction: d.factions, cast: d.cast, place: d.places };
+    $$('[data-pf-edit]').forEach(b => b.addEventListener('click', () => {
+      const li = b.closest('.pf-item'); const row = all[li.dataset.kind].find(r => r.id === +li.dataset.id);
+      this._proposeForm(wid, sid, li.dataset.kind, row);
+    }));
+    $$('[data-pf-new]').forEach(b => b.addEventListener('click', () => this._proposeForm(wid, sid, b.dataset.pfNew, null)));
+    $('.section-title').focus?.();
+  },
+
+  _proposeForm(wid, sid, kind, row) {
+    const label = this.NODE[kind];
+    App.showModal(row ? `Propose a change to ${row.name}` : `Propose a new ${label}`, `
+      <div class="form-group"><label class="form-label" for="pf-name">Name</label>
+        <input id="pf-name" class="form-input" maxlength="120" value="${escHtml(row?.name || '')}"></div>
+      <div class="form-group"><label class="form-label" for="pf-text">What players know</label>
+        <textarea id="pf-text" class="form-input" rows="5" maxlength="4000">${escHtml(row?.public_text || '')}</textarea></div>
+      <div class="form-group"><label class="form-label" for="pf-msg">Why <span class="form-hint">optional</span></label>
+        <input id="pf-msg" class="form-input" maxlength="300" placeholder="We met her in session 3"></div>
+      <p class="setting-hint">An approver will look at it before it changes the setting.</p>`, async () => {
+      const body = { kind, id: row?.id || null, name: $('#pf-name').value, public_text: $('#pf-text').value, message: $('#pf-msg').value };
+      try {
+        const r = await fetch(`/api/wiki/${wid}/settings/${sid}/proposals`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        const j = await r.json(); if (!r.ok) throw new Error(j.error);
+        App.closeModal(); toast('Proposed. An approver will look at it.', 'success'); this.publicFace(wid, sid);
+      } catch (err) { toast(err.message, 'error'); }
+      return false;
+    }, 'Propose', 'btn-primary');
+    setTimeout(() => $('#pf-name')?.focus(), 30);
+  },
+
   _pageLink(l) {
     const d = l.detail || {};
+    if (/^setting:/.test(d.page || '')) return escHtml(d.title || '');
     const w = this._openId;
     return d.page ? `<a href="/worlds/${w}/encyclopedia/${encodeURIComponent(d.page)}" class="world-log-page" data-page="${escHtml(d.page)}"
       onclick="event.preventDefault(); App.showEncyclopedia({ world: ${w}, entry: this.dataset.page })">${escHtml(d.title || d.page)}</a>` : escHtml(d.title || '');
@@ -288,6 +353,9 @@ const Worlds = {
       case 'wiki-rejected': return `${who} turned down ${escHtml(d.author || 'a')}’s change to ${escHtml(d.title || '')}${d.note ? ` (“${escHtml(d.note)}”)` : ''}`;
       case 'wiki-imported': return `${who} copied ${d.count} page${d.count === 1 ? '' : 's'} in from ${escHtml(d.chronicle || 'a chronicle')}${(d.titles || []).length ? `: ${d.titles.map(escHtml).join(', ')}${d.count > d.titles.length ? '…' : ''}` : ''}`;
       case 'wiki-withdrawn': return `${who} withdrew a change to ${escHtml(d.title || '')}`;
+      case 'setting-edit': return `${who} worked on ${escHtml(d.setting || 'a setting')} (${(d.areas || []).map(a => this.AREA[a] || a).join(', ')})`;
+      case 'setting-proposed': return `${who} proposed ${d.created ? `a new ${this.NODE[d.kind] || 'entry'}` : 'a change to'} ${escHtml(d.title || '')} in ${escHtml(d.setting || 'a setting')}`;
+      case 'setting-approved': return `${who} approved ${escHtml(d.author || 'a')}’s ${d.created ? `new ${this.NODE[d.kind] || 'entry'}` : 'change to'} ${escHtml(d.title || '')} in ${escHtml(d.setting || 'a setting')}`;
       default: return `${who} ${escHtml(l.action)}`;
     }
   },
@@ -311,7 +379,9 @@ const Worlds = {
       <div class="chronicle-card world-item${s.archived ? ' chronicle-card-inactive' : ''}${s.i_may ? ' is-openable' : ''}" ${s.i_may ? `data-open-setting="${s.id}" tabindex="0" role="button"` : ''}>
         <div class="chronicle-card-name">${escHtml(s.name)}</div>
         <div class="chronicle-card-meta">${s.year ? `<span>${escHtml(s.year)}</span>` : ''}<span>by ${escHtml(s.owner)}</span></div>
+        ${!s.i_may && w.can_propose_settings ? `<div class="chronicle-card-footer"><button class="btn-ghost btn-sm" data-public-setting="${s.id}">What players know</button></div>` : ''}
       </div>`).join('');
+    const npcs = (w.npcs || []).map(n => `<li><button class="btn-link" data-open-npc="${n.id}">${escHtml(n.name)}</button> <span class="form-hint">${escHtml(n.chronicle)}</span></li>`).join('');
     const roleSel = m => owner
       ? `<select class="form-input world-role-select" data-role-for="${m.user_id}" aria-label="Role of ${escHtml(m.username)}">
           ${['participant', 'editor', 'approver', 'owner'].map(r => `<option value="${r}" ${m.role === r ? 'selected' : ''}>${this.ROLE_LABEL[r]}</option>`).join('')}</select>`
@@ -353,7 +423,13 @@ const Worlds = {
               <div class="world-section-head"><h3 id="world-set-h" class="world-h">Settings</h3>
                 ${approver ? '<button class="btn-ghost btn-sm" id="world-bring-setting">＋ Bring a setting in</button>' : ''}</div>
               ${sets ? `<div class="chronicle-card-grid">${sets}</div>` : '<p class="chronicle-empty-state">No settings in this world yet.</p>'}
+              ${w.can_open_settings && sets ? '<p class="setting-hint">As an approver or owner you can open and change every setting in this world.</p>'
+                : w.can_propose_settings && sets ? '<p class="setting-hint">As an editor you see what players have been told, and can propose changes to it.</p>' : ''}
             </section>
+            ${npcs ? `<section class="world-section" aria-labelledby="world-npc-h">
+              <div class="world-section-head"><h3 id="world-npc-h" class="world-h">NPC sheets <span class="form-hint">${w.npcs.length}</span></h3></div>
+              <ul class="world-npcs">${npcs}</ul>
+            </section>` : ''}
             <section class="world-section" aria-labelledby="world-log-h">
               <div class="world-section-head"><h3 id="world-log-h" class="world-h">Change log</h3></div>
               <ol class="world-log">${w.log.map(l => `<li><span class="world-log-text">${this._logLine(l)}</span> <time class="world-log-when">${this._when(l.at)}</time></li>`).join('')}</ol>
@@ -389,6 +465,8 @@ const Worlds = {
     act('[data-open-chron]', function () { Chronicle.showDetail(+this.dataset.openChron); });
     act('[data-play-chron]', function () { const c = w.chronicles.find(x => x.id === +this.dataset.playChron); if (c?.setting_id) SettingPlayer.open(c.id, null); else App.showDashboard(); });
     act('[data-open-setting]', function () { SettingUI.open(+this.dataset.openSetting); });
+    $$('[data-public-setting]').forEach(b => b.addEventListener('click', ev => { ev.stopPropagation(); Worlds.publicFace(w.id, +b.dataset.publicSetting); }));
+    $$('[data-open-npc]').forEach(b => b.addEventListener('click', () => App.viewCharacter(+b.dataset.openNpc)));
     $('#world-edit')?.addEventListener('click', () => this._edit());
     $('#world-bring-chron')?.addEventListener('click', () => this._bring('chronicle'));
     $('#world-bring-setting')?.addEventListener('click', () => this._bring('setting'));

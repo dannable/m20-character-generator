@@ -106,7 +106,7 @@ router.get('/:id', (req, res) => {
       .map(c => ({ id: c.id, name: c.name, is_active: c.is_active, setting_id: c.setting_id, member_count: c.member_count,
         storytellers: ST.storytellersOf(c.id).map(u => u.username), i_run: ST.isST(c, me),
         i_play: !!db.prepare('SELECT 1 FROM characters WHERE chronicle_id = ? AND user_id = ?').get(c.id, me) }));
-    const settings = db.prepare(`SELECT s.id, s.name, s.year, s.user_id, s.archived FROM settings s WHERE s.world_id = ? ORDER BY s.archived, s.name COLLATE NOCASE`).all(w.id)
+    const settings = db.prepare(`SELECT s.id, s.name, s.year, s.user_id, s.archived, s.world_id FROM settings s WHERE s.world_id = ? ORDER BY s.archived, s.name COLLATE NOCASE`).all(w.id)
       .map(s => ({ id: s.id, name: s.name, year: s.year, archived: !!s.archived, owner: username(s.user_id), i_may: ST.maySetting(s, me) }));
     const names = new Map();
     const nameOf = id => { if (!names.has(id)) names.set(id, id ? username(id) : 'someone'); return names.get(id); };
@@ -118,13 +118,23 @@ router.get('/:id', (req, res) => {
     // Encyclopedia changes to hidden pages stay with approvers and owners
     const seesHidden = W.rank(role) >= W.rank('approver');
     const hidden = seesHidden ? new Set() : new Set(db.prepare('SELECT page_id FROM world_pages WHERE world_id = ? AND hidden = 1').all(w.id).map(x => x.page_id));
-    const log = logRows.filter(l => !(l.action.startsWith('wiki-') && l.detail.page && hidden.has(l.detail.page)));
+    // Setting work is for those who can see it: edits for approvers and up,
+    // proposals about settings for editors and up
+    const r = W.rank(role);
+    const log = logRows.filter(l => !(l.action.startsWith('wiki-') && l.detail.page && hidden.has(l.detail.page))
+      && !(l.action === 'setting-edit' && r < W.rank('approver'))
+      && !(/^setting-(proposed|approved)$/.test(l.action) && r < W.rank('editor'))
+      && !(/^wiki-(rejected|withdrawn)$/.test(l.action) && /^setting:/.test(l.detail.page || '') && r < W.rank('editor')));
+    // NPC sheets in the world's chronicles, for approvers and owners
+    const npcs = r >= W.rank('approver') ? db.prepare(`SELECT ch.id, ch.name, c.name AS chronicle FROM characters ch JOIN chronicles c ON c.id = ch.chronicle_id
+      WHERE c.world_id = ? AND ch.is_npc = 1 ORDER BY ch.name`).all(w.id) : [];
     res.json({
       ...summary(w, me), my_role: role, created_at: w.created_at,
       join_code: W.rank(role) >= W.rank('approver') ? w.join_code : null,
       join_enabled: !!w.join_enabled,
-      members, chronicles, settings, log,
-      open_proposals: db.prepare(`SELECT COUNT(*) n FROM world_proposals WHERE world_id = ? AND status = 'open'`).get(w.id).n,
+      members, chronicles, settings, log, npcs,
+      can_open_settings: r >= W.rank('approver'), can_propose_settings: r >= W.rank('editor'),
+      open_proposals: W.openProposals(w.id, role),
     });
   } catch (err) { fail(res, err); }
 });

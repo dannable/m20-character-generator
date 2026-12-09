@@ -28,11 +28,23 @@ const RUNS_SQL = '(c.user_id = ? OR c.id IN (SELECT chronicle_id FROM chronicle_
 function maySetting(s, userId) {
   if (!s || !userId) return false;
   if (s.user_id === userId) return true;
-  return !!db.prepare(`SELECT 1 FROM chronicles c WHERE c.setting_id = ? AND ${RUNS_SQL}`).get(s.id, userId, userId);
+  if (db.prepare(`SELECT 1 FROM chronicles c WHERE c.setting_id = ? AND ${RUNS_SQL}`).get(s.id, userId, userId)) return true;
+  // Worlds phase 6: a world's approvers and owners see and edit its settings
+  return !!(s.world_id && require('./worlds').atLeast(s.world_id, userId, 'approver'));
+}
+
+// An NPC sheet: its owner, its chronicle's Storytellers, or an approver or
+// owner of the chronicle's world (worlds phase 6)
+function mayNpc(ch, userId) {
+  if (!ch || !userId || !ch.is_npc || !ch.chronicle_id) return false;
+  const c = db.prepare('SELECT * FROM chronicles WHERE id = ?').get(ch.chronicle_id);
+  if (!c) return false;
+  if (isST(c, userId)) return true;
+  return !!(c.world_id && require('./worlds').atLeast(c.world_id, userId, 'approver'));
 }
 
 // Share IDs are stored as 8 hex digits and shown as ABCD-1234
 const normShareId = v => String(v || '').toUpperCase().replace(/[^0-9A-F]/g, '');
 const fmtShareId = v => (v && v.length === 8 ? `${v.slice(0, 4)}-${v.slice(4)}` : (v || ''));
 
-module.exports = { isST, storytellersOf, maySetting, RUNS_SQL, normShareId, fmtShareId };
+module.exports = { isST, storytellersOf, maySetting, mayNpc, RUNS_SQL, normShareId, fmtShareId };

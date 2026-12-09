@@ -18,6 +18,34 @@ const Portraits = require('../setting-portraits');
 const Prep    = require('../session-prep');
 const router  = express.Router();
 
+// Worlds phase 6: changes to a setting in a world go in the world's change log.
+// One entry per person and setting covers a sitting (half an hour), listing
+// what they worked on; moving cards on the map is not worth a line.
+const LOG_AREAS = ['factions', 'cast', 'places', 'threads', 'links', 'relations', 'goals', 'events', 'calendar', 'turns', 'tables', 'reveals', 'ties', 'portraits', 'prep'];
+router.use((req, res, next) => {
+  const s = req.setting;
+  if (req.method === 'GET' || !s || !s.world_id) return next();
+  const area = (req.path.split('/')[1] || '').toLowerCase();
+  if (!LOG_AREAS.includes(area)) return next();
+  res.on('finish', () => {
+    if (res.statusCode >= 300) return;
+    try {
+      const uid = req.session.userId;
+      const last = db.prepare(`SELECT id, detail FROM world_log WHERE world_id = ? AND user_id = ? AND action = 'setting-edit'
+        AND at >= datetime('now', '-30 minutes') ORDER BY id DESC LIMIT 1`).get(s.world_id, uid);
+      const d = last ? JSON.parse(last.detail || '{}') : null;
+      if (d && d.sid === s.id) {
+        if (!d.areas.includes(area)) d.areas.push(area);
+        d.count = (d.count || 1) + 1;
+        db.prepare('UPDATE world_log SET detail = ?, at = CURRENT_TIMESTAMP WHERE id = ?').run(JSON.stringify(d), last.id);
+      } else {
+        require('../worlds').log(s.world_id, uid, 'setting-edit', { sid: s.id, setting: s.name, areas: [area], count: 1 });
+      }
+    } catch (e) { console.error('world log', e.message); }
+  });
+  next();
+});
+
 const fail = (res, err) => { console.error(err); res.status(500).json({ error: 'Internal server error' }); };
 
 const loadSetting = req => req.setting;

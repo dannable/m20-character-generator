@@ -12685,3 +12685,12 @@ html.codex-overlay body { overflow: hidden; }
 .wiki-rule-hint { margin: 0 0 .5rem; padding: .35rem .6rem; border-left: 3px solid var(--gold-mid); background: var(--gold-faint); color: var(--text-mid); }
 .chron-cc-world { padding: .55rem .8rem; border: 1px solid var(--gold-dim); border-radius: var(--radius-md); background: var(--bg-card); }
 .chron-cc-world a { color: var(--gold-bright); }
+
+/* Settings under world roles (worlds phase 6) */
+.pf-list { list-style: none; margin: .5rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: .6rem; }
+.pf-item { padding: .65rem .8rem; border: 1px solid var(--border-dim); border-radius: var(--radius-md); background: var(--bg-card); display: flex; flex-direction: column; gap: .3rem; }
+.pf-name { color: var(--text-bright); }
+.pf-text { margin: 0; color: var(--text-mid); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pf-item .btn-sm { align-self: flex-start; }
+.world-npcs { list-style: none; margin: .4rem 0 0; padding: 0; display: flex; flex-direction: column; gap: .3rem; }
+.world-npcs .btn-link { min-height: 32px; }

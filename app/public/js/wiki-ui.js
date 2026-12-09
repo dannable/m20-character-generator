@@ -13,7 +13,7 @@ const Wiki = {
     approver: 'an approver: your changes apply at once',
     owner: 'an owner: your changes apply at once',
   },
-  KIND: { edit: 'Edit', create: 'New page', delete: 'Delete', revert: 'Restored', restore: 'Restored', book: 'From the book' },
+  KIND: { edit: 'Edit', create: 'New page', delete: 'Delete', revert: 'Restored', restore: 'Restored', book: 'From the book', 'setting-edit': 'Setting change', 'setting-create': 'New in a setting' },
   roleText(r) { return this.ROLE_TEXT[r] || r; },
 
   async _call(method, url, body) {
@@ -60,6 +60,11 @@ const Wiki = {
   // ── Diffs: a page flattened into lines, compared line by line ──
   flatten(c) {
     if (!c) return [];
+    if (c.setting) {
+      const L = [`Name: ${c.title || ''}`, `In: ${c.setting.name || ''} (${{ faction: 'faction', cast: 'NPC', place: 'place' }[c.setting.kind] || ''})`];
+      L.push('What players know:'); String(c.summary || '').split('\n').forEach(x => L.push(`  ${x}`));
+      return L;
+    }
     const L = [`Title: ${c.title || ''}`];
     const block = (label, t) => { if (t) { L.push(`${label}:`); String(t).split('\n').forEach(x => L.push(`  ${x}`)); } };
     block('Summary', c.summary); block('Text', c.body);
@@ -344,14 +349,15 @@ const Wiki = {
       ${!open ? `<p class="wiki-note"><strong>${escHtml(p.status[0].toUpperCase() + p.status.slice(1))}</strong>${p.decided_by ? ` by ${escHtml(p.decided_by)}` : ''}${p.note ? `: “${escHtml(p.note)}”` : ''}</p>` : ''}
       ${open && d.stale ? `<div class="wiki-book-changed" role="note"><strong>The page has changed since this was proposed.</strong> Approving replaces it with the proposal, so check the later change isn’t lost (use “Edit, then approve” to combine them).
         <details><summary>What changed on the page meanwhile</summary>${this.diffHTML(d.was, d.now)}</details></div>` : ''}
-      <h4 class="wiki-sub">${p.kind === 'delete' ? 'The page to be deleted' : p.kind === 'create' ? 'The new page' : 'The proposed change'}</h4>
-      ${p.kind === 'delete' ? this.diffHTML(d.content, null) : this.diffHTML(p.kind === 'create' ? null : d.was, d.content)}
+      ${d.gone ? '<p class="wiki-note">That entry is no longer in the setting.</p>' : ''}
+      <h4 class="wiki-sub">${p.kind === 'delete' ? 'The page to be deleted' : /create$/.test(p.kind) ? (p.kind === 'create' ? 'The new page' : 'The new entry') : 'The proposed change'}</h4>
+      ${p.kind === 'delete' ? this.diffHTML(d.content, null) : this.diffHTML(/create$/.test(p.kind) ? null : d.was, d.content)}
       ${open ? `<div class="wiki-decide">
         ${d.can.approve ? `<div class="form-group"><label class="form-label" for="wiki-note">Note to ${escHtml(p.by)} <span class="form-hint">optional</span></label>
           <input id="wiki-note" class="form-input" maxlength="500"></div>
           <div class="wiki-form-actions">
             <button type="button" class="btn-primary" data-act="approve">Approve</button>
-            ${p.kind !== 'delete' ? '<button type="button" class="btn-secondary" data-act="edit">Edit, then approve</button>' : ''}
+            ${p.kind !== 'delete' && !/^setting-/.test(p.kind) ? '<button type="button" class="btn-secondary" data-act="edit">Edit, then approve</button>' : ''}
             <button type="button" class="btn-ghost wiki-danger" data-act="reject">Turn it down</button></div>` : ''}
         ${d.mine ? '<button type="button" class="btn-ghost btn-sm" data-act="withdraw">Withdraw my proposal</button>' : ''}
       </div>` : ''}
@@ -361,7 +367,11 @@ const Wiki = {
       const a = b.dataset.act, note = $('#wiki-note', el)?.value || '';
       if (a === 'edit') return this.edit(null, { proposal: d });
       try {
-        if (a === 'approve') { const r = await this._call('POST', this.url(`/proposals/${id}/approve`), { note }); return this._afterChange(r.page_id, 'Approved.'); }
+        if (a === 'approve') {
+          const r = await this._call('POST', this.url(`/proposals/${id}/approve`), { note });
+          if (!r.setting_id) return this._afterChange(r.page_id, 'Approved.');
+          toast('Approved. The setting has it now.', 'success');
+        }
         if (a === 'reject') { await this._call('POST', this.url(`/proposals/${id}/reject`), { note }); toast('Turned down.', 'success'); }
         if (a === 'withdraw') { await this._call('POST', this.url(`/proposals/${id}/withdraw`)); toast('Withdrawn.', 'success'); }
         await Codex.loadMeta(true); Codex._shellKeep(); this.queue();
