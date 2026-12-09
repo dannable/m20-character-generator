@@ -1418,4 +1418,32 @@ db.exec(`
   );
 `);
 
+// ── World timeline (TIMELINE-PLAN-2026-12-08) ───────────────────────────────
+// A death's in-game date is the setting's "today" when it happened. Triggers
+// record it whatever path made the change (sheet, setting editor, turn,
+// import); bringing someone back clears it.
+try { db.exec(`ALTER TABLE setting_cast ADD COLUMN died_on TEXT NOT NULL DEFAULT ''`); } catch {}
+try { db.exec(`ALTER TABLE characters ADD COLUMN died_on TEXT NOT NULL DEFAULT ''`); } catch {}
+// An encyclopedia page can be about something in a setting or chronicle
+// ("cast:3:12", "chronicle:4"); the timeline opens it from that thing's events
+try { db.exec(`ALTER TABLE world_pages ADD COLUMN subject TEXT`); } catch {}
+db.exec(`
+  CREATE INDEX IF NOT EXISTS idx_world_pages_subject ON world_pages(world_id, subject);
+  CREATE TRIGGER IF NOT EXISTS trg_cast_died AFTER UPDATE OF status ON setting_cast
+    WHEN NEW.status = 'dead' AND OLD.status != 'dead'
+    BEGIN UPDATE setting_cast SET died_on = COALESCE((SELECT calendar_now FROM settings WHERE id = NEW.setting_id), '') WHERE id = NEW.id; END;
+  CREATE TRIGGER IF NOT EXISTS trg_cast_revived AFTER UPDATE OF status ON setting_cast
+    WHEN NEW.status != 'dead' AND OLD.status = 'dead'
+    BEGIN UPDATE setting_cast SET died_on = '' WHERE id = NEW.id; END;
+  CREATE TRIGGER IF NOT EXISTS trg_cast_born_dead AFTER INSERT ON setting_cast
+    WHEN NEW.status = 'dead' AND NEW.died_on = ''
+    BEGIN UPDATE setting_cast SET died_on = COALESCE((SELECT calendar_now FROM settings WHERE id = NEW.setting_id), '') WHERE id = NEW.id; END;
+  CREATE TRIGGER IF NOT EXISTS trg_char_died AFTER UPDATE OF health_dead ON characters
+    WHEN NEW.health_dead = 1 AND OLD.health_dead = 0
+    BEGIN UPDATE characters SET died_on = COALESCE((SELECT s.calendar_now FROM chronicles c JOIN settings s ON s.id = c.setting_id WHERE c.id = NEW.chronicle_id), '') WHERE id = NEW.id; END;
+  CREATE TRIGGER IF NOT EXISTS trg_char_revived AFTER UPDATE OF health_dead ON characters
+    WHEN NEW.health_dead = 0 AND OLD.health_dead = 1
+    BEGIN UPDATE characters SET died_on = '' WHERE id = NEW.id; END;
+`);
+
 module.exports = db;

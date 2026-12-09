@@ -422,6 +422,21 @@ Object.assign(SettingUI, {
     const more = this._summaryExtraHTML(s);
     return fx.length || gx.length || more ? `<ul class="setting-summary">${gx.join('')}${fx.join('')}${more}</ul>` : '<p class="setting-hint">Nothing changes.</p>';
   },
+  // What happened elsewhere in the world in these days (TIMELINE-PLAN-2026-12-08)
+  _elsewhereHTML(t) {
+    const ev = t.world_events;
+    return `<section class="setting-elsewhere" aria-labelledby="turn-elsewhere-h">
+      <h4 id="turn-elsewhere-h">Elsewhere in the world <span class="form-hint">${ev.length}</span></h4>
+      ${ev.length ? `<ul class="setting-elsewhere-list">${ev.map(e => `<li>
+        <span class="setting-entry-date">${escHtml(Wiki.whenText(e))}</span>
+        <span><strong>${escHtml(e.title)}</strong> <span class="form-hint">${escHtml(e.kind_label)} · ${escHtml(e.line)}${e.hidden ? ' · Storytellers only' : ''}</span>
+        ${e.summary ? `<br><span class="setting-hint" style="display:inline">${escHtml(e.summary)}</span>` : ''}</span>
+        ${e.page ? `<button class="btn-ghost btn-sm" data-world-entry="${escHtml(e.page)}">Entry</button>` : ''}</li>`).join('')}</ul>`
+        : '<p class="setting-hint">Nothing recorded elsewhere in the world in these days.</p>'}
+      <button class="btn-link" data-world-timeline="${t.world_id}">Open the world’s timeline</button>
+    </section>`;
+  },
+
   _turnHTML(t, latest) {
     const draft = t.status === 'draft', ro = this._ro();
     const live = t.entries.filter(e => !e.skipped);
@@ -432,6 +447,7 @@ Object.assign(SettingUI, {
         ${!draft ? '<button class="btn-ghost btn-sm" id="turn-close">Back to Advance Time</button>' : ''}
       </div>
       ${draft ? `<p class="setting-hint">Nothing has changed yet. Re-roll, adjust or leave out any roll; later rolls follow from earlier ones. Commit when the story feels right.</p>` : ''}
+      ${draft && t.world_events ? this._elsewhereHTML(t) : ''}
       ${t.entries.length ? t.entries.map(e => this._entryHTML(e, draft)).join('') : '<p class="setting-hint">No goal comes due in this window.</p>'}
       <div class="ornate-divider">— ${draft ? 'If you commit' : 'What changed'} —</div>
       ${this._summaryHTML(t.summary)}
@@ -453,6 +469,8 @@ Object.assign(SettingUI, {
     $$('.setting-turn-row').forEach(b => b.addEventListener('click', () => this._openTurn(+b.dataset.tid)));
     $('#turn-close')?.addEventListener('click', () => { this._turn = null; this._render(); });
     const t = this._turn; if (!t) return;
+    $$('[data-world-entry]').forEach(b => b.addEventListener('click', () => { Timeline._wid = t.world_id; Timeline.openEntry(b.dataset.worldEntry, b); }));
+    $$('[data-world-timeline]').forEach(b => b.addEventListener('click', () => Timeline.open(+b.dataset.worldTimeline)));
     const patch = async body => {
       try {
         this._reportText = $('#turn-report')?.value; this._publicText = $('#turn-public')?.value;

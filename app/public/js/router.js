@@ -23,6 +23,7 @@
 //   /worlds/:id                    a world
 //   /worlds/:id/encyclopedia[/<entry id>]  its own encyclopedia
 //   /worlds/:id/approvals          its changes waiting for approval
+//   /worlds/:id/timeline           its timeline
 //   /worlds/join/:code             a world's join link
 //   /encyclopedia[/<entry id>]     the encyclopedia
 //   /account  /admin  /about  /grimoire
@@ -85,6 +86,7 @@ const Router = {
     if ((m = p.match(/^\/worlds\/(\d+)\/encyclopedia(?:\/(.+))?$/))) return App.showEncyclopedia({ world: +m[1], entry: m[2] ? decodeURIComponent(m[2]) : null }), true;
     if ((m = p.match(/^\/worlds\/(\d+)\/approvals$/))) return App.showEncyclopedia({ world: +m[1], view: 'approvals' }), true;
     if ((m = p.match(/^\/worlds\/(\d+)\/settings\/(\d+)$/))) return await Worlds.publicFace(+m[1], +m[2]), true;
+    if ((m = p.match(/^\/worlds\/(\d+)\/timeline$/))) return await Timeline.open(+m[1]), true;
     if (p === '/chronicles/new')                return Chronicle.showCreate(), true;
     if ((m = p.match(/^\/chronicles\/(\d+)$/)))  return await Chronicle.showDetail(+m[1]), true;
     if ((m = p.match(/^\/chronicles\/(\d+)\/sessions\/(\d+)$/))) {

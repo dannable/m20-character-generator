@@ -38,6 +38,34 @@ function cleanTag(t) {
   return m ? `${m[1]}:${C.slug(m[2])}` : C.slug(t);
 }
 
+// ── In-game dates: YYYY, YYYY-MM or YYYY-MM-DD, a leading - before the
+// common era; proleptic Gregorian. dayNumber counts days from 1970-01-01.
+function dayNumber(y, m, d) {
+  y -= m <= 2 ? 1 : 0;
+  const era = Math.floor(y / 400), yoe = y - era * 400;
+  const doy = Math.floor((153 * (m + (m > 2 ? -3 : 9)) + 2) / 5) + d - 1;
+  return era * 146097 + yoe * 365 + Math.floor(yoe / 4) - Math.floor(yoe / 100) + doy - 719468;
+}
+const daysIn = (y, m) => [31, (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1];
+function cleanDate(v) {
+  const m = String(v ?? '').trim().match(/^(-?)(\d{1,4})(?:-(\d{1,2})(?:-(\d{1,2}))?)?$/);
+  if (!m) return '';
+  const y = +(m[1] + m[2]), mo = m[3] ? +m[3] : 0, d = m[4] ? +m[4] : 0;
+  if (mo && (mo < 1 || mo > 12)) return '';
+  if (d && (d < 1 || d > daysIn(y, mo))) return '';
+  const yy = (y < 0 ? '-' : '') + String(Math.abs(y)).padStart(4, '0');
+  return yy + (mo ? '-' + String(mo).padStart(2, '0') : '') + (d ? '-' + String(d).padStart(2, '0') : '');
+}
+// [first day, last day] a date covers
+function dateRange(v) {
+  const m = String(v || '').match(/^(-?\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/);
+  if (!m) return null;
+  const y = +m[1], mo = m[2] ? +m[2] : 0, d = m[3] ? +m[3] : 0;
+  if (d) { const n = dayNumber(y, mo, d); return [n, n]; }
+  if (mo) return [dayNumber(y, mo, 1), dayNumber(y, mo, daysIn(y, mo))];
+  return [dayNumber(y, 1, 1), dayNumber(y, 12, 31)];
+}
+
 // Check and tidy content from a client. Returns { content } or { error }.
 function sanitize(input, { isNew = false } = {}) {
   const c = input && typeof input === 'object' ? input : {};
@@ -55,6 +83,17 @@ function sanitize(input, { isNew = false } = {}) {
       .map(l => l && typeof l === 'object' ? { label: str(l.label, 40).trim(), text: str(l.text, 1500).trim() } : null).filter(l => l && l.text),
   };
   if (c.secret !== undefined) out.secret = str(c.secret, 20000).trim();
+  // When it happened, for the world timeline (TIMELINE-PLAN-2026-12-08)
+  const when = c.when && typeof c.when === 'object' ? c.when : null;
+  if (when) {
+    const date = cleanDate(when.date), end = cleanDate(when.end);
+    if (when.date && !date) return { error: 'Give the date as a year (1692), a month (1692-03) or a day (1692-03-01).' };
+    if (when.end && !end) return { error: 'Give the end date as a year, a month or a day.' };
+    if (date && end && dateRange(end)[1] < dateRange(date)[0]) return { error: 'The end comes before the start.' };
+    const sid = parseInt(when.sid, 10);
+    if (date) out.when = { date, end: end || '', sid: sid > 0 ? sid : null };
+  }
+  if (typeof c.subject === 'string' && /^[a-z]+(:\d+){1,2}$/.test(c.subject)) out.subject = c.subject;
   if (isNew) {
     out.type = NEW_TYPES.includes(c.type) ? c.type : 'article';
     out.line = LINES.includes(c.line) ? c.line : '';
@@ -75,6 +114,7 @@ function entryFrom(pid, content, base, row) {
     summary: content.summary || '', text: content.body || '',
     stats: content.stats || [], levels: content.levels || [],
     refs: base?.refs || [], related: base?.related || [], aka: base?.aka,
+    when: content.when || undefined, subject: content.subject || undefined,
     sphere_req: base?.sphere_req,
     world: { edited: !!base, created: !base, hidden: !!row?.hidden },
   };
@@ -144,10 +184,10 @@ function commit(wid, pid, content, { author, kind = 'edit', message = '', propos
   const rid = info.lastInsertRowid;
   const h = hidden === undefined ? (row?.hidden || 0) : (hidden ? 1 : 0);
   const type = base?.type || content.type || row?.type || 'article';
-  db.prepare(`INSERT INTO world_pages (world_id, page_id, head_rev, deleted, hidden, title, type, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+  db.prepare(`INSERT INTO world_pages (world_id, page_id, head_rev, deleted, hidden, title, type, subject, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
     ON CONFLICT(world_id, page_id) DO UPDATE SET head_rev = excluded.head_rev, deleted = excluded.deleted, hidden = excluded.hidden,
-      title = excluded.title, type = excluded.type, updated_at = CURRENT_TIMESTAMP`)
-    .run(wid, pid, rid, deleted ? 1 : 0, h, content.title, type);
+      title = excluded.title, type = excluded.type, subject = excluded.subject, updated_at = CURRENT_TIMESTAMP`)
+    .run(wid, pid, rid, deleted ? 1 : 0, h, content.title, type, content.subject || null);
   return rid;
 }
 
@@ -169,5 +209,5 @@ function withSecret(content, prev) {
   return content;
 }
 
-module.exports = { contentOf, hashOf, sanitize, parse, page, pageRow, revRow, effective, commit, newPageId, withSecret,
+module.exports = { cleanDate, dateRange, dayNumber, contentOf, hashOf, sanitize, parse, page, pageRow, revRow, effective, commit, newPageId, withSecret,
   canSeeSecrets, LINES, NEW_TYPES, _cache: cache };

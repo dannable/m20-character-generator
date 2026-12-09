@@ -859,6 +859,15 @@ function playerSummary(e) {
   return out;
 }
 
+// What happened elsewhere in the world in a draft turn's days (TIMELINE-PLAN-2026-12-08)
+function withWorld(c, t, out) {
+  if (t.status === 'draft' && c.world_id) {
+    out.world_events = require('../timeline').elsewhere(c.world_id, c.id, t.from_date, t.to_date);
+    out.world_id = c.world_id;
+  }
+  return out;
+}
+
 router.post('/turns', (req, res) => {
   try {
     const c = loadSetting(req); if (!c) return;
@@ -869,7 +878,8 @@ router.post('/turns', (req, res) => {
     if (to <= c.calendar_now) return res.status(400).json({ error: 'A turn must move time forward.' });
     if (Astro.diffDays(c.calendar_now, to) > Turns.MAX_WINDOW_DAYS) return res.status(400).json({ error: `A turn can cover at most ${Turns.MAX_WINDOW_DAYS} days.` });
     const id = db.prepare('INSERT INTO setting_turns (setting_id, from_date, to_date) VALUES (?, ?, ?)').run(c.id, c.calendar_now, to).lastInsertRowid;
-    res.status(201).json(turnOut(c, getTurn(c.id, id)));
+    const t = getTurn(c.id, id);
+    res.status(201).json(withWorld(c, t, turnOut(c, t)));
   } catch (err) { fail(res, err); }
 });
 
@@ -880,6 +890,7 @@ router.get('/turns/:tid', (req, res) => {
     if (!t) return res.status(404).json({ error: 'Turn not found' });
     const out = turnOut(c, t);
     if (t.status === 'draft') { out.report_suggestion = defaultReport(out); out.public_suggestion = defaultPublicNote(out); }
+    withWorld(c, t, out);
     res.json(out);
   } catch (err) { fail(res, err); }
 });
@@ -932,7 +943,7 @@ router.patch('/turns/:tid/entries', (req, res) => {
     }
     params.entries[b.key] = e;
     db.prepare('UPDATE setting_turns SET params = ? WHERE id = ?').run(JSON.stringify(params), t.id);
-    const out = turnOut(c, getTurn(c.id, t.id));
+    const t2 = getTurn(c.id, t.id), out = withWorld(c, t2, turnOut(c, t2));
     out.report_suggestion = defaultReport(out);
     out.public_suggestion = defaultPublicNote(out);
     res.json(out);

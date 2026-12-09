@@ -407,6 +407,7 @@ const Worlds = {
           </div>
           <div class="world-head-actions">
             <button class="btn-secondary btn-sm" id="world-codex" onclick="App.showEncyclopedia({ world: ${w.id} })">Encyclopedia</button>
+            <button class="btn-secondary btn-sm" id="world-timeline" onclick="Timeline.open(${w.id})">Timeline</button>
             ${w.open_proposals ? `<button class="btn-ghost btn-sm" id="world-approvals" onclick="App.showEncyclopedia({ world: ${w.id}, view: 'approvals' })">Needs approval <span class="codex-badge">${w.open_proposals}</span></button>` : ''}
             ${owner ? '<button class="btn-secondary btn-sm" id="world-edit">✎ Edit</button>' : ''}
           </div>

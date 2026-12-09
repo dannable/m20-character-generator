@@ -79,6 +79,9 @@ const TYPES = {
   origin:      { label: 'Origin', plural: 'Origins', group: 'The Fallen' },
   pact:        { label: 'Pact level', plural: 'Pact levels', group: 'The Fallen' },
   article:     { label: 'Article', plural: 'Articles', group: 'Lore' },
+  event:       { label: 'Event', plural: 'Events', group: 'Lore' },
+  person:      { label: 'Person', plural: 'People', group: 'Lore' },
+  place:       { label: 'Place', plural: 'Places', group: 'Lore' },
 };
 
 const slug = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '')
