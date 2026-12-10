@@ -1446,4 +1446,109 @@ db.exec(`
     BEGIN UPDATE characters SET died_on = '' WHERE id = NEW.id; END;
 `);
 
+// ── Stories, chapters and scenes (STORIES-PLAN-2026-12-10) ──────────────────
+// M20 core p. 384: a chronicle is stories (alone or in story arcs); a story
+// is chapters; a chapter is scenes and usually one session. setting_id NULL
+// at any level means "the level above's" (a story's: the chronicle's primary
+// setting). A session plays a chapter; an unfinished chapter carries on.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS story_arcs (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    chronicle_id INTEGER NOT NULL REFERENCES chronicles(id) ON DELETE CASCADE,
+    title        TEXT NOT NULL,
+    summary      TEXT NOT NULL DEFAULT '',
+    notes        TEXT NOT NULL DEFAULT '',
+    status       TEXT NOT NULL DEFAULT 'planned' CHECK (status IN ('planned','running','finished')),
+    sort         INTEGER NOT NULL DEFAULT 0,
+    created_at   DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE INDEX IF NOT EXISTS idx_story_arcs_chron ON story_arcs(chronicle_id);
+  CREATE TABLE IF NOT EXISTS stories (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    chronicle_id INTEGER NOT NULL REFERENCES chronicles(id) ON DELETE CASCADE,
+    arc_id       INTEGER REFERENCES story_arcs(id) ON DELETE SET NULL,
+    title        TEXT NOT NULL,
+    summary      TEXT NOT NULL DEFAULT '',
+    notes        TEXT NOT NULL DEFAULT '',
+    setting_id   INTEGER REFERENCES settings(id) ON DELETE SET NULL,
+    status       TEXT NOT NULL DEFAULT 'planned' CHECK (status IN ('planned','running','finished')),
+    sort         INTEGER NOT NULL DEFAULT 0,
+    created_at   DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE INDEX IF NOT EXISTS idx_stories_chron ON stories(chronicle_id);
+  CREATE TABLE IF NOT EXISTS chapters (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    story_id     INTEGER NOT NULL REFERENCES stories(id) ON DELETE CASCADE,
+    title        TEXT NOT NULL,
+    summary      TEXT NOT NULL DEFAULT '',
+    notes        TEXT NOT NULL DEFAULT '',
+    setting_id   INTEGER REFERENCES settings(id) ON DELETE SET NULL,
+    status       TEXT NOT NULL DEFAULT 'sketch' CHECK (status IN ('sketch','ready','playing','played')),
+    start_date   TEXT NOT NULL DEFAULT '',
+    sort         INTEGER NOT NULL DEFAULT 0,
+    created_at   DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE INDEX IF NOT EXISTS idx_chapters_story ON chapters(story_id);
+  CREATE TABLE IF NOT EXISTS chapter_sessions (
+    chapter_id   INTEGER NOT NULL REFERENCES chapters(id) ON DELETE CASCADE,
+    session_id   INTEGER NOT NULL REFERENCES chronicle_sessions(id) ON DELETE CASCADE,
+    PRIMARY KEY (chapter_id, session_id)
+  );
+  CREATE INDEX IF NOT EXISTS idx_chapter_sessions_session ON chapter_sessions(session_id);
+  CREATE TABLE IF NOT EXISTS scenes (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    chapter_id   INTEGER NOT NULL REFERENCES chapters(id) ON DELETE CASCADE,
+    title        TEXT NOT NULL,
+    kind         TEXT NOT NULL DEFAULT 'scene' CHECK (kind IN ('scene','decision','downtime')),
+    status       TEXT NOT NULL DEFAULT 'sketch' CHECK (status IN ('sketch','planned','played','skipped')),
+    setting_id   INTEGER REFERENCES settings(id) ON DELETE SET NULL,
+    place_id     INTEGER REFERENCES setting_places(id) ON DELETE SET NULL,
+    cast_ids     TEXT NOT NULL DEFAULT '[]',
+    thread_ids   TEXT NOT NULL DEFAULT '[]',
+    public_text  TEXT NOT NULL DEFAULT '',
+    notes        TEXT NOT NULL DEFAULT '',
+    at_date      TEXT NOT NULL DEFAULT '',
+    at_time      TEXT NOT NULL DEFAULT '',
+    duration_min INTEGER NOT NULL DEFAULT 0,
+    x            REAL,
+    y            REAL,
+    sort         INTEGER NOT NULL DEFAULT 0,
+    created_at   DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at   DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE INDEX IF NOT EXISTS idx_scenes_chapter ON scenes(chapter_id);
+  CREATE TABLE IF NOT EXISTS scene_links (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    chapter_id   INTEGER NOT NULL REFERENCES chapters(id) ON DELETE CASCADE,
+    from_scene   INTEGER NOT NULL REFERENCES scenes(id) ON DELETE CASCADE,
+    to_scene     INTEGER NOT NULL REFERENCES scenes(id) ON DELETE CASCADE,
+    label        TEXT NOT NULL DEFAULT '',
+    UNIQUE (from_scene, to_scene)
+  );
+  CREATE INDEX IF NOT EXISTS idx_scene_links_chapter ON scene_links(chapter_id);
+`);
+
+// Chronicles that already have sessions get a first story holding them, one
+// chapter per session. Once per chronicle (stories_ready marks it done).
+try { db.exec(`ALTER TABLE chronicles ADD COLUMN stories_ready INTEGER NOT NULL DEFAULT 0`); } catch {}
+{
+  const todo = db.prepare(`SELECT c.id, c.name, c.is_active FROM chronicles c WHERE c.stories_ready = 0 AND EXISTS (SELECT 1 FROM chronicle_sessions s WHERE s.chronicle_id = c.id)
+    AND NOT EXISTS (SELECT 1 FROM stories t WHERE t.chronicle_id = c.id)`).all();
+  if (todo.length) {
+    db.transaction(() => {
+      for (const c of todo) {
+        const sessions = db.prepare('SELECT id, number, title, status, ingame_start FROM chronicle_sessions WHERE chronicle_id = ? ORDER BY number').all(c.id);
+        const sid = db.prepare(`INSERT INTO stories (chronicle_id, title, status) VALUES (?, ?, ?)`)
+          .run(c.id, c.name || 'The story so far', c.is_active ? 'running' : 'finished').lastInsertRowid;
+        sessions.forEach((s, i) => {
+          const ch = db.prepare(`INSERT INTO chapters (story_id, title, status, start_date, sort) VALUES (?, ?, ?, ?, ?)`)
+            .run(sid, s.title ? `${s.title}` : `Session ${s.number}`, s.status === 'active' ? 'playing' : 'played', s.ingame_start || '', i).lastInsertRowid;
+          db.prepare('INSERT INTO chapter_sessions (chapter_id, session_id) VALUES (?, ?)').run(ch, s.id);
+        });
+      }
+    })();
+  }
+  db.exec('UPDATE chronicles SET stories_ready = 1 WHERE stories_ready = 0');
+}
+
 module.exports = db;
