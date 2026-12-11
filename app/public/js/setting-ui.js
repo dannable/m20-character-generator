@@ -221,7 +221,7 @@ const SettingUI = {
     const modes = [['web', 'Map', ''], ['factions', 'Factions', d.factions.filter(f => !f.archived).length], ['cast', 'Cast', d.cast.length],
       ['places', 'Places', (d.places || []).length], ['threads', 'Quests', (d.threads || []).filter(t => t.status !== 'resolved' && Quests.isQuest(t)).length], ['relations', 'Relations', d.relations.length]];
     const tabs = [['web', 'Web', ''],
-      ['goals', 'Goals', d.goals.filter(g => g.status === 'active').length], ['calendar', 'Calendar', ''], ['turns', draft ? 'Turns ●' : 'Turns', ''], ['journal', 'Journal', ''], ['players', 'Players', (d.players.actions || []).filter(a => a.status === 'submitted').length || ''], ['tables', 'Tables', ''], ['reference', 'Reference', '']];
+      ['goals', 'Goals', d.goals.filter(g => g.status === 'active').length], ['calendar', 'Calendar', ''], ['turns', draft ? 'Turns ●' : 'Turns', ''], ['journal', 'Journal', ''], ['players', 'Players', ((d.players.actions || []).filter(a => a.status === 'submitted').length + (d.players.requests || []).filter(r => r.status === 'open').length) || ''], ['tables', 'Tables', ''], ['reference', 'Reference', '']];
     let body;
     if (this._view?.kind === 'faction') body = this._factionEditorHTML();
     else if (this._view?.kind === 'goal') body = this._goalEditorHTML();

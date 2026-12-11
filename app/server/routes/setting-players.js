@@ -8,6 +8,8 @@ const db       = require('../db');
 const P        = require('../setting-players');
 const Downtime = require('../../public/js/setting-downtime');
 const Portraits = require('../setting-portraits');
+const BgRequests = require('../bg-requests');
+const BgWeb    = require('../../public/js/bg-web');
 const router   = express.Router();
 
 const fail = (res, err) => { console.error(err); res.status(500).json({ error: 'Internal server error' }); };
@@ -71,8 +73,9 @@ function checkTie(a, ch, v, tieId = null) {
   const bg = v.background ?? cur.background, dots = v.dots ?? cur.dots;
   const rating = Number(parse(ch.backgrounds, {})[bg]) || 0;
   if (!rating) return `${ch.name} has no ${Downtime.TIE_BACKGROUNDS[bg]}.`;
-  const used = P.tiedDots(ch.id, tieId, a.s.id)[bg] || 0;
-  if (used + dots > rating) return `${ch.name} has ${rating} dot${rating === 1 ? '' : 's'} of ${Downtime.TIE_BACKGROUNDS[bg]}, ${used} already tied.`;
+  // Dots already tied, or waiting in a request for something new, are taken
+  const used = (BgRequests.reserved(ch.id, a.s.id)[bg] || 0) - (tieId && cur.background === bg ? cur.dots : 0);
+  if (used + dots > rating) return `${ch.name} has ${rating} dot${rating === 1 ? '' : 's'} of ${Downtime.TIE_BACKGROUNDS[bg]}, ${used} already tied or asked for.`;
   if (v.faction_id != null && (!inSetting('setting_factions', a.s.id, v.faction_id) || !visible(a, ch, 'faction', v.faction_id))) return 'That faction is not one you know.';
   if (v.cast_id != null && (!inSetting('setting_cast', a.s.id, v.cast_id) || !visible(a, ch, 'cast', v.cast_id))) return 'That person is not someone you know.';
   if (v.place_id != null && (!inSetting('setting_places', a.s.id, v.place_id) || !visible(a, ch, 'place', v.place_id))) return 'That place is not one you know.';
@@ -87,7 +90,7 @@ router.post('/:id/setting/player/ties', (req, res) => {
     if (!r.ok) return res.status(400).json({ error: r.error });
     const bad = checkTie(a, ch, r.value);
     if (bad) return res.status(400).json({ error: bad });
-    const id = insert('character_ties', { setting_id: a.s.id, character_id: ch.id, ...r.value });
+    const id = insert('character_ties', { setting_id: a.s.id, character_id: ch.id, ...r.value, shown: req.body?.shown ? 1 : 0 });
     res.status(201).json(P.tieOut(db.prepare('SELECT * FROM character_ties WHERE id = ?').get(id)));
   } catch (err) { fail(res, err); }
 });
@@ -116,7 +119,11 @@ router.put('/:id/setting/player/ties/:tid', (req, res) => {
       if ('threatened' in req.body) r.value.threatened = req.body.threatened ? 1 : 0;
       if ('threat_note' in req.body) r.value.threat_note = String(req.body.threat_note ?? '').slice(0, 500);
     }
-    update('character_ties', o.t.id, r.value);
+    db.transaction(() => {
+      update('character_ties', o.t.id, r.value);
+      // Shown to the other players, or kept to this character
+      if ('shown' in req.body && !!req.body.shown !== !!o.t.shown) BgRequests.setShown(o.t, !!req.body.shown);
+    })();
     res.json(P.tieOut(db.prepare('SELECT * FROM character_ties WHERE id = ?').get(o.t.id)));
   } catch (err) { fail(res, err); }
 });
@@ -125,6 +132,61 @@ router.delete('/:id/setting/player/ties/:tid', (req, res) => {
     const a = P.access(req, res); if (!a || !writable(a, res)) return;
     const o = ownTie(a, req, res); if (!o) return;
     db.prepare('DELETE FROM character_ties WHERE id = ?').run(o.t.id);
+    res.json({ ok: true });
+  } catch (err) { fail(res, err); }
+});
+
+// ── Requests: something new a Background brings (BACKGROUNDS-WEB-PLAN) ──────
+// The chronicle's rule decides: off (not allowed), requests (the Storyteller
+// approves), auto (made at once). The Storyteller's own requests apply at once.
+const bgMode = a => BgWeb.mode(parse(a.c.rules, {}));
+router.post('/:id/setting/player/requests', (req, res) => {
+  try {
+    const a = P.access(req, res); if (!a || !writable(a, res)) return;
+    const ch = P.characterFor(a, req, req.body?.character_id);
+    if (!ch) return res.status(403).json({ error: 'That is not your character.' });
+    const mode = bgMode(a);
+    if (mode === 'off' && a.role !== 'st') return res.status(403).json({ error: 'The Storyteller has turned this off for this chronicle.' });
+    const r = BgRequests.sanitize(req.body, ch);
+    if (!r.ok) return res.status(400).json({ error: r.error });
+    const bad = BgRequests.overBudget(ch, a.s.id, r.value);
+    if (bad) return res.status(400).json({ error: bad });
+    let row;
+    db.transaction(() => {
+      const id = insert('setting_requests', { setting_id: a.s.id, chronicle_id: a.c.id, character_id: ch.id, user_id: req.session.userId,
+        kind: r.kind, content: JSON.stringify(r.value) });
+      row = db.prepare('SELECT * FROM setting_requests WHERE id = ?').get(id);
+      if (mode === 'auto' || a.role === 'st') BgRequests.apply(row, {}, a.role === 'st' ? req.session.userId : null, a.role !== 'st');
+    })();
+    res.status(201).json(BgRequests.out(db.prepare('SELECT * FROM setting_requests WHERE id = ?').get(row.id)));
+  } catch (err) { fail(res, err); }
+});
+function ownRequest(a, req, res) {
+  const r = db.prepare("SELECT * FROM setting_requests WHERE id = ? AND setting_id = ? AND chronicle_id = ?").get(req.params.rid, a.s.id, a.c.id);
+  if (!r) { res.status(404).json({ error: 'Request not found' }); return null; }
+  const ch = P.characterFor(a, req, r.character_id);
+  if (!ch) { res.status(403).json({ error: 'That is not your character.' }); return null; }
+  if (r.status !== 'open') { res.status(409).json({ error: 'That request has already been decided.' }); return null; }
+  return { r, ch };
+}
+router.put('/:id/setting/player/requests/:rid', (req, res) => {
+  try {
+    const a = P.access(req, res); if (!a || !writable(a, res)) return;
+    const o = ownRequest(a, req, res); if (!o) return;
+    const cur = parse(o.r.content, {});
+    const v = BgRequests.sanitize({ ...cur, ...req.body, background: cur.background }, o.ch);
+    if (!v.ok) return res.status(400).json({ error: v.error });
+    const bad = BgRequests.overBudget(o.ch, a.s.id, v.value, o.r.id);
+    if (bad) return res.status(400).json({ error: bad });
+    db.prepare('UPDATE setting_requests SET content = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(JSON.stringify(v.value), o.r.id);
+    res.json(BgRequests.out(db.prepare('SELECT * FROM setting_requests WHERE id = ?').get(o.r.id)));
+  } catch (err) { fail(res, err); }
+});
+router.delete('/:id/setting/player/requests/:rid', (req, res) => {
+  try {
+    const a = P.access(req, res); if (!a || !writable(a, res)) return;
+    const o = ownRequest(a, req, res); if (!o) return;
+    db.prepare("UPDATE setting_requests SET status = 'withdrawn', decided_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(o.r.id);
     res.json({ ok: true });
   } catch (err) { fail(res, err); }
 });

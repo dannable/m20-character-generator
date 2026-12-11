@@ -4866,6 +4866,20 @@ const Chronicle = {
               </div>
 
               <div class="chron-rules-group">
+                <h4 class="chron-rules-heading">Backgrounds on the Web <span class="chron-rules-subhead">Allies, Contacts, Cult, Sanctum and the like</span></h4>
+                <label class="chron-pool-label" for="chron-bg-web">Players may add the people, groups and places their Backgrounds bring</label>
+                <select id="chron-bg-web" class="form-input" style="max-width:24rem">
+                  ${(typeof BgWeb !== 'undefined' ? BgWeb.MODES : ['off', 'requests', 'auto']).map(m => `<option value="${m}"${(rules.bgWeb || 'requests') === m ? ' selected' : ''}>${typeof BgWeb !== 'undefined' ? BgWeb.MODE_LABELS[m] : m}</option>`).join('')}
+                </select>
+                <p class="chron-rules-hint" style="margin-top:0.35rem">
+                  With a setting attached, players name their Allies, Contacts, Mentor, Cult, Sanctum, Node and so on
+                  from their Setting page. Off: they can only tie their Backgrounds to people and places you have
+                  revealed. Requests: each new one waits in the setting's Players tab for you to approve.
+                  Automatic: it joins the Web at once, and you see it there.
+                </p>
+              </div>
+
+              <div class="chron-rules-group">
                 <h4 class="chron-rules-heading">Trait Caps <span class="chron-rules-subhead">Max dots a character may have in each category at creation</span></h4>
                 <div class="chron-pool-grid">
                   <label class="chron-pool-label">Attributes</label>
@@ -5818,6 +5832,7 @@ const Chronicle = {
         allowedFactions,
         // Only stored when switched off, so the default stays "absent = allowed".
         allowFreeBuild:     document.getElementById('chron-allow-free-build')?.checked === false ? false : undefined,
+        bgWeb:              (v => v && v !== 'requests' ? v : undefined)(document.getElementById('chron-bg-web')?.value),
         ...PrismUI.collectSTRules(),
         ...SorcererUI.collectSTRules(),
       };

@@ -17,12 +17,13 @@ const Web     = require('../setting-web');
 const Portraits = require('../setting-portraits');
 const Prep    = require('../session-prep');
 const Cabals  = require('../cabals');
+const BgRequests = require('../bg-requests');
 const router  = express.Router();
 
 // Worlds phase 6: changes to a setting in a world go in the world's change log.
 // One entry per person and setting covers a sitting (half an hour), listing
 // what they worked on; moving cards on the map is not worth a line.
-const LOG_AREAS = ['factions', 'cast', 'places', 'threads', 'links', 'relations', 'goals', 'events', 'calendar', 'turns', 'tables', 'reveals', 'ties', 'portraits', 'prep'];
+const LOG_AREAS = ['factions', 'cast', 'places', 'threads', 'links', 'relations', 'goals', 'events', 'calendar', 'turns', 'tables', 'reveals', 'ties', 'portraits', 'prep', 'requests'];
 router.use((req, res, next) => {
   const s = req.setting;
   if (req.method === 'GET' || !s || !s.world_id) return next();
@@ -131,6 +132,7 @@ function playersPayload(cid) {
     ties: db.prepare('SELECT * FROM character_ties WHERE setting_id = ? ORDER BY character_id, background').all(cid).map(Players.tieOut),
     projects: db.prepare('SELECT * FROM pc_projects WHERE setting_id = ? ORDER BY character_id, id').all(cid).map(Players.projectOut),
     actions: db.prepare("SELECT * FROM downtime_actions WHERE setting_id = ? ORDER BY (status = 'submitted') DESC, id DESC LIMIT 200").all(cid).map(Players.actionOut),
+    requests: BgRequests.forSetting(cid),
   };
 }
 
@@ -752,6 +754,42 @@ router.post('/ties/:tid/lose', (req, res) => {
           `Lost in the setting: ${label}${t.note ? ` (${t.note})` : ''}.${note ? ' ' + note : ''}`.slice(0, 1000)).lastInsertRowid);
     })();
     res.json({ ok: true, pending_edit_id: editId, before, after });
+  } catch (err) { fail(res, err); }
+});
+
+// ── Requests from players (Backgrounds on the Web) ──────────────────────────
+router.get('/requests', (req, res) => {
+  try { const c = loadSetting(req); if (!c) return; res.json(BgRequests.forSetting(c.id)); } catch (err) { fail(res, err); }
+});
+const openRequest = (c, req, res) => {
+  const r = db.prepare('SELECT * FROM setting_requests WHERE id = ? AND setting_id = ?').get(req.params.rid, c.id);
+  if (!r) { res.status(404).json({ error: 'Request not found' }); return null; }
+  if (r.status !== 'open') { res.status(409).json({ error: 'That request has already been decided.' }); return null; }
+  return r;
+};
+// Approve, optionally with the Storyteller's edits (name, role, kind, line, public_text, notes, hidden)
+router.post('/requests/:rid/approve', (req, res) => {
+  try {
+    const c = loadSetting(req); if (!c) return;
+    const r = openRequest(c, req, res); if (!r) return;
+    const note = String(req.body?.note ?? '').slice(0, 1000);
+    let result;
+    try {
+      db.transaction(() => {
+        result = BgRequests.apply(r, req.body?.edits || {}, req.session.userId);
+        if (note) db.prepare('UPDATE setting_requests SET note = ? WHERE id = ?').run(note, r.id);
+      })();
+    } catch (e) { return res.status(400).json({ error: e.message }); }
+    res.json({ ...BgRequests.out(db.prepare('SELECT * FROM setting_requests WHERE id = ?').get(r.id)), result });
+  } catch (err) { fail(res, err); }
+});
+router.post('/requests/:rid/reject', (req, res) => {
+  try {
+    const c = loadSetting(req); if (!c) return;
+    const r = openRequest(c, req, res); if (!r) return;
+    db.prepare(`UPDATE setting_requests SET status = 'rejected', note = ?, decided_by = ?, decided_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ?`)
+      .run(String(req.body?.note ?? '').slice(0, 1000), req.session.userId, r.id);
+    res.json(BgRequests.out(db.prepare('SELECT * FROM setting_requests WHERE id = ?').get(r.id)));
   } catch (err) { fail(res, err); }
 });
 

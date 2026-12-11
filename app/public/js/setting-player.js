@@ -43,7 +43,8 @@ const SettingPlayer = {
   _render() {
     const d = this._d, st = d.role === 'st';
     const pending = d.actions.filter(a => a.status === 'submitted').length;
-    const tabs = [['city', 'The City'], ['web', 'The Web'], ['news', 'News'], ['calendar', 'Calendar'], ['journal', d.journal?.length ? `Journal (${d.journal.length})` : 'Journal'], ['downtime', pending ? `Downtime (${pending})` : 'Downtime']];
+    const waiting = (d.requests || []).filter(r => r.status === 'open').length;
+    const tabs = [['city', 'The City'], ['web', 'The Web'], ['backgrounds', waiting ? `Backgrounds (${waiting})` : 'Backgrounds'], ['news', 'News'], ['calendar', 'Calendar'], ['journal', d.journal?.length ? `Journal (${d.journal.length})` : 'Journal'], ['downtime', pending ? `Downtime (${pending})` : 'Downtime']];
     $('#chronicle-content').innerHTML = `<div class="setting-workspace setting-player${this._tab === 'web' ? ' is-web' : ''}">
       <div class="setting-head">
         <button class="btn-ghost btn-sm" id="sp-back">← Back</button>
@@ -53,7 +54,7 @@ const SettingPlayer = {
       </div>
       ${st ? `<div class="setting-preview-note">Preview: this is exactly what ${escHtml(d.character.name)}’s player sees.</div>` : ''}
       <div class="setting-tabs">${tabs.map(([k, l]) => `<button class="setting-tab${k === this._tab ? ' active' : ''}" data-tab="${k}">${escHtml(l)}</button>`).join('')}</div>
-      <div class="setting-body">${({ city: () => this._cityHTML(), web: () => '<div id="sp-web-host"></div>', news: () => this._newsHTML(), calendar: () => this._calendarHTML(), journal: () => this._journalHTML(), downtime: () => this._downtimeHTML() })[this._tab]()}</div>
+      <div class="setting-body">${({ city: () => this._cityHTML(), web: () => '<div id="sp-web-host"></div>', news: () => this._newsHTML(), calendar: () => this._calendarHTML(), journal: () => this._journalHTML(), downtime: () => this._downtimeHTML(), backgrounds: () => this._backgroundsHTML() })[this._tab]()}</div>
     </div>`;
     this._wire();
   },
@@ -62,6 +63,7 @@ const SettingPlayer = {
     $('#sp-char')?.addEventListener('change', async e => { this._charId = +e.target.value; await this._reload(); this._render(); });
     $$('.setting-player .setting-tab').forEach(b => b.addEventListener('click', () => { this._tab = b.dataset.tab; this._render(); }));
     if (this._tab === 'downtime') this._wireDowntime();
+    if (this._tab === 'backgrounds') this._wireBackgrounds();
     if (this._tab === 'web') this._wireWeb();
   },
   // The Web: what this character knows, as a map (setting-web-view.js)
@@ -147,8 +149,6 @@ const SettingPlayer = {
     const d = this._d, D = SettingDowntime, ro = this._ro();
     const pending = d.actions.filter(a => a.status === 'submitted'), done = d.actions.filter(a => a.status !== 'submitted');
     const per = d.options.actions_per_turn;
-    const tied = {}; for (const t of d.ties) tied[t.background] = (tied[t.background] || 0) + t.dots;
-    const tieTarget = t => t.hidden_target ? 'someone you have lost track of' : t.target_name || 'not tied to anyone yet';
     return `
       <section class="sp-section"><div class="sp-section-head"><h3>This turn</h3>
         ${ro || per === 0 || pending.length >= per ? '' : '<button class="btn-primary btn-sm" id="sp-add-action">+ Downtime action</button>'}</div>
@@ -165,15 +165,7 @@ const SettingPlayer = {
             <span class="setting-badge">${escHtml(a.status === 'rejected' ? 'Did not happen' : a.result.outcome === 'botch' ? 'Botch' : a.result.successes != null ? `${a.result.successes} success${a.result.successes === 1 ? '' : 'es'}` : 'Done')}</span>
             ${(a.result.summary || []).map(s => `<div>${escHtml(s)}</div>`).join('')}
             ${a.result.note ? `<div class="sp-st-note">Storyteller: ${escHtml(a.result.note)}</div>` : ''}</div></div>`).join('')}</section>` : ''}
-      <section class="sp-section"><div class="sp-section-head"><h3>Ties</h3>
-        ${ro || !Object.keys(d.backgrounds).length ? '' : '<button class="btn-ghost btn-sm" id="sp-add-tie">+ Tie a Background</button>'}</div>
-        <p class="setting-hint">Tie your Allies, Contacts, Resources and so on to people and factions you know. Tied dots can be threatened by what happens in the city; untied dots are safe but give the Storyteller less to work with.</p>
-        ${Object.entries(d.backgrounds).map(([bg, n]) => `<div class="sp-tie-bg"><strong>${escHtml(D.TIE_BACKGROUNDS[bg])} ${n}</strong> <span class="setting-hint" style="display:inline">${tied[bg] || 0} tied</span></div>
-          ${d.ties.filter(t => t.background === bg).map(t => `<div class="sp-tie${t.threatened ? ' danger' : ''}">
-            <span>${'●'.repeat(t.dots)} ${escHtml(tieTarget(t))}${t.note ? ` <span class="setting-hint" style="display:inline">${escHtml(t.note)}</span>` : ''}
-              ${t.threatened ? `<div class="setting-flag">In danger${t.threat_note ? ': ' + escHtml(t.threat_note) : ''}. Tend it in Downtime.</div>` : ''}</span>
-            ${ro ? '' : `<span><button class="btn-ghost btn-sm" data-edit-tie="${t.id}">Edit</button></span>`}</div>`).join('')}`).join('') || '<p class="setting-hint">Your character has no Backgrounds that can be tied.</p>'}
-      </section>
+      ${Object.keys(d.backgrounds).length ? `<p class="setting-hint">Your Allies, Contacts, Sanctum and other Backgrounds are in the <button type="button" class="btn-link" data-goto-tab="backgrounds">Backgrounds</button> tab.</p>` : ''}
       <section class="sp-section"><div class="sp-section-head"><h3>Projects</h3>
         ${ro ? '' : '<button class="btn-ghost btn-sm" id="sp-add-project">+ Project</button>'}</div>
         ${d.projects.map(p => `<div class="sp-project">
@@ -192,11 +184,116 @@ const SettingPlayer = {
       try { await this._api('DELETE', `${this._base()}/actions/${b.dataset.withdraw}`); await this._reload(); this._render(); toast('Withdrawn'); }
       catch (err) { toast(err.message, 'error'); }
     }));
-    $('#sp-add-tie')?.addEventListener('click', () => this._editTie(null));
-    $$('[data-edit-tie]').forEach(b => b.addEventListener('click', () => this._editTie(+b.dataset.editTie)));
+    $$('[data-goto-tab]').forEach(b => b.addEventListener('click', () => { this._tab = b.dataset.gotoTab; this._render(); }));
     $('#sp-add-project')?.addEventListener('click', () => this._editProject(null));
     $$('[data-edit-project]').forEach(b => b.addEventListener('click', () => this._editProject(+b.dataset.editProject)));
   },
+  // ── Backgrounds: the people, groups and places they bring ──────────────────
+  // Each Background the character has, what its dots are tied to, what is
+  // waiting for the Storyteller, and a way to add or link more.
+  _free(bg) {
+    const d = this._d, rating = d.backgrounds[bg] || 0;
+    const tied = d.ties.filter(t => t.background === bg).reduce((n, t) => n + t.dots, 0);
+    const asked = (d.requests || []).filter(r => r.status === 'open' && r.content.background === bg).reduce((n, r) => n + r.content.dots, 0);
+    return Math.max(0, rating - tied - asked);
+  },
+  _backgroundsHTML() {
+    const d = this._d, ro = this._ro(), mode = d.bg_web || 'requests';
+    const bgs = Object.entries(d.backgrounds);
+    if (!bgs.length) return '<section class="sp-section"><p class="setting-hint">Your character has no Backgrounds that bring people or places into the city.</p></section>';
+    const tieTarget = t => t.hidden_target ? 'someone you have lost track of' : t.target_name || 'not tied to anyone yet';
+    const label = bg => SettingDowntime.TIE_BACKGROUNDS[bg] || bg;
+    const addLabel = (bg, def) => def.shape === 'person' ? `+ ${def.who[0].toUpperCase()}${def.who.slice(1)}`
+      : def.shape === 'group' ? `+ Your ${def.label}` : def.shape === 'place' ? `+ Your ${def.kind}` : '';
+    const card = ([bg, n]) => {
+      const def = BgWeb.def(bg), free = this._free(bg);
+      const ties = d.ties.filter(t => t.background === bg), reqs = (d.requests || []).filter(r => r.content.background === bg && r.status !== 'approved');
+      const canAsk = !ro && def && def.shape !== 'feature' && mode !== 'off' && free > 0;
+      return `<div class="sp-bg-card" data-bg="${bg}">
+        <div class="sp-bg-head"><strong>${escHtml(label(bg))}</strong> <span class="sp-bg-dots" aria-label="${n} dots">${'●'.repeat(n)}</span>
+          <span class="setting-hint" style="display:inline">${free ? `${free} free` : 'all in use'}</span></div>
+        ${ties.map(t => `<div class="sp-tie${t.threatened ? ' danger' : ''}">
+          <span>${'●'.repeat(t.dots)} ${escHtml(tieTarget(t))}${t.note ? ` <span class="setting-hint" style="display:inline">${escHtml(t.note)}</span>` : ''}
+            ${t.shown ? '' : ' <span class="setting-badge" title="Only you and the Storyteller see this">Hidden</span>'}
+            ${t.threatened ? `<div class="setting-flag">In danger${t.threat_note ? ': ' + escHtml(t.threat_note) : ''}. Tend it in Downtime.</div>` : ''}</span>
+          ${ro ? '' : `<span><button class="btn-ghost btn-sm" data-edit-tie="${t.id}">Edit</button></span>`}</div>`).join('')}
+        ${reqs.map(r => `<div class="sp-tie sp-request ${r.status}">
+          <span>${'●'.repeat(r.content.dots)} ${escHtml(r.content.name)}
+            <span class="setting-badge">${r.status === 'open' ? 'Waiting for the Storyteller' : 'Not approved'}</span>
+            ${r.note ? `<div class="sp-st-note">Storyteller: ${escHtml(r.note)}</div>` : ''}</span>
+          ${ro || r.status !== 'open' ? '' : `<span><button class="btn-ghost btn-sm" data-edit-request="${r.id}">Edit</button> <button class="btn-ghost btn-sm" data-withdraw-request="${r.id}">Withdraw</button></span>`}</div>`).join('')}
+        ${!ties.length && !reqs.length ? '<p class="setting-hint">Not tied to anyone or anywhere yet.</p>' : ''}
+        ${ro || !free ? '' : `<div class="sp-bg-acts">
+          ${canAsk ? `<button class="btn-secondary btn-sm" data-new-bg="${bg}">${escHtml(addLabel(bg, def))}</button>` : ''}
+          <button class="btn-ghost btn-sm" data-link-bg="${bg}">${def?.shape === 'feature' ? 'Keep it at a place…' : def?.shape === 'place' ? 'A place you know…' : 'Someone you know…'}</button></div>`}
+      </div>`;
+    };
+    const web = bgs.filter(([bg]) => BgWeb.def(bg)), other = bgs.filter(([bg]) => !BgWeb.def(bg));
+    return `<section class="sp-section">
+        <div class="sp-section-head"><h3>Your Backgrounds</h3>${ro ? '' : '<button class="btn-ghost btn-sm" id="sp-add-tie">+ Tie a Background</button>'}</div>
+        <p class="setting-hint">${mode === 'off' ? 'The Storyteller has turned off adding new people and places here. You can still tie your Backgrounds to ones you know.'
+          : mode === 'auto' ? 'Name the people, groups and places your Backgrounds bring: they join the Web at once.'
+          : 'Name the people, groups and places your Backgrounds bring. Each goes to the Storyteller to approve, then joins the Web.'}
+          Everyone in the chronicle sees what you add unless you hide it. Tied dots can be threatened by what happens in the city.</p>
+        <div class="sp-bg-cards">${web.map(card).join('')}</div>
+      </section>
+      ${other.length ? `<section class="sp-section"><h3>Other ties</h3><p class="setting-hint">Resources, Influence and the like can be tied to factions and people you know.</p>
+        <div class="sp-bg-cards">${other.map(card).join('')}</div></section>` : ''}`;
+  },
+  _wireBackgrounds() {
+    $('#sp-add-tie')?.addEventListener('click', () => this._editTie(null));
+    $$('[data-edit-tie]').forEach(b => b.addEventListener('click', () => this._editTie(+b.dataset.editTie)));
+    $$('[data-link-bg]').forEach(b => b.addEventListener('click', () => this._editTie(null, { background: b.dataset.linkBg })));
+    $$('[data-new-bg]').forEach(b => b.addEventListener('click', () => this._editRequest(b.dataset.newBg, null)));
+    $$('[data-edit-request]').forEach(b => b.addEventListener('click', () => {
+      const r = this._d.requests.find(x => x.id === +b.dataset.editRequest); if (r) this._editRequest(r.content.background, r);
+    }));
+    $$('[data-withdraw-request]').forEach(b => b.addEventListener('click', () => {
+      if (!confirm('Withdraw this request?')) return;
+      this._api('DELETE', `${this._base()}/requests/${b.dataset.withdrawRequest}`).then(async () => { await this._reload(); this._render(); toast('Withdrawn'); })
+        .catch(err => toast(err.message, 'error'));
+    }));
+  },
+  // Name someone or somewhere a Background brings: a request to the Storyteller
+  // (or added at once when the chronicle allows it)
+  _editRequest(bg, r) {
+    const d = this._d, def = BgWeb.def(bg), v = r ? r.content : { dots: Math.max(1, this._free(bg)), line: 'mortal', hidden: false };
+    const max = (r ? r.content.dots : 0) + this._free(bg);
+    const lines = (typeof SettingData !== 'undefined' && SettingData.LINE_ORDER) ? SettingData.LINE_ORDER : ['mortal'];
+    const lineLabel = l => SettingData?.LINES?.[l]?.label || l;
+    const noun = def.shape === 'person' ? def.who.replace(/^(an?|your) /, '') : def.shape === 'group' ? def.label.toLowerCase() : def.kind.toLowerCase();
+    const groupNote = () => {
+      const n = +($('#rq-dots')?.value || v.dots), size = BgWeb.groupSize(bg, n), stubs = BgWeb.stubCount(bg, n);
+      return `Makes your ${escHtml(def.label)} with ${stubs} member${stubs === 1 ? '' : 's'} to name later${size > stubs ? ` (${size} in all)` : ''}.`;
+    };
+    const auto = d.bg_web === 'auto';
+    SettingUI._modal(r ? `Edit: ${r.content.name}` : `${def.shape === 'person' ? 'Name' : 'Describe'} ${def.shape === 'person' ? def.who : `your ${noun}`}`, `
+      <div class="setting-form-grid">
+        <label>Name<input class="form-input" id="rq-name" maxlength="120" value="${escHtml(v.name || '')}" placeholder="${escHtml(def.hint || '')}"></label>
+        <label>Dots<select class="form-input" id="rq-dots">${Array.from({ length: Math.max(1, max) }, (_, i) => i + 1).map(n => `<option value="${n}"${n === v.dots ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+        ${def.shape === 'person' ? `<label>Who are they?<input class="form-input" id="rq-role" maxlength="120" value="${escHtml(v.role || '')}" placeholder="${escHtml(def.hint || '')}"></label>` : ''}
+        ${def.shape === 'place' ? `<label>Kind of place<input class="form-input" id="rq-kind" maxlength="60" value="${escHtml(v.kind || def.kind)}"></label>` : ''}
+        <label>What are they?<select class="form-input" id="rq-line">${lines.map(l => `<option value="${l}"${l === (v.line || 'mortal') ? ' selected' : ''}>${escHtml(lineLabel(l))}</option>`).join('')}</select></label>
+      </div>
+      ${def.shape === 'group' ? `<p class="setting-hint" id="rq-group">${groupNote()}</p>` : ''}
+      <label class="setting-block">What others could know<textarea class="form-input" id="rq-public" rows="3" maxlength="4000" placeholder="What another character might know or find out.">${escHtml(v.public_text || '')}</textarea></label>
+      <label class="setting-block">Private notes<textarea class="form-input" id="rq-notes" rows="3" maxlength="4000" placeholder="Only you and the Storyteller see these.">${escHtml(v.notes || '')}</textarea></label>
+      <label class="setting-check"><input type="checkbox" id="rq-hidden"${v.hidden ? ' checked' : ''}> Keep this hidden from the other players</label>
+      <p class="setting-hint">${auto ? 'This joins the Web as soon as you save it.' : 'The Storyteller approves it before it joins the Web, and may adjust it.'}</p>`,
+    () => {
+      const body = { character_id: d.character.id, background: bg, name: $('#rq-name').value, dots: +$('#rq-dots').value, line: $('#rq-line').value,
+        public_text: $('#rq-public').value, notes: $('#rq-notes').value, hidden: $('#rq-hidden').checked };
+      if ($('#rq-role')) body.role = $('#rq-role').value;
+      if ($('#rq-kind')) body.kind = $('#rq-kind').value;
+      if (!body.name.trim()) { toast('Give it a name.', 'error'); return false; }
+      $('#modal-confirm').disabled = true;
+      return r ? this._save('PUT', `${this._base()}/requests/${r.id}`, body, 'Request saved')
+        : this._save('POST', `${this._base()}/requests`, body, auto ? 'Added to the Web' : 'Sent to the Storyteller');
+    }, r ? 'Save' : auto ? 'Add to the Web' : 'Send to the Storyteller', 'btn-primary');
+    $('#rq-dots')?.addEventListener('change', () => { const g = $('#rq-group'); if (g) g.innerHTML = groupNote(); });
+    $('#rq-name').focus();
+  },
+
   _traitPicker(selected) {
     const groups = {};
     for (const t of this._d.traits) (groups[t.group] ||= []).push(t);
@@ -260,9 +357,9 @@ const SettingPlayer = {
     fill(); this._wirePool();
   },
 
-  _editTie(id) {
+  _editTie(id, preset = {}) {
     const d = this._d, D = SettingDowntime, t = id ? d.ties.find(x => x.id === id) : null;
-    const v = t || { background: Object.keys(d.backgrounds)[0], dots: 1, faction_id: null, cast_id: null, note: '' };
+    const v = t || { background: preset.background || Object.keys(d.backgrounds)[0], dots: 1, faction_id: null, cast_id: null, note: '', shown: true };
     const cur = t?.faction_id ? 'f' + t.faction_id : t?.cast_id ? 'k' + t.cast_id : t?.place_id ? 'p' + t.place_id : '';
     SettingUI._modal(t ? 'Edit tie' : 'Tie a Background', `<div class="setting-form-grid">
         <label>Background<select class="form-input" id="st-bg"${t ? ' disabled' : ''}>${Object.entries(d.backgrounds).map(([k, n]) => `<option value="${k}"${k === v.background ? ' selected' : ''}>${escHtml(D.TIE_BACKGROUNDS[k])} ${n}</option>`).join('')}</select></label>
@@ -274,10 +371,11 @@ const SettingPlayer = {
         ${(d.places || []).length ? `<optgroup label="Places">${d.places.map(p => `<option value="p${p.id}"${'p' + p.id === cur ? ' selected' : ''}>${escHtml(p.name)}</option>`).join('')}</optgroup>` : ''}
         ${t?.hidden_target ? '<option value="keep" selected>(someone you have lost track of)</option>' : ''}</select></label>
       <label class="setting-block">Who or what is it?<input class="form-input" id="st-note" maxlength="500" value="${escHtml(v.note)}" placeholder="Two ghouls at the Prince’s court; a beat cop in the 12th; the Node under the old oak."></label>
+      <label class="setting-check"><input type="checkbox" id="st-shown"${v.shown ? ' checked' : ''}> Other players see this tie on their Web</label>
       ${t ? '<div class="setting-modal-extra"><button class="btn-danger btn-sm" id="st-delete">Remove tie</button></div>' : ''}`,
     () => {
       const tv = $('#st-target').value;
-      const body = { character_id: d.character.id, background: $('#st-bg').value, dots: +$('#st-dots').value, note: $('#st-note').value };
+      const body = { character_id: d.character.id, background: $('#st-bg').value, dots: +$('#st-dots').value, note: $('#st-note').value, shown: $('#st-shown').checked };
       if (tv !== 'keep') { body.faction_id = tv[0] === 'f' ? +tv.slice(1) : null; body.cast_id = tv[0] === 'k' ? +tv.slice(1) : null; body.place_id = tv[0] === 'p' ? +tv.slice(1) : null; }
       $('#modal-confirm').disabled = true;
       return t ? this._save('PUT', `${this._base()}/ties/${t.id}`, body, 'Tie saved') : this._save('POST', `${this._base()}/ties`, body, 'Tie added');

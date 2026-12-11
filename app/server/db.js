@@ -1609,4 +1609,33 @@ db.exec(`
   db.exec('UPDATE chronicles SET stories_ready = 1 WHERE stories_ready = 0');
 }
 
+// ── Backgrounds on the Web (BACKGROUNDS-WEB-PLAN) ──
+// A player asks for a new person, group or place their Background brings; the
+// Storyteller approves (or the chronicle adds it at once). `content` is the
+// asked-for thing; `result` the ids made on approval.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS setting_requests (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    setting_id   INTEGER NOT NULL REFERENCES settings(id) ON DELETE CASCADE,
+    chronicle_id INTEGER REFERENCES chronicles(id) ON DELETE CASCADE,
+    character_id INTEGER REFERENCES characters(id) ON DELETE CASCADE,
+    user_id      INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    kind         TEXT NOT NULL,
+    content      TEXT NOT NULL DEFAULT '{}',
+    status       TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'approved', 'rejected', 'withdrawn')),
+    auto         INTEGER NOT NULL DEFAULT 0,
+    decided_by   INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    decided_at   DATETIME,
+    note         TEXT NOT NULL DEFAULT '',
+    result       TEXT NOT NULL DEFAULT '{}',
+    created_at   DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at   DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE INDEX IF NOT EXISTS idx_setting_requests_setting ON setting_requests(setting_id, status);
+  CREATE INDEX IF NOT EXISTS idx_setting_requests_char ON setting_requests(character_id);
+`);
+// A tie other players may see on their Web (made by Backgrounds on the Web and
+// not hidden). Older ties stay private to their character.
+try { db.exec('ALTER TABLE character_ties ADD COLUMN shown INTEGER NOT NULL DEFAULT 0'); } catch {}
+
 module.exports = db;
