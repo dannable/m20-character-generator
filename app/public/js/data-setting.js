@@ -132,12 +132,19 @@ const SettingData = {
   loadTemplates() {
     if (this._templates) return Promise.resolve(this._templates);
     if (!this._loading) {
-      this._loading = fetch('/data/setting-templates.json?v=2')
+      this._loading = fetch('/data/setting-templates.json?v=3')
         .then(r => { if (!r.ok) throw new Error('Could not load faction templates'); return r.json(); })
         .then(d => { this._templates = d; return d; })
         .catch(e => { this._loading = null; throw e; });
     }
     return this._loading;
   },
-  template(id) { return this._templates?.factions.find(f => f.id === id) || null; },
+  // By id, or by an id it had before two templates were merged (former_ids)
+  template(id) { return id ? this._templates?.factions.find(f => f.id === id) || this._templates?.factions.find(f => (f.former_ids || []).includes(id)) || null : null; },
+  // Its ancestors' template ids, nearest first
+  ancestors(id) {
+    const out = [];
+    for (let t = this.template(id), i = 0; t?.parent && i < 20; t = this.template(t.parent), i++) out.push(t.parent);
+    return out;
+  },
 };

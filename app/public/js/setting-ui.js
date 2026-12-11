@@ -543,7 +543,8 @@ const SettingUI = {
       try {
         const f = await this._api('POST', `${this._base()}/factions`, this._fromTemplate(t));
         App.closeModal();
-        toast(`${f.name} added`);
+        const moved = await this._adoptUnder(f, t);
+        toast(`${f.name} added${moved ? `, with ${moved} of its own faction${moved === 1 ? '' : 's'} moved inside it` : ''}`);
         await this._reload();
         // From the map: stay on it, with the new faction picked; elsewhere, its editor
         if (this._tab === 'web' && !this._view) { const W = this._webState(); W.sel = { type: 'node', key: WebModel.key('faction', f.id) }; W.panel = null; this._render(); this._webCenterOn?.(W.sel.key); }
@@ -551,10 +552,13 @@ const SettingUI = {
       } catch (err) { toast(err.message, 'error'); $('#modal-confirm').disabled = false; }
     };
   },
-  // Body for a new faction built from a template. If the chronicle already has
-  // the template's parent (by template id), link it.
+  // The faction made from a template, if the setting has one
+  _factionOfTemplate(tid) { const t = SettingData.template(tid); return t ? this._d.factions.find(f => SettingData.template(f.template_id)?.id === t.id) || null : null; },
+  // Body for a new faction built from a template. It goes inside the nearest
+  // of the template's ancestors the setting already has (its parent, or the
+  // parent's parent when the parent isn't here)
   _fromTemplate(t) {
-    const parent = t.parent && this._d.factions.find(f => f.template_id === t.parent);
+    const parent = SettingData.ancestors(t.id).map(id => this._factionOfTemplate(id)).find(Boolean);
     const [lo, hi] = t.tier_range;
     return {
       name: t.name, line: t.line, kind: t.kind, template_id: t.id,
@@ -562,6 +566,21 @@ const SettingUI = {
       parent_id: parent ? parent.id : null,
       description: t.local_presence || t.summary,
     };
+  },
+
+  // Factions already here that belong under a newly added one (by their
+  // templates) and were sitting with its parent or loose move inside it
+  async _adoptUnder(f, t) {
+    let n = 0;
+    for (const x of this._d.factions) {
+      if (x.id === f.id || !SettingData.ancestors(x.template_id).includes(t.id)) continue;
+      if ((x.parent_id || null) !== (f.parent_id || null)) continue;
+      // …unless something nearer than the new faction already holds it
+      const chain = SettingData.ancestors(x.template_id);
+      if (chain.slice(0, chain.indexOf(t.id)).some(id => this._factionOfTemplate(id))) continue;
+      try { await this._api('PUT', `${this._base()}/factions/${x.id}`, { parent_id: f.id }); n++; } catch { /* leave it where it is */ }
+    }
+    return n;
   },
 
   // Sourcebook reference for a template: used by the picker and the editor

@@ -48,7 +48,7 @@ const BOOKS = {
 const TEMPLATE_BOOK = {
   'M20': 'M20', 'BotF': 'BotF', 'TR': 'TR', 'HH2': 'HH2', 'V20': 'V20', 'LotC': 'LotC', 'LotB': 'LotB',
   'Anarchs Unbound': 'AU', 'Of Predators and Prey': 'OPP', 'W20': 'W20', 'Book of the Wyrm': 'BotW', 'RAW': 'RAW',
-  'Wr20': 'Wr20', 'C20': 'C20', 'C20 PG': 'C20PG', 'BoF': 'BoFh', 'PEIH': 'PEIH',
+  'Wr20': 'Wr20', 'C20': 'C20', 'C20 PG': 'C20PG', 'BoF': 'BoFh', 'PEIH': 'PEIH', 'M20 Sorcerer': 'Sorc',
 };
 
 // What each type is called, plural, and its group in the facet list

@@ -313,9 +313,10 @@ const SettingWizard = {
     this._removeFaction(key);
     return under.length;
   },
+  // The nearest of its template's ancestors that is picked too
   _parentKey(f) {
-    const t = this._tpl(f.template_id); if (!t?.parent) return '';
-    return this._w.factions.find(x => x.template_id === t.parent)?.key || '';
+    for (const id of SettingData.ancestors(f.template_id)) { const p = this._w.factions.find(x => x.template_id === id); if (p) return p.key; }
+    return '';
   },
   _kindLabel(k) { return String(k || '').replace(/[-_]+/g, ' '); },
   // A line's templates in groups: each top-level faction with everything under
