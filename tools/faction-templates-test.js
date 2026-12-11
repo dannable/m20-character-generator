@@ -71,12 +71,13 @@ ok(JSON.stringify(fresh) === JSON.stringify(T), 'the committed templates match a
     await page.goto(base + '/'); await wait(700);
     await page.evaluate(id => SettingUI.open(id, { tab: 'factions' }), sid);
     await page.waitForSelector('.setting-page');
-    const addTpl = async tid => {
+    const addTpl = async (tid, withParts) => {
       await page.evaluate(() => SettingUI._templatePicker({ lines: ['mage'] }));
       await page.waitForSelector('.wizard-pane:not([hidden]) .wizard-card');
       await page.fill('#tpl-q', by.get(tid).name.split(' (')[0]); await wait(200);
       await page.click(`.wizard-card[data-tid="${tid}"]`);
       await page.waitForSelector('#tpl-preview .setting-ref');
+      if (withParts) await page.check('#tpl-with');
       await page.click('#modal-confirm');
       await page.waitForFunction(() => !document.querySelector('#modal-overlay') || getComputedStyle(document.querySelector('#modal-overlay')).display === 'none');
       await wait(600);
@@ -94,6 +95,20 @@ ok(JSON.stringify(fresh) === JSON.stringify(T), 'the committed templates match a
     ok(get(f, 'ancient-order-of-the-aeon-rites') && !get(f, 'ancient-order-of-the-aeon-rites').parent_id, 'a Sorcerer affiliation can be added');
     f = await addTpl('sorcerer-affiliations');
     ok(get(f, 'ancient-order-of-the-aeon-rites').parent_id === get(f, 'sorcerer-affiliations').id, 'and goes inside the Sorcerer umbrella when that comes');
+    // The picker folds its tree, and can bring a faction's parts with it
+    await page.evaluate(() => SettingUI._templatePicker({ lines: ['mage'] }));
+    await page.waitForSelector('.wizard-pane:not([hidden]) .wizard-card');
+    ok(!(await page.isVisible('.wizard-card[data-tid="house-tytalus"]')) && await page.isVisible('[data-fold="council-of-nine"]'), 'the sourcebook picker folds sub-factions away');
+    await page.click('[data-fold="council-of-nine"]');
+    ok(await page.isVisible('.wizard-card[data-tid="order-of-hermes"]') && !(await page.isVisible('.wizard-card[data-tid="house-tytalus"]')), 'opening a fold shows one level');
+    await page.click('.wizard-card[data-tid="akashic-brotherhood"]');
+    ok(/Also add the 7 factions inside it/.test(await page.textContent('label.setting-tpl-with')), 'the preview offers the factions inside it');
+    await page.click('.wizard-card[data-tid="order-of-hermes"]');
+    ok(/not yet in the city/.test(await page.textContent('label.setting-tpl-with')), '…counting only those not yet in the city');
+    await page.evaluate(() => App.closeModal()); await wait(300);
+    f = await addTpl('akashic-brotherhood', true);
+    const ak = get(f, 'akashic-brotherhood'), sects = f.filter(x => by.get(x.template_id)?.parent === 'akashic-brotherhood');
+    ok(ak?.parent_id === get(f, 'council-of-nine').id && sects.length === 7 && sects.every(x => x.parent_id === ak.id), `“Also add” brings the 7 Akashic sects inside it (${sects.length})`);
     // The wizard nests by the nearest picked ancestor too
     const wk = await page.evaluate(() => {
       const w = SettingWizard._w; SettingWizard._w = { factions: [{ key: 'a', template_id: 'council-of-nine' }, { key: 'b', template_id: 'house-tytalus' }] };

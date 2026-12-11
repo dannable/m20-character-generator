@@ -468,18 +468,15 @@ const SettingUI = {
     const W = SettingWizard;
     const withTpl = SettingData.LINE_ORDER.filter(l => data.factions.some(t => t.line === l));
     const inPlay = withTpl.filter(l => (opts.lines || []).includes(l) || this._d.factions.some(f => !f.archived && f.line === l));
-    const st = { line: (this._filter.line && withTpl.includes(this._filter.line)) ? this._filter.line : (inPlay[0] || withTpl[0]), q: '', pick: null,
+    const st = { line: (this._filter.line && withTpl.includes(this._filter.line)) ? this._filter.line : (inPlay[0] || withTpl[0]), q: '', pick: null, open: new Set(),
       more: !inPlay.length || (this._filter.line && !inPlay.includes(this._filter.line)) };
     const byId = Object.fromEntries(data.factions.map(t => [t.id, t]));
     const have = new Set(this._d.factions.map(f => f.template_id).filter(Boolean));
     const haveTag = '<span class="wizard-tag wizard-tag-have">in the city</span>';
-    const panes = withTpl.map(l => { const gs = W._groups(l); return `<div class="wizard-pane" data-line="${l}"${l === st.line ? '' : ' hidden'}>
+    const panes = withTpl.map(l => `<div class="wizard-pane" data-line="${l}"${l === st.line ? '' : ' hidden'}>
         <h4 class="wizard-pane-h">${this._glyph(l)} ${escHtml(this._lineLabel(l))}</h4>
-        ${gs.map(g => `<section class="wizard-group">
-          <h5 class="wizard-group-h">${g.head ? escHtml(g.head.name) + ' and its parts' : gs.length > 1 ? 'Standing alone' : ''}</h5>
-          <div class="wizard-cards">${g.members.map(([t, d]) => W._cardHTML(t, d, l, false, have.has(t.id) ? haveTag : '')).join('')}</div>
-        </section>`).join('')}
-      </div>`; }).join('');
+        ${W._treeHTML(l, { open: st.open, tags: t => have.has(t.id) ? haveTag : '' })}
+      </div>`).join('');
     const tabs = () => {
       const lines = st.more ? [...inPlay, ...withTpl.filter(l => !inPlay.includes(l))] : inPlay;
       return `${lines.map(l => `<button class="setting-tab${l === st.line && !st.q ? ' active' : ''}${inPlay.includes(l) ? '' : ' setting-tpl-other'}" role="tab" aria-selected="${l === st.line && !st.q}" data-tline="${l}">${this._glyph(l)} ${escHtml(this._lineLabel(l))}</button>`).join('')}
@@ -498,18 +495,11 @@ const SettingUI = {
         <div class="setting-tpl-preview" id="tpl-preview"><p class="chronicle-empty-state">Pick a faction to see what it brings.</p></div>
       </div>`;
     const list = $('#tpl-list');
+    W._wireFolds(list, st.open);
+    // Its parts not yet in the city, parents before children
+    const missingBelow = id => W._tplBelow(id).filter(k => !have.has(k.id));
     const filter = () => {
-      const q = st.q.trim().toLowerCase();
-      list.classList.toggle('searching', !!q);
-      let any = false;
-      $$('.wizard-pane', list).forEach(p => {
-        let n = 0;
-        $$('.wizard-card', p).forEach(c => { const hit = !q || c.dataset.search.includes(q) || c.dataset.tid === q; c.hidden = !hit; if (hit) n++; });
-        $$('.wizard-group', p).forEach(g => { g.hidden = !$$('.wizard-card', g).some(c => !c.hidden); });
-        p.hidden = q ? !n : p.dataset.line !== st.line;
-        if (!p.hidden && n) any = true;
-      });
-      $('#tpl-none').hidden = any;
+      $('#tpl-none').hidden = W._treeFilter(list, st.q, st.open, st.line);
       $('#tpl-tabs').innerHTML = tabs(); wireTabs();
     };
     const wireTabs = () => {
@@ -520,7 +510,10 @@ const SettingUI = {
       st.pick = c.dataset.tid;
       $$('.wizard-card', list).forEach(x => { const on = x === c; x.classList.toggle('picked', on); x.setAttribute('aria-pressed', String(on)); });
       const pv = $('#tpl-preview');
-      pv.innerHTML = `<button type="button" class="btn-ghost btn-sm setting-tpl-back" id="tpl-back">← All factions</button>${this._templateRefHTML(byId[st.pick], true)}`;
+      const more = missingBelow(st.pick);
+      pv.innerHTML = `<button type="button" class="btn-ghost btn-sm setting-tpl-back" id="tpl-back">← All factions</button>
+        ${more.length ? `<label class="setting-tpl-with"><input type="checkbox" id="tpl-with"> Also add the ${more.length} faction${more.length === 1 ? '' : 's'} inside it${more.length < W._tplBelow(st.pick).length ? ' not yet in the city' : ''}</label>` : ''}
+        ${this._templateRefHTML(byId[st.pick], true)}`;
       pv.scrollTop = 0;
       $('#modal-confirm').disabled = false;
       // One column: the preview takes the list's place, with a way back to the same spot
@@ -539,12 +532,19 @@ const SettingUI = {
     wireTabs();
     $('#modal-confirm').onclick = async () => {
       const t = byId[st.pick]; if (!t) return;
+      const withParts = $('#tpl-with')?.checked ? missingBelow(t.id) : [];
       $('#modal-confirm').disabled = true;
       try {
-        const f = await this._api('POST', `${this._base()}/factions`, this._fromTemplate(t));
+        // Each new faction joins the local list so the next finds its parent
+        const add = async tt => { const x = await this._api('POST', `${this._base()}/factions`, this._fromTemplate(tt)); this._d.factions.push(x); return x; };
+        const f = await add(t);
         App.closeModal();
-        const moved = await this._adoptUnder(f, t);
-        toast(`${f.name} added${moved ? `, with ${moved} of its own faction${moved === 1 ? '' : 's'} moved inside it` : ''}`);
+        const made = [[f, t]];
+        for (const k of withParts) { try { made.push([await add(k), k]); } catch { /* skip one that fails */ } }
+        let moved = 0;
+        for (const [x, tt] of made) moved += await this._adoptUnder(x, tt);
+        const parts = made.length - 1;
+        toast(`${f.name} added${parts ? ` with ${parts} faction${parts === 1 ? '' : 's'} inside it` : ''}${moved ? `; ${moved} already here moved inside` : ''}`);
         await this._reload();
         // From the map: stay on it, with the new faction picked; elsewhere, its editor
         if (this._tab === 'web' && !this._view) { const W = this._webState(); W.sel = { type: 'node', key: WebModel.key('faction', f.id) }; W.panel = null; this._render(); this._webCenterOn?.(W.sel.key); }
@@ -573,12 +573,14 @@ const SettingUI = {
   async _adoptUnder(f, t) {
     let n = 0;
     for (const x of this._d.factions) {
-      if (x.id === f.id || !SettingData.ancestors(x.template_id).includes(t.id)) continue;
-      if ((x.parent_id || null) !== (f.parent_id || null)) continue;
-      // …unless something nearer than the new faction already holds it
       const chain = SettingData.ancestors(x.template_id);
-      if (chain.slice(0, chain.indexOf(t.id)).some(id => this._factionOfTemplate(id))) continue;
-      try { await this._api('PUT', `${this._base()}/factions/${x.id}`, { parent_id: f.id }); n++; } catch { /* leave it where it is */ }
+      if (x.id === f.id || x.parent_id === f.id || !chain.includes(t.id)) continue;
+      // Only from where the sourcebooks would have put it (loose, or inside
+      // one of its template ancestors), never from a place chosen by hand…
+      const auto = !x.parent_id || chain.some(id => this._factionOfTemplate(id)?.id === x.parent_id);
+      // …and only if nothing nearer than the new faction holds it
+      if (!auto || chain.slice(0, chain.indexOf(t.id)).some(id => this._factionOfTemplate(id))) continue;
+      try { await this._api('PUT', `${this._base()}/factions/${x.id}`, { parent_id: f.id }); x.parent_id = f.id; n++; } catch { /* leave it where it is */ }
     }
     return n;
   },
