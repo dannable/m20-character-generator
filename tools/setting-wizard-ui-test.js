@@ -75,26 +75,34 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       ok(await st.$eval('.wizard-card-sum', el => getComputedStyle(el).textTransform) === 'none', `${label}: faction summaries are not in capitals`);
       ok(parseFloat(await st.$eval('.wizard-card .wizard-tag', el => getComputedStyle(el).borderTopLeftRadius)) > 5, `${label}: a faction's kind reads as a tag`);
       ok(!(await st.$('.wizard-tier-hint')), `${label}: no tier descriptions in the list`);
-      // Sub-factions: the core's come with it, folded in the picker and the list
+      // Sub-factions: the core arrives alone, its parts folded in the picker; Pick all brings them
       const tids = () => st.evaluate(() => SettingWizard._w.factions.map(f => f.template_id));
       let have = await tids();
-      ok(['brujah', 'tremere', 'ventrue'].every(t => have.includes(t)), `${label}: the Camarilla arrives with its clans`);
+      ok(have.includes('camarilla') && !['brujah', 'tremere', 'ventrue'].some(t => have.includes(t)), `${label}: the Camarilla arrives alone, without its clans`);
+      ok(!have.some(t => ['iteration-x', 'order-of-hermes'].includes(t)), `${label}: no line's core brings its whole tree`);
       ok(!(await st.isVisible('.wizard-card[data-tid="brujah"]')) && await st.getAttribute('[data-fold="camarilla"]', 'aria-expanded') === 'false', `${label}: the picker folds a faction's sub-factions away`);
-      ok(/12 inside · 12 picked/.test(await st.textContent('[data-fold="camarilla"]')), `${label}: the fold says how many are inside and picked`);
+      ok(/12 inside/.test(await st.textContent('[data-fold="camarilla"]')) && !/picked/.test(await st.textContent('[data-fold="camarilla"]')), `${label}: the fold says how many are inside`);
+      await st.click('[data-pickall="camarilla"]'); await st.waitForTimeout(150);
+      have = await tids();
+      ok(['brujah', 'tremere', 'ventrue', 'gargoyles'].every(t => have.includes(t)) && /12 inside · 12 picked/.test(await st.textContent('[data-fold="camarilla"]')), `${label}: Pick all brings its 12 clans`);
+      ok(/Leave all out/.test(await st.textContent('[data-pickall="camarilla"]')), `${label}: …and turns into Leave all out`);
       await st.click('[data-fold="camarilla"]');
       ok(await st.isVisible('.wizard-card[data-tid="brujah"]') && await st.getAttribute('[data-fold="camarilla"]', 'aria-expanded') === 'true', `${label}: opening the fold shows them`);
       await st.click('.wizard-card[data-tid="gargoyles"]'); await st.waitForTimeout(100);
-      ok(!(await tids()).includes('gargoyles') && /11 picked/.test(await st.textContent('[data-fold="camarilla"]')), `${label}: one sub-faction can be left out`);
+      ok(!(await tids()).includes('gargoyles') && /11 picked/.test(await st.textContent('[data-fold="camarilla"]')) && /Pick all/.test(await st.textContent('[data-pickall="camarilla"]')), `${label}: one sub-faction can be left out`);
       const camKey = await st.evaluate(() => SettingWizard._w.factions.find(f => f.template_id === 'camarilla').key);
       ok(!(await st.isVisible(`.wizard-chosen:has(input[value^="Brujah"])`)) && /11/.test(await st.textContent(`[data-lfold="${camKey}"]`)), `${label}: the list folds them under the Camarilla too`);
       await st.click(`[data-lfold="${camKey}"]`);
       ok(await st.isVisible(`.wizard-chosen:has(input[value^="Brujah"])`), `${label}: and opens to show them`);
       ok(/sub-faction/.test(await st.textContent('.wizard-picked-head')), `${label}: the count says how many sub-factions are inside`);
-      // Picking a faction picks everything under it; taking it away takes them too
+      // Picking a faction picks it alone; taking it away takes what's under it too
       await st.click('[data-fline="vampire"]').catch(() => {});
       await st.click('.wizard-card[data-tid="independents"]'); await st.waitForTimeout(150);
       have = await tids();
-      ok(['independents', 'giovanni', 'true-brujah', 'ravnos'].every(t => have.includes(t)), `${label}: picking the Independents picks their clans`);
+      ok(have.includes('independents') && !['giovanni', 'ravnos'].some(t => have.includes(t)), `${label}: picking the Independents picks them alone`);
+      await st.click('[data-pickall="independents"]'); await st.waitForTimeout(150);
+      have = await tids();
+      ok(['independents', 'giovanni', 'true-brujah', 'ravnos'].every(t => have.includes(t)), `${label}: Pick all picks their clans`);
       await st.click('.wizard-card[data-tid="independents"]'); await st.waitForTimeout(150);
       have = await tids();
       ok(!['independents', 'giovanni', 'ravnos'].some(t => have.includes(t)), `${label}: un-picking takes them away again`);
