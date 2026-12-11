@@ -18,6 +18,7 @@
 //   /chronicles/:id/sessions/:sid  a session (Storyteller)
 //   /chronicles/:id/play           the running session (player)
 //   /chronicles/:id/setting?char=  the setting, as a player sees it
+//   /chronicles/:id/map?setting=   the chronicle map (Storyteller)
 //   /settings/:id[?tab=]           living setting workspace
 //   /settings/:id/wizard           the city wizard
 //   /worlds/:id                    a world
@@ -99,6 +100,7 @@ const Router = {
     }
     if ((m = p.match(/^\/chronicles\/(\d+)\/play$/)))    return await SessionUI.openPlayer(+m[1]), true;
     if ((m = p.match(/^\/chronicles\/(\d+)\/stories$/)))  return await Stories.open(+m[1]), true;
+    if ((m = p.match(/^\/chronicles\/(\d+)\/map$/)))  return await SettingUI.openChronicleMap(+m[1], { setting: +q.get('setting') || null }), true;
     if ((m = p.match(/^\/chronicles\/(\d+)\/stories\/(\d+)$/))) return await Stories.openStory(+m[1], +m[2]), true;
     if ((m = p.match(/^\/chronicles\/(\d+)\/chapters\/(\d+)$/))) return await Stories.openChapter(+m[1], +m[2]), true;
     if ((m = p.match(/^\/chronicles\/(\d+)\/setting$/))) return await SettingPlayer.open(+m[1], +q.get('char') || null), true;

@@ -5077,6 +5077,7 @@ const Chronicle = {
               <div class="chronicle-info-label">Stories</div>
               <p class="chronicle-join-hint">${isST ? 'Story arcs, stories, chapters and scenes.' : 'What has happened so far.'}</p>
               <button class="btn-secondary btn-sm" id="btn-open-stories" onclick="Stories.open(${c.id})">${isST ? 'Stories and scenes' : 'The story so far'}</button>
+              ${isST && c.setting_id ? `<button class="btn-ghost btn-sm" id="btn-open-chron-map" onclick="SettingUI.openChronicleMap(${c.id})">⌖ Chronicle map</button>` : ''}
             </div>
             ${Cabals.blockHTML()}
             ${isST ? SessionUI.cardHTML(c) : ''}

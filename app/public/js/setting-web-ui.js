@@ -5,14 +5,16 @@
 Object.assign(SettingUI, {
   // Map state survives re-renders of the workspace
   _webState() {
-    if (!this._web || this._web.sid !== this._c.id) {
-      this._web = { sid: this._c.id, pos: null, scale: 0.8, tx: 0, ty: 0, fitted: false, sel: null, focus: true,
+    const sk = this._chron ? `${this._c.id}:chronicle:${this._chron.chronicle.id}` : this._c.id;   // a chronicle map keeps its own state
+    if (!this._web || this._web.sid !== sk) {
+      this._web = { sid: sk, pos: null, scale: 0.8, tx: 0, ty: 0, fitted: false, sel: null, focus: true,
         filter: WebModel.defaultFilter(), panel: null, undo: [], redo: [], showFilters: false, focusKey: null, trail: [],
         scope: '', ghost: new Map() };
     }
     return this._web;
   },
-  _webGraph() { return WebModel.build(this._d); },
+  _webGraph() { return this._chron ? this._chronGraph() : WebModel.build(this._d); },   // chronicle-map.js
+  _webLayoutUrl() { return this._chron ? `/api/chronicles/${this._chron.chronicle.id}/map/${this._c.id}/layout` : `${this._base()}/layout`; },
   _webNodeName(key) { const n = this._webAll?.byKey.get(key); return n ? n.name : '?'; },
   _portraitUrl(kind, id) {
     const p = (this._d.portraits || []).find(x => x.kind === kind && x.id === id);
@@ -89,7 +91,7 @@ Object.assign(SettingUI, {
     const first = !W.pos;
     if (first) {
       W.pos = new Map();
-      for (const p of this._d.layout || []) W.pos.set(WebModel.key(p.kind, p.id), { x: p.x, y: p.y, vx: 0, vy: 0, pinned: !!p.pinned, w: p.w || 0, h: p.h || 0, scope: p.scope || '' });
+      for (const p of (this._chron ? this._chron.layout : this._d.layout) || []) W.pos.set(WebModel.key(p.kind, p.id), { x: p.x, y: p.y, vx: 0, vy: 0, pinned: !!p.pinned, w: p.w || 0, h: p.h || 0, scope: p.scope || '' });
     }
     // Forget positions of nodes that are gone
     for (const k of [...W.pos.keys()]) if (!this._webAll.byKey.has(k)) W.pos.delete(k);
@@ -381,7 +383,7 @@ Object.assign(SettingUI, {
     this._webSaveT = setTimeout(() => {
       const nodes = [...W.pos.entries()].filter(([k]) => !keys || keys.includes(k))
         .map(([k, p]) => ({ ...WebModel.parseKey(k), x: p.x, y: p.y, pinned: p.pinned, w: p.w || 0, h: p.h || 0, scope: p.scope || '' }));
-      if (nodes.length && this._c?.id === sid) this._api('PUT', `${this._base()}/layout`, { nodes }).catch(() => {});
+      if (nodes.length && this._c?.id === sid) this._api('PUT', this._webLayoutUrl(), { nodes }).catch(() => {});
     }, 600);
   },
 
@@ -642,6 +644,7 @@ Object.assign(SettingUI, {
   _webOverviewHTML() {
     const g = this._webAll, count = k => g.nodes.filter(n => n.kind === k).length;
     const alone = g.nodes.filter(n => !g.edges.some(e => e.a === n.key || e.b === n.key)).slice(0, 8);
+    if (this._chron) return this._chronOverviewHTML();   // chronicle-map.js
     if (this._web.scope) return this._webInnerOverviewHTML();   // setting-web-levels.js
     return `<div class="web-panel-body">
       ${this._webChecklistHTML()}
@@ -690,6 +693,7 @@ Object.assign(SettingUI, {
         ${['faction', 'cast', 'place', 'thread'].includes(n.kind) ? `<p class="web-known">${this._revealBadge(n.kind, n.id) || '<span class="setting-badge">Hidden from players</span>'}</p>` : ''}
         ${this._prepNodeHTML(n)}
         ${this._webInnerNodeHTML(n)}
+        ${this._chron ? this._chronNodeHTML(n) : ''}
         <div class="web-node-acts">
           <button class="btn-primary btn-sm" id="web-node-link">＋ Link to…</button>
           <button class="btn-secondary btn-sm" id="web-node-edit">${n.kind === 'pc' ? 'Open sheet' : 'Edit details'}</button>
@@ -838,6 +842,7 @@ Object.assign(SettingUI, {
     $$('[data-edit-full]', root).forEach(b => b.addEventListener('click', () => this._webEditFull(b.dataset.editFull)));
     $$('[data-open-session]', root).forEach(b => b.addEventListener('click', () => this._openSession(+b.dataset.openSession)));
     this._wireQuestSummary(root);
+    if (this._chron) this._wireChron(root);   // chronicle-map.js
     if (W.panel?.mode === 'add') return this._webWireAdd();
     if (W.panel?.mode === 'link') return this._webWireLink();
     this._wireInnerPanel(root);
@@ -971,9 +976,10 @@ Object.assign(SettingUI, {
       try {
         const r = await this._api('POST', `${this._base()}/${{ faction: 'factions', cast: 'cast', place: 'places', thread: 'threads' }[k]}`, body);
         const key = WebModel.key(k, r.id), scope = this._web.scope;
+        if (this._chron) await this._chronPick(key, true).catch(() => {});   // added on a chronicle map: it shows there
         // Added while inside a faction: it stays on this map, whatever its own faction says
         const home = scope && k !== 'faction' ? { home: scope } : {};
-        if (P.at) { this._web.pos.set(key, { x: P.at.x, y: P.at.y, vx: 0, vy: 0, pinned: true, scope }); await this._api('PUT', `${this._base()}/layout`, { nodes: [{ kind: k, id: r.id, ...P.at, pinned: true, scope, ...home }] }).catch(() => {}); }
+        if (P.at) { this._web.pos.set(key, { x: P.at.x, y: P.at.y, vx: 0, vy: 0, pinned: true, scope }); await this._api('PUT', this._webLayoutUrl(), { nodes: [{ kind: k, id: r.id, ...P.at, pinned: true, scope, ...home }] }).catch(() => {}); }
         else if (home.home) await this._api('PUT', `${this._base()}/layout`, { nodes: [{ kind: k, id: r.id, ...home }] }).catch(() => {});
         if (!P.at && home.home) this._web.pos.delete(key);
         this._web.panel = null; this._web.sel = { type: 'node', key };

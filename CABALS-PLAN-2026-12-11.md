@@ -63,3 +63,22 @@ Asked 2026-12-11, after the stories work (STORIES-PLAN-2026-12-10, #105–#107):
 - Client: `js/cabals-ui.js` (world section, chronicle block, cabal form,
   the Web panel); story form "Follows"; world log lines.
 - Tests: `tools/cabals-test.js`, `tools/cabals-ui-test.js`.
+
+**Phase 2** (`feat/chronicle-map`):
+- Tables `chronicle_map_nodes` (a node brought in, `shown = 1`, or left
+  out, `shown = 0`) and `chronicle_map_layout` (its own positions), both per
+  chronicle and setting.
+- `server/chronicle-map.js`, `server/routes/chronicle-map.js`:
+  `GET /api/chronicles/:id/map[?setting=]`, `PUT …/map/:sid/nodes`,
+  `PUT …/map/:sid/layout`. Storytellers and admins only. The settings offered
+  are the chronicle's own and any its scenes use.
+- What shows: the places, NPCs and threads its scenes use (a scene's setting
+  cascades from chapter, story, chronicle), its player characters (on its own
+  setting) and cabals, the factions those NPCs and places belong to, plus
+  what is brought in, less what is left out. Each node says why it is there.
+- Client `js/chronicle-map.js`: `/chronicles/:id/map`, a mode of the setting
+  Web (`SettingUI._chron`): a subset graph, one level, its own layout URL, no
+  See-as or checklist; the panel lists ties off the map to bring in, and
+  what is left off. Opened from the stories list, story and chapter pages
+  (that story's or chapter's setting) and the chronicle page.
+- Tests: `tools/chronicle-map-test.js`, `tools/chronicle-map-ui-test.js`.

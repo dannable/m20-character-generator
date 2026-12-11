@@ -12941,3 +12941,18 @@ html.codex-overlay body { overflow: hidden; }
 .web-kind-cabal .web-card { stroke: var(--gold-mid); stroke-width: 1.6; }
 .web-kind-cabal .web-glyph { fill: var(--gold-bright); }
 .story-cabal { margin: .2rem 0 .6rem; }
+
+/* The chronicle map (CABALS-PLAN-2026-12-11, phase 2) */
+.chron-map-page .setting-title { display: flex; flex-direction: column; gap: .1rem; }
+.chron-map-sub { color: var(--text-mid); font-size: .95rem; }
+.chron-map-pick select { min-width: 10rem; }
+.chron-map-acts { display: flex; flex-wrap: wrap; gap: .4rem; margin-left: auto; }
+.chron-node { margin: .6rem 0; padding-top: .5rem; border-top: 1px solid var(--border-dim); }
+.chron-why { margin: .2rem 0 .5rem; padding-left: 1.1rem; color: var(--text-mid); }
+.chron-why li { overflow-wrap: anywhere; }
+.chron-node .web-tie .btn-ghost, .chron-left .btn-ghost { margin-left: auto; flex: none; }
+.chron-left { display: flex; align-items: center; gap: .4rem; }
+@media (max-width: 600px) {
+  .chron-map-page .chron-map-pick, .chron-map-page .chron-map-acts { grid-column: 1 / -1; margin-left: 0; }
+  .chron-map-sub { font-size: .8rem; }
+}

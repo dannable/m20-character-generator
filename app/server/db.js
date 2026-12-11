@@ -1565,6 +1565,29 @@ db.exec(`
     cabal_id INTEGER NOT NULL REFERENCES cabals(id) ON DELETE CASCADE,
     PRIMARY KEY (story_id, cabal_id)
   );
+  -- The chronicle map (CABALS-PLAN-2026-12-11, phase 2): a chronicle's own view
+  -- of a setting's Web. Nodes its stories use show by themselves; shown = 1
+  -- brings another in, shown = 0 leaves one out. Positions are its own.
+  CREATE TABLE IF NOT EXISTS chronicle_map_nodes (
+    chronicle_id INTEGER NOT NULL REFERENCES chronicles(id) ON DELETE CASCADE,
+    setting_id   INTEGER NOT NULL REFERENCES settings(id) ON DELETE CASCADE,
+    node_kind    TEXT NOT NULL,
+    node_id      INTEGER NOT NULL,
+    shown        INTEGER NOT NULL DEFAULT 1,
+    PRIMARY KEY (chronicle_id, setting_id, node_kind, node_id)
+  );
+  CREATE TABLE IF NOT EXISTS chronicle_map_layout (
+    chronicle_id INTEGER NOT NULL REFERENCES chronicles(id) ON DELETE CASCADE,
+    setting_id   INTEGER NOT NULL REFERENCES settings(id) ON DELETE CASCADE,
+    node_kind    TEXT NOT NULL,
+    node_id      INTEGER NOT NULL,
+    x            REAL NOT NULL DEFAULT 0,
+    y            REAL NOT NULL DEFAULT 0,
+    pinned       INTEGER NOT NULL DEFAULT 0,
+    w            INTEGER NOT NULL DEFAULT 0,
+    h            INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (chronicle_id, setting_id, node_kind, node_id)
+  );
 `);
 {
   const todo = db.prepare(`SELECT c.id, c.name, c.is_active FROM chronicles c WHERE c.stories_ready = 0 AND EXISTS (SELECT 1 FROM chronicle_sessions s WHERE s.chronicle_id = c.id)
