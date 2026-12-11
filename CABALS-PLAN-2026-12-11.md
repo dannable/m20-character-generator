@@ -82,3 +82,25 @@ Asked 2026-12-11, after the stories work (STORIES-PLAN-2026-12-10, #105–#107):
   what is left off. Opened from the stories list, story and chapter pages
   (that story's or chapter's setting) and the chronicle page.
 - Tests: `tools/chronicle-map-test.js`, `tools/chronicle-map-ui-test.js`.
+
+**Phase 3** (`feat/note-links`):
+- Syntax: `[[@kind:id|Name]]` links to a node of the chronicle's settings
+  (faction, cast, place, thread, pc, cabal; the `@` keeps them apart from
+  encyclopedia ids, since `faction` and `place` are encyclopedia types too);
+  `[[entry-id|Title]]` or `[[Title]]` links to an encyclopedia page (the
+  chronicle's world's, or the books').
+- `GET /api/chronicles/:id/link-targets` (Storytellers): every node of the
+  chronicle's settings (its own, those its scenes use, its world's), its
+  player characters and cabals, and its world.
+- Client `js/note-links.js`: `NoteLinks.html()` shows text with its links as
+  buttons (players see map links as plain names), `plain()` reads labels
+  (the session recap; the server timeline does the same), `attach()` gives a
+  textarea the `[[` suggestions (an ARIA combobox: arrows, Enter or Tab, Esc
+  closes the list without closing the dialog). A map link opens the chronicle
+  map with the node selected, or the whole setting's Web for a node off it;
+  an encyclopedia link opens the page.
+- Used in every story, arc, chapter and scene form, and wherever that text is
+  shown (stories pages, the chapter outline's panel, the session's scene,
+  the players' story so far).
+- Tests: `tools/note-links-ui-test.js`; `tools/chronicle-map-test.js` covers
+  the link targets.

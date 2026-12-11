@@ -53,6 +53,8 @@ const Stories = {
   },
   // The chronicle map of a setting (chronicle-map.js)
   _mapBtn(sid) { return `<button class="btn-ghost btn-sm" data-chron-map="${sid || ''}" title="The places, NPCs, threads and characters this chronicle uses, on a map of its own">⌖ Chronicle map</button>`; },
+  // Story text, its [[links]] as buttons (note-links.js); players see map links as names
+  _t(text, player = false) { return NoteLinks.html(text, this._cid, { player, world: this._d?.chronicle?.world_id }); },
   _crumb(label, data = '') { return `<nav class="page-breadcrumb" aria-label="Breadcrumb"><button class="btn-link" id="stories-back" ${data}>← ${escHtml(label)}</button></nav>`; },
 
   // ── The chronicle's stories ──
@@ -91,7 +93,7 @@ const Stories = {
         <div class="story-arc-head"><h3 id="arc-h-${a.id}" class="world-h">${escHtml(a.title)}</h3> ${this._chip(a.status)}
           <button class="btn-ghost btn-sm" data-edit-arc="${a.id}" aria-label="Edit ${escHtml(a.title)}">✎ Edit</button>
           <button class="btn-ghost btn-sm" data-add-in-arc="${a.id}">＋ Story in this arc</button></div>
-        ${a.summary ? `<p class="story-summary">${escHtml(a.summary)}</p>` : ''}
+        ${a.summary ? `<p class="story-summary">${this._t(a.summary)}</p>` : ''}
         <ul class="story-list">${d.stories.filter(s => s.arc_id === a.id).map(storyRow).join('') || '<li class="chronicle-empty-state">No stories in this arc yet.</li>'}</ul>
       </section>`).join('')}
       <section class="story-arc" aria-labelledby="arc-h-0">
@@ -111,11 +113,11 @@ const Stories = {
     const story = s => `<article class="story-read">
       <h4 class="story-read-title">${escHtml(s.title)} ${this._chip(s.status)}</h4>
       ${(s.cabals || []).length ? `<p class="form-hint">Following ${s.cabals.map(c => escHtml(c.name)).join(', ')}</p>` : ''}
-      ${s.summary ? `<p class="story-summary">${escHtml(s.summary)}</p>` : ''}
+      ${s.summary ? `<p class="story-summary">${this._t(s.summary, true)}</p>` : ''}
       ${s.chapters.map(ch => `<section class="story-read-chapter"><h5>${escHtml(ch.title)}${ch.status === 'playing' ? ' <span class="form-hint">in progress</span>' : ''}</h5>
-        ${ch.summary ? `<p class="story-summary">${escHtml(ch.summary)}</p>` : ''}
+        ${ch.summary ? `<p class="story-summary">${this._t(ch.summary, true)}</p>` : ''}
         ${ch.scenes.length ? `<ol class="story-read-scenes">${ch.scenes.map(sc => `<li><strong>${escHtml(sc.title)}</strong>${this._when(sc) ? ` <span class="form-hint">${escHtml(this._when(sc))}</span>` : ''}
-          ${sc.public_text ? `<p>${escHtml(sc.public_text)}</p>` : ''}</li>`).join('')}</ol>` : ''}</section>`).join('')}
+          ${sc.public_text ? `<p>${this._t(sc.public_text, true)}</p>` : ''}</li>`).join('')}</ol>` : ''}</section>`).join('')}
     </article>`;
     const loose = d.stories.filter(s => !s.arc_id);
     this._page(`
@@ -123,7 +125,7 @@ const Stories = {
       <h2 class="section-title" tabindex="-1">${escHtml(d.chronicle.name)}: the story so far</h2>
       ${(d.chronicle.cabals || []).map(c => `<p class="story-cabal"><span class="cabal-glyph" aria-hidden="true">${Cabals.GLYPH}</span> <strong>${escHtml(c.name)}</strong>${c.members.length ? `: ${c.members.map(escHtml).join(', ')}` : ''}${c.description ? `<br><span class="form-hint">${escHtml(c.description)}</span>` : ''}</p>`).join('')}
       ${!d.stories.length ? '<p class="chronicle-empty-state">Nothing has been played yet.</p>' : ''}
-      ${d.arcs.map(a => `<section class="story-arc"><h3 class="world-h">${escHtml(a.title)}</h3>${a.summary ? `<p class="story-summary">${escHtml(a.summary)}</p>` : ''}
+      ${d.arcs.map(a => `<section class="story-arc"><h3 class="world-h">${escHtml(a.title)}</h3>${a.summary ? `<p class="story-summary">${this._t(a.summary, true)}</p>` : ''}
         ${d.stories.filter(s => s.arc_id === a.id).map(story).join('')}</section>`).join('')}
       ${loose.map(story).join('')}`);
   },
@@ -135,9 +137,10 @@ const Stories = {
   _statusOptions(list, cur) { return list.map(k => `<option value="${k}" ${k === cur ? 'selected' : ''}>${this.STATUS[k]}</option>`).join(''); },
   _textFields(x, { players = 'Players’ summary', playersHint = 'players see this once it has been played' } = {}) {
     return `<div class="form-group"><label class="form-label" for="sf-summary">${players} <span class="form-hint">${playersHint}</span></label>
-        <textarea id="sf-summary" class="form-input" rows="3" maxlength="8000">${escHtml(x?.summary ?? x?.public_text ?? '')}</textarea></div>
+        <textarea id="sf-summary" class="form-input" rows="3" maxlength="8000" data-note-links aria-describedby="sf-links-hint">${escHtml(x?.summary ?? x?.public_text ?? '')}</textarea></div>
       <div class="form-group"><label class="form-label" for="sf-notes">Storyteller notes <span class="form-hint">only Storytellers see these</span></label>
-        <textarea id="sf-notes" class="form-input" rows="4" maxlength="20000">${escHtml(x?.notes || '')}</textarea></div>`;
+        <textarea id="sf-notes" class="form-input" rows="4" maxlength="20000" data-note-links aria-describedby="sf-links-hint">${escHtml(x?.notes || '')}</textarea></div>
+      <p class="form-hint" id="sf-links-hint">Type <kbd>[[</kbd> to link a faction, NPC, place, thread, character, cabal or encyclopedia page.</p>`;
   },
   _form(title, html, save, { del } = {}) {
     App.showModal(title, `<form id="story-form" novalidate>${html}</form>`, async () => {
@@ -154,6 +157,7 @@ const Stories = {
       $('#sf-del').addEventListener('click', async () => { if (await del()) App.closeModal(); });
     }
     $('#story-form').addEventListener('submit', ev => { ev.preventDefault(); $('#modal-confirm').click(); });
+    NoteLinks.attachAll($('#story-form'), this._cid);
     // Focus now, not after a delay: a delayed focus can land mid-typing
     $('#sf-title')?.focus();
   },
@@ -221,8 +225,8 @@ const Stories = {
       <div class="chronicle-page-header">
         <div><p class="story-kicker">${arc ? `Story arc: ${escHtml(arc.title)}` : 'A story'} · ${this._chip(s.status)} · in ${escHtml(s.setting_name || 'no setting yet')}${(s.cabals || []).length ? ` · follows ${s.cabals.map(c => escHtml(c.name)).join(', ')}` : ''}</p>
           <h2 class="section-title" style="margin:0" tabindex="-1">${escHtml(s.title)}</h2>
-          ${s.summary ? `<p class="story-summary">${escHtml(s.summary)}</p>` : ''}
-          ${s.notes ? `<details class="story-notes"><summary>Storyteller notes</summary><p>${escHtml(s.notes)}</p></details>` : ''}</div>
+          ${s.summary ? `<p class="story-summary">${this._t(s.summary)}</p>` : ''}
+          ${s.notes ? `<details class="story-notes"><summary>Storyteller notes</summary><p>${this._t(s.notes)}</p></details>` : ''}</div>
         <div class="chronicle-page-actions">
           ${this._mapBtn(s.setting)}
           <button class="btn-secondary btn-sm" id="story-edit">✎ Edit story</button>
@@ -281,7 +285,8 @@ const Stories = {
           ${sc.setting_id ? `<span>in ${escHtml(sc.setting_name)}</span>` : ''}
           ${sc.cast.length ? `<span>NPCs: ${sc.cast.map(c => escHtml(c.name || '?')).join(', ')}</span>` : ''}
           ${sc.threads.length ? `<span>Threads: ${sc.threads.map(t => escHtml(t.name || '?')).join(', ')}</span>` : ''}</div>
-        ${sc.public_text ? `<p class="scene-text">${escHtml(sc.public_text)}</p>` : ''}
+        ${sc.public_text ? `<p class="scene-text">${this._t(sc.public_text)}</p>` : ''}
+        ${sc.notes ? `<details class="story-notes"><summary>Storyteller notes</summary><p>${this._t(sc.notes)}</p></details>` : ''}
         ${out.length ? `<p class="scene-next">${sc.kind === 'decision' ? 'Branches' : 'Leads to'}: ${out.map(l => `${escHtml(name(l.to))}${l.label ? ` <span class="form-hint">(${escHtml(l.label)})</span>` : ''}`).join(' · ')}</p>` : ''}
         <div class="scene-actions">
           <button class="btn-ghost btn-sm" data-scene-edit="${sc.id}">✎ Edit</button>
@@ -296,8 +301,8 @@ const Stories = {
       <div class="chronicle-page-header">
         <div><p class="story-kicker">Chapter · ${this._chip(ch.status)} · in ${escHtml(ch.setting_name || 'no setting yet')}${ch.start_date ? ` · from ${escHtml(Wiki.dateText(ch.start_date))}` : ''}${ch.sessions.length ? ` · session${ch.sessions.length > 1 ? 's' : ''} ${ch.sessions.map(x => x.number).join(', ')}` : ''}</p>
           <h2 class="section-title" style="margin:0" tabindex="-1">${escHtml(ch.title)}</h2>
-          ${ch.summary ? `<p class="story-summary">${escHtml(ch.summary)}</p>` : ''}
-          ${ch.notes ? `<details class="story-notes"><summary>Storyteller notes</summary><p>${escHtml(ch.notes)}</p></details>` : ''}</div>
+          ${ch.summary ? `<p class="story-summary">${this._t(ch.summary)}</p>` : ''}
+          ${ch.notes ? `<details class="story-notes"><summary>Storyteller notes</summary><p>${this._t(ch.notes)}</p></details>` : ''}</div>
         <div class="chronicle-page-actions">
           ${this._mapBtn(ch.setting)}
           <button class="btn-secondary btn-sm" id="chapter-edit">✎ Edit chapter</button>

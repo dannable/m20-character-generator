@@ -17,6 +17,8 @@ const db = require('./db');
 const W = require('./wiki');
 const Worlds = require('./worlds');
 const Stories = require('./stories');
+// [[target|Label]] in story text reads as its label here
+const plainLinks = s => String(s || '').replace(/\[\[([^\]|]{1,120})(?:\|([^\]]{1,120}))?\]\]/g, (m, t, l) => (l || t).trim());
 
 const KINDS = {
   event:     'Events',
@@ -121,11 +123,11 @@ function build(wid, role) {
       const range = all ? (planned || shown) : shown;
       if (range && !told.has(`story:${c.id}:${st.id}`)) {
         push({ id: `story:${st.id}`, kind: 'story', lane: laneOf(st.setting), date: range[0], end: range[1] !== range[0] ? range[1] : '', title: st.title,
-          summary: st.summary || '', subject: `story:${c.id}:${st.id}`, chronicle: c.name, cid: c.id, story_id: st.id, hidden: !played.length });
+          summary: plainLinks(st.summary), subject: `story:${c.id}:${st.id}`, chronicle: c.name, cid: c.id, story_id: st.id, hidden: !played.length });
       }
       for (const { sc, ch } of playedScenes) {
         if (!sc.at_date || told.has(`scene:${c.id}:${sc.id}`)) continue;
-        push({ id: `scene:${sc.id}`, kind: 'scene', lane: laneOf(sc.setting), date: sc.at_date, title: sc.title, summary: sc.public_text || '',
+        push({ id: `scene:${sc.id}`, kind: 'scene', lane: laneOf(sc.setting), date: sc.at_date, title: sc.title, summary: plainLinks(sc.public_text),
           subject: `scene:${c.id}:${sc.id}`, chronicle: c.name, cid: c.id, story_id: st.id, chapter_id: ch.id, story: st.title });
       }
     }

@@ -89,11 +89,22 @@ const srv = app.listen(0, async () => {
     r = await j('GET', M);
     ok(r.b.layout.find(p => p.kind === 'cast' && p.id === lodin).x === 120, 'each setting’s chronicle map has its own positions');
 
+    // What [[ offers in story text
+    r = await j('GET', `/api/chronicles/${C}/link-targets`);
+    const keys = (r.b.targets || []).map(t => t.key);
+    ok(r.s === 200 && [`faction:${fac}`, `cast:${lodin}`, `cast:${nobody}`, `place:${bar}`, `thread:${th}`, `pc:${pat}`, `cabal:${cab}`, `cast:${spirit}`].every(k => keys.includes(k)),
+      'link targets: the settings’ factions, NPCs, places and threads, its characters and cabals');
+    ok(!keys.includes(`pc:${npcChar}`) && r.b.targets.find(t => t.key === `cast:${spirit}`).setting === 'Umbra', 'not NPC sheets; each says its setting');
+    const Tl = require(path.join(root, 'server/timeline.js'));
+    ok(typeof Tl === 'object', 'the timeline loads with plain-text links');
+
     as(pl);
     r = await j('GET', M);
     ok(r.s === 403, 'a player can’t open the chronicle map');
     r = await j('PUT', `${M}/${S1}/nodes`, { kind: 'cast', id: nobody, shown: false });
     ok(r.s === 403, 'nor change it');
+    r = await j('GET', `/api/chronicles/${C}/link-targets`);
+    ok(r.s === 403, 'nor list link targets');
   } catch (e) { fails++; console.log('FAIL threw', e.stack); }
   srv.close();
   fs.rmSync(tmp, { recursive: true, force: true });

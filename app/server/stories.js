@@ -112,7 +112,7 @@ function playerTree(c) {
     .filter(s => s.chapters.length);
   const arcIds = new Set(stories.map(s => s.arc_id).filter(Boolean));
   return {
-    chronicle: { id: c.id, name: c.name,
+    chronicle: { id: c.id, name: c.name, world_id: c.world_id || null,
       cabals: Cabals.ofChronicle(c.id).map(x => Cabals.out(x)).map(x => ({ id: x.id, name: x.name, description: x.description,
         members: x.members.filter(m => m.chronicle_id === c.id).map(m => m.name) })) },
     arcs: full.arcs.filter(a => arcIds.has(a.id)).map(a => ({ id: a.id, title: a.title, summary: a.summary, status: a.status })),

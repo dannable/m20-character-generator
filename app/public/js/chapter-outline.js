@@ -271,8 +271,8 @@ Object.assign(Stories, {
         ${sc.place ? `<p>📍 ${escHtml(sc.place)}</p>` : ''}
         ${sc.cast.length ? `<p><span class="form-hint">NPCs</span> ${sc.cast.map(c => escHtml(c.name || '?')).join(', ')}</p>` : ''}
         ${sc.threads.length ? `<p><span class="form-hint">Threads</span> ${sc.threads.map(t => escHtml(t.name || '?')).join(', ')}</p>` : ''}
-        ${sc.public_text ? `<p class="scene-text">${escHtml(sc.public_text)}</p>` : ''}
-        ${sc.notes ? `<details class="story-notes"><summary>Storyteller notes</summary><p>${escHtml(sc.notes)}</p></details>` : ''}
+        ${sc.public_text ? `<p class="scene-text">${this._t(sc.public_text)}</p>` : ''}
+        ${sc.notes ? `<details class="story-notes"><summary>Storyteller notes</summary><p>${this._t(sc.notes)}</p></details>` : ''}
         ${into.length ? `<p class="scene-next">From: ${into.map(l => name(l.from)).join(' · ')}</p>` : ''}
         ${out.length ? `<p class="scene-next">${sc.kind === 'decision' ? 'Branches' : 'Leads to'}: ${out.map(l => `${name(l.to)}${l.label ? ` <span class="form-hint">(${escHtml(l.label)})</span>` : ''}`).join(' · ')}</p>` : ''}
         <div class="form-group"><label class="form-label" for="ol-status">Status</label>

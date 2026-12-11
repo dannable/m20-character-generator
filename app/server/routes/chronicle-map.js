@@ -20,7 +20,7 @@ function access(req, res, sidIn) {
   const settings = may.filter(s => s.primary || usedIds.has(s.id)).map(s => ({ id: s.id, name: s.name, primary: s.primary }));
   const want = parseInt(sidIn, 10);
   const sid = want ? want : (c.setting_id || settings[0]?.id);
-  if (!sid) { res.status(400).json({ error: 'This chronicle has no setting yet.' }); return null; }
+  if (!sid) { if (sidIn === undefined) return { c, sid: null, settings }; res.status(400).json({ error: 'This chronicle has no setting yet.' }); return null; }
   if (!may.some(s => s.id === sid)) { res.status(404).json({ error: 'Not a setting this chronicle can use.' }); return null; }
   if (!settings.some(s => s.id === sid)) settings.push({ id: sid, name: may.find(s => s.id === sid).name, primary: false });
   return { c, sid, settings };
@@ -28,7 +28,7 @@ function access(req, res, sidIn) {
 const out = a => ({ ...M.view(a.c, a.sid), settings: a.settings });
 
 router.get('/:id/map', (req, res) => {
-  try { const a = access(req, res, req.query.setting); if (!a) return; res.json(out(a)); }
+  try { const a = access(req, res, req.query.setting || ''); if (!a) return; res.json(out(a)); }
   catch (err) { fail(res, err); }
 });
 router.put('/:id/map/:sid/nodes', (req, res) => {
@@ -43,6 +43,16 @@ router.put('/:id/map/:sid/layout', (req, res) => {
     const a = access(req, res, req.params.sid); if (!a) return;
     const r = M.place(a.c, a.sid, req.body || {}); if (r.error) return res.status(400).json({ error: r.error });
     res.json({ ok: true });
+  } catch (err) { fail(res, err); }
+});
+
+// What [[ in story text offers: the chronicle's map elements, and its world (for the encyclopedia)
+router.get('/:id/link-targets', (req, res) => {
+  try {
+    const a = access(req, res); if (!a) return;
+    const world = a.c.world_id ? db.prepare('SELECT id, name FROM settings WHERE world_id = ?').all(a.c.world_id).map(s => ({ id: s.id, name: s.name })) : [];
+    const settings = [...a.settings, ...world.filter(w => !a.settings.some(s => s.id === w.id))];
+    res.json({ world_id: a.c.world_id || null, setting_id: a.c.setting_id || null, targets: M.targets(a.c, settings) });
   } catch (err) { fail(res, err); }
 });
 
