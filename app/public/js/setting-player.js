@@ -284,6 +284,10 @@ const SettingPlayer = {
       if (e) return `<span class="setting-badge" title="${escHtml(e.content.name)}">Change waiting</span>${ro ? '' : ` <button class="btn-ghost btn-sm" data-edit-request="${e.id}">Edit</button>`}`;
       return ask ? `<button class="btn-ghost btn-sm" data-mine="${m.key}">${word}</button>` : '';
     };
+    // A full character sheet for a person: open theirs, or build one
+    const sheet = m => !m || m.kind !== 'cast' || m.stub ? ''
+      : m.sheet_id ? `<button class="btn-ghost btn-sm" data-open-sheet="${m.sheet_id}">Sheet</button>`
+      : ask && !m.has_sheet ? `<button class="btn-ghost btn-sm" data-build-sheet="${m.key}">Build a sheet…</button>` : '';
     // A group's members: the faceless ones to name, the named to change
     const members = m => {
       const list = (d.mine || []).filter(x => x.group_id === m.id);
@@ -291,7 +295,7 @@ const SettingPlayer = {
       const named = list.filter(x => !x.stub).length;
       return `<details class="sp-members"${named < list.length && list.length <= 6 ? ' open' : ''}><summary>${list.length} member${list.length === 1 ? '' : 's'}${named ? `, ${named} named` : ''}</summary>
         <ul>${list.map(x => `<li class="${x.stub ? 'stub' : ''}"><span>${escHtml(x.name)}${x.role && !x.stub ? ` <small class="setting-hint" style="display:inline">${escHtml(x.role)}</small>` : ''}</span>
-          <span>${page(x)} ${details(x, x.stub ? 'Name…' : 'Details…')}</span></li>`).join('')}</ul></details>`;
+          <span>${page(x)} ${details(x, x.stub ? 'Name…' : 'Details…')}${sheet(x)}</span></li>`).join('')}</ul></details>`;
     };
     const waiting = r => `<div class="sp-tie sp-request ${r.status}">
       <span>${r.content.dots ? '●'.repeat(r.content.dots) + ' ' : ''}${escHtml(r.content.name)}${r.content.link ? ` <small class="setting-hint" style="display:inline">${escHtml(BgWeb.linkLabel(r.content.link))}</small>` : ''}
@@ -310,7 +314,7 @@ const SettingPlayer = {
             ${t.shown ? '' : ' <span class="setting-badge" title="Only you and the Storyteller see this">Hidden</span>'}
             ${t.threatened ? `<div class="setting-flag">In danger${t.threat_note ? ': ' + escHtml(t.threat_note) : ''}. Tend it in Downtime.</div>` : ''}
 </span>
-          <span>${page(m)}${m ? details(m) : ''}${ro ? '' : `<button class="btn-ghost btn-sm" data-edit-tie="${t.id}">Tie…</button>`}</span></div>
+          <span>${page(m)}${m ? details(m) : ''}${sheet(m)}${ro ? '' : `<button class="btn-ghost btn-sm" data-edit-tie="${t.id}">Tie…</button>`}</span></div>
           ${m?.group ? members(m) : ''}`; }).join('')}
         ${reqs.map(waiting).join('')}
         ${!ties.length && !reqs.length ? '<p class="setting-hint">Not tied to anyone or anywhere yet.</p>' : ''}
@@ -328,7 +332,7 @@ const SettingPlayer = {
       ${links.map(l => { const m = mine.get(l.cast_id ? 'cast:' + l.cast_id : l.place_id ? 'place:' + l.place_id : 'faction:' + l.faction_id); return `<div class="sp-tie sp-link">
         <span><strong>${escHtml(BgWeb.linkLabel(l.kind))}</strong>: ${escHtml(l.target_name)}${l.note ? ` <span class="setting-hint" style="display:inline">${escHtml(l.note)}</span>` : ''}
           ${l.shown ? '' : ' <span class="setting-badge" title="Only you and the Storyteller see this">Hidden</span>'}</span>
-        <span>${page(m)}${details(m)}${ro ? '' : `<button class="btn-ghost btn-sm" data-edit-link="${l.id}">Link…</button>`}</span></div>`; }).join('')}
+        <span>${page(m)}${details(m)}${sheet(m)}${ro ? '' : `<button class="btn-ghost btn-sm" data-edit-link="${l.id}">Link…</button>`}</span></div>`; }).join('')}
       ${freeReqs.map(waiting).join('')}
       ${!links.length && !freeReqs.length ? '<p class="setting-hint">No one yet.</p>' : ''}
       ${ro ? '' : `<div class="sp-bg-acts">
@@ -357,6 +361,8 @@ const SettingPlayer = {
     $$('[data-new-free]').forEach(b => b.addEventListener('click', () => this._editRequest('', null, b.dataset.newFree)));
     $$('[data-new-link]').forEach(b => b.addEventListener('click', () => this._editLink(null)));
     $$('[data-edit-link]').forEach(b => b.addEventListener('click', () => this._editLink(this._d.links.find(l => l.id === +b.dataset.editLink))));
+    $$('[data-build-sheet]').forEach(b => b.addEventListener('click', () => this._buildSheet(this._d.mine.find(m => m.key === b.dataset.buildSheet))));
+    $$('[data-open-sheet]').forEach(b => b.addEventListener('click', () => App.viewCharacter(+b.dataset.openSheet)));
     $$('[data-mine]').forEach(b => b.addEventListener('click', () => this._editMine(this._d.mine.find(m => m.key === b.dataset.mine), null)));
     $$('[data-page]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); App.showEncyclopedia({ world: this._d.world_id, entry: a.dataset.page }); }));
     $$('[data-edit-request]').forEach(b => b.addEventListener('click', () => {
@@ -445,6 +451,27 @@ const SettingPlayer = {
         : this._save('POST', `${this._base()}/requests`, body, auto ? 'Saved' : 'Sent to the Storyteller');
     }, r ? 'Save' : auto ? 'Save' : 'Send to the Storyteller', 'btn-primary');
     $('#rm-name').focus();
+  },
+  // Build a full character sheet for someone the character brought in: Free
+  // Build, like the Storyteller's NPCs. It is the player's to edit, and the
+  // chronicle's Storytellers'.
+  _buildSheet(m) {
+    if (!m) return;
+    const d = this._d;
+    const guess = m.line === 'mage' ? 'awakened' : 'mortal';
+    const KINDS = [['awakened', 'Awakened', 'Spheres, Arete, Resonance'], ['mortal', 'Mortal', 'Virtues, Humanity, Numina'],
+      ['sorcerer', 'Sorcerer', 'Linear Paths and rituals'], ['nephandi', 'The Fallen', 'An Awakened Nephandus']];
+    SettingUI._modal(`A full sheet for ${m.name}`, `
+      <p class="setting-hint">Built in Free Build: no point pools, no caps, no rules checks. The sheet is yours to edit${d.personal ? '' : ', and the Storyteller’s'};
+        other players never see its numbers.</p>
+      <label class="setting-block">What are they?<select class="form-input" id="npc-kind">
+        ${KINDS.map(([v, l, h]) => `<option value="${v}"${v === guess ? ' selected' : ''}>${l}: ${escHtml(h)}</option>`).join('')}</select></label>
+      <label class="setting-check"><input type="checkbox" id="fbuild-freebies"> Spend the usual 15 freebie points first</label>`,
+    () => {
+      const kind = $('#npc-kind').value, go = () => App.startFreeBuild(kind, { name: m.name, npcFor: { character_id: d.character.id, cast_id: m.id } });
+      if (kind === 'nephandi' && !App.currentUser?.nephandi_ack) { App.closeModal(); App.showNephandiGate(go); return false; }
+      go(); return false;
+    }, 'Build the sheet', 'btn-primary');
   },
   // Link to someone or somewhere the character knows: a friend, a rival, home
   _editLink(l) {

@@ -198,6 +198,7 @@ function apply(r, edits = {}, deciderId = null, auto = false) {
       const k = S.sanitizeCast({ name: c.name, line: c.line, role: c.role || d?.label || '', public_text: c.public_text, notes: c.notes });
       out.cast_id = insert('setting_cast', { setting_id: sid, ...k.value });
       reveal(sid, 'cast', out.cast_id, who);
+      if (c.sheet_id) carrySheet(r, out.cast_id, c.sheet_id);
     } else if (r.kind === 'group') {
       const size = BgWeb.groupSize(c.background, c.dots), stubs = BgWeb.stubCount(c.background, c.dots);
       const more = size > stubs ? `\n\n${size} in all; ${stubs} are listed by name.` : '';
@@ -263,11 +264,15 @@ function mineOut(charId, sid) {
     if (ids.length) for (const r of db.prepare(`SELECT * FROM ${TABLE[kind]} WHERE id IN (${ids.map(() => '?').join(',')})`).all(...ids)) rows[kind + ':' + r.id] = r;
   }
   const pages = pagesFor(sid, Object.keys(rows));
+  // A full sheet shows only if it's this player's own (not one the Storyteller linked)
+  const user = db.prepare('SELECT user_id FROM characters WHERE id = ?').get(charId)?.user_id;
+  const sheetOf = r => r.character_id && db.prepare('SELECT 1 FROM characters WHERE id = ? AND user_id = ? AND is_npc = 1').get(r.character_id, user) ? r.character_id : null;
   return list.filter(m => rows[m.kind + ':' + m.id]).map(m => {
     const r = rows[m.kind + ':' + m.id], key = m.kind + ':' + m.id;
     return { key, kind: m.kind, id: m.id, name: r.name, role: r.role ?? undefined, place_kind: m.kind === 'place' ? r.kind : undefined,
       line: r.line, public_text: r.public_text || '', notes: r.notes || '', background: m.background, shown: m.shown,
-      group_id: m.group_id || null, group: !!m.group, stub: !!m.stub, page_id: pages[key] || null };
+      group_id: m.group_id || null, group: !!m.group, stub: !!m.stub, page_id: pages[key] || null,
+      sheet_id: m.kind === 'cast' ? sheetOf(r) : null, has_sheet: m.kind === 'cast' && !!r.character_id };
   });
 }
 
@@ -317,15 +322,52 @@ function personalItems(ch, ps, sid) {
       item.members = db.prepare('SELECT * FROM setting_cast WHERE faction_id = ? AND setting_id = ? ORDER BY id').all(r.id, ps.id)
         .filter(k => !stub.test(k.name)).map(k => fields('cast', k));
     }
+    if (kind === 'cast' && r.character_id) item.sheet_id = r.character_id;
     push('tie:' + t.id, item);
   }
   for (const l of db.prepare('SELECT * FROM character_links WHERE character_id = ? AND setting_id = ? ORDER BY id').all(ch.id, ps.id)) {
     const [kind, r] = target(l); if (!r) continue;
     if (kind === 'faction') { push('link:' + l.id, { name: r.name, skip: `A link to a faction can’t come in as a request; link it again here.` }); continue; }
-    push('link:' + l.id, { name: r.name, body: { shape: kind === 'place' ? 'place' : 'person', link: l.kind, hidden: !l.shown, ...fields(kind, r) } });
+    push('link:' + l.id, { name: r.name, ...(kind === 'cast' && r.character_id ? { sheet_id: r.character_id } : {}), body: { shape: kind === 'place' ? 'place' : 'person', link: l.kind, hidden: !l.shown, ...fields(kind, r) } });
   }
   return items;
 }
 const SettingDowntimeLabel = bg => require('../public/js/setting-downtime').TIE_BACKGROUNDS[bg] || bg;
 
-module.exports = { personalItems, sanitize, reserved, overBudget, apply, setShown, owned, mineOut, pagesFor, syncPage, out, forSetting, forCharacter };
+// ── Full NPC sheets by players (phase 4) ─────────────────────────────────────
+// May this user build a full character sheet for cast member `castId`, brought
+// in by their character `pcId`? In a chronicle's setting it must be something
+// the character brought in, and the chronicle must allow Background additions;
+// on a personal Web, anyone on it. Returns { ok, chronicleId, sid, cast } or
+// { ok: false, status, error }.
+function sheetTarget(pcId, castId, userId, isAdmin = false) {
+  const no = (status, error) => ({ ok: false, status, error });
+  const pc = db.prepare('SELECT * FROM characters WHERE id = ? AND (is_npc IS NULL OR is_npc = 0)').get(Number(pcId));
+  if (!pc || (pc.user_id !== userId && !isAdmin)) return no(403, 'That is not your character.');
+  const chron = pc.chronicle_id ? db.prepare('SELECT * FROM chronicles WHERE id = ?').get(pc.chronicle_id) : null;
+  let sid, chronicleId = null;
+  if (chron?.setting_id) {
+    if (BgWeb.mode(parse(chron.rules, {})) === 'off') return no(403, 'The Storyteller has turned this off for this chronicle.');
+    sid = chron.setting_id; chronicleId = chron.id;
+    if (!owned(pc.id, sid).has('cast:' + Number(castId))) return no(403, 'You can only build sheets for the people your character brought in.');
+  } else {
+    const ps = db.prepare('SELECT id FROM settings WHERE character_id = ? ORDER BY id LIMIT 1').get(pc.id);
+    if (!ps) return no(404, 'This character has no Web of their own.');
+    sid = ps.id;
+  }
+  const cast = db.prepare('SELECT * FROM setting_cast WHERE id = ? AND setting_id = ?').get(Number(castId), sid);
+  if (!cast) return no(404, 'That person is not on the Web.');
+  if (cast.character_id) return no(409, `${cast.name} already has a sheet.`);
+  return { ok: true, chronicleId, sid, cast, pc };
+}
+// The sheet a personal Web's person had, carried into a chronicle with them:
+// linked to the new cast row, and moved into the chronicle so its
+// Storytellers can open it too
+function carrySheet(r, castId, sheetId) {
+  const sheet = db.prepare('SELECT * FROM characters WHERE id = ? AND is_npc = 1 AND user_id = ?').get(Number(sheetId), r.user_id);
+  if (!sheet || (sheet.chronicle_id && sheet.chronicle_id !== r.chronicle_id)) return;
+  db.prepare('UPDATE setting_cast SET character_id = ? WHERE id = ?').run(sheet.id, castId);
+  if (!sheet.chronicle_id && r.chronicle_id) db.prepare('UPDATE characters SET chronicle_id = ? WHERE id = ?').run(r.chronicle_id, sheet.id);
+}
+
+module.exports = { sheetTarget, personalItems, sanitize, reserved, overBudget, apply, setShown, owned, mineOut, pagesFor, syncPage, out, forSetting, forCharacter };

@@ -54,6 +54,14 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       await pl.fill('#rq-name', 'Dana Ruiz'); await pl.fill('#rq-role', 'beat cop');
       await pl.click('#modal-confirm'); await pl.waitForTimeout(700);
       ok(/Dana Ruiz/.test(await pl.textContent('.sp-bg-card[data-bg="allies"]')) && !(await pl.$('.sp-request.open')), `${label}: Dana is her ally at once`);
+      // A full sheet for Dana (phase 4)
+      await pl.click('.sp-bg-card[data-bg="allies"] [data-build-sheet]'); await pl.waitForSelector('#npc-kind');
+      ok((await pl.inputValue('#npc-kind')) === 'mortal', `${label}: building Dana a sheet starts from her line (mortal)`);
+      await pl.click('#modal-confirm'); await pl.waitForSelector('#fe-merits-list');
+      const danaSheet = await pl.evaluate(() => App.currentCharId);
+      ok(!!danaSheet, `${label}: Free Build opens on Dana’s new sheet`);
+      await pl.evaluate(id => SettingPlayer.openPersonal(id, null), ana); await pl.waitForSelector('[data-open-sheet]');
+      ok(!(await pl.$('.sp-bg-card[data-bg="allies"] [data-build-sheet]')), `${label}: back on her Backgrounds, Dana has a Sheet button instead`);
       await pl.click('[data-new-free="place"]'); await pl.waitForSelector('#rq-link');
       await pl.fill('#rq-name', 'Flat on Halsted'); await pl.click('#modal-confirm'); await pl.waitForTimeout(700);
       ok(/Home: Flat on Halsted/.test(await pl.textContent('.sp-life')), `${label}: and her flat is home`);
@@ -82,6 +90,15 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       ok((await pl.$$('.sp-request.open')).length === 2, `${label}: both wait for the Storyteller`);
       const reqs = (await st.api('GET', `${S}/requests`)).b;
       ok(reqs.length === 2 && reqs.some(r => r.content.name === 'Dana Ruiz') && reqs.some(r => r.content.link === 'home'), `${label}: the Storyteller has both requests`);
+      const dReq = reqs.find(r => r.content.name === 'Dana Ruiz');
+      const dCast = (await st.api('POST', `${S}/requests/${dReq.id}/approve`, {})).b.result.cast_id;
+      const sd = (await st.api('GET', S)).b;
+      ok(sd.cast.find(k => k.id === dCast)?.character_id && sd.npc_sheets.some(x => x.id === sd.cast.find(k => k.id === dCast).character_id), `${label}: approved, Dana brings her sheet into the chronicle`);
+      await st.goto(`${base}/settings/${sd.setting.id}`); await st.waitForSelector('.setting-page');
+      await st.evaluate(id => SettingUI._editCast(id), dCast); await st.waitForSelector('#sk-open-sheet');
+      await st.click('#sk-open-sheet'); await st.waitForTimeout(900);
+      ok(await st.evaluate(() => document.querySelector('#page-sheet')?.classList.contains('active') && /Dana Ruiz/.test(document.querySelector('#page-sheet').textContent)),
+        `${label}: the Storyteller opens Dana’s sheet from the cast`);
       await pl.evaluate(id => App.viewCharacter(id), ana); await pl.waitForSelector('.setting-player-banner');
       ok(!(await pl.$('#btn-bring-personal')), `${label}: nothing left to bring in`);
       ok((await pl.api('GET', `/api/characters/${ana}/personal-web`)).b.setting?.counts.ties === 1, `${label}: her own Web is kept`);

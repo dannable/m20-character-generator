@@ -362,7 +362,7 @@ router.post('/', (req, res) => {
   try {
     if (!req.body.name || !req.body.name.trim()) return res.status(400).json({ error: 'Character name is required' });
     const { join_code, chronicle_id: _cid, _join_code: _jc, override: _ov,
-            is_npc: wantsNpc, npc_chronicle_id: npcChronicleId, ...bodyRest } = req.body;
+            is_npc: wantsNpc, npc_chronicle_id: npcChronicleId, npc_for: npcFor, ...bodyRest } = req.body;
     normalizeCharacterFocus(bodyRest, null);
     normalizeCharacterSorcerer(bodyRest, null);
     normalizeCharacterNephandi(bodyRest, null);
@@ -376,8 +376,18 @@ router.post('/', (req, res) => {
     // An NPC belongs to one chronicle and may only be made by that chronicle's
     // Storyteller. is_npc is deliberately NOT in WRITABLE_FIELDS: it is set here
     // or not at all, so a player cannot label their own character one.
-    let isNpc = 0;
-    if (wantsNpc) {
+    let isNpc = 0, sheetFor = null;
+    // A player's full sheet for someone their character brought onto the Web
+    // (BACKGROUNDS-WEB-PLAN phase 4): an NPC in their character's chronicle,
+    // theirs to edit, and the chronicle's Storytellers'
+    if (wantsNpc && npcFor && typeof npcFor === 'object') {
+      const t = require('../bg-requests').sheetTarget(npcFor.character_id, npcFor.cast_id, req.session.userId, req.session.role === 'admin');
+      if (!t.ok) return res.status(t.status).json({ error: t.error });
+      sheetFor = t;
+      isNpc = 1;
+      joinChronicleId = t.chronicleId;
+      bodyRest.is_npc = 1;
+    } else if (wantsNpc) {
       const cid = parseInt(npcChronicleId, 10);
       if (!cid) return res.status(400).json({ error: 'An NPC needs a chronicle' });
       if (!isChronicleST(req, cid) && req.session.role !== 'admin') {
@@ -403,6 +413,7 @@ router.post('/', (req, res) => {
     if (joinChronicleId) {
       db.prepare('UPDATE characters SET chronicle_id = ? WHERE id = ?').run(joinChronicleId, result.lastInsertRowid);
     }
+    if (sheetFor) db.prepare('UPDATE setting_cast SET character_id = ? WHERE id = ?').run(result.lastInsertRowid, sheetFor.cast.id);
     // Joining a chronicle in a world makes its player a member of the world
     const joinedWorld = joinChronicleId ? Worlds.onCharacterJoined(joinChronicleId, data.user_id || req.session.userId) : null;
     const created = db.prepare('SELECT * FROM characters WHERE id = ?').get(result.lastInsertRowid);

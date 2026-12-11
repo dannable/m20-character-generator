@@ -2413,6 +2413,8 @@ const App = {
     char.build_freebies = freebies ? 1 : 0;
     char.is_draft = 0;          // Free Build skips the creator, so it is never a draft
     if (opts.npcChronicleId) { char.is_npc = 1; char.npc_chronicle_id = opts.npcChronicleId; }
+    // A player's sheet for someone their character brought onto the Web
+    if (opts.npcFor) { char.is_npc = 1; char.npc_for = opts.npcFor; }
 
     const btn = $('#modal-confirm');
     if (btn) btn.disabled = true;
