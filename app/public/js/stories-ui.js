@@ -70,7 +70,7 @@ const Stories = {
       const playing = s.chapters.find(c => c.status === 'playing');
       return `<li><button type="button" class="story-row" data-story="${s.id}">
         <span class="story-row-title">${escHtml(s.title)}</span> ${this._chip(s.status)}
-        <span class="story-row-meta">${s.chapters.length} chapter${s.chapters.length === 1 ? '' : 's'}${playing ? ` · now: ${escHtml(playing.title)}` : ''}${s.setting_id ? ` · in ${escHtml(s.setting_name)}` : ''}</span></button></li>`;
+        <span class="story-row-meta">${(s.cabals || []).length ? `${Cabals.GLYPH} ${s.cabals.map(c => escHtml(c.name)).join(', ')} · ` : ''}${s.chapters.length} chapter${s.chapters.length === 1 ? '' : 's'}${playing ? ` · now: ${escHtml(playing.title)}` : ''}${s.setting_id ? ` · in ${escHtml(s.setting_name)}` : ''}</span></button></li>`;
     };
     const loose = d.stories.filter(s => !s.arc_id);
     this._page(`
@@ -106,6 +106,7 @@ const Stories = {
     const d = this._d;
     const story = s => `<article class="story-read">
       <h4 class="story-read-title">${escHtml(s.title)} ${this._chip(s.status)}</h4>
+      ${(s.cabals || []).length ? `<p class="form-hint">Following ${s.cabals.map(c => escHtml(c.name)).join(', ')}</p>` : ''}
       ${s.summary ? `<p class="story-summary">${escHtml(s.summary)}</p>` : ''}
       ${s.chapters.map(ch => `<section class="story-read-chapter"><h5>${escHtml(ch.title)}${ch.status === 'playing' ? ' <span class="form-hint">in progress</span>' : ''}</h5>
         ${ch.summary ? `<p class="story-summary">${escHtml(ch.summary)}</p>` : ''}
@@ -116,6 +117,7 @@ const Stories = {
     this._page(`
       ${this._crumb(d.chronicle.name)}
       <h2 class="section-title" tabindex="-1">${escHtml(d.chronicle.name)}: the story so far</h2>
+      ${(d.chronicle.cabals || []).map(c => `<p class="story-cabal"><span class="cabal-glyph" aria-hidden="true">${Cabals.GLYPH}</span> <strong>${escHtml(c.name)}</strong>${c.members.length ? `: ${c.members.map(escHtml).join(', ')}` : ''}${c.description ? `<br><span class="form-hint">${escHtml(c.description)}</span>` : ''}</p>`).join('')}
       ${!d.stories.length ? '<p class="chronicle-empty-state">Nothing has been played yet.</p>' : ''}
       ${d.arcs.map(a => `<section class="story-arc"><h3 class="world-h">${escHtml(a.title)}</h3>${a.summary ? `<p class="story-summary">${escHtml(a.summary)}</p>` : ''}
         ${d.stories.filter(s => s.arc_id === a.id).map(story).join('')}</section>`).join('')}
@@ -173,8 +175,11 @@ const Stories = {
         <div class="form-group"><label class="form-label" for="sf-setting">Setting</label>
           <select id="sf-setting" class="form-select">${this._settingOptions(s?.setting_id ?? null, `The primary setting${d.chronicle.setting_name ? ` (${d.chronicle.setting_name})` : ''}`)}</select></div></div>
       ${s ? `<div class="form-group"><label class="form-label" for="sf-status">Status</label><select id="sf-status" class="form-select">${this._statusOptions(['planned', 'running', 'finished'], s.status)}</select></div>` : ''}
+      ${(d.chronicle.cabals || []).length ? `<fieldset class="wiki-fieldset"><legend class="form-label">Follows <span class="form-hint">the cabals this story is about</span></legend>
+        ${d.chronicle.cabals.map(c => `<label class="web-check"><input type="checkbox" name="sf-cabal" value="${c.id}"${(s ? (s.cabals || []).some(x => x.id === c.id) : d.chronicle.cabals.length === 1) ? ' checked' : ''}> ${escHtml(c.name)}</label>`).join('')}</fieldset>` : ''}
       ${this._textFields(s)}`, async v => {
-      const body = { title: v('#sf-title'), arc_id: +v('#sf-arc') || null, setting_id: +v('#sf-setting') || null, summary: v('#sf-summary'), notes: v('#sf-notes'), ...(s ? { status: v('#sf-status') } : {}) };
+      const body = { title: v('#sf-title'), arc_id: +v('#sf-arc') || null, setting_id: +v('#sf-setting') || null, summary: v('#sf-summary'), notes: v('#sf-notes'), ...(s ? { status: v('#sf-status') } : {}),
+        ...((d.chronicle.cabals || []).length ? { cabal_ids: $$('input[name="sf-cabal"]:checked').map(x => +x.value) } : {}) };
       return this._do(s ? 'PUT' : 'POST', s ? `${this._base()}/stories/${s.id}` : `${this._base()}/stories`, body, r => s ? this._redraw() : this.openStory(this._cid, r.id));
     }, { del: s ? async () => confirm(`Delete the story “${s.title}”, its chapters and their scenes? This can’t be undone.`) && this._do('DELETE', `${this._base()}/stories/${s.id}`, null, () => this.open(this._cid)) : null });
   },
@@ -210,7 +215,7 @@ const Stories = {
     this._page(`
       ${this._crumb('All stories', 'data-top="1"')}
       <div class="chronicle-page-header">
-        <div><p class="story-kicker">${arc ? `Story arc: ${escHtml(arc.title)}` : 'A story'} · ${this._chip(s.status)} · in ${escHtml(s.setting_name || 'no setting yet')}</p>
+        <div><p class="story-kicker">${arc ? `Story arc: ${escHtml(arc.title)}` : 'A story'} · ${this._chip(s.status)} · in ${escHtml(s.setting_name || 'no setting yet')}${(s.cabals || []).length ? ` · follows ${s.cabals.map(c => escHtml(c.name)).join(', ')}` : ''}</p>
           <h2 class="section-title" style="margin:0" tabindex="-1">${escHtml(s.title)}</h2>
           ${s.summary ? `<p class="story-summary">${escHtml(s.summary)}</p>` : ''}
           ${s.notes ? `<details class="story-notes"><summary>Storyteller notes</summary><p>${escHtml(s.notes)}</p></details>` : ''}</div>

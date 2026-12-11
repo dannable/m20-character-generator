@@ -5078,6 +5078,7 @@ const Chronicle = {
               <p class="chronicle-join-hint">${isST ? 'Story arcs, stories, chapters and scenes.' : 'What has happened so far.'}</p>
               <button class="btn-secondary btn-sm" id="btn-open-stories" onclick="Stories.open(${c.id})">${isST ? 'Stories and scenes' : 'The story so far'}</button>
             </div>
+            ${Cabals.blockHTML()}
             ${isST ? SessionUI.cardHTML(c) : ''}
             ${isST && c.storytellers ? Transfers.storytellersHTML(c) : ''}
             ${isST && isActive ? DiscordCard.html() : ''}
@@ -5919,6 +5920,7 @@ const Chronicle = {
     $('#btn-create-npc')?.addEventListener('click', () => App.showNpcDialog(c.id, c.name));
     $('#btn-grant-xp')?.addEventListener('click', () => this._showGrantXpModal(c));
     SessionUI.attachCard(c);
+    Cabals.attachChronicle(c);
     SettingUI.attachSection(c);
     DiscordCard.attach(c);
 

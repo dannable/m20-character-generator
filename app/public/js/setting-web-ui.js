@@ -148,7 +148,7 @@ Object.assign(SettingUI, {
     const p = this._web.pos.get(n.key), custom = !!(p && p.w > 0 && p.h > 0);
     const [w, h] = WebModel.sizeOf(n, p);
     const pic = this._portraitUrl(n.kind, n.id);
-    const glyph = n.line ? (SettingData.LINES[n.line]?.glyph || '•') : n.kind === 'pc' ? '★' : n.kind === 'thread' ? '✧' : '•';
+    const glyph = n.line ? (SettingData.LINES[n.line]?.glyph || '•') : n.kind === 'pc' ? '★' : n.kind === 'cabal' ? '⁂' : n.kind === 'thread' ? '✧' : '•';
     const r = Math.min(h / 2 - 8, 24), cx = -w / 2 + 8 + r, tx = cx + r + 8, room = Math.floor(w / 2 - 10 - tx);
     const status = n.status ? ` · ${n.status}` : '';
     const nLinks = this._webAll.edges.filter(e => e.a === n.key || e.b === n.key).length;
@@ -319,8 +319,8 @@ Object.assign(SettingUI, {
     $('#web-temp').innerHTML = '';
     if (!this._webRO && W.sel?.type === 'node' && g.byKey.get(W.sel.key) && W.pos.get(W.sel.key)) {
       const n = g.byKey.get(W.sel.key), p = W.pos.get(W.sel.key), [w, h] = this._webCardSize(n.key);
-      $('#web-temp').innerHTML = `<g class="web-handle" data-handle="${escHtml(n.key)}" transform="translate(${p.x + w / 2 + 14},${p.y})">
-        <title>Drag to another node to link them</title><circle r="11"/><text text-anchor="middle" dy="0.35em">＋</text></g>
+      $('#web-temp').innerHTML = `${n.kind === 'cabal' ? '' : `<g class="web-handle" data-handle="${escHtml(n.key)}" transform="translate(${p.x + w / 2 + 14},${p.y})">
+        <title>Drag to another node to link them</title><circle r="11"/><text text-anchor="middle" dy="0.35em">＋</text></g>`}
         <g class="web-resize" data-resize="${escHtml(n.key)}" transform="translate(${p.x + w / 2},${p.y + h / 2})">
           <title>Drag to resize the card; double-click to put it back to its usual size</title>
           <rect x="-16" y="-16" width="20" height="20" class="web-resize-hit"/><path d="M-11,-2 L-2,-11 M-6,-2 L-2,-6"/></g>`;
@@ -663,6 +663,7 @@ Object.assign(SettingUI, {
     </div>`;
   },
   _webNodePanelHTML(key) {
+    if (key.startsWith('cabal:')) return this._webCabalPanelHTML(this._webAll.byKey.get(key));   // cabals-ui.js
     const n = this._webAll.byKey.get(key), ties = WebModel.tiesOf(this._webAll, key);
     const rec = this._webRecord(n);
     const pic = this._portraitUrl(n.kind, n.id);
@@ -680,7 +681,7 @@ Object.assign(SettingUI, {
     return `${this._webPanelHead(escHtml(n.name), `${n.line ? this._glyph(n.line) + ' ' : ''}${escHtml(WebModel.KINDS[n.kind])}${n.sub && n.sub !== WebModel.KINDS[n.kind] ? ' · ' + escHtml(n.sub) : ''}${n.status ? ' · ' + escHtml(n.status) : ''}`)}
       <div class="web-panel-body">
         <div class="web-portrait-row">
-          <div class="web-portrait">${pic ? `<img src="${escHtml(pic)}" alt="Portrait of ${escHtml(n.name)}">` : `<span aria-hidden="true">${n.line ? SettingData.LINES[n.line]?.glyph || '•' : n.kind === 'pc' ? '★' : '✧'}</span>`}</div>
+          <div class="web-portrait">${pic ? `<img src="${escHtml(pic)}" alt="Portrait of ${escHtml(n.name)}">` : `<span aria-hidden="true">${n.line ? SettingData.LINES[n.line]?.glyph || '•' : n.kind === 'pc' ? '★' : n.kind === 'cabal' ? '⁂' : '✧'}</span>`}</div>
           <div class="web-portrait-acts">
             <label class="btn-ghost btn-sm web-upload">${pic ? 'Change picture' : 'Add a picture'}<input type="file" accept="image/jpeg,image/png,image/webp" id="web-pic" hidden></label>
             ${pic ? '<button class="btn-ghost btn-sm" id="web-pic-del">Remove picture</button>' : ''}
@@ -721,7 +722,8 @@ Object.assign(SettingUI, {
   _webRecord(n) {
     const d = this._d;
     return { faction: () => this._faction(n.id), cast: () => this._castMember(n.id), place: () => (d.places || []).find(p => p.id === n.id),
-      thread: () => (d.threads || []).find(t => t.id === n.id), pc: () => (d.players?.pcs || []).find(p => p.id === n.id) }[n.kind]?.() || null;
+      thread: () => (d.threads || []).find(t => t.id === n.id), pc: () => (d.players?.pcs || []).find(p => p.id === n.id),
+      cabal: () => (d.players?.cabals || []).find(c => c.id === n.id) }[n.kind]?.() || null;
   },
   _webEntityUrl(n) { return { faction: 'factions', cast: 'cast', place: 'places', thread: 'threads' }[n.kind] ? `${this._base()}/${{ faction: 'factions', cast: 'cast', place: 'places', thread: 'threads' }[n.kind]}/${n.id}` : null; },
   _webEdgePanelHTML(key) {
@@ -842,6 +844,11 @@ Object.assign(SettingUI, {
     if (W.sel?.type === 'edge') return this._webWireStanding();
     if (W.sel?.type !== 'node') return;
     const n = this._webAll.byKey.get(W.sel.key); if (!n) return;
+    if (n.kind === 'cabal') {
+      $('#web-cabal-world')?.addEventListener('click', () => Worlds.open(this._webCabal(n.id).world_id));
+      $('#web-node-pin')?.addEventListener('click', () => { const p = W.pos.get(n.key); if (!p) return; p.pinned = !p.pinned; this._webSaveLayout([n.key]); this._webPanel(); });
+      return;
+    }
     const rec = this._webRecord(n), url = this._webEntityUrl(n);
     $('#web-node-link').addEventListener('click', () => this._webOpenLink(null, { a: n.key }));
     $('#web-node-edit').addEventListener('click', () => this._webEditFull(n.key));
@@ -1051,6 +1058,7 @@ Object.assign(SettingUI, {
     else if (n.kind === 'place') this._editPlace(n.id);
     else if (n.kind === 'thread') { this._webSelect({ type: 'node', key }); $('#web-thread-desc')?.focus(); }
     else if (n.kind === 'pc') { const p = (this._d.players?.pcs || []).find(x => x.id === n.id); if (p) App.viewMemberCharacter(p.chronicle_id, p.id); }
+    else if (n.kind === 'cabal') this._webSelect({ type: 'node', key });
   },
   // Resize in the browser (256px square, WebP, under 200 KB), then upload
   async _webUploadPortrait(n, file) {

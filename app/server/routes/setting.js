@@ -16,6 +16,7 @@ const Players = require('../setting-players');
 const Web     = require('../setting-web');
 const Portraits = require('../setting-portraits');
 const Prep    = require('../session-prep');
+const Cabals  = require('../cabals');
 const router  = express.Router();
 
 // Worlds phase 6: changes to a setting in a world go in the world's change log.
@@ -125,6 +126,7 @@ function settingPayload(c) {
 function playersPayload(cid) {
   return {
     pcs: Players.pcs(cid).map(p => ({ id: p.id, name: p.name, chronicle_id: p.chronicle_id })),
+    cabals: Cabals.forSetting(cid, Players.pcs(cid).map(p => p.id)),
     reveals: Players.reveals(cid).map(r => ({ id: r.id, kind: r.entity_kind, entity_id: r.entity_id, character_id: r.character_id, stage: r.stage })),
     ties: db.prepare('SELECT * FROM character_ties WHERE setting_id = ? ORDER BY character_id, background').all(cid).map(Players.tieOut),
     projects: db.prepare('SELECT * FROM pc_projects WHERE setting_id = ? ORDER BY character_id, id').all(cid).map(Players.projectOut),
@@ -304,7 +306,9 @@ const NODE_TABLE = { faction: 'setting_factions', cast: 'setting_cast', place: '
 function nodeKeys(cid) {
   const keys = new Set();
   for (const [kind, t] of Object.entries(NODE_TABLE)) for (const r of db.prepare(`SELECT id FROM ${t} WHERE setting_id = ?`).all(cid)) keys.add(kind + ':' + r.id);
-  for (const p of Players.pcs(cid)) keys.add('pc:' + p.id);
+  const pcs = Players.pcs(cid);
+  for (const p of pcs) keys.add('pc:' + p.id);
+  for (const k of Cabals.forSetting(cid, pcs.map(p => p.id))) keys.add('cabal:' + k.id);
   return keys;
 }
 function nodeExists(cid, n) {

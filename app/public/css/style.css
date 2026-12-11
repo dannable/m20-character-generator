@@ -12922,3 +12922,22 @@ html.codex-overlay body { overflow: hidden; }
 .session-note-head { flex-wrap: wrap; }
 .session-note-head .session-note-title { flex: 1 1 10rem; }
 .session-note-head .session-save-state:empty { min-width: 0; }
+
+/* Cabals (CABALS-PLAN-2026-12-11) */
+.cabal-list { list-style: none; margin: .4rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: .6rem; }
+.cabal-card { padding: .7rem .85rem; border: 1px solid var(--border-dim); border-radius: var(--radius-md); background: var(--bg-card); }
+.cabal-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.cabal-card-head .btn-ghost { margin-left: auto; }
+.cabal-glyph { color: var(--gold-bright); font-variant-emoji: text; }
+.cabal-members { margin: .3rem 0 0; color: var(--text-mid); overflow-wrap: anywhere; }
+.cabal-desc { margin: .3rem 0 0; color: var(--text-mid); white-space: pre-wrap; overflow-wrap: anywhere; }
+.cabal-pick { display: flex; flex-direction: column; gap: .15rem; margin-bottom: .5rem; }
+.cabal-mini { list-style: none; margin: .4rem 0; padding: 0; display: flex; flex-direction: column; gap: .5rem; }
+.cabal-mini li { position: relative; padding-right: 2rem; }
+.cabal-mini .cabal-out { position: absolute; top: -.2rem; right: 0; }
+.cabal-mini .cabal-members { font-size: .9rem; }
+.cabal-add { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .4rem; }
+.cabal-add select { flex: 1 1 12rem; }
+.web-kind-cabal .web-card { stroke: var(--gold-mid); stroke-width: 1.6; }
+.web-kind-cabal .web-glyph { fill: var(--gold-bright); }
+.story-cabal { margin: .2rem 0 .6rem; }

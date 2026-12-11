@@ -13,6 +13,8 @@ const Astro = require('../public/js/setting-astro');
 const LIMITS = { label: 60, notes: 5000, name: 120, text: 20000, tag: 30, tags: 12, links: 3000, layout: 2000, steps: 30, step: 200 };
 
 const NODE_KINDS = ['faction', 'cast', 'place', 'thread', 'pc'];
+// Cabals have a place on the map but no links of their own: their ties come from membership
+const LAYOUT_KINDS = [...NODE_KINDS, 'cabal'];
 
 // dir: the usual direction for a new link of this type ('both' or 'forward').
 // from/to read "A <from> B" one way, "B <to> A" the other.
@@ -62,9 +64,9 @@ function sanitizeTags(raw) {
 const tagsOut = s => { try { const a = JSON.parse(s || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
 
 // A node reference { kind, id } or null
-function sanitizeNode(raw) {
+function sanitizeNode(raw, kinds = NODE_KINDS) {
   if (!raw || typeof raw !== 'object') return null;
-  const kind = NODE_KINDS.includes(raw.kind) ? raw.kind : null;
+  const kind = kinds.includes(raw.kind) ? raw.kind : null;
   const nid = id(raw.id);
   return kind && nid ? { kind, id: nid } : null;
 }
@@ -158,7 +160,7 @@ function sanitizeLayout(body = {}) {
   if (list.length > LIMITS.layout) return { ok: false, error: `At most ${LIMITS.layout} nodes at a time.` };
   const out = [], seen = new Set();
   for (const n of list) {
-    const node = sanitizeNode(n);
+    const node = sanitizeNode(n, LAYOUT_KINDS);
     const x = Number(n?.x), y = Number(n?.y);
     if (!node) continue;
     const k = node.kind + ':' + node.id;

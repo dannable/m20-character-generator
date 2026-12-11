@@ -205,7 +205,10 @@ function playerWeb(c, s, ch, seen, known) {
   const ties = known.ties.filter(t => !t.hidden_target && (t.faction_id || t.cast_id || t.place_id))
     .map(t => ({ id: t.id, character_id: t.character_id, background: t.background, dots: t.dots, faction_id: t.faction_id, cast_id: t.cast_id, place_id: t.place_id }));
   const portraits = Portraits.list(s.id).filter(p => keys.has(p.kind + ':' + p.id));
-  return { setting: { id: s.id, name: s.name }, factions, cast, places, threads, links, players: { pcs: pcsHere, ties }, portraits };
+  // The cabals of this chronicle's player characters, with the members here
+  const cabals = require('./cabals').forSetting(s.id, pcsHere.map(p => p.id)).filter(k => k.members.length)
+    .map(k => ({ id: k.id, name: k.name, description: k.description, members: k.members }));
+  return { setting: { id: s.id, name: s.name }, factions, cast, places, threads, links, players: { pcs: pcsHere, ties, cabals }, portraits };
 }
 
 module.exports = { access, characterFor, pcs, options, reveals, stageMap, tieOut, actionOut, projectOut, tiedDots, turnBase, playerView };

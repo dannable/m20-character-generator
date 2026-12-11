@@ -7,6 +7,7 @@
 // means "the level above's", and a story's is the chronicle's primary setting.
 const db = require('./db');
 const Prep = require('./session-prep');
+const Cabals = require('./cabals');
 const ST = require('./storytellers');
 const { sanitizeDate } = require('./setting');
 
@@ -89,9 +90,11 @@ function tree(c, userId) {
     links: links.filter(l => l.chapter_id === ch.id).map(l => ({ id: l.id, from: l.from_scene, to: l.to_scene, label: l.label, chosen: !!l.chosen })) });
   const storyOut = s => ({ id: s.id, arc_id: s.arc_id, title: s.title, summary: s.summary, notes: s.notes, status: s.status,
     setting_id: s.setting_id, setting: effStory(s), setting_name: setName.get(effStory(s)) || '', sort: s.sort,
+    cabals: Cabals.ofStory(s.id),
     chapters: chapters.filter(ch => ch.story_id === s.id).map(chapterOut) });
   return {
-    chronicle: { id: c.id, name: c.name, setting_id: c.setting_id, setting_name: setName.get(c.setting_id) || '', world_id: c.world_id || null },
+    chronicle: { id: c.id, name: c.name, setting_id: c.setting_id, setting_name: setName.get(c.setting_id) || '', world_id: c.world_id || null,
+      cabals: Cabals.ofChronicle(c.id).map(x => ({ id: x.id, name: x.name })) },
     arcs: arcs.map(a => ({ id: a.id, title: a.title, summary: a.summary, notes: a.notes, status: a.status, sort: a.sort })),
     stories: stories.map(storyOut), settings,
   };
@@ -105,11 +108,13 @@ function playerTree(c) {
     id: ch.id, title: ch.title, summary: ch.summary, status: ch.status, sessions: ch.sessions.map(x => ({ number: x.number, title: x.title })),
     scenes: ch.scenes.filter(sc => sc.status === 'played').map(sc => ({ id: sc.id, title: sc.title, kind: sc.kind, public_text: sc.public_text, at_date: sc.at_date, at_time: sc.at_time })),
   }));
-  const stories = full.stories.map(s => ({ id: s.id, arc_id: s.arc_id, title: s.title, summary: s.summary, status: s.status, chapters: chapters(s) }))
+  const stories = full.stories.map(s => ({ id: s.id, arc_id: s.arc_id, title: s.title, summary: s.summary, status: s.status, cabals: s.cabals, chapters: chapters(s) }))
     .filter(s => s.chapters.length);
   const arcIds = new Set(stories.map(s => s.arc_id).filter(Boolean));
   return {
-    chronicle: { id: c.id, name: c.name },
+    chronicle: { id: c.id, name: c.name,
+      cabals: Cabals.ofChronicle(c.id).map(x => Cabals.out(x)).map(x => ({ id: x.id, name: x.name, description: x.description,
+        members: x.members.filter(m => m.chronicle_id === c.id).map(m => m.name) })) },
     arcs: full.arcs.filter(a => arcIds.has(a.id)).map(a => ({ id: a.id, title: a.title, summary: a.summary, status: a.status })),
     stories,
   };

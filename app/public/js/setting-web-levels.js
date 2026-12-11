@@ -63,7 +63,7 @@ Object.assign(SettingUI, {
   },
   // Something outside this map, tied to something on it
   _webGhostSVG(n) {
-    const [w, h] = n.size, glyph = n.line ? (SettingData.LINES[n.line]?.glyph || '•') : n.kind === 'pc' ? '★' : n.kind === 'thread' ? '✧' : '•';
+    const [w, h] = n.size, glyph = n.line ? (SettingData.LINES[n.line]?.glyph || '•') : n.kind === 'pc' ? '★' : n.kind === 'cabal' ? '⁂' : n.kind === 'thread' ? '✧' : '•';
     const tx = -w / 2 + 34, room = Math.floor(w / 2 - 10 - tx);
     return `<g class="web-node web-ghost web-kind-${n.kind}${n.line ? ' setting-line-' + n.line : ''}" data-node="${escHtml(n.key)}" data-ghost="${escHtml(n.real)}" data-h="${h}" tabindex="0" role="button"
         aria-label="${escHtml(`${n.name}, outside this map (${n.sub.replace(/^In /, 'in ')}). Go to it.`)}">
