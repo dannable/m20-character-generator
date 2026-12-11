@@ -106,6 +106,7 @@ Object.assign(SettingUI, {
                   <button class="btn-ghost btn-sm" data-tie-danger="${t.id}" data-on="${t.threatened ? 0 : 1}">${t.threatened ? 'Safe' : 'In danger'}</button>
                   ${t.threatened ? `<button class="btn-danger btn-sm" data-tie-lose="${t.id}">Lose dots…</button>` : ''}</span>`}
               </div>`).join('') || '<p class="setting-hint">No ties yet.</p>'}
+              ${(P.links || []).filter(l => l.character_id === pc.id).map(l => `<div class="setting-pc-row"><span><strong>${escHtml(BgWeb.linkLabel(l.kind))}</strong>: ${escHtml(this._tieTarget(l))}${l.shown ? '' : ' <small class="setting-hint" style="display:inline">(hidden)</small>'}</span></div>`).join('')}
             </div>
             <div><div class="chronicle-info-label">Projects</div>
               ${projects.map(p => `<div class="setting-pc-row">
@@ -124,8 +125,12 @@ Object.assign(SettingUI, {
     const reqs = this._d.players.requests || [], ro = this._ro();
     if (!reqs.length) return '';
     const open = reqs.filter(r => r.status === 'open'), done = reqs.filter(r => r.status !== 'open' && r.status !== 'withdrawn').slice(0, 6);
-    const what = r => { const d = BgWeb.def(r.content.background); return `${escHtml(d?.label || r.content.background)} ${r.content.dots}`; };
-    const made = r => r.kind === 'group' ? `a group with ${BgWeb.stubCount(r.content.background, r.content.dots)} members to name`
+    // "Pat’s Allies 2", "Pat’s home", "Pat’s change to Cultist 3"
+    const what = r => r.kind === 'edit' ? (r.content.stub ? `name for ${escHtml(r.content.was)}` : `change to ${escHtml(r.content.was)}`)
+      : r.content.background ? `${escHtml(BgWeb.def(r.content.background)?.label || r.content.background)} ${r.content.dots}`
+      : escHtml(BgWeb.linkLabel(r.content.link).toLowerCase());
+    const made = r => r.kind === 'edit' ? (r.content.name !== r.content.was ? `now called ${escHtml(r.content.name)}` : 'new details')
+      : r.kind === 'group' ? `a group with ${BgWeb.stubCount(r.content.background, r.content.dots)} members to name`
       : r.kind === 'place' ? `a place (${escHtml(r.content.kind || '')})` : `a person${r.content.role ? ` (${escHtml(r.content.role)})` : ''}`;
     return `<section class="setting-requests">
       <h3>Requests from players${open.length ? ` <span class="setting-badge">${open.length}</span>` : ''}</h3>
@@ -143,20 +148,24 @@ Object.assign(SettingUI, {
   },
   _reviewRequest(r) {
     const c = r.content, lines = SettingData.LINE_ORDER || Object.keys(SettingData.LINES || {});
-    this._modal(`${r.character_name || 'A player'} asks for ${c.name}`, `
+    const edit = r.kind === 'edit', target = edit ? c.target.split(':')[0] : null;
+    const person = r.kind === 'person' || target === 'cast', place = r.kind === 'place' || target === 'place';
+    this._modal(edit ? `${r.character_name || 'A player'} ${c.stub ? 'names' : 'changes'} ${c.was}` : `${r.character_name || 'A player'} asks for ${c.name}`, `
       <div class="setting-form-grid">
         <label>Name<input class="form-input" id="rr-name" maxlength="120" value="${escHtml(c.name)}"></label>
-        ${r.kind === 'person' ? `<label>Who are they?<input class="form-input" id="rr-role" maxlength="120" value="${escHtml(c.role || '')}"></label>` : ''}
-        ${r.kind === 'place' ? `<label>Kind of place<input class="form-input" id="rr-kind" maxlength="60" value="${escHtml(c.kind || '')}"></label>` : ''}
+        ${person ? `<label>Who are they?<input class="form-input" id="rr-role" maxlength="120" value="${escHtml(c.role || '')}"></label>` : ''}
+        ${place ? `<label>Kind of place<input class="form-input" id="rr-kind" maxlength="60" value="${escHtml(c.kind || '')}"></label>` : ''}
         <label>What are they?<select class="form-input" id="rr-line">${lines.map(l => `<option value="${l}"${l === c.line ? ' selected' : ''}>${escHtml(SettingData.LINES?.[l]?.label || l)}</option>`).join('')}</select></label>
       </div>
       ${r.kind === 'group' ? `<p class="setting-hint">Makes a ${escHtml(BgWeb.def(c.background).label)} faction with ${BgWeb.stubCount(c.background, c.dots)} members to name later.</p>` : ''}
       <label class="setting-block">What others could know<textarea class="form-input" id="rr-public" rows="3" maxlength="4000">${escHtml(c.public_text || '')}</textarea></label>
       <label class="setting-block">Private notes<textarea class="form-input" id="rr-notes" rows="3" maxlength="4000">${escHtml(c.notes || '')}</textarea></label>
-      <label class="setting-check"><input type="checkbox" id="rr-hidden"${c.hidden ? ' checked' : ''}> Hidden from the other players</label>
+      ${edit ? '' : `<label class="setting-check"><input type="checkbox" id="rr-hidden"${c.hidden ? ' checked' : ''}> Hidden from the other players</label>`}
+      ${!edit && !c.background ? `<p class="setting-hint">Not a Background: linked to ${escHtml(r.character_name || 'the character')} as ${escHtml(BgWeb.linkLabel(c.link))}, no dots.</p>` : ''}
       <label class="setting-block">Note to the player <small class="setting-hint">optional</small><input class="form-input" id="rr-note" maxlength="1000"></label>`,
     async () => {
-      const edits = { name: $('#rr-name').value, line: $('#rr-line').value, public_text: $('#rr-public').value, notes: $('#rr-notes').value, hidden: $('#rr-hidden').checked };
+      const edits = { name: $('#rr-name').value, line: $('#rr-line').value, public_text: $('#rr-public').value, notes: $('#rr-notes').value };
+      if ($('#rr-hidden')) edits.hidden = $('#rr-hidden').checked;
       if ($('#rr-role')) edits.role = $('#rr-role').value;
       if ($('#rr-kind')) edits.kind = $('#rr-kind').value;
       try {

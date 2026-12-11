@@ -130,6 +130,7 @@ function playersPayload(cid) {
     cabals: Cabals.forSetting(cid, Players.pcs(cid).map(p => p.id)),
     reveals: Players.reveals(cid).map(r => ({ id: r.id, kind: r.entity_kind, entity_id: r.entity_id, character_id: r.character_id, stage: r.stage })),
     ties: db.prepare('SELECT * FROM character_ties WHERE setting_id = ? ORDER BY character_id, background').all(cid).map(Players.tieOut),
+    links: db.prepare('SELECT * FROM character_links WHERE setting_id = ? ORDER BY character_id, id').all(cid).map(Players.linkOut),
     projects: db.prepare('SELECT * FROM pc_projects WHERE setting_id = ? ORDER BY character_id, id').all(cid).map(Players.projectOut),
     actions: db.prepare("SELECT * FROM downtime_actions WHERE setting_id = ? ORDER BY (status = 'submitted') DESC, id DESC LIMIT 200").all(cid).map(Players.actionOut),
     requests: BgRequests.forSetting(cid),

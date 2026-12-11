@@ -20,17 +20,24 @@ const SettingPlayer = {
       const r = await fetch(`/api/chronicles/${char.chronicle_id}/setting/player?character_id=${char.id}`); if (!r.ok) return;
       const d = await r.json();
       const danger = d.ties.filter(t => t.threatened).length;
-      const fresh = d.actions.filter(a => a.status !== 'submitted').slice(0, 5).length;
+      // Backgrounds that bring people or places, with dots not yet tied or asked for
+      const unnamed = d.bg_web === 'off' || d.chronicle.is_active === 0 ? [] : Object.keys(d.backgrounds).filter(bg => BgWeb.def(bg) && BgWeb.def(bg).shape !== 'feature' && this._free(bg, d) > 0);
+      const names = unnamed.map(bg => SettingDowntime.TIE_BACKGROUNDS[bg] || bg);
       host.innerHTML = `<div class="setting-player-banner">
         <span><strong>The Setting</strong>${d.calendar.now ? ` · ${escHtml(this._date(d.calendar.now))}` : ''}
-          ${danger ? ` · <span class="setting-flag" style="display:inline">${danger} tie${danger > 1 ? 's' : ''} in danger</span>` : ''}</span>
-        <button class="btn-secondary btn-sm" id="btn-open-setting-player">Open${fresh ? '' : ''}</button></div>`;
-      $('#btn-open-setting-player').addEventListener('click', () => this.open(char.chronicle_id, char.id, () => App.viewCharacter(char.id)));
+          ${danger ? ` · <span class="setting-flag" style="display:inline">${danger} tie${danger > 1 ? 's' : ''} in danger</span>` : ''}
+          ${names.length ? `<span class="setting-hint sp-banner-bg">Your ${escHtml(names.length > 2 ? names.slice(0, 2).join(', ') + ' and more' : names.join(' and '))} ${names.length === 1 ? 'isn’t' : 'aren’t'} on the Web yet.</span>` : ''}</span>
+        <span class="sp-banner-acts">${names.length ? '<button class="btn-ghost btn-sm" id="btn-name-backgrounds">Name them</button>' : ''}
+          <button class="btn-secondary btn-sm" id="btn-open-setting-player">Open</button></span></div>`;
+      const back = () => App.viewCharacter(char.id);
+      $('#btn-open-setting-player').addEventListener('click', () => this.open(char.chronicle_id, char.id, back));
+      $('#btn-name-backgrounds')?.addEventListener('click', () => this.open(char.chronicle_id, char.id, back, 'backgrounds'));
     } catch {}
   },
 
-  async open(cid, charId, back) {
+  async open(cid, charId, back, tab) {
     this._cid = cid; this._charId = charId; this._back = back || null;
+    if (tab) this._tab = tab;
     App.showPage('chronicle');
     Router.set(`/chronicles/${cid}/setting${charId ? `?char=${charId}` : ''}`, { view: 'player-setting', id: cid, charId });
     $('#chronicle-content').innerHTML = '<div class="chronicle-loading">Loading…</div>';
@@ -191,52 +198,91 @@ const SettingPlayer = {
   // ── Backgrounds: the people, groups and places they bring ──────────────────
   // Each Background the character has, what its dots are tied to, what is
   // waiting for the Storyteller, and a way to add or link more.
-  _free(bg) {
-    const d = this._d, rating = d.backgrounds[bg] || 0;
+  _free(bg, d = this._d) {
+    const rating = d.backgrounds[bg] || 0;
     const tied = d.ties.filter(t => t.background === bg).reduce((n, t) => n + t.dots, 0);
     const asked = (d.requests || []).filter(r => r.status === 'open' && r.content.background === bg).reduce((n, r) => n + r.content.dots, 0);
     return Math.max(0, rating - tied - asked);
   },
   _backgroundsHTML() {
-    const d = this._d, ro = this._ro(), mode = d.bg_web || 'requests';
+    const d = this._d, ro = this._ro(), mode = d.bg_web || 'requests', ask = !ro && mode !== 'off';
     const bgs = Object.entries(d.backgrounds);
-    if (!bgs.length) return '<section class="sp-section"><p class="setting-hint">Your character has no Backgrounds that bring people or places into the city.</p></section>';
+    const mine = new Map((d.mine || []).map(m => [m.key, m]));
+    const edits = new Map((d.requests || []).filter(r => r.kind === 'edit' && r.status === 'open').map(r => [r.content.target, r]));
+    const keyOf = t => t.cast_id ? 'cast:' + t.cast_id : t.place_id ? 'place:' + t.place_id : t.faction_id ? 'faction:' + t.faction_id : null;
     const tieTarget = t => t.hidden_target ? 'someone you have lost track of' : t.target_name || 'not tied to anyone yet';
     const label = bg => SettingDowntime.TIE_BACKGROUNDS[bg] || bg;
     const addLabel = (bg, def) => def.shape === 'person' ? `+ ${def.who[0].toUpperCase()}${def.who.slice(1)}`
       : def.shape === 'group' ? `+ Your ${def.label}` : def.shape === 'place' ? `+ Your ${def.kind}` : '';
+    const page = m => m?.page_id && d.world_id ? `<a class="btn-link sp-page" href="/worlds/${d.world_id}/encyclopedia/${encodeURIComponent(m.page_id)}" data-page="${escHtml(m.page_id)}">Encyclopedia</a>` : '';
+    // Details… for something the character brought in, or the change waiting on it
+    const details = (m, word = 'Details…') => {
+      if (!m) return '';
+      const e = edits.get(m.key);
+      if (e) return `<span class="setting-badge" title="${escHtml(e.content.name)}">Change waiting</span>${ro ? '' : ` <button class="btn-ghost btn-sm" data-edit-request="${e.id}">Edit</button>`}`;
+      return ask ? `<button class="btn-ghost btn-sm" data-mine="${m.key}">${word}</button>` : '';
+    };
+    // A group's members: the faceless ones to name, the named to change
+    const members = m => {
+      const list = (d.mine || []).filter(x => x.group_id === m.id);
+      if (!list.length) return '';
+      const named = list.filter(x => !x.stub).length;
+      return `<details class="sp-members"${named < list.length && list.length <= 6 ? ' open' : ''}><summary>${list.length} member${list.length === 1 ? '' : 's'}${named ? `, ${named} named` : ''}</summary>
+        <ul>${list.map(x => `<li class="${x.stub ? 'stub' : ''}"><span>${escHtml(x.name)}${x.role && !x.stub ? ` <small class="setting-hint" style="display:inline">${escHtml(x.role)}</small>` : ''}</span>
+          <span>${page(x)} ${details(x, x.stub ? 'Name…' : 'Details…')}</span></li>`).join('')}</ul></details>`;
+    };
+    const waiting = r => `<div class="sp-tie sp-request ${r.status}">
+      <span>${r.content.dots ? '●'.repeat(r.content.dots) + ' ' : ''}${escHtml(r.content.name)}${r.content.link ? ` <small class="setting-hint" style="display:inline">${escHtml(BgWeb.linkLabel(r.content.link))}</small>` : ''}
+        <span class="setting-badge">${r.status === 'open' ? 'Waiting for the Storyteller' : 'Not approved'}</span>
+        ${r.note ? `<div class="sp-st-note">Storyteller: ${escHtml(r.note)}</div>` : ''}</span>
+      ${ro || r.status !== 'open' ? '' : `<span><button class="btn-ghost btn-sm" data-edit-request="${r.id}">Edit</button> <button class="btn-ghost btn-sm" data-withdraw-request="${r.id}">Withdraw</button></span>`}</div>`;
     const card = ([bg, n]) => {
       const def = BgWeb.def(bg), free = this._free(bg);
-      const ties = d.ties.filter(t => t.background === bg), reqs = (d.requests || []).filter(r => r.content.background === bg && r.status !== 'approved');
-      const canAsk = !ro && def && def.shape !== 'feature' && mode !== 'off' && free > 0;
+      const ties = d.ties.filter(t => t.background === bg), reqs = (d.requests || []).filter(r => r.kind !== 'edit' && r.content.background === bg && r.status !== 'approved');
+      const canAsk = ask && def && def.shape !== 'feature' && free > 0;
       return `<div class="sp-bg-card" data-bg="${bg}">
         <div class="sp-bg-head"><strong>${escHtml(label(bg))}</strong> <span class="sp-bg-dots" aria-label="${n} dots">${'●'.repeat(n)}</span>
           <span class="setting-hint" style="display:inline">${free ? `${free} free` : 'all in use'}</span></div>
-        ${ties.map(t => `<div class="sp-tie${t.threatened ? ' danger' : ''}">
+        ${ties.map(t => { const m = mine.get(keyOf(t)); return `<div class="sp-tie${t.threatened ? ' danger' : ''}">
           <span>${'●'.repeat(t.dots)} ${escHtml(tieTarget(t))}${t.note ? ` <span class="setting-hint" style="display:inline">${escHtml(t.note)}</span>` : ''}
             ${t.shown ? '' : ' <span class="setting-badge" title="Only you and the Storyteller see this">Hidden</span>'}
-            ${t.threatened ? `<div class="setting-flag">In danger${t.threat_note ? ': ' + escHtml(t.threat_note) : ''}. Tend it in Downtime.</div>` : ''}</span>
-          ${ro ? '' : `<span><button class="btn-ghost btn-sm" data-edit-tie="${t.id}">Edit</button></span>`}</div>`).join('')}
-        ${reqs.map(r => `<div class="sp-tie sp-request ${r.status}">
-          <span>${'●'.repeat(r.content.dots)} ${escHtml(r.content.name)}
-            <span class="setting-badge">${r.status === 'open' ? 'Waiting for the Storyteller' : 'Not approved'}</span>
-            ${r.note ? `<div class="sp-st-note">Storyteller: ${escHtml(r.note)}</div>` : ''}</span>
-          ${ro || r.status !== 'open' ? '' : `<span><button class="btn-ghost btn-sm" data-edit-request="${r.id}">Edit</button> <button class="btn-ghost btn-sm" data-withdraw-request="${r.id}">Withdraw</button></span>`}</div>`).join('')}
+            ${t.threatened ? `<div class="setting-flag">In danger${t.threat_note ? ': ' + escHtml(t.threat_note) : ''}. Tend it in Downtime.</div>` : ''}
+</span>
+          <span>${page(m)}${m ? details(m) : ''}${ro ? '' : `<button class="btn-ghost btn-sm" data-edit-tie="${t.id}">Tie…</button>`}</span></div>
+          ${m?.group ? members(m) : ''}`; }).join('')}
+        ${reqs.map(waiting).join('')}
         ${!ties.length && !reqs.length ? '<p class="setting-hint">Not tied to anyone or anywhere yet.</p>' : ''}
         ${ro || !free ? '' : `<div class="sp-bg-acts">
           ${canAsk ? `<button class="btn-secondary btn-sm" data-new-bg="${bg}">${escHtml(addLabel(bg, def))}</button>` : ''}
           <button class="btn-ghost btn-sm" data-link-bg="${bg}">${def?.shape === 'feature' ? 'Keep it at a place…' : def?.shape === 'place' ? 'A place you know…' : 'Someone you know…'}</button></div>`}
       </div>`;
     };
+    // People and places in the character's life that aren't a Background
+    const links = d.links || [], freeReqs = (d.requests || []).filter(r => r.kind !== 'edit' && !r.content.background && r.status !== 'approved');
+    const life = `<section class="sp-section sp-life">
+      <div class="sp-section-head"><h3>People and places in your life</h3></div>
+      <p class="setting-hint">Family, friends, rivals, home, a favourite bar: anyone or anywhere that matters to ${escHtml(d.character.name)} without being a Background.
+        ${mode === 'off' ? 'You can link to people and places you know.' : 'New ones go to the Storyteller like the rest.'}</p>
+      ${links.map(l => { const m = mine.get(l.cast_id ? 'cast:' + l.cast_id : l.place_id ? 'place:' + l.place_id : 'faction:' + l.faction_id); return `<div class="sp-tie sp-link">
+        <span><strong>${escHtml(BgWeb.linkLabel(l.kind))}</strong>: ${escHtml(l.target_name)}${l.note ? ` <span class="setting-hint" style="display:inline">${escHtml(l.note)}</span>` : ''}
+          ${l.shown ? '' : ' <span class="setting-badge" title="Only you and the Storyteller see this">Hidden</span>'}</span>
+        <span>${page(m)}${details(m)}${ro ? '' : `<button class="btn-ghost btn-sm" data-edit-link="${l.id}">Link…</button>`}</span></div>`; }).join('')}
+      ${freeReqs.map(waiting).join('')}
+      ${!links.length && !freeReqs.length ? '<p class="setting-hint">No one yet.</p>' : ''}
+      ${ro ? '' : `<div class="sp-bg-acts">
+        ${ask ? '<button class="btn-secondary btn-sm" data-new-free="person">+ Someone in your life</button> <button class="btn-secondary btn-sm" data-new-free="place">+ A place of your own</button>' : ''}
+        <button class="btn-ghost btn-sm" data-new-link>Someone or somewhere you know…</button></div>`}
+    </section>`;
     const web = bgs.filter(([bg]) => BgWeb.def(bg)), other = bgs.filter(([bg]) => !BgWeb.def(bg));
-    return `<section class="sp-section">
+    return `${bgs.length ? `<section class="sp-section">
         <div class="sp-section-head"><h3>Your Backgrounds</h3>${ro ? '' : '<button class="btn-ghost btn-sm" id="sp-add-tie">+ Tie a Background</button>'}</div>
         <p class="setting-hint">${mode === 'off' ? 'The Storyteller has turned off adding new people and places here. You can still tie your Backgrounds to ones you know.'
           : mode === 'auto' ? 'Name the people, groups and places your Backgrounds bring: they join the Web at once.'
           : 'Name the people, groups and places your Backgrounds bring. Each goes to the Storyteller to approve, then joins the Web.'}
-          Everyone in the chronicle sees what you add unless you hide it. Tied dots can be threatened by what happens in the city.</p>
-        <div class="sp-bg-cards">${web.map(card).join('')}</div>
-      </section>
+          Everyone in the chronicle sees what you add unless you hide it${d.world_id ? ', and it gets a page in the world’s encyclopedia with what others could know' : ''}. Tied dots can be threatened by what happens in the city.</p>
+        ${web.length ? `<div class="sp-bg-cards">${web.map(card).join('')}</div>` : '<p class="setting-hint">None of your Backgrounds bring people or places.</p>'}
+      </section>` : ''}
+      ${life}
       ${other.length ? `<section class="sp-section"><h3>Other ties</h3><p class="setting-hint">Resources, Influence and the like can be tied to factions and people you know.</p>
         <div class="sp-bg-cards">${other.map(card).join('')}</div></section>` : ''}`;
   },
@@ -245,8 +291,15 @@ const SettingPlayer = {
     $$('[data-edit-tie]').forEach(b => b.addEventListener('click', () => this._editTie(+b.dataset.editTie)));
     $$('[data-link-bg]').forEach(b => b.addEventListener('click', () => this._editTie(null, { background: b.dataset.linkBg })));
     $$('[data-new-bg]').forEach(b => b.addEventListener('click', () => this._editRequest(b.dataset.newBg, null)));
+    $$('[data-new-free]').forEach(b => b.addEventListener('click', () => this._editRequest('', null, b.dataset.newFree)));
+    $$('[data-new-link]').forEach(b => b.addEventListener('click', () => this._editLink(null)));
+    $$('[data-edit-link]').forEach(b => b.addEventListener('click', () => this._editLink(this._d.links.find(l => l.id === +b.dataset.editLink))));
+    $$('[data-mine]').forEach(b => b.addEventListener('click', () => this._editMine(this._d.mine.find(m => m.key === b.dataset.mine), null)));
+    $$('[data-page]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); App.showEncyclopedia({ world: this._d.world_id, entry: a.dataset.page }); }));
     $$('[data-edit-request]').forEach(b => b.addEventListener('click', () => {
-      const r = this._d.requests.find(x => x.id === +b.dataset.editRequest); if (r) this._editRequest(r.content.background, r);
+      const r = this._d.requests.find(x => x.id === +b.dataset.editRequest); if (!r) return;
+      if (r.kind === 'edit') this._editMine(this._d.mine.find(m => m.key === r.content.target), r);
+      else this._editRequest(r.content.background, r, r.content.shape);
     }));
     $$('[data-withdraw-request]').forEach(b => b.addEventListener('click', () => {
       if (!confirm('Withdraw this request?')) return;
@@ -254,26 +307,35 @@ const SettingPlayer = {
         .catch(err => toast(err.message, 'error'));
     }));
   },
-  // Name someone or somewhere a Background brings: a request to the Storyteller
-  // (or added at once when the chronicle allows it)
-  _editRequest(bg, r) {
-    const d = this._d, def = BgWeb.def(bg), v = r ? r.content : { dots: Math.max(1, this._free(bg)), line: 'mortal', hidden: false };
-    const max = (r ? r.content.dots : 0) + this._free(bg);
+  _lineSelect(id, cur) {
     const lines = (typeof SettingData !== 'undefined' && SettingData.LINE_ORDER) ? SettingData.LINE_ORDER : ['mortal'];
-    const lineLabel = l => SettingData?.LINES?.[l]?.label || l;
+    return `<select class="form-input" id="${id}">${lines.map(l => `<option value="${l}"${l === (cur || 'mortal') ? ' selected' : ''}>${escHtml(SettingData?.LINES?.[l]?.label || l)}</option>`).join('')}</select>`;
+  },
+  // Name someone or somewhere a Background brings, or (bg '') someone or
+  // somewhere in the character's life: a request to the Storyteller (or added
+  // at once when the chronicle allows it)
+  _editRequest(bg, r, shape) {
+    const d = this._d, v = r ? r.content : { dots: bg ? Math.max(1, this._free(bg)) : 0, line: 'mortal', hidden: false, link: shape === 'place' ? 'home' : 'friend' };
+    const def = bg ? BgWeb.def(bg) : shape === 'place'
+      ? { shape: 'place', kind: 'Place', hint: 'your flat, the diner where you think' }
+      : { shape: 'person', who: 'someone in your life', hint: 'a sister in Evanston, an old army buddy' };
+    const max = (r ? r.content.dots : 0) + (bg ? this._free(bg) : 0);
     const noun = def.shape === 'person' ? def.who.replace(/^(an?|your) /, '') : def.shape === 'group' ? def.label.toLowerCase() : def.kind.toLowerCase();
     const groupNote = () => {
       const n = +($('#rq-dots')?.value || v.dots), size = BgWeb.groupSize(bg, n), stubs = BgWeb.stubCount(bg, n);
       return `Makes your ${escHtml(def.label)} with ${stubs} member${stubs === 1 ? '' : 's'} to name later${size > stubs ? ` (${size} in all)` : ''}.`;
     };
     const auto = d.bg_web === 'auto';
-    SettingUI._modal(r ? `Edit: ${r.content.name}` : `${def.shape === 'person' ? 'Name' : 'Describe'} ${def.shape === 'person' ? def.who : `your ${noun}`}`, `
+    const title = r ? `Edit: ${r.content.name}` : !bg ? (def.shape === 'place' ? 'A place of your own' : 'Someone in your life')
+      : `${def.shape === 'person' ? 'Name' : 'Describe'} ${def.shape === 'person' ? def.who : `your ${noun}`}`;
+    SettingUI._modal(title, `
       <div class="setting-form-grid">
         <label>Name<input class="form-input" id="rq-name" maxlength="120" value="${escHtml(v.name || '')}" placeholder="${escHtml(def.hint || '')}"></label>
-        <label>Dots<select class="form-input" id="rq-dots">${Array.from({ length: Math.max(1, max) }, (_, i) => i + 1).map(n => `<option value="${n}"${n === v.dots ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+        ${bg ? `<label>Dots<select class="form-input" id="rq-dots">${Array.from({ length: Math.max(1, max) }, (_, i) => i + 1).map(n => `<option value="${n}"${n === v.dots ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`
+          : `<label>To ${escHtml(d.character.name)}, ${def.shape === 'place' ? 'it is' : 'they are'}<select class="form-input" id="rq-link">${Object.entries(BgWeb.LINK_KINDS[def.shape]).map(([k, l]) => `<option value="${k}"${k === v.link ? ' selected' : ''}>${escHtml(l)}</option>`).join('')}</select></label>`}
         ${def.shape === 'person' ? `<label>Who are they?<input class="form-input" id="rq-role" maxlength="120" value="${escHtml(v.role || '')}" placeholder="${escHtml(def.hint || '')}"></label>` : ''}
         ${def.shape === 'place' ? `<label>Kind of place<input class="form-input" id="rq-kind" maxlength="60" value="${escHtml(v.kind || def.kind)}"></label>` : ''}
-        <label>What are they?<select class="form-input" id="rq-line">${lines.map(l => `<option value="${l}"${l === (v.line || 'mortal') ? ' selected' : ''}>${escHtml(lineLabel(l))}</option>`).join('')}</select></label>
+        <label>What are they?${this._lineSelect('rq-line', v.line)}</label>
       </div>
       ${def.shape === 'group' ? `<p class="setting-hint" id="rq-group">${groupNote()}</p>` : ''}
       <label class="setting-block">What others could know<textarea class="form-input" id="rq-public" rows="3" maxlength="4000" placeholder="What another character might know or find out.">${escHtml(v.public_text || '')}</textarea></label>
@@ -281,8 +343,9 @@ const SettingPlayer = {
       <label class="setting-check"><input type="checkbox" id="rq-hidden"${v.hidden ? ' checked' : ''}> Keep this hidden from the other players</label>
       <p class="setting-hint">${auto ? 'This joins the Web as soon as you save it.' : 'The Storyteller approves it before it joins the Web, and may adjust it.'}</p>`,
     () => {
-      const body = { character_id: d.character.id, background: bg, name: $('#rq-name').value, dots: +$('#rq-dots').value, line: $('#rq-line').value,
+      const body = { character_id: d.character.id, background: bg, name: $('#rq-name').value, line: $('#rq-line').value,
         public_text: $('#rq-public').value, notes: $('#rq-notes').value, hidden: $('#rq-hidden').checked };
+      if (bg) body.dots = +$('#rq-dots').value; else { body.shape = def.shape; body.link = $('#rq-link').value; }
       if ($('#rq-role')) body.role = $('#rq-role').value;
       if ($('#rq-kind')) body.kind = $('#rq-kind').value;
       if (!body.name.trim()) { toast('Give it a name.', 'error'); return false; }
@@ -292,6 +355,70 @@ const SettingPlayer = {
     }, r ? 'Save' : auto ? 'Add to the Web' : 'Send to the Storyteller', 'btn-primary');
     $('#rq-dots')?.addEventListener('change', () => { const g = $('#rq-group'); if (g) g.innerHTML = groupNote(); });
     $('#rq-name').focus();
+  },
+  // Flesh out or change something the character brought in: name a group's
+  // faceless member, or update a person's or place's details
+  _editMine(m, r) {
+    if (!m) return;
+    const d = this._d, v = r ? r.content : { name: m.stub ? '' : m.name, role: m.stub ? '' : m.role, kind: m.place_kind, line: m.line, public_text: m.public_text, notes: m.notes };
+    const auto = d.bg_web === 'auto';
+    SettingUI._modal(m.stub ? `Name ${m.name}` : `${m.name}: details`, `
+      <div class="setting-form-grid">
+        <label>Name<input class="form-input" id="rm-name" maxlength="120" value="${escHtml(v.name || '')}" placeholder="${escHtml(m.stub ? m.name : '')}"></label>
+        ${m.kind === 'cast' ? `<label>Who are they?<input class="form-input" id="rm-role" maxlength="120" value="${escHtml(v.role || '')}"></label>` : ''}
+        ${m.kind === 'place' ? `<label>Kind of place<input class="form-input" id="rm-kind" maxlength="60" value="${escHtml(v.kind || '')}"></label>` : ''}
+        <label>What are they?${this._lineSelect('rm-line', v.line)}</label>
+      </div>
+      <label class="setting-block">What others could know<textarea class="form-input" id="rm-public" rows="3" maxlength="4000">${escHtml(v.public_text || '')}</textarea></label>
+      <label class="setting-block">Private notes<textarea class="form-input" id="rm-notes" rows="3" maxlength="4000" placeholder="Only you and the Storyteller see these.">${escHtml(v.notes || '')}</textarea></label>
+      <p class="setting-hint">${auto ? 'The change is made as soon as you save it.' : 'The Storyteller approves the change, and may adjust it.'}${d.world_id && m.shown ? ' The encyclopedia page follows the name and what others could know.' : ''}</p>`,
+    () => {
+      const body = { character_id: d.character.id, target: m.key, name: $('#rm-name').value, line: $('#rm-line').value, public_text: $('#rm-public').value, notes: $('#rm-notes').value };
+      if ($('#rm-role')) body.role = $('#rm-role').value;
+      if ($('#rm-kind')) body.kind = $('#rm-kind').value;
+      if (!body.name.trim()) { toast('Give it a name.', 'error'); return false; }
+      $('#modal-confirm').disabled = true;
+      return r ? this._save('PUT', `${this._base()}/requests/${r.id}`, body, 'Request saved')
+        : this._save('POST', `${this._base()}/requests`, body, auto ? 'Saved' : 'Sent to the Storyteller');
+    }, r ? 'Save' : auto ? 'Save' : 'Send to the Storyteller', 'btn-primary');
+    $('#rm-name').focus();
+  },
+  // Link to someone or somewhere the character knows: a friend, a rival, home
+  _editLink(l) {
+    const d = this._d;
+    const opt = (k, x) => `<option value="${k}:${x.id}"${l && l[k + '_id'] === x.id ? ' selected' : ''}>${escHtml(x.name)}</option>`;
+    const kindsFor = t => BgWeb.LINK_KINDS[t === 'place' ? 'place' : 'person'];
+    const kindOpts = (t, cur) => Object.entries(kindsFor(t)).map(([k, lab]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${escHtml(lab)}</option>`).join('');
+    const cur = l ? (l.cast_id ? 'cast' : l.place_id ? 'place' : 'faction') : 'cast';
+    SettingUI._modal(l ? `${BgWeb.linkLabel(l.kind)}: ${l.target_name}` : 'Someone or somewhere you know', `
+      <div class="setting-form-grid">
+        <label>Who or where<select class="form-input" id="lk-target"${l ? ' disabled' : ''}>
+          ${d.cast.length ? `<optgroup label="People">${d.cast.map(k => opt('cast', k)).join('')}</optgroup>` : ''}
+          ${d.places.length ? `<optgroup label="Places">${d.places.map(p => opt('place', p)).join('')}</optgroup>` : ''}
+          ${d.factions.length ? `<optgroup label="Factions">${d.factions.map(f => opt('faction', f)).join('')}</optgroup>` : ''}
+        </select></label>
+        <label>To ${escHtml(d.character.name)}<select class="form-input" id="lk-kind">${kindOpts(cur, l?.kind || (cur === 'place' ? 'home' : 'friend'))}</select></label>
+      </div>
+      <label class="setting-block">Note<input class="form-input" id="lk-note" maxlength="300" value="${escHtml(l?.note || '')}" placeholder="Went to school together; owes you twenty dollars."></label>
+      <label class="setting-check"><input type="checkbox" id="lk-shown"${!l || l.shown ? ' checked' : ''}> Other players see this on their Web</label>
+      ${l ? '<p><button type="button" class="btn-danger btn-sm" id="lk-remove">Remove this link</button></p>' : ''}`,
+    () => {
+      const body = { character_id: d.character.id, kind: $('#lk-kind').value, note: $('#lk-note').value, shown: $('#lk-shown').checked };
+      if (!l) {
+        const [k, id] = String($('#lk-target').value || '').split(':');
+        if (!id) { toast('Choose who or where.', 'error'); return false; }
+        body[k + '_id'] = +id;
+      }
+      $('#modal-confirm').disabled = true;
+      return l ? this._save('PUT', `${this._base()}/links/${l.id}`, body, 'Link saved') : this._save('POST', `${this._base()}/links`, body, 'Linked');
+    }, l ? 'Save' : 'Link', 'btn-primary');
+    $('#lk-target')?.addEventListener('change', e => { const t = String(e.target.value).split(':')[0]; $('#lk-kind').innerHTML = kindOpts(t, t === 'place' ? 'home' : 'friend'); });
+    if (!l) { const t = String($('#lk-target')?.value || '').split(':')[0]; if (t && t !== cur) $('#lk-kind').innerHTML = kindOpts(t, t === 'place' ? 'home' : 'friend'); }
+    $('#lk-remove')?.addEventListener('click', () => {
+      if (!confirm('Remove this link?')) return;
+      this._api('DELETE', `${this._base()}/links/${l.id}`).then(async () => { App.closeModal(); await this._reload(); this._render(); toast('Removed'); })
+        .catch(err => toast(err.message, 'error'));
+    });
   },
 
   _traitPicker(selected) {
