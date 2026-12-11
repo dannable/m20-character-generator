@@ -132,7 +132,7 @@ const SettingData = {
   loadTemplates() {
     if (this._templates) return Promise.resolve(this._templates);
     if (!this._loading) {
-      this._loading = fetch('/data/setting-templates.json?v=3')
+      this._loading = fetch('/data/setting-templates.json?v=4')
         .then(r => { if (!r.ok) throw new Error('Could not load faction templates'); return r.json(); })
         .then(d => { this._templates = d; return d; })
         .catch(e => { this._loading = null; throw e; });
