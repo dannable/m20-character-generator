@@ -1637,6 +1637,9 @@ db.exec(`
 // A tie other players may see on their Web (made by Backgrounds on the Web and
 // not hidden). Older ties stay private to their character.
 try { db.exec('ALTER TABLE character_ties ADD COLUMN shown INTEGER NOT NULL DEFAULT 0'); } catch {}
+// A personal Web: a setting a player owns for one character who plays in no
+// chronicle's setting (BACKGROUNDS-WEB-PLAN phase 3)
+try { db.exec('ALTER TABLE settings ADD COLUMN character_id INTEGER REFERENCES characters(id) ON DELETE SET NULL'); } catch {}
 // People and places in a character's life that aren't a Background (a friend,
 // a rival, home): no dots, just how they're connected. Drawn on the Web.
 db.exec(`

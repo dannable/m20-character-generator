@@ -205,10 +205,16 @@ function apply(r, edits = {}, deciderId = null, auto = false) {
       out.faction_id = insert('setting_factions', { setting_id: sid, ...f.value });
       reveal(sid, 'faction', out.faction_id, who);
       out.stub_ids = [];
+      // Members named already (brought in from a personal Web) keep their names
+      const named = (Array.isArray(c.members) ? c.members : []).slice(0, stubs);
+      out.named = [];
       for (let i = 1; i <= stubs; i++) {
-        const k = S.sanitizeCast({ name: `${d.member} ${i}`, line: c.line, role: d.member });
+        const m = named[i - 1];
+        const k = S.sanitizeCast(m ? { name: str(m.name, LIMIT.name) || `${d.member} ${i}`, line: line(m.line || c.line), role: str(m.role, LIMIT.role) || d.member,
+          public_text: str(m.public_text, LIMIT.text), notes: str(m.notes, LIMIT.text) } : { name: `${d.member} ${i}`, line: c.line, role: d.member });
         const id = insert('setting_cast', { setting_id: sid, ...k.value, faction_id: out.faction_id });
         out.stub_ids.push(id);
+        if (m) out.named.push(id);
         reveal(sid, 'cast', id, who);
       }
     } else if (r.kind === 'place') {
@@ -285,4 +291,41 @@ function setShown(table, row, shown, author) {
   }
 }
 
-module.exports = { sanitize, reserved, overBudget, apply, setShown, owned, mineOut, pagesFor, syncPage, out, forSetting, forCharacter };
+// ── A personal Web, brought into a chronicle (phase 3) ───────────────────────
+// What the character's Backgrounds and links point at in their personal Web
+// `ps`, as request bodies for the chronicle's setting `sid`. Each says where
+// it came from ('<ps>:tie:<id>' or '<ps>:link:<id>'), whether it was sent already, or why it
+// can't go (a Library at a place, Resources tied to a faction).
+function personalItems(ch, ps, sid) {
+  const sent = new Set(db.prepare("SELECT content FROM setting_requests WHERE setting_id = ? AND character_id = ? AND status IN ('open', 'approved')")
+    .all(sid, ch.id).map(r => parse(r.content, {}).from).filter(Boolean));
+  const row = (kind, id) => id ? db.prepare(`SELECT * FROM ${TABLE[kind]} WHERE id = ? AND setting_id = ?`).get(id, ps.id) : null;
+  const target = t => t.cast_id ? ['cast', row('cast', t.cast_id)] : t.place_id ? ['place', row('place', t.place_id)] : t.faction_id ? ['faction', row('faction', t.faction_id)] : [null, null];
+  const items = [];
+  const push = (src, item) => { const from = `${ps.id}:${src}`; items.push({ ...item, from, sent: sent.has(from) }); };
+  const fields = (kind, r) => ({ name: r.name, line: r.line, public_text: r.public_text || '', notes: r.notes || '',
+    ...(kind === 'cast' ? { role: r.role || '' } : {}), ...(kind === 'place' ? { kind: r.kind || '' } : {}) });
+  for (const t of db.prepare('SELECT * FROM character_ties WHERE character_id = ? AND setting_id = ? ORDER BY id').all(ch.id, ps.id)) {
+    const [kind, r] = target(t); if (!r) continue;
+    const d = BgWeb.def(t.background), want = d && { person: 'cast', place: 'place', group: 'faction' }[d.shape];
+    const base = { name: r.name, body: { background: t.background, dots: t.dots, hidden: !t.shown, ...fields(kind, r) } };
+    if (!want || want !== kind) { push('tie:' + t.id, { ...base, skip: d?.shape === 'feature' ? `${d.label} is kept at a place: tie it there once the place is in.` : `${SettingDowntimeLabel(t.background)} tied to ${r.name} can’t come in as a request; tie it again here.` }); continue; }
+    const item = { ...base };
+    if (kind === 'faction') {
+      // The group's named members come along; the faceless ones are made fresh
+      const stub = new RegExp(`^${d.member} \\d+$`);
+      item.members = db.prepare('SELECT * FROM setting_cast WHERE faction_id = ? AND setting_id = ? ORDER BY id').all(r.id, ps.id)
+        .filter(k => !stub.test(k.name)).map(k => fields('cast', k));
+    }
+    push('tie:' + t.id, item);
+  }
+  for (const l of db.prepare('SELECT * FROM character_links WHERE character_id = ? AND setting_id = ? ORDER BY id').all(ch.id, ps.id)) {
+    const [kind, r] = target(l); if (!r) continue;
+    if (kind === 'faction') { push('link:' + l.id, { name: r.name, skip: `A link to a faction can’t come in as a request; link it again here.` }); continue; }
+    push('link:' + l.id, { name: r.name, body: { shape: kind === 'place' ? 'place' : 'person', link: l.kind, hidden: !l.shown, ...fields(kind, r) } });
+  }
+  return items;
+}
+const SettingDowntimeLabel = bg => require('../public/js/setting-downtime').TIE_BACKGROUNDS[bg] || bg;
+
+module.exports = { personalItems, sanitize, reserved, overBudget, apply, setShown, owned, mineOut, pagesFor, syncPage, out, forSetting, forCharacter };

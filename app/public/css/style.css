@@ -10635,6 +10635,10 @@ details.setting-table-group > summary::-webkit-details-marker { display: none; }
   border-radius: var(--radius-sm); padding: .5rem .8rem; margin-bottom: .75rem; }
 .setting-player-banner .sp-banner-acts { margin-left: auto; display: flex; gap: .4rem; }
 .setting-player-banner .sp-banner-bg { display: block; margin-top: .15rem; }
+.sp-personal-note { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+.sp-personal-note .btn-sm { margin-left: auto; }
+.sp-skipped { margin: .4rem 0 0 1.1rem; font-size: .9rem; }
+.sp-skipped li { margin: .25rem 0; }
 .setting-player h3 { margin: 1rem 0 .4rem; }
 .setting-empty { color: var(--text-mid); max-width: 42rem; }
 .sp-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: .7rem; }
