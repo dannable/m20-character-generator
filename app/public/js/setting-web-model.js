@@ -39,10 +39,10 @@ const WebModel = {
     standing:  'Faction standing',
     structure: 'Membership and holdings',
   },
-  KINDS: { faction: 'Faction', cast: 'NPC', place: 'Place', thread: 'Thread', pc: 'Player character' },
+  KINDS: { faction: 'Faction', cast: 'NPC', place: 'Place', thread: 'Thread', pc: 'Player character', cabal: 'Cabal' },
   THREAD_KINDS: { plot: 'Plot', quest: 'Quest', secret: 'Secret', mystery: 'Mystery', prophecy: 'Prophecy', threat: 'Threat', rumour: 'Rumour' },
   THREAD_STATUS: { open: 'Open', dormant: 'Dormant', resolved: 'Resolved' },
-  SIZE: { faction: [236, 62], cast: [204, 56], place: [204, 56], thread: [204, 52], pc: [204, 56] },
+  SIZE: { faction: [236, 62], cast: [204, 56], place: [204, 56], thread: [204, 52], pc: [204, 56], cabal: [236, 62] },
   // A card's size: the one the Storyteller dragged it to (kept with its position), else its kind's
   sizeOf(n, p) { return n.size ? n.size : p && p.w > 0 && p.h > 0 ? [p.w, p.h] : this.SIZE[n.kind]; },
   GHOST: [184, 46],
@@ -59,6 +59,7 @@ const WebModel = {
     for (const p of d.places || []) nodes.push({ key: K('place', p.id), kind: 'place', id: p.id, name: p.name, sub: p.kind || 'Place', line: p.line, tags: tagsOf(p), gone: false, status: '' });
     for (const t of d.threads || []) nodes.push({ key: K('thread', t.id), kind: 'thread', id: t.id, name: t.name, sub: this.THREAD_KINDS[t.kind] || 'Thread', line: '', tags: tagsOf(t), gone: t.status === 'resolved', status: t.status === 'open' ? '' : t.status });
     for (const p of d.players?.pcs || []) nodes.push({ key: K('pc', p.id), kind: 'pc', id: p.id, name: p.name, sub: 'Player character', line: '', tags: [], gone: false, status: '' });
+    for (const c of d.players?.cabals || []) nodes.push({ key: K('cabal', c.id), kind: 'cabal', id: c.id, name: c.name, sub: `Cabal of ${c.members.length}`, line: '', tags: [], gone: false, status: '' });
     const have = new Set(nodes.map(n => n.key));
     const add = e => { if (have.has(e.a) && have.has(e.b) && e.a !== e.b) edges.push(e); };
 
@@ -89,6 +90,15 @@ const WebModel = {
       const target = t.cast_id ? K('cast', t.cast_id) : t.faction_id ? K('faction', t.faction_id) : t.place_id ? K('place', t.place_id) : null;
       if (target) add({ key: `M:tie:${t.id}`, src: 'structure', a: K('pc', t.character_id), b: target, cat: 'structure', type: 'tie', directed: true,
         strength: t.dots || 1, hidden: false, label: `${this._bgName(t.background)} ${'•'.repeat(Math.min(5, t.dots || 1))}`, ref: { owner: K('pc', t.character_id), field: 'tie' } });
+    }
+    // A cabal's members belong to it, and are allied with each other
+    for (const c of d.players?.cabals || []) {
+      const ck = K('cabal', c.id), ref = { owner: ck, field: 'cabal' };
+      for (const m of c.members) add({ key: `M:cabal:${c.id}:${m}`, src: 'structure', a: K('pc', m), b: ck, cat: 'structure', type: 'member', directed: true, strength: 2, hidden: false, label: 'Cabal', ref });
+      for (let i = 0; i < c.members.length; i++) for (let j = i + 1; j < c.members.length; j++) {
+        add({ key: `M:cabal-ally:${c.id}:${c.members[i]}:${c.members[j]}`, src: 'structure', a: K('pc', c.members[i]), b: K('pc', c.members[j]), cat: 'alliance', type: 'cabal-ally',
+          directed: false, strength: 3, hidden: false, label: 'Allies', ref });
+      }
     }
     return { nodes, edges, byKey: new Map(nodes.map(n => [n.key, n])) };
   },
@@ -131,7 +141,7 @@ const WebModel = {
   phrase(e, outward) {
     if (e.src === 'standing') return (e.value > 0 ? 'on good terms with' : 'at odds with');
     if (e.src === 'structure') {
-      const P = { leads: ['leads', 'is led by'], member: ['belongs to', 'counts among its own'], holds: ['holds', 'is held by'], contests: ['contests', 'is contested by'], tie: ['has a Background tie to', 'is tied to'] }[e.type] || ['is linked to', 'is linked to'];
+      const P = { leads: ['leads', 'is led by'], member: ['belongs to', 'counts among its own'], holds: ['holds', 'is held by'], contests: ['contests', 'is contested by'], tie: ['has a Background tie to', 'is tied to'], 'cabal-ally': ['is allied, in their cabal, with', 'is allied, in their cabal, with'] }[e.type] || ['is linked to', 'is linked to'];
       return outward ? P[0] : P[1];
     }
     const t = this.TYPES[e.type] || this.TYPES.neutral;
@@ -166,6 +176,7 @@ const WebModel = {
     for (const p of d.places || []) homes.set(K('place', p.id), pick(K('place', p.id), ownerHome(p.controller_id)));
     for (const t of d.threads || []) homes.set(K('thread', t.id), pick(K('thread', t.id), ''));
     for (const p of d.players?.pcs || []) homes.set(K('pc', p.id), '');
+    for (const c of d.players?.cabals || []) homes.set(K('cabal', c.id), '');
     return homes;
   },
   // The maps from the city down to this one: ['', 'faction:3', 'faction:9']

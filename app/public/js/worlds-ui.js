@@ -340,6 +340,8 @@ const Worlds = {
       case 'setting-in': return `${who} ${d.created ? 'started' : 'brought in'} the setting ${escHtml(d.name)}`;
       case 'setting-out': return `${who} took out the setting ${escHtml(d.name)}`;
       case 'join-link': return `${who} ${d.change === 'new' ? 'made a new join link' : d.change === 'off' ? 'turned the join link off' : 'turned the join link on'}`;
+      case 'cabal-new': return `${who} founded the cabal ${escHtml(d.name)}`;
+      case 'cabal-removed': return `${who} disbanded the cabal ${escHtml(d.name)}`;
       case 'archived': return `${who} archived the world`;
       case 'unarchived': return `${who} unarchived the world`;
       case 'wiki-edit': return `${who} edited ${this._pageLink(l)}`;
@@ -420,6 +422,7 @@ const Worlds = {
                 ${approver ? '<button class="btn-ghost btn-sm" id="world-bring-chron">＋ Bring a chronicle in</button>' : ''}</div>
               ${chron ? `<div class="chronicle-card-grid">${chron}</div>` : '<p class="chronicle-empty-state">No chronicles in this world yet.</p>'}
             </section>
+            <section class="world-section" id="world-cabals" aria-labelledby="world-cabal-h"></section>
             <section class="world-section" aria-labelledby="world-set-h">
               <div class="world-section-head"><h3 id="world-set-h" class="world-h">Settings</h3>
                 ${approver ? '<button class="btn-ghost btn-sm" id="world-bring-setting">＋ Bring a setting in</button>' : ''}</div>
@@ -455,6 +458,7 @@ const Worlds = {
         </div>
       </div>`;
     this._wire();
+    Cabals.attachWorld(w.id);
   },
 
   _wire() {

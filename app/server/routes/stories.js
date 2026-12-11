@@ -5,6 +5,7 @@ const express = require('express');
 const db = require('../db');
 const ST = require('../storytellers');
 const S = require('../stories');
+const Cabals = require('../cabals');
 
 const router = express.Router();
 const fail = (res, err) => { console.error(err); res.status(500).json({ error: 'Internal server error' }); };
@@ -75,8 +76,13 @@ router.post('/:id/stories', (req, res) => {
   try {
     const a = access(req, res, { write: true }); if (!a) return;
     const r = S.clean('story', req.body || {}, null, a.c, req.session.userId); if (r.error) return res.status(400).json({ error: r.error });
-    const id = Number(db.prepare('INSERT INTO stories (chronicle_id, title, sort) VALUES (?, ?, ?)').run(a.c.id, r.value.title, nextSort('stories', 'chronicle_id', a.c.id)).lastInsertRowid);
-    const { title, ...rest } = r.value; update('stories', id, rest);
+    let id;
+    const bad = db.transaction(() => {
+      id = Number(db.prepare('INSERT INTO stories (chronicle_id, title, sort) VALUES (?, ?, ?)').run(a.c.id, r.value.title, nextSort('stories', 'chronicle_id', a.c.id)).lastInsertRowid);
+      const { title, ...rest } = r.value; update('stories', id, rest);
+      if (req.body?.cabal_ids !== undefined) { const e = Cabals.setForStory(a.c.id, id, req.body.cabal_ids); if (e.error) throw Object.assign(new Error(e.error), { user: true }); }
+    });
+    try { bad(); } catch (e) { if (e.user) return res.status(400).json({ error: e.message }); throw e; }
     res.status(201).json({ id, ...out(req, a) });
   } catch (err) { fail(res, err); }
 });
@@ -85,6 +91,7 @@ router.put('/:id/stories/:sid', (req, res) => {
     const a = access(req, res, { write: true }); if (!a) return;
     const row = S.storyRow(a.c.id, parseInt(req.params.sid, 10)); if (!row) return res.status(404).json({ error: 'No such story.' });
     const r = S.clean('story', req.body || {}, row, a.c, req.session.userId); if (r.error) return res.status(400).json({ error: r.error });
+    if (req.body?.cabal_ids !== undefined) { const e = Cabals.setForStory(a.c.id, row.id, req.body.cabal_ids); if (e.error) return res.status(400).json({ error: e.error }); }
     update('stories', row.id, r.value);
     res.json(out(req, a));
   } catch (err) { fail(res, err); }

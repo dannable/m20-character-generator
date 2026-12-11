@@ -88,7 +88,7 @@ Object.assign(SettingUI, {
         ${t.edge.src === 'link' ? this._pips(t.edge.strength, 5) : ''}
       </li>`;
     const groups = [['link', 'Ties'], ['structure', 'Membership and holdings']];
-    const about = rec?.public_text || '';
+    const about = n.kind === 'cabal' ? (rec?.description || '') : (rec?.public_text || '');
     return `${this._webPanelHead(escHtml(n.name), `${n.line ? this._glyph(n.line) + ' ' : ''}${escHtml(WebModel.KINDS[n.kind])}${n.sub && n.sub !== WebModel.KINDS[n.kind] ? ' · ' + escHtml(n.sub) : ''}${n.status ? ' · ' + escHtml(n.status) : ''}`)}
       <div class="web-panel-body">
         ${pic ? `<div class="web-portrait-row"><div class="web-portrait"><img src="${escHtml(pic)}" alt="Portrait of ${escHtml(n.name)}"></div></div>` : ''}

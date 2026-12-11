@@ -138,7 +138,7 @@ Object.assign(SettingUI, {
     }).join('');
     return groups || `<p class="web-ph-none">Nothing matches “${escHtml(this._web.filter.q)}”.</p>`;
   },
-  _webGlyph(n) { return n.line ? (SettingData.LINES[n.line]?.glyph || '•') : n.kind === 'pc' ? '★' : n.kind === 'thread' ? '✧' : '•'; },
+  _webGlyph(n) { return n.line ? (SettingData.LINES[n.line]?.glyph || '•') : n.kind === 'pc' ? '★' : n.kind === 'cabal' ? '⁂' : n.kind === 'thread' ? '✧' : '•'; },
   _webPhoneBadge(n) {
     const pic = this._portraitUrl(n.kind, n.id);
     return `<span class="web-ph-badge" aria-hidden="true">${pic ? `<img src="${escHtml(pic)}" alt="">` : this._webGlyph(n)}</span>`;

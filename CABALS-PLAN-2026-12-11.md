@@ -1,0 +1,65 @@
+# Cabals, the chronicle map and linked story notes (2026-12-11)
+
+Asked 2026-12-11, after the stories work (STORIES-PLAN-2026-12-10, #105–#107):
+
+> We also need to add a layer of organization called the "cabal" which is a
+> group of Mage PCs. A cabal exists inside a world and gets brought into
+> chronicles and stories. The cabal should automatically populate in the web,
+> with all of the characters within it automatically set to "ally".
+>
+> Also, when sketching out a story, we shouldn't use the same web/map as the
+> setting. The chronicle map should be its own thing. Story notes should be
+> able to link to factions, npcs, and other elements in the text. editing the
+> text should offer autocomplete for those wiki elements.
+
+## Decisions
+
+- **On the Web** a cabal is its own node (like a faction). Its members belong
+  to it and are automatically allied with each other. Those ties come from
+  membership: they can't be edited or deleted on the map, only by changing
+  who is in the cabal.
+- **Storytellers only** manage cabals: the world's approvers and owners make
+  and change them; a chronicle's Storytellers (and the world's approvers)
+  bring them into the chronicle. Players read them.
+- **The chronicle map** is a filtered view of the setting's Web: what the
+  chronicle and its stories use, with its own layout. Edits still change the
+  setting.
+- **Story notes** link with `[[`: autocomplete offers the chronicle's map
+  elements (factions, NPCs, places, threads, player characters, cabals) and
+  the world's encyclopedia entries; a link opens what it names.
+
+## Phases (one PR each, against main)
+
+1. **Cabals.** Tables, a world's cabals (world page), a chronicle's cabals
+   (chronicle page), stories follow cabals, cabal nodes on the Web.
+2. **The chronicle map.** `/chronicles/:id/map`: the setting's Web filtered
+   to the chronicle's player characters and cabals and what its stories'
+   scenes use (places, NPCs, threads, and the factions they belong to), with
+   positions of its own.
+3. **Linked notes.** `[[` autocomplete in story, chapter and scene text, and
+   the links rendered and followed where the text is shown.
+
+## As built
+
+**Phase 1** (`feat/cabals`):
+- Tables `cabals` (world_id, name, description for players, notes for
+  Storytellers), `cabal_members`, `chronicle_cabals`, `story_cabals`.
+- `server/cabals.js`, `server/routes/cabals.js` under `/api`:
+  `/worlds/:wid/cabals` (GET for world members; POST, PUT, DELETE for
+  approvers and owners) and `/chronicles/:id/cabals` (GET for the
+  chronicle's Storytellers and players; PUT `{ cabal_ids }` for its
+  Storytellers and the world's approvers). Members must be player characters
+  in the world's chronicles. Taking a cabal out of a chronicle takes it out
+  of the chronicle's stories; deleting one also clears its map position.
+- Stories take `cabal_ids` (cabals of their chronicle); the stories tree and
+  the players' story so far carry them, and the chronicle's cabals.
+- The Web: `players.cabals` on the setting payload (cabals brought into a
+  chronicle played in the setting, and any with a member here), and on the
+  players' Web their own cabals. `WebModel` makes a `cabal` node, a
+  membership tie from each member and a `cabal-ally` tie (Bonds colour)
+  between each pair of members. Cabals can be placed (layout accepts the
+  kind) but not linked by hand (links still refuse it); no link handle,
+  their own panel.
+- Client: `js/cabals-ui.js` (world section, chronicle block, cabal form,
+  the Web panel); story form "Follows"; world log lines.
+- Tests: `tools/cabals-test.js`, `tools/cabals-ui-test.js`.

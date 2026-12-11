@@ -1536,6 +1536,36 @@ try { db.exec(`ALTER TABLE chronicles ADD COLUMN stories_ready INTEGER NOT NULL 
 try { db.exec(`ALTER TABLE scenes ADD COLUMN session_id INTEGER REFERENCES chronicle_sessions(id) ON DELETE SET NULL`); } catch {}
 try { db.exec(`ALTER TABLE scene_links ADD COLUMN chosen INTEGER NOT NULL DEFAULT 0`); } catch {}
 try { db.exec(`ALTER TABLE chronicle_sessions ADD COLUMN scene_id INTEGER`); } catch {}
+// Cabals (CABALS-PLAN-2026-12-11): groups of player characters in a world,
+// brought into chronicles and followed by stories
+db.exec(`
+  CREATE TABLE IF NOT EXISTS cabals (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    world_id    INTEGER NOT NULL REFERENCES worlds(id) ON DELETE CASCADE,
+    name        TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    notes       TEXT NOT NULL DEFAULT '',
+    created_by  INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    created_at  DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at  DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE INDEX IF NOT EXISTS idx_cabals_world ON cabals(world_id);
+  CREATE TABLE IF NOT EXISTS cabal_members (
+    cabal_id     INTEGER NOT NULL REFERENCES cabals(id) ON DELETE CASCADE,
+    character_id INTEGER NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+    PRIMARY KEY (cabal_id, character_id)
+  );
+  CREATE TABLE IF NOT EXISTS chronicle_cabals (
+    chronicle_id INTEGER NOT NULL REFERENCES chronicles(id) ON DELETE CASCADE,
+    cabal_id     INTEGER NOT NULL REFERENCES cabals(id) ON DELETE CASCADE,
+    PRIMARY KEY (chronicle_id, cabal_id)
+  );
+  CREATE TABLE IF NOT EXISTS story_cabals (
+    story_id INTEGER NOT NULL REFERENCES stories(id) ON DELETE CASCADE,
+    cabal_id INTEGER NOT NULL REFERENCES cabals(id) ON DELETE CASCADE,
+    PRIMARY KEY (story_id, cabal_id)
+  );
+`);
 {
   const todo = db.prepare(`SELECT c.id, c.name, c.is_active FROM chronicles c WHERE c.stories_ready = 0 AND EXISTS (SELECT 1 FROM chronicle_sessions s WHERE s.chronicle_id = c.id)
     AND NOT EXISTS (SELECT 1 FROM stories t WHERE t.chronicle_id = c.id)`).all();
