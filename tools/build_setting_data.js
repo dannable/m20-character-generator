@@ -34,7 +34,12 @@ const PREFER = {
   'decadenti': 'mage-technocracy-fallen',
   'red-question': 'vampire-sects',
   'black-spiral-dancers': 'werewolf-wyrm',
+  'gods-hammer': 'mage-technocracy-fallen', 'pipers': 'mage-technocracy-fallen',
 };
+// The same faction under two ids (one per slice): the first id becomes the
+// second. The winner lists the old id in former_ids, so settings made from the
+// old template still find it.
+const SAME = { 'hammer-security-response': 'gods-hammer', 'the-pipers': 'pipers' };
 const ALIAS = { independent: 'independents' };
 const ERA = {
   gangrel: {
@@ -75,6 +80,7 @@ function normFaction(f, slice, fileLine) {
       method: METHODS.includes(g.method) ? g.method : '', description: str(g.description),
     })).filter(g => g.title),
     allies: strArr(f.allies), enemies: strArr(f.enemies), page: str(f.page), slice,
+    ...(f.former_id ? { former_ids: [f.former_id] } : {}),
   };
 }
 
@@ -83,28 +89,43 @@ function build() {
   const byId = new Map();
   const placeTypes = [];
   const sources = [];
+  const overrides = [];
   for (const file of files) {
     const slice = file.replace(/\.json$/, '');
     const j = JSON.parse(fs.readFileSync(path.join(SRC, file), 'utf8'));
     const fileLine = LINES.includes(j.line) ? j.line : 'mortal';
     (j.sources || []).forEach(s => sources.push({ slice, book: str(s.book) }));
+    // A slice may revise another slice's factions field by field (applied
+    // once every slice is in, so the order of the files doesn't matter)
+    for (const o of j.overrides || []) if (o && o.id) overrides.push({ o, slice });
     for (const p of j.place_types || []) {
       placeTypes.push({ id: p.id, name: str(p.name), line: fileLine, summary: str(p.summary), page: str(p.page) });
     }
     for (const raw of j.factions || []) {
       if (!raw || !raw.id) continue;
-      const f = normFaction(raw, slice, fileLine);
+      const f = normFaction(SAME[raw.id] ? { ...raw, id: SAME[raw.id], former_id: raw.id } : raw, slice, fileLine);
       const prev = byId.get(f.id);
       if (!prev) { byId.set(f.id, f); continue; }
       const winner = PREFER[f.id] === slice ? f : PREFER[f.id] === prev.slice ? prev : prev;
       const loser = winner === f ? prev : f;
       if (!winner.goal_ideas.length) winner.goal_ideas = loser.goal_ideas;
       if (!winner.local_presence) winner.local_presence = loser.local_presence;
+      winner.former_ids = [...new Set([...(winner.former_ids || []), ...(loser.former_ids || [])])];
+      if (loser.page && winner.page && !winner.page.includes(loser.page)) winner.page = `${winner.page}; ${loser.page}`;
       byId.set(f.id, winner);
     }
   }
+  for (const { o, slice } of overrides) {
+    const f = byId.get(SAME[o.id] || o.id);
+    if (!f) { console.warn(`override for unknown faction ${o.id} (${slice})`); continue; }
+    const n = normFaction({ ...f, ...o, id: f.id, line: f.line }, f.slice, f.line);
+    for (const k of Object.keys(o)) if (k !== 'id' && k in n) f[k] = n[k];
+  }
   // Parents: repair aliases, drop dangling links
   for (const f of byId.values()) {
+    if (f.former_ids && !f.former_ids.length) delete f.former_ids;
+    if (f.parent && SAME[f.parent]) f.parent = SAME[f.parent];
+    f.allies = f.allies.map(x => SAME[x] || x); f.enemies = f.enemies.map(x => SAME[x] || x);
     if (f.parent && ALIAS[f.parent]) f.parent = ALIAS[f.parent];
     if (f.parent && !byId.has(f.parent)) f.parent = null;
     if (f.parent === f.id) f.parent = null;
