@@ -257,6 +257,7 @@ const Stories = {
     const f = this._chapter(id);
     if (!f) return this.open(this._cid);
     const { ch, story } = f;
+    const outline = this._olUseOutline();
     const name = sid => ch.scenes.find(x => x.id === sid)?.title || '?';
     const scene = (sc, i) => {
       const out = ch.links.filter(l => l.from === sc.id);
@@ -291,8 +292,13 @@ const Stories = {
           <button class="btn-primary btn-sm" id="scene-add">＋ Scene</button>
         </div>
       </div>
-      <h3 class="world-h">Scenes</h3>
-      ${ch.scenes.length ? `<ol class="scene-list">${ch.scenes.map(scene).join('')}</ol>` : '<p class="chronicle-empty-state">No scenes yet. Sketch them: where, who, what happens.</p>'}`);
+      <div class="ol-head"><h3 class="world-h">Scenes</h3>
+        ${window.innerWidth < 760 ? '' : `<div class="ol-switch" role="group" aria-label="Show the scenes as">
+          <button class="btn-ghost btn-sm${outline ? ' is-on' : ''}" data-chview="outline" aria-pressed="${outline}">Outline</button>
+          <button class="btn-ghost btn-sm${outline ? '' : ' is-on'}" data-chview="list" aria-pressed="${!outline}">List</button></div>`}</div>
+      ${outline ? this._olHTML(ch) : ch.scenes.length ? `<ol class="scene-list">${ch.scenes.map(scene).join('')}</ol>` : '<p class="chronicle-empty-state">No scenes yet. Sketch them: where, who, what happens.</p>'}`);
+    $$('[data-chview]').forEach(b => b.addEventListener('click', () => { localStorage.setItem('chapterView', b.dataset.chview); this._redraw(); }));
+    if (outline) { this._olRender(ch); this._olWire(ch); }
     $('#chapter-edit').addEventListener('click', () => this._chapterForm(story, ch));
     $('#scene-add').addEventListener('click', () => this._sceneForm(ch, null, { kind: 'scene' }));
     $('#scene-add-decision').addEventListener('click', () => this._sceneForm(ch, null, { kind: 'decision' }));
@@ -302,7 +308,7 @@ const Stories = {
     $$('[data-scene-move]').forEach(b => b.addEventListener('click', () => this._move(ch.scenes, +b.dataset.sceneMove, +b.dataset.dir, 'scenes')));
   },
 
-  async _sceneForm(ch, sc, { kind = 'scene', after = null } = {}) {
+  async _sceneForm(ch, sc, { kind = 'scene', after = null, at = null, y = null } = {}) {
     const k = sc?.kind || kind;
     const sid0 = sc ? sc.setting : ch.setting;
     let nodes;
@@ -323,8 +329,8 @@ const Stories = {
       <fieldset class="wiki-fieldset"><legend class="form-label">NPCs</legend>${checks('sf-cast', nodes.cast, (sc?.cast || []).map(c => c.id))}</fieldset>
       <fieldset class="wiki-fieldset"><legend class="form-label">Threads</legend>${checks('sf-thread', nodes.threads, (sc?.threads || []).map(t => t.id))}</fieldset>
       <div class="wiki-two">
-        <div class="form-group"><label class="form-label" for="sf-date">When <span class="form-hint">in game</span></label><input id="sf-date" type="date" class="form-input" value="${escHtml(sc?.at_date || ch.start_date || '')}"></div>
-        <div class="form-group"><label class="form-label" for="sf-time">Time</label><input id="sf-time" type="time" class="form-input" value="${escHtml(sc?.at_time || '')}"></div></div>
+        <div class="form-group"><label class="form-label" for="sf-date">When <span class="form-hint">in game</span></label><input id="sf-date" type="date" class="form-input" value="${escHtml(sc?.at_date || at?.date || ch.start_date || '')}"></div>
+        <div class="form-group"><label class="form-label" for="sf-time">Time</label><input id="sf-time" type="time" class="form-input" value="${escHtml(sc?.at_time || at?.time || '')}"></div></div>
       <div class="form-group"><label class="form-label" for="sf-len">Length <span class="form-hint">minutes, in game</span></label><input id="sf-len" type="number" min="0" class="form-input" value="${sc?.duration_min || ''}"></div>
       ${this._textFields({ public_text: sc?.public_text, notes: sc?.notes }, { players: 'What players learn', playersHint: 'players see this once the scene is played' })}
       ${sc && others.length ? `<fieldset class="wiki-fieldset"><legend class="form-label">${k === 'decision' ? 'Branches' : 'Leads to'}</legend>
@@ -345,6 +351,7 @@ const Stories = {
         body.thread_ids = $$('input[name="sf-thread"]:checked').map(x => +x.value);
       } else { body.place_id = null; body.cast_ids = []; body.thread_ids = []; }
       if (after) body.after = after;
+      if (!sc && y !== null) body.y = y;
       return this._do(sc ? 'PUT' : 'POST', sc ? `${this._base()}/scenes/${sc.id}` : `${this._base()}/chapters/${ch.id}/scenes`, body);
     }, { del: sc ? async () => confirm(`Delete the scene “${sc.title}”?`) && this._do('DELETE', `${this._base()}/scenes/${sc.id}`) : null });
     $('#sf-link-add')?.addEventListener('click', async () => {
