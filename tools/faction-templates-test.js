@@ -24,6 +24,13 @@ const sorc = kids('sorcerer-affiliations');
 for (const t of trads) ok(/LotT p/.test(t.page), `${t.name} cites Lore of the Traditions (${t.page})`);
 ok(by.get('akashic-wulong')?.parent === 'akashic-brotherhood' && by.get('new-horizon-council')?.parent === 'council-of-nine' && by.get('spirit-smiths')?.parent === 'ghost-wheel-society' && !by.has('acharne'),
   'LotT’s changes are in (Akashic Wūlóng, the New Horizon Council, the Spirit Smiths inside the Ghost Wheel, no Acharne)');
+// The other sides: every Methodology, cell, Craft and Nephandic group has its own detail
+const under = id => { const out = []; for (const k of kids(id)) out.push(k, ...under(k.id)); return out; };
+for (const root of ['technocratic-union', 'disparate-alliance', 'nephandi', 'marauders']) {
+  const thin = under(root).filter(f => !f.local_presence || !f.roles.length || f.goal_ideas_inherited);
+  ok(!thin.length, `everything under ${by.get(root).name} has local presence, roles and goals of its own${thin.length ? ': ' + thin.map(f => f.id).join(', ') : ''}`);
+}
+ok(by.get('navalon')?.parent === 'disparate-alliance' && kids('progenitors').length >= 10 && kids('marauders').length >= 3, 'TR, BotF and BoS groups are in (Progenitor divisions, Marauder groups; Navalon with the Disparates)');
 ok(by.get('house-shaea')?.summary && !/only its name/.test(by.get('house-shaea').summary), 'House Shaea is described');
 ok(by.get('sorcerer-affiliations')?.line === 'mage' && sorc.length >= 18, `the Sorcerer affiliations sit under one umbrella (${sorc.length})`);
 ok(by.get('thalhun')?.parent === 'the-star-council', 'the Thal’hun sit inside the Star Council');
