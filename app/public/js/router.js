@@ -98,6 +98,9 @@ const Router = {
       return true;
     }
     if ((m = p.match(/^\/chronicles\/(\d+)\/play$/)))    return await SessionUI.openPlayer(+m[1]), true;
+    if ((m = p.match(/^\/chronicles\/(\d+)\/stories$/)))  return await Stories.open(+m[1]), true;
+    if ((m = p.match(/^\/chronicles\/(\d+)\/stories\/(\d+)$/))) return await Stories.openStory(+m[1], +m[2]), true;
+    if ((m = p.match(/^\/chronicles\/(\d+)\/chapters\/(\d+)$/))) return await Stories.openChapter(+m[1], +m[2]), true;
     if ((m = p.match(/^\/chronicles\/(\d+)\/setting$/))) return await SettingPlayer.open(+m[1], +q.get('char') || null), true;
     if ((m = p.match(/^\/settings\/(\d+)$/)))         return await SettingUI.open(+m[1], { from: null, tab: q.get('tab') || undefined }), true;
     if ((m = p.match(/^\/settings\/(\d+)\/wizard$/))) return await SettingWizard.open(+m[1]), true;

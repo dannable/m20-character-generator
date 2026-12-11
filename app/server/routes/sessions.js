@@ -9,6 +9,7 @@ const Events  = require('../session-events');
 const Bot     = require('../discord-bot');
 const SettingRules = require('../setting');
 const Prep    = require('../session-prep');
+const Stories = require('../stories');
 const Init    = require('../session-initiative');
 
 const NOTE_KINDS = ['note', 'handout', 'scene'];
@@ -104,7 +105,7 @@ function dropMirror(note) {
 router.get('/:id/sessions', (req, res) => {
   try {
     const c = loadChronicle(req, res); if (!c) return;
-    res.json(db.prepare('SELECT * FROM chronicle_sessions WHERE chronicle_id = ? ORDER BY number DESC').all(c.id));
+    res.json(db.prepare('SELECT * FROM chronicle_sessions WHERE chronicle_id = ? ORDER BY number DESC').all(c.id).map(s => ({ ...s, chapter: Stories.sessionChapter(s.id) })));
   } catch (err) { fail(res, err); }
 });
 
@@ -118,11 +119,18 @@ router.post('/:id/sessions', (req, res) => {
     }
     const title = String(req.body?.title || '').trim().slice(0, 120);
     const num = (db.prepare('SELECT MAX(number) AS n FROM chronicle_sessions WHERE chronicle_id = ?').get(c.id).n || 0) + 1;
+    // The chapter it plays (STORIES-PLAN-2026-12-10): asked for, new, in progress or next
+    const chapter = Stories.chapterForSession(c, req.body || {});
+    if (chapter.error) return res.status(400).json({ error: chapter.error });
     // A session opens on the chronicle's in-game "today" (empty if the calendar is unset)
-    const id = db.prepare('INSERT INTO chronicle_sessions (chronicle_id, number, title, ingame_start) VALUES (?, ?, ?, ?)')
-      .run(c.id, num, title, settingNow(c)).lastInsertRowid;
+    const id = db.transaction(() => {
+      const sid = db.prepare('INSERT INTO chronicle_sessions (chronicle_id, number, title, ingame_start) VALUES (?, ?, ?, ?)')
+        .run(c.id, num, title, settingNow(c)).lastInsertRowid;
+      Stories.startChapter(c, chapter.id, sid);
+      return sid;
+    })();
     Prep.start(c.id, id);
-    const created = db.prepare('SELECT * FROM chronicle_sessions WHERE id = ?').get(id);
+    const created = { ...db.prepare('SELECT * FROM chronicle_sessions WHERE id = ?').get(id), chapter: Stories.sessionChapter(id) };
     Events.publish(c.id, 'session', { status: 'active', session: created });
     Bot.postSessionStart(c.id, created);
     res.status(201).json(created);
@@ -134,7 +142,7 @@ router.get('/:id/sessions/:sid', (req, res) => {
   try {
     const c = loadChronicle(req, res); if (!c) return;
     const s = loadSession(req, res, c); if (!s) return;
-    res.json({ session: { ...s, initiative: undefined }, initiative: Init.parse(s.initiative), roster: roster(c.id), notes: notesWithShares(s.id), rolls: listRolls(s.id, true), characters: rollCharacters(c.id),
+    res.json({ session: { ...s, initiative: undefined, chapter: Stories.sessionChapter(s.id) }, initiative: Init.parse(s.initiative), roster: roster(c.id), notes: notesWithShares(s.id), rolls: listRolls(s.id, true), characters: rollCharacters(c.id),
       setting_id: c.setting_id || null, nodes: Prep.list(c.id, s.id, c.setting_id) });
   } catch (err) { fail(res, err); }
 });
@@ -219,6 +227,8 @@ router.post('/:id/sessions/:sid/end', (req, res) => {
     const ingameEnd = s.ingame_end || settingNow(c);
     db.prepare("UPDATE chronicle_sessions SET status = 'ended', ended_at = CURRENT_TIMESTAMP, recap = ?, ingame_end = ? WHERE id = ?")
       .run(recap, ingameEnd, s.id);
+    // Its chapter is played, unless the Storyteller carries it on to next session
+    Stories.endChapter(s.id, req.body?.chapter_finished !== false);
     const ended = db.prepare('SELECT * FROM chronicle_sessions WHERE id = ?').get(s.id);
     Events.publish(c.id, 'session', { status: 'ended', session: ended });
     Bot.postSessionEnd(c.id, ended, db.prepare('SELECT COUNT(*) n FROM session_rolls WHERE session_id = ? AND hidden = 0 AND voided = 0').get(s.id).n);

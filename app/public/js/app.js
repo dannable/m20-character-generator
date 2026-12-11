@@ -2697,6 +2697,7 @@ const App = {
     // The admin character/chronicle lists widen the modal, reset to default
     const box = document.querySelector('.modal-box');
     if (box) { box.style.maxWidth = ''; box.classList.remove('setting-modal'); }
+    document.querySelector('.modal-footer .setting-modal-delete')?.remove();
   },
 };
 
@@ -5072,6 +5073,11 @@ const Chronicle = {
             ${isST && c.members.length ? RulesUI.panelHTML() : ''}
           </div>
           <div class="chronicle-detail-sidebar">
+            <div class="chronicle-join-block story-block">
+              <div class="chronicle-info-label">Stories</div>
+              <p class="chronicle-join-hint">${isST ? 'Story arcs, stories, chapters and scenes.' : 'What has happened so far.'}</p>
+              <button class="btn-secondary btn-sm" id="btn-open-stories" onclick="Stories.open(${c.id})">${isST ? 'Stories and scenes' : 'The story so far'}</button>
+            </div>
             ${isST ? SessionUI.cardHTML(c) : ''}
             ${isST && c.storytellers ? Transfers.storytellersHTML(c) : ''}
             ${isST && isActive ? DiscordCard.html() : ''}

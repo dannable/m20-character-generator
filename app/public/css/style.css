@@ -12776,3 +12776,53 @@ html.codex-overlay body { overflow: hidden; }
   .tl-search { max-width: none; flex: 1 1 100%; }
   .setting-elsewhere-list li { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Stories, chapters and scenes (STORIES-PLAN-2026-12-10) */
+.story-chip { display: inline-block; padding: .05rem .5rem; border: 1px solid var(--border-dim); border-radius: 999px; font-size: .75rem; color: var(--text-mid); vertical-align: middle; white-space: nowrap; }
+.story-chip-running, .story-chip-playing { border-color: var(--gold-dim); color: var(--gold-bright); }
+.story-chip-finished, .story-chip-played { color: var(--success); border-color: color-mix(in srgb, var(--success) 45%, transparent); }
+.story-chip-skipped { text-decoration: line-through; }
+.story-arc { margin: 1.2rem 0; }
+.story-arc-head { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.story-arc-head .world-h { margin: 0; }
+.story-summary { margin: .3rem 0 .5rem; color: var(--text-mid); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.story-kicker { margin: 0 0 .2rem; font-size: .85rem; color: var(--text-dim); }
+.story-notes { margin: .4rem 0; color: var(--text-mid); }
+.story-notes p { white-space: pre-wrap; margin: .3rem 0 0; }
+.story-list, .chapter-list, .scene-list { list-style: none; margin: .5rem 0 0; padding: 0; display: flex; flex-direction: column; gap: .45rem; }
+.story-row, .chapter-open { display: flex; flex-wrap: wrap; gap: .3rem .6rem; align-items: baseline; width: 100%; min-height: 44px; padding: .55rem .8rem; border: 1px solid var(--border-dim); border-radius: var(--radius-md); background: var(--bg-card); color: var(--text-bright); font: inherit; text-align: left; cursor: pointer; }
+.story-row:hover, .chapter-open:hover { border-color: var(--gold-dim); }
+.story-row:focus-visible, .chapter-open:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
+.story-row-title, .chapter-title { font-weight: 600; }
+.story-row-meta { flex-basis: 100%; font-size: .85rem; color: var(--text-dim); }
+.chapter-row { display: flex; gap: .4rem; align-items: center; }
+.chapter-row .chapter-open { flex: 1; }
+.chapter-move { display: flex; flex-direction: column; gap: .2rem; }
+.scene-card { padding: .7rem .9rem; border: 1px solid var(--border-dim); border-left: 3px solid var(--border-bright); border-radius: var(--radius-md); background: var(--bg-card); }
+.scene-card.scene-decision { border-left-color: var(--purple-bright); }
+.scene-card.scene-downtime { border-left-color: var(--info); }
+.scene-card.scene-status-played { border-left-color: var(--success); }
+.scene-card.scene-status-skipped { opacity: .65; }
+.scene-head { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.scene-icon { color: var(--gold-bright); }
+.scene-title { color: var(--text-bright); }
+.scene-when { margin-left: auto; font-size: .85rem; color: var(--gold-bright); }
+.scene-meta { display: flex; flex-wrap: wrap; gap: .2rem .9rem; margin-top: .3rem; font-size: .85rem; color: var(--text-mid); }
+.scene-text { margin: .4rem 0 0; color: var(--text-mid); white-space: pre-wrap; overflow-wrap: anywhere; }
+.scene-next { margin: .4rem 0 0; font-size: .85rem; color: var(--text-dim); }
+.scene-actions { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .5rem; }
+.scene-checks { display: flex; flex-wrap: wrap; gap: .2rem .8rem; max-height: 10rem; overflow-y: auto; }
+.story-del { margin-top: .8rem; }
+.story-read { margin: .8rem 0 1.2rem; }
+.story-read-title { margin: 0; color: var(--text-bright); }
+.story-read-chapter h5 { margin: .8rem 0 .2rem; color: var(--gold-bright); font-size: .95rem; }
+.story-read-scenes { margin: .3rem 0 0; padding-left: 1.3rem; }
+.story-read-scenes li { margin: .3rem 0; }
+.story-read-scenes p { margin: .15rem 0 0; color: var(--text-mid); white-space: pre-wrap; }
+.session-chapter { margin: 0 0 .4rem; }
+.session-chapter-label { margin-top: .5rem; display: block; }
+.session-stories-link { display: block; margin-top: .35rem; }
+@media (max-width: 599px) {
+  .scene-when { margin-left: 0; flex-basis: 100%; }
+}
+.stories-page .section-title[tabindex="-1"]:focus { outline: none; }

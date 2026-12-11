@@ -29,12 +29,13 @@ const SessionUI = {
     catch { body.innerHTML = '<p class="chronicle-join-hint">Sessions unavailable.</p>'; return; }
     const active = list.find(s => s.status === 'active');
     const past = list.filter(s => s.status === 'ended');
-    const label = s => `Session ${s.number}${s.title ? ': ' + escHtml(s.title) : ''}`;
+    const label = s => `Session ${s.number}${s.title ? ': ' + escHtml(s.title) : ''}${s.chapter ? ` <span class="form-hint">· ${escHtml(s.chapter.title)}</span>` : ''}`;
     body.innerHTML = `
       ${active
         ? `<div class="session-live-row"><span class="session-live-dot" aria-hidden="true"></span><span><strong>${label(active)}</strong> is running</span></div>
            <button class="btn-primary btn-sm" id="btn-open-session" data-sid="${active.id}">Open session</button>`
         : `<input type="text" class="form-input" id="session-title-input" maxlength="120" placeholder="Title (optional)">
+           ${await this._chapterPickHTML(c)}
            <button class="btn-primary btn-sm" id="btn-start-session" style="margin-top:.5rem">Start session</button>`}
       ${active ? '' : await this._prepCardHTML(c)}
       ${past.length ? `<details class="session-past"><summary>Past sessions (${past.length})</summary>
@@ -44,13 +45,35 @@ const SessionUI = {
     $('#btn-start-session')?.addEventListener('click', async e => {
       e.target.disabled = true;
       try {
-        const s = await this._api('POST', this._base(), { title: $('#session-title-input').value });
+        const pick = $('#session-chapter')?.value || '';
+        const body = { title: $('#session-title-input').value };
+        if (/^\d+$/.test(pick)) body.chapter_id = +pick;
+        else if (pick.startsWith('new:')) body.new_chapter = { story_id: +pick.slice(4) || null };
+        const s = await this._api('POST', this._base(), body);
         this.open(c, s.id);
       } catch (err) { toast(err.message, 'error'); e.target.disabled = false; }
     });
     $('#btn-open-session')?.addEventListener('click', e => this.open(c, e.target.dataset.sid));
     this._wirePrepCard(c);
     body.querySelectorAll('.session-past-row').forEach(b => b.addEventListener('click', () => this.open(c, b.dataset.sid)));
+  },
+
+  // Which chapter the session will play (STORIES-PLAN-2026-12-10): the one in
+  // progress, a chapter waiting, or a new one in a story
+  async _chapterPickHTML(c) {
+    let d;
+    try { d = await this._api('GET', `/api/chronicles/${c.id}/stories`); } catch { return ''; }
+    const live = d.stories.filter(s => s.status !== 'finished');
+    const chapters = live.flatMap(s => s.chapters.filter(ch => ch.status !== 'played').map(ch => ({ ...ch, story: s.title })));
+    const playing = chapters.find(ch => ch.status === 'playing');
+    const opts = [
+      ...chapters.map(ch => `<option value="${ch.id}" ${ch === (playing || chapters[0]) ? 'selected' : ''}>${ch.status === 'playing' ? 'Carry on: ' : ''}${escHtml(ch.title)} (${escHtml(ch.story)})</option>`),
+      ...live.map(s => `<option value="new:${s.id}" ${!chapters.length && s === live[0] ? 'selected' : ''}>A new chapter of ${escHtml(s.title)}</option>`),
+      ...(!live.length ? ['<option value="new:" selected>A new chapter (and a first story)</option>'] : []),
+    ];
+    return `<label class="form-label session-chapter-label" for="session-chapter">Plays</label>
+      <select class="form-select" id="session-chapter">${opts.join('')}</select>
+      <button class="btn-link session-stories-link" type="button" onclick="Stories.open(${c.id})">Stories and scenes →</button>`;
   },
 
   // ── Session screen ─────────────────────────────────────────────────────────
@@ -117,6 +140,7 @@ const SessionUI = {
             <span class="session-badge ${ended ? 'session-badge-ended' : 'session-badge-live'}">${ended ? 'Ended' : 'Live'}</span></h2>
           <span class="session-started">${formatDateTime(s.started_at)}</span>
         </div>
+        ${s.chapter ? `<p class="session-chapter">Plays <button class="btn-link" id="session-chapter-link">${escHtml(s.chapter.title)}</button> <span class="form-hint">of ${escHtml(s.chapter.story)}</span></p>` : ''}
         <input type="text" class="form-input" id="session-title" maxlength="120" placeholder="Session title" value="${escHtml(s.title)}">
         <div class="session-ingame" title="When this session took place in the story. It opens and closes on the chronicle's in-game date (The Setting → Calendar).">
           <span class="chronicle-info-label">In game</span>
@@ -214,12 +238,20 @@ const SessionUI = {
     $('#session-recap').addEventListener('input', e => this._debounce('recap', () => patch({ recap: e.target.value }, $('#session-recap-state'))));
     $('#session-recap-shared').addEventListener('change', e => { this._data.session.recap_shared = e.target.checked ? 1 : 0; patch({ recap_shared: e.target.checked }, $('#session-recap-state')); });
 
-    $('#session-end')?.addEventListener('click', async () => {
-      if (!confirm('End this session? You can still edit notes afterwards.')) return;
-      try {
-        await this._api('POST', `${this._base()}/${this._sid}/end`, { recap: $('#session-recap').value });
-        toast('Session ended.'); back();
-      } catch (e) { toast(e.message, 'error'); }
+    $('#session-chapter-link')?.addEventListener('click', () => Stories.openChapter(this._c.id, this._data.session.chapter.id));
+    $('#session-end')?.addEventListener('click', () => {
+      const ch = this._data.session.chapter;
+      const recap = $('#session-recap').value;
+      App.showModal('End this session?', `<p>You can still edit notes afterwards.</p>
+        ${ch ? `<fieldset class="wiki-fieldset"><legend class="form-label">${escHtml(ch.title)}</legend>
+          <label class="web-check"><input type="radio" name="end-chapter" value="done" checked> The chapter is finished</label>
+          <label class="web-check"><input type="radio" name="end-chapter" value="more"> Carry it on next session</label></fieldset>` : ''}`, async () => {
+        const finished = !ch || $('input[name="end-chapter"]:checked')?.value !== 'more';
+        try {
+          await this._api('POST', `${this._base()}/${this._sid}/end`, { recap, chapter_finished: finished });
+          App.closeModal(); toast('Session ended.'); back();
+        } catch (e) { toast(e.message, 'error'); }
+      }, 'End session');
     });
     $('#session-delete')?.addEventListener('click', async () => {
       if (!confirm('Delete this session and its notes? This cannot be undone.')) return;

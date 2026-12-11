@@ -82,6 +82,7 @@ app.use('/api/wizard',     require('./routes/wizard'));
 app.use('/api/characters', requireAuth, require('./routes/characters'));
 app.use('/api/chronicles', requireAuth, require('./routes/chronicles'));
 app.use('/api/chronicles', requireAuth, require('./routes/sessions'));
+app.use('/api/chronicles', requireAuth, require('./routes/stories'));
 app.use('/api/chronicles', requireAuth, require('./routes/chronicle-discord'));
 // Player routes first: they live under /:id/setting/player, which the
 // Storyteller's workspace mount would otherwise claim

@@ -51,7 +51,7 @@ const roster = [{ id: 9, name: 'Mira', character_type: 'awakened', willpower: 6,
   await page.screenshot({ path: '/tmp/session-screen.png', fullPage: true });
   await page.setViewportSize({ width: 390, height: 900 });
   log('no horizontal scroll at 390px:', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
-  await page.click('#session-end'); await page.waitForTimeout(700);
+  await page.click('#session-end'); await page.waitForSelector('#modal-confirm'); await page.click('#modal-confirm'); await page.waitForTimeout(700);
   log('end call:', JSON.stringify(calls.find(c => c[0] === 'end')), '| back on chronicle page:', !!(await page.$('.chronicle-detail-body')));
   log('errors:', errors.length ? errors : 'none');
   await browser.close(); server.close();
