@@ -147,6 +147,7 @@ Object.assign(SettingUI, {
     this._render();
   },
   _webChecklistHTML() {
+    if (this._chron) return '';   // a chronicle map: the setting's checklist belongs to the setting
     const items = this._webChecklist(), done = items.filter(i => i.done).length;
     if (done === items.length) return '';
     // Open on wide screens, folded on phones, unless the Storyteller chose otherwise

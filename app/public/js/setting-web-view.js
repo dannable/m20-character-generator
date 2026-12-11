@@ -114,6 +114,7 @@ Object.assign(SettingUI, {
 
   // ── The Storyteller's "See as player…" ───────────────────────────────────
   _webSeeAsOptions() {
+    if (this._chron) return '';
     const pcs = this._d.players?.pcs || [];
     return pcs.length ? `<select class="form-input web-seeas" id="web-seeas" aria-label="See the web as a player sees it">
       <option value="">See as player…</option>${pcs.map(p => `<option value="${p.id}">${escHtml(p.name)}</option>`).join('')}</select>` : '';

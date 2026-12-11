@@ -125,6 +125,7 @@ if (typeof SettingUI !== 'undefined') Object.assign(SettingUI, {
         ${members.length ? `<ul class="web-ties">${members.map(p => `<li class="web-tie web-cat-alliance"><span class="web-tie-swatch" aria-hidden="true"></span>
           <span class="web-tie-text"><button class="web-tie-name" data-goto="pc:${p.id}">${escHtml(p.name)}</button></span></li>`).join('')}</ul>`
           : '<p class="setting-hint">None of its members play in this setting’s chronicles yet.</p>'}
+        ${this._chron ? this._chronNodeHTML(n) : ''}
         <p class="setting-hint">A cabal’s ties come from who is in it: its members belong to it and are allied with each other. Change who is in it on the world page${this._webRO ? '' : ', or on a chronicle’s page'}.</p>
         <div class="web-node-acts">
           ${!this._webRO && c.world_id ? '<button class="btn-secondary btn-sm" id="web-cabal-world">Open the world</button>' : ''}

@@ -9,7 +9,8 @@ Object.assign(SettingUI, {
   // Work out where everything lives and what the current map holds
   _webLevels() {
     const W = this._web;
-    this._webHomes = WebModel.homes(this._d, this._webAll);
+    this._webHomes = this._chron ? new Map(this._webAll.nodes.map(n => [n.key, ''])) : WebModel.homes(this._d, this._webAll);   // a chronicle map has one level
+    if (this._chron) W.scope = '';
     if (W.scope && !this._webAll.byKey.has(W.scope)) W.scope = '';   // its faction is gone
     const lv = WebModel.level(this._webAll, this._webHomes, W.scope);
     const real = new Set(lv.real.map(n => n.key));
@@ -203,6 +204,7 @@ Object.assign(SettingUI, {
   },
   // In a node's panel: a faction's way in, and which map the node shows on
   _webInnerNodeHTML(n) {
+    if (this._chron) return '';
     const c = this._webInsideOf(n.key);
     // Phones have no inner maps to zoom into: list what is inside instead
     const kids = this._webPhone && c ? this._webAll.nodes.filter(x => this._webHomes.get(x.key) === n.key) : [];

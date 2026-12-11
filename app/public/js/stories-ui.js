@@ -48,8 +48,11 @@ const Stories = {
   _page(html) {
     $('#chronicle-content').innerHTML = `<div class="chronicle-page stories-page">${html}</div>`;
     $('#stories-back')?.addEventListener('click', ev => { const t = ev.currentTarget.dataset; t.story ? this.openStory(this._cid, +t.story) : t.top ? this.open(this._cid) : Chronicle.showDetail(this._cid); });
+    $$('[data-chron-map]').forEach(b => b.addEventListener('click', () => SettingUI.openChronicleMap(this._cid, { setting: +b.dataset.chronMap || null })));
     $('.stories-page .section-title')?.focus({ preventScroll: true });
   },
+  // The chronicle map of a setting (chronicle-map.js)
+  _mapBtn(sid) { return `<button class="btn-ghost btn-sm" data-chron-map="${sid || ''}" title="The places, NPCs, threads and characters this chronicle uses, on a map of its own">⌖ Chronicle map</button>`; },
   _crumb(label, data = '') { return `<nav class="page-breadcrumb" aria-label="Breadcrumb"><button class="btn-link" id="stories-back" ${data}>← ${escHtml(label)}</button></nav>`; },
 
   // ── The chronicle's stories ──
@@ -79,6 +82,7 @@ const Stories = {
         <div><h2 class="section-title" style="margin:0" tabindex="-1">${escHtml(d.chronicle.name)}: stories</h2>
           <p class="setting-hint">Primary setting: ${d.chronicle.setting_name ? escHtml(d.chronicle.setting_name) : 'none yet'}. A chronicle is made of stories, alone or in story arcs; stories of chapters (usually a session each); chapters of scenes.</p></div>
         <div class="chronicle-page-actions">
+          ${this._mapBtn(null)}
           <button class="btn-secondary btn-sm" id="story-add-arc">＋ Story arc</button>
           <button class="btn-primary btn-sm" id="story-add">＋ Story</button>
         </div>
@@ -220,6 +224,7 @@ const Stories = {
           ${s.summary ? `<p class="story-summary">${escHtml(s.summary)}</p>` : ''}
           ${s.notes ? `<details class="story-notes"><summary>Storyteller notes</summary><p>${escHtml(s.notes)}</p></details>` : ''}</div>
         <div class="chronicle-page-actions">
+          ${this._mapBtn(s.setting)}
           <button class="btn-secondary btn-sm" id="story-edit">✎ Edit story</button>
           <button class="btn-primary btn-sm" id="chapter-add">＋ Chapter</button>
         </div>
@@ -294,6 +299,7 @@ const Stories = {
           ${ch.summary ? `<p class="story-summary">${escHtml(ch.summary)}</p>` : ''}
           ${ch.notes ? `<details class="story-notes"><summary>Storyteller notes</summary><p>${escHtml(ch.notes)}</p></details>` : ''}</div>
         <div class="chronicle-page-actions">
+          ${this._mapBtn(ch.setting)}
           <button class="btn-secondary btn-sm" id="chapter-edit">✎ Edit chapter</button>
           <button class="btn-secondary btn-sm" id="scene-add-decision">＋ Decision point</button>
           <button class="btn-primary btn-sm" id="scene-add">＋ Scene</button>

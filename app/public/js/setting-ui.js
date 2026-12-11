@@ -194,7 +194,7 @@ const SettingUI = {
     }
     if (!sid) { toast('This chronicle has no setting yet.', 'error'); return; }
     if (this._c?.id !== sid) this._cal = { month: null, day: null };
-    this._c = { id: sid }; this._from = from; this._view = null; this._titleEditing = false;
+    this._c = { id: sid }; this._from = from; this._view = null; this._titleEditing = false; this._chron = null;
     if (opts.tab) this._tab = opts.tab;
     App.showPage('chronicle');
     Router.set(`/settings/${sid}${this._tab ? `?tab=${this._tab}` : ''}`, { view: 'setting', id: sid });
@@ -212,6 +212,8 @@ const SettingUI = {
   _glyph(l) { return `<span class="setting-glyph setting-line-${escHtml(l)}" title="${escHtml(this._lineLabel(l))}">${SettingData.LINES[l]?.glyph || '•'}</span>`; },
 
   _render() {
+    if (this._chron && !this._view && this._tab === 'web') return this._chronRender();   // chronicle-map.js
+    if (this._chron && !this._view) { this._chron = null; this._web = null; }          // a tab of the setting: the setting itself
     const d = this._d;
     const draft = d.turns.find(t => t.status === 'draft');
     // Factions, cast, places and relations are views of the Web (WEB-PLAN step 5)

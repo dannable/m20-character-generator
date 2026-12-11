@@ -83,6 +83,7 @@ app.use('/api/characters', requireAuth, require('./routes/characters'));
 app.use('/api/chronicles', requireAuth, require('./routes/chronicles'));
 app.use('/api/chronicles', requireAuth, require('./routes/sessions'));
 app.use('/api/chronicles', requireAuth, require('./routes/stories'));
+app.use('/api/chronicles', requireAuth, require('./routes/chronicle-map'));
 app.use(['/api/worlds/:wid/cabals', '/api/chronicles/:id/cabals'], requireAuth);   // only these: a bare /api mount would close the public share links
 app.use('/api', require('./routes/cabals'));
 app.use('/api/chronicles', requireAuth, require('./routes/chronicle-discord'));
