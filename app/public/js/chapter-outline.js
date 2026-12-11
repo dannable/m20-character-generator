@@ -129,11 +129,11 @@ Object.assign(Stories, {
     $('#ol-edges').innerHTML = shown.map(l => {
       const { d } = this._olEdgePath(M.byId.get(l.from), M.byId.get(l.to));
       const on = sel?.type === 'edge' && sel.id === l.id;
-      return `<g class="ol-edge${on ? ' is-sel' : ''}" data-edge="${l.id}"><path class="ol-edge-line" d="${d}" marker-end="url(#${on ? 'ol-arrow-sel' : 'ol-arrow'})"/><path class="ol-edge-hit" d="${d}"/></g>`;
+      return `<g class="ol-edge${on ? ' is-sel' : ''}${l.chosen ? ' is-chosen' : ''}" data-edge="${l.id}"><path class="ol-edge-line" d="${d}" marker-end="url(#${on ? 'ol-arrow-sel' : 'ol-arrow'})"/><path class="ol-edge-hit" d="${d}"/></g>`;
     }).join('');
     $('#ol-labels').innerHTML = shown.filter(l => l.label).map(l => {
       const { mid } = this._olEdgePath(M.byId.get(l.from), M.byId.get(l.to));
-      return `<g class="ol-label" data-edge="${l.id}" transform="translate(${mid[0]},${mid[1]})"><rect rx="9" ry="9" height="18" y="-9"/><text text-anchor="middle" dy="0.35em">${escHtml(l.label.length > 26 ? l.label.slice(0, 25) + '…' : l.label)}</text></g>`;
+      return `<g class="ol-label${l.chosen ? ' is-chosen' : ''}" data-edge="${l.id}" transform="translate(${mid[0]},${mid[1]})"><rect rx="9" ry="9" height="18" y="-9"/><text text-anchor="middle" dy="0.35em">${escHtml(l.label.length > 26 ? l.label.slice(0, 25) + '…' : l.label)}</text></g>`;
     }).join('');
     $('#ol-nodes').innerHTML = M.placed.map(p => this._olNodeSVG(p)).join('');
     $$('#ol-labels .ol-label').forEach(g => { const w = g.querySelector('text').getComputedTextLength() + 16; const r = g.querySelector('rect'); r.setAttribute('width', w); r.setAttribute('x', -w / 2); });
@@ -298,7 +298,7 @@ Object.assign(Stories, {
     if (sel?.type === 'edge' && ch.links.some(l => l.id === sel.id)) {
       const l = ch.links.find(x => x.id === sel.id), src = ch.scenes.find(s => s.id === l.from);
       P.innerHTML = `<div class="ol-panel-head"><h3 tabindex="-1">${src?.kind === 'decision' ? 'A branch' : 'A link'}</h3><button class="btn-ghost btn-sm" id="ol-close" aria-label="Close">✕</button></div>
-        <p>${name(l.from)} → ${name(l.to)}</p>
+        <p>${name(l.from)} → ${name(l.to)}</p>${l.chosen ? '<p class="form-hint">✓ Taken at the table</p>' : ''}
         <div class="form-group"><label class="form-label" for="ol-link-label">${src?.kind === 'decision' ? 'The choice' : 'Label'}</label>
           <input id="ol-link-label" class="form-input" maxlength="120" value="${escHtml(l.label)}" placeholder="${src?.kind === 'decision' ? 'If they…' : 'Optional'}"></div>
         <div class="ol-panel-actions"><button class="btn-primary btn-sm" id="ol-link-save">Save</button><button class="btn-danger btn-sm" id="ol-link-del">Remove the link</button></div>`;

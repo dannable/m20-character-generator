@@ -84,7 +84,7 @@ const SessionUI = {
     $('#chronicle-content').innerHTML = '<div class="chronicle-loading">Loading…</div>';
     try {
       this._data = await this._api('GET', `${this._base()}/${sid}`);
-      await this._loadSetting();
+      await Promise.all([this._loadSetting(), this._loadStory()]);
     } catch (err) {
       $('#chronicle-content').innerHTML = `<p class="error-msg">${escHtml(err.message)}</p>`;
       return;
@@ -149,6 +149,7 @@ const SessionUI = {
           <input type="date" class="form-input" id="session-ingame-end" value="${escHtml(s.ingame_end || '')}" aria-label="In-game end date">
           <span class="session-save-state" id="session-ingame-state"></span>
         </div>
+        ${this._storyHTML()}
         ${this._inPlayHTML()}
         ${this._initHTML()}
         <div class="session-grid${ended ? ' session-grid-ended' : ''}">
@@ -173,6 +174,7 @@ const SessionUI = {
         </div>
         <div class="session-end">
           <div class="session-recap-head"><div class="chronicle-info-label">Recap</div>
+            ${this._storyChapter() ? '<button class="btn-ghost btn-sm" id="session-recap-scenes" title="Add each scene played in this session, with what the players learned">＋ From the scenes played</button>' : ''}
             <label class="setting-check" title="Players read shared recaps in the Journal on their Setting page"><input type="checkbox" id="session-recap-shared"${s.recap_shared ? ' checked' : ''}> Share with the players</label></div>
           <textarea class="form-input" id="session-recap" rows="3" placeholder="What happened (optional)">${escHtml(s.recap)}</textarea>
           <div class="session-end-row">
@@ -184,6 +186,8 @@ const SessionUI = {
         </div>
       </div>`;
     this._wire();
+    this._wireStory();
+    this._wireStoryRecap();
     this._wireInPlay();
     this._wireInit();
     this._startLive(ended);
@@ -242,13 +246,16 @@ const SessionUI = {
     $('#session-end')?.addEventListener('click', () => {
       const ch = this._data.session.chapter;
       const recap = $('#session-recap').value;
+      const fromScenes = !recap.trim() ? this._storyRecapText() : '';
       App.showModal('End this session?', `<p>You can still edit notes afterwards.</p>
+        ${fromScenes ? `<label class="web-check"><input type="checkbox" id="end-recap-scenes" checked> Write the recap from the ${this._storyPlayedHere().length === 1 ? 'scene' : `${this._storyPlayedHere().length} scenes`} played</label>` : ''}
         ${ch ? `<fieldset class="wiki-fieldset"><legend class="form-label">${escHtml(ch.title)}</legend>
           <label class="web-check"><input type="radio" name="end-chapter" value="done" checked> The chapter is finished</label>
           <label class="web-check"><input type="radio" name="end-chapter" value="more"> Carry it on next session</label></fieldset>` : ''}`, async () => {
         const finished = !ch || $('input[name="end-chapter"]:checked')?.value !== 'more';
         try {
-          await this._api('POST', `${this._base()}/${this._sid}/end`, { recap, chapter_finished: finished });
+          const useScenes = fromScenes && $('#end-recap-scenes')?.checked;
+          await this._api('POST', `${this._base()}/${this._sid}/end`, { recap: useScenes ? fromScenes : recap, chapter_finished: finished });
           App.closeModal(); toast('Session ended.'); back();
         } catch (e) { toast(e.message, 'error'); }
       }, 'End session');

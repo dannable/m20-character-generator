@@ -1531,6 +1531,11 @@ db.exec(`
 // Chronicles that already have sessions get a first story holding them, one
 // chapter per session. Once per chronicle (stories_ready marks it done).
 try { db.exec(`ALTER TABLE chronicles ADD COLUMN stories_ready INTEGER NOT NULL DEFAULT 0`); } catch {}
+// At the table (phase 3): the session a scene was played in, the branches
+// taken, and the scene a session is on now
+try { db.exec(`ALTER TABLE scenes ADD COLUMN session_id INTEGER REFERENCES chronicle_sessions(id) ON DELETE SET NULL`); } catch {}
+try { db.exec(`ALTER TABLE scene_links ADD COLUMN chosen INTEGER NOT NULL DEFAULT 0`); } catch {}
+try { db.exec(`ALTER TABLE chronicle_sessions ADD COLUMN scene_id INTEGER`); } catch {}
 {
   const todo = db.prepare(`SELECT c.id, c.name, c.is_active FROM chronicles c WHERE c.stories_ready = 0 AND EXISTS (SELECT 1 FROM chronicle_sessions s WHERE s.chronicle_id = c.id)
     AND NOT EXISTS (SELECT 1 FROM stories t WHERE t.chronicle_id = c.id)`).all();

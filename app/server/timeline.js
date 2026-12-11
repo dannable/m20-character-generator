@@ -9,10 +9,14 @@
 // Who sees what: approvers and owners everything. Everyone else sees entries
 // that aren't hidden, and automatic events only when what they concern is
 // public (a chronicle, its sessions, a player character's death) or has been
-// revealed to some player (a setting's NPC, goal or calendar event).
+// revealed to some player (a setting's NPC, goal or calendar event). Stories
+// show to everyone once some of them has been played, spanning what has been
+// played; approvers also see stories still to come, spanning what is planned.
+// Played scenes show with their players' text only.
 const db = require('./db');
 const W = require('./wiki');
 const Worlds = require('./worlds');
+const Stories = require('./stories');
 
 const KINDS = {
   event:     'Events',
@@ -21,6 +25,8 @@ const KINDS = {
   death:     'Deaths',
   faction:   'Faction moves',
   calendar:  'Setting calendar',
+  story:     'Stories',
+  scene:     'Scenes played',
 };
 
 const parse = s => { try { return JSON.parse(s || '{}'); } catch { return {}; } };
@@ -102,6 +108,29 @@ function build(wid, role) {
     }
   }
 
+  // ── Stories and the scenes played (STORIES-PLAN-2026-12-10, phase 3) ──
+  for (const c of L.chrons) {
+    const lane = L.laneOfChron(c);
+    const laneOf = sid => (sid && sidSet.has(sid) ? `s:${sid}` : lane);
+    for (const st of Stories.tree({ ...c, world_id: wid }, 0).stories) {
+      const chs = st.chapters, played = chs.filter(ch => ch.status === 'playing' || ch.status === 'played');
+      const playedScenes = chs.flatMap(ch => ch.scenes.filter(sc => sc.status === 'played').map(sc => ({ sc, ch })));
+      const span = list => { const d = list.filter(Boolean).filter(x => W.dateRange(x)).sort((a, b) => W.dateRange(a)[0] - W.dateRange(b)[0]); return d.length ? [d[0], d[d.length - 1]] : null; };
+      const shown = played.length ? span([...played.map(ch => ch.start_date), ...playedScenes.map(x => x.sc.at_date)]) : null;
+      const planned = span([...chs.map(ch => ch.start_date), ...chs.flatMap(ch => ch.scenes.map(sc => sc.at_date))]);
+      const range = all ? (planned || shown) : shown;
+      if (range && !told.has(`story:${c.id}:${st.id}`)) {
+        push({ id: `story:${st.id}`, kind: 'story', lane: laneOf(st.setting), date: range[0], end: range[1] !== range[0] ? range[1] : '', title: st.title,
+          summary: st.summary || '', subject: `story:${c.id}:${st.id}`, chronicle: c.name, cid: c.id, story_id: st.id, hidden: !played.length });
+      }
+      for (const { sc, ch } of playedScenes) {
+        if (!sc.at_date || told.has(`scene:${c.id}:${sc.id}`)) continue;
+        push({ id: `scene:${sc.id}`, kind: 'scene', lane: laneOf(sc.setting), date: sc.at_date, title: sc.title, summary: sc.public_text || '',
+          subject: `scene:${c.id}:${sc.id}`, chronicle: c.name, cid: c.id, story_id: st.id, chapter_id: ch.id, story: st.title });
+      }
+    }
+  }
+
   // ── Deaths ──
   if (sids.length) {
     const inS = `IN (${sids.map(() => '?').join(',')})`;
@@ -163,7 +192,7 @@ function elsewhere(wid, sid, from, to) {
   const a = W.dateRange(from), b = W.dateRange(to);
   if (!a || !b) return [];
   const t = build(wid, 'owner');
-  return t.events.filter(e => e.from !== null && e.lane !== `s:${sid}` && e.kind !== 'session'
+  return t.events.filter(e => e.from !== null && e.lane !== `s:${sid}` && e.kind !== 'session' && e.kind !== 'scene'
     && e.to > a[1] && e.from <= b[1])
     .map(e => ({ id: e.id, kind: e.kind, kind_label: KINDS[e.kind], lane: e.lane, line: t.lanes.find(l => l.id === e.lane)?.label || '',
       date: e.date, end: e.end, title: e.title, summary: e.summary, page: e.page, hidden: !!e.hidden }));

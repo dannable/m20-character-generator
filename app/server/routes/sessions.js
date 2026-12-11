@@ -147,6 +147,22 @@ router.get('/:id/sessions/:sid', (req, res) => {
   } catch (err) { fail(res, err); }
 });
 
+// ── POST /:id/sessions/:sid/play { scene_id, link_id? } — play a scene ───────
+// (STORIES-PLAN-2026-12-10, phase 3). The reply carries what changed: the
+// session, its notes, what is in play, and the chronicle's stories.
+router.post('/:id/sessions/:sid/play', (req, res) => {
+  try {
+    const c = loadChronicle(req, res); if (!c) return;
+    const s = loadSession(req, res, c); if (!s) return;
+    if (s.status !== 'active') return res.status(400).json({ error: 'This session has ended.' });
+    const r = Stories.playScene(c, s, parseInt(req.body?.scene_id, 10), req.body?.link_id ? parseInt(req.body.link_id, 10) : null);
+    if (r.error) return res.status(400).json({ error: r.error });
+    const row = db.prepare('SELECT * FROM chronicle_sessions WHERE id = ?').get(s.id);
+    res.json({ ...r, session: { ...row, initiative: undefined, chapter: Stories.sessionChapter(s.id) }, notes: notesWithShares(s.id),
+      nodes: Prep.list(c.id, s.id, c.setting_id), stories: Stories.tree(c, req.session.userId) });
+  } catch (err) { fail(res, err); }
+});
+
 // ── The initiative tracker (WEB-PLAN step 6d): Storyteller only ───────────────
 router.put('/:id/sessions/:sid/initiative', (req, res) => {
   try {
