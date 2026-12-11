@@ -14,7 +14,11 @@ const parse = (s, d) => { try { return JSON.parse(s || ''); } catch { return d; 
 
 // Storyteller or admin: 'st'. A player with a character in the chronicle: 'player'.
 // `s` is the setting the chronicle is played in; without one there is nothing to see.
+// Mounted at /api/characters, :id is a character and `s` its personal Web: the
+// player is its Storyteller, so everything they add is made at once. `c` is a
+// stand-in for the chronicle it has none of.
 function access(req, res) {
+  if (req.baseUrl === '/api/characters') return personalAccess(req, res);
   const c = db.prepare('SELECT * FROM chronicles WHERE id = ?').get(req.params.id);
   if (!c) { res.status(404).json({ error: 'Chronicle not found' }); return null; }
   let role = 'st';
@@ -27,16 +31,29 @@ function access(req, res) {
   if (!s) { res.status(404).json({ error: 'This chronicle has no setting yet.' }); return null; }
   return { c, s, role };
 }
+function personalAccess(req, res) {
+  const ch = db.prepare('SELECT * FROM characters WHERE id = ? AND (is_npc IS NULL OR is_npc = 0)').get(req.params.id);
+  if (!ch) { res.status(404).json({ error: 'Character not found' }); return null; }
+  if (ch.user_id !== req.session.userId && req.session.role !== 'admin') { res.status(403).json({ error: 'Forbidden' }); return null; }
+  const s = personalSetting(ch.id);
+  if (!s) { res.status(404).json({ error: 'This character has no Web of their own yet.' }); return null; }
+  const c = { id: null, name: s.name, rules: JSON.stringify({ bgWeb: 'auto' }), is_active: 1, setting_id: s.id, user_id: ch.user_id, personal: true };
+  return { c, s, role: 'st', personal: ch };
+}
+const personalSetting = charId => db.prepare('SELECT * FROM settings WHERE character_id = ? ORDER BY id LIMIT 1').get(charId) || null;
 // A character in this chronicle the user may act for (the ST may act for any)
 function characterFor(a, req, id) {
+  if (a.personal) return !id || Number(id) === a.personal.id ? a.personal : null;
   const ch = db.prepare('SELECT * FROM characters WHERE id = ? AND chronicle_id = ? AND (is_npc IS NULL OR is_npc = 0)').get(Number(id), a.c.id);
   if (!ch) return null;
   if (a.role !== 'st' && ch.user_id !== req.session.userId) return null;
   return ch;
 }
 // The player characters of a setting: every non-NPC in a chronicle played in it
+// (and the character a personal Web is for)
 const pcs = sid => db.prepare(`SELECT id, name, user_id, chronicle_id FROM characters
-  WHERE chronicle_id IN (SELECT id FROM chronicles WHERE setting_id = ?) AND (is_npc IS NULL OR is_npc = 0) ORDER BY name`).all(sid);
+  WHERE (chronicle_id IN (SELECT id FROM chronicles WHERE setting_id = ?) OR id = (SELECT character_id FROM settings WHERE id = ?))
+  AND (is_npc IS NULL OR is_npc = 0) ORDER BY name`).all(sid, sid);
 const options = c => Tables.sanitizeOptions(parse(c.setting_options, {}));
 
 // ── Reveals ──
@@ -98,7 +115,8 @@ function turnBase(cid) {
 // for. Only fields named here go out.
 function playerView(c, s, ch) {
   const st = stageMap(reveals(s.id), ch.id);
-  const seen = (kind, id) => st[`${kind}:${id}`] || 0;
+  // A personal Web is the player's own: they see all of it
+  const seen = c.personal ? () => 3 : (kind, id) => st[`${kind}:${id}`] || 0;
   const factions = db.prepare('SELECT * FROM setting_factions WHERE setting_id = ? AND archived = 0 ORDER BY name').all(s.id)
     .filter(f => seen('faction', f.id))
     .map(f => ({ id: f.id, name: f.name, line: f.line, kind: f.kind, public_text: f.public_text, standing: f.pc_standing }));
@@ -155,6 +173,7 @@ function playerView(c, s, ch) {
   web.journal = journal;
   return {
     chronicle: { id: c.id, name: c.name, year: s.year, setting: s.name, is_active: c.is_active },
+    personal: !!c.personal,
     setting: { id: s.id, name: s.name, year: s.year },
     character: { id: ch.id, name: ch.name },
     calendar: { now: cal.now, rules: cal.rules },
@@ -206,7 +225,8 @@ function playerWeb(c, s, ch, seen, known) {
     .map(t => ({ id: t.id, name: t.name, kind: t.kind, status: t.status, public_text: t.public_text || '',
       steps: Web.stepsOut(t.steps).filter(st => st.shown).map(st => ({ text: st.text, done: !!st.done })),
       deadline: t.deadline_shown ? (t.deadline || '') : '' }));
-  const pcsHere = pcs(s.id).filter(p => p.chronicle_id === c.id).map(p => ({ id: p.id, name: p.name, chronicle_id: p.chronicle_id }));
+  const pcsHere = c.personal ? [{ id: ch.id, name: ch.name, chronicle_id: null }]
+    : pcs(s.id).filter(p => p.chronicle_id === c.id).map(p => ({ id: p.id, name: p.name, chronicle_id: p.chronicle_id }));
   const keys = new Set([
     ...factions.map(f => 'faction:' + f.id), ...cast.map(k => 'cast:' + k.id), ...places.map(p => 'place:' + p.id),
     ...threads.map(t => 'thread:' + t.id), ...pcsHere.map(p => 'pc:' + p.id)]);
@@ -234,4 +254,4 @@ function playerWeb(c, s, ch, seen, known) {
   return { setting: { id: s.id, name: s.name }, factions, cast, places, threads, links, players: { pcs: pcsHere, ties, links: pcLinks, cabals }, portraits };
 }
 
-module.exports = { access, characterFor, pcs, options, reveals, stageMap, tieOut, linkOut, actionOut, projectOut, tiedDots, turnBase, playerView };
+module.exports = { access, characterFor, personalSetting, pcs, options, reveals, stageMap, tieOut, linkOut, actionOut, projectOut, tiedDots, turnBase, playerView };

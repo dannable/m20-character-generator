@@ -6,19 +6,24 @@
 // SettingDowntime / SettingAstro.
 const SettingPlayer = {
   _cid: null, _charId: null, _d: null, _tab: 'city', _back: null,
+  _personal: false,   // a character's own Web (no chronicle): /api/characters/:id
 
   _api(method, url, body) { return SettingUI._api(method, url, body); },
-  _base() { return `/api/chronicles/${this._cid}/setting/player`; },
+  _base() { return this._personal ? `/api/characters/${this._charId}/setting/player` : `/api/chronicles/${this._cid}/setting/player`; },
   _date(iso, o) { return SettingUI._date ? SettingUI._date(iso, o) : iso; },
   _faction(id) { return this._d.factions.find(f => f.id === id) || null; },
   _ro() { return this._d.chronicle.is_active === 0; },
 
   // A small banner on the player's own sheet
   async sheetBanner(char) {
-    const host = document.getElementById('setting-player-banner'); if (!host || !char.chronicle_id || char.is_npc) return;
+    const host = document.getElementById('setting-player-banner'); if (!host || char.is_npc) return;
     try {
-      const r = await fetch(`/api/chronicles/${char.chronicle_id}/setting/player?character_id=${char.id}`); if (!r.ok) return;
+      const r = char.chronicle_id ? await fetch(`/api/chronicles/${char.chronicle_id}/setting/player?character_id=${char.id}`) : null;
+      // No chronicle, or one without a setting: the character's own Web
+      if (!r || !r.ok) return this._personalBanner(char, host);
       const d = await r.json();
+      const pw = await fetch(`/api/chronicles/${char.chronicle_id}/setting/player/personal?character_id=${char.id}`).then(x => x.ok ? x.json() : null).catch(() => null);
+      const bring = pw?.setting && pw.waiting && d.bg_web !== 'off' && d.chronicle.is_active !== 0 ? pw : null;
       const danger = d.ties.filter(t => t.threatened).length;
       // Backgrounds that bring people or places, with dots not yet tied or asked for
       const unnamed = d.bg_web === 'off' || d.chronicle.is_active === 0 ? [] : Object.keys(d.backgrounds).filter(bg => BgWeb.def(bg) && BgWeb.def(bg).shape !== 'feature' && this._free(bg, d) > 0);
@@ -26,16 +31,70 @@ const SettingPlayer = {
       host.innerHTML = `<div class="setting-player-banner">
         <span><strong>The Setting</strong>${d.calendar.now ? ` · ${escHtml(this._date(d.calendar.now))}` : ''}
           ${danger ? ` · <span class="setting-flag" style="display:inline">${danger} tie${danger > 1 ? 's' : ''} in danger</span>` : ''}
-          ${names.length ? `<span class="setting-hint sp-banner-bg">Your ${escHtml(names.length > 2 ? names.slice(0, 2).join(', ') + ' and more' : names.join(' and '))} ${names.length === 1 ? 'isn’t' : 'aren’t'} on the Web yet.</span>` : ''}</span>
-        <span class="sp-banner-acts">${names.length ? '<button class="btn-ghost btn-sm" id="btn-name-backgrounds">Name them</button>' : ''}
+          ${names.length ? `<span class="setting-hint sp-banner-bg">Your ${escHtml(names.length > 2 ? names.slice(0, 2).join(', ') + ' and more' : names.join(' and '))} ${names.length === 1 ? 'isn’t' : 'aren’t'} on the Web yet.</span>` : ''}
+          ${bring ? `<span class="setting-hint sp-banner-bg">${bring.waiting} thing${bring.waiting === 1 ? '' : 's'} on ${escHtml(bring.setting.name)} could come into this chronicle.</span>` : ''}</span>
+        <span class="sp-banner-acts">${bring ? '<button class="btn-ghost btn-sm" id="btn-bring-personal">Bring them in…</button>' : ''}
+          ${names.length ? '<button class="btn-ghost btn-sm" id="btn-name-backgrounds">Name them</button>' : ''}
           <button class="btn-secondary btn-sm" id="btn-open-setting-player">Open</button></span></div>`;
       const back = () => App.viewCharacter(char.id);
       $('#btn-open-setting-player').addEventListener('click', () => this.open(char.chronicle_id, char.id, back));
       $('#btn-name-backgrounds')?.addEventListener('click', () => this.open(char.chronicle_id, char.id, back, 'backgrounds'));
+      $('#btn-bring-personal')?.addEventListener('click', () => this._bringIn(char, d, bring));
     } catch {}
   },
 
+  // The banner for a character without a chronicle's setting: their own Web
+  async _personalBanner(char, host) {
+    const r = await fetch(`/api/characters/${char.id}/personal-web`).then(x => x.ok ? x.json() : null).catch(() => null);
+    if (!r) return;
+    const s = r.setting, back = () => App.viewCharacter(char.id);
+    host.innerHTML = s ? `<div class="setting-player-banner">
+        <span><strong>${escHtml(s.name)}</strong> <span class="setting-hint" style="display:inline">· your own Web: ${s.counts.ties} tie${s.counts.ties === 1 ? '' : 's'}, ${s.counts.links} link${s.counts.links === 1 ? '' : 's'}</span></span>
+        <span class="sp-banner-acts"><button class="btn-ghost btn-sm" id="btn-personal-bgs">Backgrounds</button>
+          <button class="btn-secondary btn-sm" id="btn-personal-web">Open the Web</button></span></div>`
+      : `<div class="setting-player-banner">
+        <span><strong>A Web of your own</strong><span class="setting-hint sp-banner-bg">Put ${escHtml(char.name || 'this character')}’s Allies, Mentor, Sanctum and the people and places in their life on a Web only you see.
+          If they join a chronicle later, you can send them to its Storyteller.</span></span>
+        <span class="sp-banner-acts"><button class="btn-secondary btn-sm" id="btn-personal-start">Start a Web</button></span></div>`;
+    $('#btn-personal-bgs')?.addEventListener('click', () => this.openPersonal(char.id, back));
+    $('#btn-personal-web')?.addEventListener('click', () => SettingUI.open(s.id, { tab: 'web' }));
+    $('#btn-personal-start')?.addEventListener('click', async () => {
+      try { await SettingUI._api('POST', `/api/characters/${char.id}/personal-web`); this.openPersonal(char.id, back); }
+      catch (err) { toast(err.message, 'error'); }
+    });
+  },
+  // Send what's on the character's own Web to the chronicle's Storyteller
+  _bringIn(char, d, pw) {
+    const auto = d.bg_web === 'auto';
+    SettingUI._modal(`Bring in from ${pw.setting.name}`, `<p>${pw.waiting} thing${pw.waiting === 1 ? '' : 's'} that ${escHtml(char.name)}’s Backgrounds and links point at on their own Web
+        ${auto ? 'will be added to this chronicle’s setting.' : 'will go to the Storyteller as requests, as if you had named them here.'}</p>
+      <p class="setting-hint">Nothing already sent goes twice. Anything your sheet has no dots left for stays behind. Your own Web is kept as it is.</p>`,
+    async () => {
+      $('#modal-confirm').disabled = true;
+      try {
+        const r = await SettingUI._api('POST', `/api/chronicles/${char.chronicle_id}/setting/player/personal/import`, { character_id: char.id });
+        App.closeModal();
+        const msg = `${r.added ? `${r.added} added` : `${r.sent} sent to the Storyteller`}${r.skipped.length ? `; ${r.skipped.length} left behind` : ''}`;
+        if (r.skipped.length) {
+          SettingUI._modal('Brought in', `<p>${escHtml(msg)}.</p><ul class="sp-skipped">${r.skipped.map(x => `<li><strong>${escHtml(x.name)}</strong>: ${escHtml(x.why)}</li>`).join('')}</ul>`,
+            () => { App.closeModal(); this.open(char.chronicle_id, char.id, () => App.viewCharacter(char.id), 'backgrounds'); }, 'See your Backgrounds', 'btn-primary');
+        } else { toast(msg); this.open(char.chronicle_id, char.id, () => App.viewCharacter(char.id), 'backgrounds'); }
+      } catch (err) { toast(err.message, 'error'); $('#modal-confirm').disabled = false; }
+    }, auto ? 'Add them' : 'Send to the Storyteller', 'btn-primary');
+  },
+  // A character's own Web: just their Backgrounds; the workspace has the rest
+  async openPersonal(charId, back) {
+    this._personal = true; this._cid = null; this._charId = charId; this._back = back || null; this._tab = 'backgrounds';
+    App.showPage('chronicle');
+    Router.set(`/characters/${charId}/web`, { view: 'personal-web', charId });
+    $('#chronicle-content').innerHTML = '<div class="chronicle-loading">Loading…</div>';
+    try { await this._reload(); }
+    catch (err) { $('#chronicle-content').innerHTML = `<p class="error-msg">${escHtml(err.message)}</p>`; return; }
+    this._render();
+  },
+
   async open(cid, charId, back, tab) {
+    this._personal = false;
     this._cid = cid; this._charId = charId; this._back = back || null;
     if (tab) this._tab = tab;
     App.showPage('chronicle');
@@ -51,15 +110,17 @@ const SettingPlayer = {
     const d = this._d, st = d.role === 'st';
     const pending = d.actions.filter(a => a.status === 'submitted').length;
     const waiting = (d.requests || []).filter(r => r.status === 'open').length;
-    const tabs = [['city', 'The City'], ['web', 'The Web'], ['backgrounds', waiting ? `Backgrounds (${waiting})` : 'Backgrounds'], ['news', 'News'], ['calendar', 'Calendar'], ['journal', d.journal?.length ? `Journal (${d.journal.length})` : 'Journal'], ['downtime', pending ? `Downtime (${pending})` : 'Downtime']];
+    const tabs = d.personal ? [['backgrounds', 'Backgrounds']] : [['city', 'The City'], ['web', 'The Web'], ['backgrounds', waiting ? `Backgrounds (${waiting})` : 'Backgrounds'], ['news', 'News'], ['calendar', 'Calendar'], ['journal', d.journal?.length ? `Journal (${d.journal.length})` : 'Journal'], ['downtime', pending ? `Downtime (${pending})` : 'Downtime']];
     $('#chronicle-content').innerHTML = `<div class="setting-workspace setting-player${this._tab === 'web' ? ' is-web' : ''}">
       <div class="setting-head">
         <button class="btn-ghost btn-sm" id="sp-back">← Back</button>
-        <div><h2>${escHtml(d.setting?.name || d.chronicle.name)}: the Setting</h2>
+        <div><h2>${escHtml(d.setting?.name || d.chronicle.name)}${d.personal ? '' : ': the Setting'}</h2>
           <p class="setting-hint">${escHtml(d.character.name)}${d.calendar.now ? ` · ${escHtml(this._date(d.calendar.now))}` : ''}</p></div>
         ${d.my_characters.length > 1 ? `<select class="form-input" id="sp-char">${d.my_characters.map(c => `<option value="${c.id}"${c.id === d.character.id ? ' selected' : ''}>${escHtml(c.name)}</option>`).join('')}</select>` : ''}
       </div>
-      ${st ? `<div class="setting-preview-note">Preview: this is exactly what ${escHtml(d.character.name)}’s player sees.</div>` : ''}
+      ${d.personal ? `<div class="setting-preview-note sp-personal-note">Your own Web: only you see it. Everything you add here is made at once.
+          <button class="btn-secondary btn-sm" id="sp-open-ws">Open the Web</button></div>`
+        : st ? `<div class="setting-preview-note">Preview: this is exactly what ${escHtml(d.character.name)}’s player sees.</div>` : ''}
       <div class="setting-tabs">${tabs.map(([k, l]) => `<button class="setting-tab${k === this._tab ? ' active' : ''}" data-tab="${k}">${escHtml(l)}</button>`).join('')}</div>
       <div class="setting-body">${({ city: () => this._cityHTML(), web: () => '<div id="sp-web-host"></div>', news: () => this._newsHTML(), calendar: () => this._calendarHTML(), journal: () => this._journalHTML(), downtime: () => this._downtimeHTML(), backgrounds: () => this._backgroundsHTML() })[this._tab]()}</div>
     </div>`;
@@ -67,6 +128,7 @@ const SettingPlayer = {
   },
   _wire() {
     $('#sp-back').addEventListener('click', () => (this._back || (() => App.showDashboard()))());
+    $('#sp-open-ws')?.addEventListener('click', () => SettingUI.open(this._d.setting.id, { tab: 'web' }));
     $('#sp-char')?.addEventListener('change', async e => { this._charId = +e.target.value; await this._reload(); this._render(); });
     $$('.setting-player .setting-tab').forEach(b => b.addEventListener('click', () => { this._tab = b.dataset.tab; this._render(); }));
     if (this._tab === 'downtime') this._wireDowntime();
@@ -262,7 +324,7 @@ const SettingPlayer = {
     const life = `<section class="sp-section sp-life">
       <div class="sp-section-head"><h3>People and places in your life</h3></div>
       <p class="setting-hint">Family, friends, rivals, home, a favourite bar: anyone or anywhere that matters to ${escHtml(d.character.name)} without being a Background.
-        ${mode === 'off' ? 'You can link to people and places you know.' : 'New ones go to the Storyteller like the rest.'}</p>
+        ${d.personal ? '' : mode === 'off' ? 'You can link to people and places you know.' : 'New ones go to the Storyteller like the rest.'}</p>
       ${links.map(l => { const m = mine.get(l.cast_id ? 'cast:' + l.cast_id : l.place_id ? 'place:' + l.place_id : 'faction:' + l.faction_id); return `<div class="sp-tie sp-link">
         <span><strong>${escHtml(BgWeb.linkLabel(l.kind))}</strong>: ${escHtml(l.target_name)}${l.note ? ` <span class="setting-hint" style="display:inline">${escHtml(l.note)}</span>` : ''}
           ${l.shown ? '' : ' <span class="setting-badge" title="Only you and the Storyteller see this">Hidden</span>'}</span>
@@ -276,10 +338,11 @@ const SettingPlayer = {
     const web = bgs.filter(([bg]) => BgWeb.def(bg)), other = bgs.filter(([bg]) => !BgWeb.def(bg));
     return `${bgs.length ? `<section class="sp-section">
         <div class="sp-section-head"><h3>Your Backgrounds</h3>${ro ? '' : '<button class="btn-ghost btn-sm" id="sp-add-tie">+ Tie a Background</button>'}</div>
-        <p class="setting-hint">${mode === 'off' ? 'The Storyteller has turned off adding new people and places here. You can still tie your Backgrounds to ones you know.'
+        <p class="setting-hint">${d.personal ? 'Name the people, groups and places your Backgrounds bring: they join your Web at once. If you join a chronicle later, you can send them to its Storyteller.'
+          : `${mode === 'off' ? 'The Storyteller has turned off adding new people and places here. You can still tie your Backgrounds to ones you know.'
           : mode === 'auto' ? 'Name the people, groups and places your Backgrounds bring: they join the Web at once.'
           : 'Name the people, groups and places your Backgrounds bring. Each goes to the Storyteller to approve, then joins the Web.'}
-          Everyone in the chronicle sees what you add unless you hide it${d.world_id ? ', and it gets a page in the world’s encyclopedia with what others could know' : ''}. Tied dots can be threatened by what happens in the city.</p>
+          Everyone in the chronicle sees what you add unless you hide it${d.world_id ? ', and it gets a page in the world’s encyclopedia with what others could know' : ''}. Tied dots can be threatened by what happens in the city.`}</p>
         ${web.length ? `<div class="sp-bg-cards">${web.map(card).join('')}</div>` : '<p class="setting-hint">None of your Backgrounds bring people or places.</p>'}
       </section>` : ''}
       ${life}

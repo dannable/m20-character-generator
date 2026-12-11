@@ -228,7 +228,7 @@ function sanitizeSetting(body = {}, existing = null) {
   return { ok: true, value: out };
 }
 const settingOut = s => ({ id: s.id, user_id: s.user_id, name: s.name, year: s.year || '', description: s.description || '',
-  calendar_now: s.calendar_now || '', created_at: s.created_at, updated_at: s.updated_at });
+  calendar_now: s.calendar_now || '', created_at: s.created_at, updated_at: s.updated_at, character_id: s.character_id || null });
 
 // ── Goals (phase 3) ──────────────────────────────────────────────────────────
 // Ids in leverage, participants and target_faction_id are checked against the

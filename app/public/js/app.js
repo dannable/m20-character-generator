@@ -6778,7 +6778,7 @@ const Sheet = {
     <div class="char-sheet${isFallenSheet ? ' nephandi-skin' : ''}">
       ${pendingEditNotice}
       ${ro ? '' : '<div id="session-join-banner"></div>'}
-      ${ro || char.is_npc || !char.chronicle_id ? '' : '<div id="setting-player-banner"></div>'}
+      ${ro || char.is_npc ? '' : '<div id="setting-player-banner"></div>'}
       ${xpTrackerHTML}
       ${freeBuildHTML}
       ${stPendingEditsHTML}

@@ -79,6 +79,10 @@ app.use('/api/discord',    require('./routes/discord-interactions'));
 app.use('/api/auth',       require('./routes/auth'));
 app.use('/api/admin',      require('./routes/admin'));
 app.use('/api/wizard',     require('./routes/wizard'));
+// A character's personal Web, and the player routes on it (before the
+// character routes, which would otherwise claim /:id/...)
+app.use('/api/characters', requireAuth, require('./routes/personal-web'));
+app.use('/api/characters', requireAuth, require('./routes/setting-players'));
 app.use('/api/characters', requireAuth, require('./routes/characters'));
 app.use('/api/chronicles', requireAuth, require('./routes/chronicles'));
 app.use('/api/chronicles', requireAuth, require('./routes/sessions'));

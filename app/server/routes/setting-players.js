@@ -39,7 +39,7 @@ const inSetting = (table, sid, id) => db.prepare(`SELECT * FROM ${table} WHERE i
 router.get('/:id/setting/player', (req, res) => {
   try {
     const a = P.access(req, res); if (!a) return;
-    const here = P.pcs(a.s.id).filter(c => c.chronicle_id === a.c.id);
+    const here = a.personal ? [a.personal] : P.pcs(a.s.id).filter(c => c.chronicle_id === a.c.id);
     const mine = a.role === 'st' ? here : here.filter(c => c.user_id === req.session.userId);
     const id = Number(req.query.character_id) || mine[0]?.id;
     const ch = id ? P.characterFor(a, req, id) : null;
@@ -162,7 +162,7 @@ router.post('/:id/setting/player/requests', (req, res) => {
   } catch (err) { fail(res, err); }
 });
 function ownRequest(a, req, res) {
-  const r = db.prepare("SELECT * FROM setting_requests WHERE id = ? AND setting_id = ? AND chronicle_id = ?").get(req.params.rid, a.s.id, a.c.id);
+  const r = db.prepare("SELECT * FROM setting_requests WHERE id = ? AND setting_id = ? AND chronicle_id IS ?").get(req.params.rid, a.s.id, a.c.id);
   if (!r) { res.status(404).json({ error: 'Request not found' }); return null; }
   const ch = P.characterFor(a, req, r.character_id);
   if (!ch) { res.status(403).json({ error: 'That is not your character.' }); return null; }
@@ -188,6 +188,55 @@ router.delete('/:id/setting/player/requests/:rid', (req, res) => {
     const o = ownRequest(a, req, res); if (!o) return;
     db.prepare("UPDATE setting_requests SET status = 'withdrawn', decided_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(o.r.id);
     res.json({ ok: true });
+  } catch (err) { fail(res, err); }
+});
+
+// ── Bringing a personal Web in (phase 3) ───────────────────────────────────
+// A character who kept their own Web before joining sends what their
+// Backgrounds and links point at to this chronicle's setting, as requests (or
+// made at once, by the chronicle's rule). Anything already sent is skipped, as
+// is anything the sheet has no dots left for. The personal Web stays.
+router.get('/:id/setting/player/personal', (req, res) => {
+  try {
+    const a = P.access(req, res); if (!a || a.personal) return a && res.status(404).end();
+    const ch = P.characterFor(a, req, req.query.character_id);
+    if (!ch) return res.status(403).json({ error: 'That is not your character.' });
+    const ps = P.personalSetting(ch.id);
+    if (!ps || ps.id === a.s.id) return res.json({ setting: null });
+    const items = BgRequests.personalItems(ch, ps, a.s.id);
+    res.json({ setting: { id: ps.id, name: ps.name }, waiting: items.filter(i => !i.sent).length, total: items.length });
+  } catch (err) { fail(res, err); }
+});
+router.post('/:id/setting/player/personal/import', (req, res) => {
+  try {
+    const a = P.access(req, res); if (!a || !writable(a, res)) return;
+    if (a.personal) return res.status(404).end();
+    const ch = P.characterFor(a, req, req.body?.character_id);
+    if (!ch) return res.status(403).json({ error: 'That is not your character.' });
+    const mode = bgMode(a);
+    if (mode === 'off' && a.role !== 'st') return res.status(403).json({ error: 'The Storyteller has turned this off for this chronicle.' });
+    const ps = P.personalSetting(ch.id);
+    if (!ps || ps.id === a.s.id) return res.status(404).json({ error: 'This character has no Web of their own.' });
+    const out = { sent: 0, added: 0, skipped: [] };
+    db.transaction(() => {
+      for (const item of BgRequests.personalItems(ch, ps, a.s.id)) {
+        if (item.sent) continue;
+        if (item.skip) { out.skipped.push({ name: item.name, why: item.skip }); continue; }
+        const r = BgRequests.sanitize(item.body, ch, a.s.id);
+        if (!r.ok) { out.skipped.push({ name: item.name, why: r.error }); continue; }
+        const bad = BgRequests.overBudget(ch, a.s.id, r.value);
+        if (bad) { out.skipped.push({ name: item.name, why: bad }); continue; }
+        const value = { ...r.value, from: item.from, ...(item.members ? { members: item.members } : {}) };
+        const id = insert('setting_requests', { setting_id: a.s.id, chronicle_id: a.c.id, character_id: ch.id, user_id: req.session.userId,
+          kind: r.kind, content: JSON.stringify(value) });
+        out.sent++;
+        if (mode === 'auto' || a.role === 'st') {
+          BgRequests.apply(db.prepare('SELECT * FROM setting_requests WHERE id = ?').get(id), {}, a.role === 'st' ? req.session.userId : null, a.role !== 'st');
+          out.added++;
+        }
+      }
+    })();
+    res.json(out);
   } catch (err) { fail(res, err); }
 });
 

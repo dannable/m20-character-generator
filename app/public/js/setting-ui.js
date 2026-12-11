@@ -238,7 +238,8 @@ const SettingUI = {
           ${!d.factions.length ? '<button class="btn-secondary btn-sm" id="setting-wizard">Guided setup</button>' : ''}
           <button class="btn-ghost btn-sm setting-delete-btn" id="setting-delete" title="Delete this setting">Delete</button>
           <button class="btn-ghost btn-sm setting-export-btn" id="setting-export" title="Save the setting to a file">Export</button>
-          <span class="setting-era">${d.chronicles.length ? 'Played in ' + d.chronicles.map(c => escHtml(c.name)).join(', ') : 'Not attached to a chronicle yet'}</span>
+          ${st.character_id ? `<button class="btn-secondary btn-sm" id="setting-personal-bgs">Backgrounds</button>` : ''}
+          <span class="setting-era">${st.character_id ? 'Your character’s own Web' : d.chronicles.length ? 'Played in ' + d.chronicles.map(c => escHtml(c.name)).join(', ') : 'Not attached to a chronicle yet'}</span>
         </div>
         ${this._todayBarHTML()}
         <div class="setting-shell">
@@ -268,6 +269,7 @@ const SettingUI = {
     $('#setting-delete')?.addEventListener('click', () => this.confirmDelete({ ...this._d.setting, id: this._c.id, chronicles: this._d.chronicles }));
     $('#setting-wizard')?.addEventListener('click', () => SettingWizard.open(this._c.id, { from: this._from }));
     $('#setting-export')?.addEventListener('click', () => this.showExport());
+    $('#setting-personal-bgs')?.addEventListener('click', () => SettingPlayer.openPersonal(this._d.setting.character_id, () => this.open(this._d.setting.id, { tab: 'web' })));
     this._wireTitle();
     $$('.setting-tab').forEach(b => b.addEventListener('click', () => {
       if (b.dataset.tab !== 'turns' && this._turn?.status !== 'draft') this._turn = null;
