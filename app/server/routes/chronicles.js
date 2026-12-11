@@ -14,6 +14,8 @@ function sanitizeChronicleRules(rules) {
   if (r && typeof r === 'object' && r.allowFreeBuild !== undefined) r.allowFreeBuild = !!r.allowFreeBuild;
   if (r && typeof r === 'object' && r.sorcerer !== undefined) r.sorcerer = sanitizeSorcererRules(r.sorcerer);
   if (r && typeof r === 'object' && r.nephandi !== undefined) r.nephandi = sanitizeNephandiRules(r.nephandi);
+  // Backgrounds on the Web: off | requests | auto (absent = requests)
+  if (r && typeof r === 'object' && r.bgWeb !== undefined && !['off', 'requests', 'auto'].includes(r.bgWeb)) delete r.bgWeb;
   return r;
 }
 const Rules = require('../validate');

@@ -8,6 +8,8 @@
     mentor: 'Mentor', patron: 'Patron', rank: 'Rank', requisitions: 'Requisitions', resources: 'Resources',
     retainers: 'Retainers', spies: 'Spies', status: 'Status', chantry: 'Chantry / Construct', library: 'Library',
     node: 'Node', sanctum: 'Sanctum / Laboratory',
+    // Backgrounds on the Web: more that bring people or places
+    guide: 'Guide', familiar: 'Familiar / Companion', baseOfOperations: 'Base of Operations', demesne: 'Demesne', armory: 'Armory',
   };
   // Ties that can be rolled to work a lead (§5.2, Information)
   const INFO_BACKGROUNDS = ['contacts', 'spies', 'allies', 'mentor'];

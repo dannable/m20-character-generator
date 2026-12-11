@@ -81,6 +81,7 @@ Object.assign(SettingUI, {
         <label>Downtime actions per player per turn
           <select class="form-input" id="pl-per"${ro ? ' disabled' : ''}>${[0, 1, 2, 3, 4, 5].map(n => `<option value="${n}"${n === per ? ' selected' : ''}>${n === 0 ? 'None (closed)' : n}</option>`).join('')}</select></label>
       </div>
+      ${this._requestsHTML()}
       ${P.pcs.length ? P.pcs.map(pc => {
         const ties = P.ties.filter(t => t.character_id === pc.id), projects = P.projects.filter(p => p.character_id === pc.id);
         const acts = P.actions.filter(a => a.character_id === pc.id);
@@ -118,8 +119,63 @@ Object.assign(SettingUI, {
       }).join('') : '<p class="setting-hint">No player characters have joined this chronicle yet.</p>'}
     </div>`;
   },
+  // ── Requests: people, groups and places players' Backgrounds bring ────────
+  _requestsHTML() {
+    const reqs = this._d.players.requests || [], ro = this._ro();
+    if (!reqs.length) return '';
+    const open = reqs.filter(r => r.status === 'open'), done = reqs.filter(r => r.status !== 'open' && r.status !== 'withdrawn').slice(0, 6);
+    const what = r => { const d = BgWeb.def(r.content.background); return `${escHtml(d?.label || r.content.background)} ${r.content.dots}`; };
+    const made = r => r.kind === 'group' ? `a group with ${BgWeb.stubCount(r.content.background, r.content.dots)} members to name`
+      : r.kind === 'place' ? `a place (${escHtml(r.content.kind || '')})` : `a person${r.content.role ? ` (${escHtml(r.content.role)})` : ''}`;
+    return `<section class="setting-requests">
+      <h3>Requests from players${open.length ? ` <span class="setting-badge">${open.length}</span>` : ''}</h3>
+      <p class="setting-hint">People, groups and places your players' Backgrounds bring. Approving one adds it to the Web and ties the Background to it.</p>
+      ${open.map(r => `<div class="setting-pc-row setting-request" data-request="${r.id}">
+        <span><strong>${escHtml(r.content.name)}</strong> <small class="setting-hint">${escHtml(r.character_name || 'Someone')}’s ${what(r)}: ${made(r)}${r.content.hidden ? ' · hidden from other players' : ''}</small>
+          ${r.content.public_text ? `<small class="setting-hint">Public: ${escHtml(r.content.public_text)}</small>` : ''}
+          ${r.content.notes ? `<small class="setting-hint">Private: ${escHtml(r.content.notes)}</small>` : ''}</span>
+        ${ro ? '' : `<span class="setting-pc-actions"><button class="btn-primary btn-sm" data-req-approve="${r.id}">Review…</button>
+          <button class="btn-ghost btn-sm" data-req-reject="${r.id}">Reject…</button></span>`}
+      </div>`).join('') || '<p class="setting-hint">Nothing waiting.</p>'}
+      ${done.map(r => `<div class="setting-pc-row done"><span>${escHtml(r.content.name)} <small class="setting-hint">${escHtml(r.character_name || 'Someone')}’s ${what(r)}</small></span>
+        <span class="setting-badge">${r.status === 'approved' ? (r.auto ? 'Added automatically' : 'Approved') : 'Rejected'}</span></div>`).join('')}
+    </section>`;
+  },
+  _reviewRequest(r) {
+    const c = r.content, lines = SettingData.LINE_ORDER || Object.keys(SettingData.LINES || {});
+    this._modal(`${r.character_name || 'A player'} asks for ${c.name}`, `
+      <div class="setting-form-grid">
+        <label>Name<input class="form-input" id="rr-name" maxlength="120" value="${escHtml(c.name)}"></label>
+        ${r.kind === 'person' ? `<label>Who are they?<input class="form-input" id="rr-role" maxlength="120" value="${escHtml(c.role || '')}"></label>` : ''}
+        ${r.kind === 'place' ? `<label>Kind of place<input class="form-input" id="rr-kind" maxlength="60" value="${escHtml(c.kind || '')}"></label>` : ''}
+        <label>What are they?<select class="form-input" id="rr-line">${lines.map(l => `<option value="${l}"${l === c.line ? ' selected' : ''}>${escHtml(SettingData.LINES?.[l]?.label || l)}</option>`).join('')}</select></label>
+      </div>
+      ${r.kind === 'group' ? `<p class="setting-hint">Makes a ${escHtml(BgWeb.def(c.background).label)} faction with ${BgWeb.stubCount(c.background, c.dots)} members to name later.</p>` : ''}
+      <label class="setting-block">What others could know<textarea class="form-input" id="rr-public" rows="3" maxlength="4000">${escHtml(c.public_text || '')}</textarea></label>
+      <label class="setting-block">Private notes<textarea class="form-input" id="rr-notes" rows="3" maxlength="4000">${escHtml(c.notes || '')}</textarea></label>
+      <label class="setting-check"><input type="checkbox" id="rr-hidden"${c.hidden ? ' checked' : ''}> Hidden from the other players</label>
+      <label class="setting-block">Note to the player <small class="setting-hint">optional</small><input class="form-input" id="rr-note" maxlength="1000"></label>`,
+    async () => {
+      const edits = { name: $('#rr-name').value, line: $('#rr-line').value, public_text: $('#rr-public').value, notes: $('#rr-notes').value, hidden: $('#rr-hidden').checked };
+      if ($('#rr-role')) edits.role = $('#rr-role').value;
+      if ($('#rr-kind')) edits.kind = $('#rr-kind').value;
+      try {
+        await this._api('POST', `${this._base()}/requests/${r.id}/approve`, { edits, note: $('#rr-note').value });
+        App.closeModal(); toast('Approved: added to the Web'); await this._reload(); this._render();
+      } catch (err) { toast(err.message, 'error'); }
+    }, 'Approve', 'btn-primary');
+  },
   _wirePlayers() {
     const P = this._d.players;
+    $$('[data-req-approve]').forEach(b => b.addEventListener('click', () => { const r = P.requests.find(x => x.id === +b.dataset.reqApprove); if (r) this._reviewRequest(r); }));
+    $$('[data-req-reject]').forEach(b => b.addEventListener('click', () => {
+      const r = P.requests.find(x => x.id === +b.dataset.reqReject); if (!r) return;
+      this._modal(`Reject ${r.content.name}?`, `<label class="setting-block">Why? <small class="setting-hint">The player sees this.</small>
+        <input class="form-input" id="rr-why" maxlength="1000" placeholder="Too big for two dots; try a lieutenant instead."></label>`, async () => {
+        try { await this._api('POST', `${this._base()}/requests/${r.id}/reject`, { note: $('#rr-why').value }); App.closeModal(); toast('Rejected'); await this._reload(); this._render(); }
+        catch (err) { toast(err.message, 'error'); }
+      }, 'Reject', 'btn-danger');
+    }));
     $('#pl-per')?.addEventListener('change', async e => {
       try { this._d.tables.options = await this._api('PUT', `${this._base()}/tables/options`, { actions_per_turn: +e.target.value }); toast('Saved'); }
       catch (err) { toast(err.message, 'error'); }

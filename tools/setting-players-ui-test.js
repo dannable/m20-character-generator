@@ -95,13 +95,22 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       await pl.click('.setting-player .setting-tab[data-tab="calendar"]'); await pl.waitForSelector('.sp-events');
       ok(/Elysium/.test(await pl.textContent('.sp-events')), `${label}: calendar shows revealed events`);
 
-      // Tie Contacts to Rosa
-      await pl.click('.setting-player .setting-tab[data-tab="downtime"]'); await pl.waitForSelector('#sp-add-tie');
+      // Tie Contacts to Rosa, in the Backgrounds tab
+      await pl.click('.setting-player .setting-tab[data-tab="backgrounds"]'); await pl.waitForSelector('#sp-add-tie');
       await pl.click('#sp-add-tie'); await pl.waitForSelector('#st-target');
       await pl.fill('#st-dots', '2'); await pl.selectOption('#st-target', `k${rosa}`); await pl.fill('#st-note', 'Rosa and her editor');
       await pl.click('#modal-confirm'); await pl.waitForSelector('.sp-tie');
       ok(/Rosa Diaz/.test(await pl.textContent('.sp-tie')), `${label}: tie a Background to Rosa`);
+      // Name a new Contact with the last dot: a request to the Storyteller
+      ok(/1 free/.test(await pl.textContent('.sp-bg-card[data-bg="contacts"]')), `${label}: one Contacts dot is free`);
+      await pl.click('[data-new-bg="contacts"]'); await pl.waitForSelector('#rq-name');
+      await pl.fill('#rq-name', 'Officer Lee'); await pl.fill('#rq-role', 'desk sergeant'); await pl.fill('#rq-notes', 'Lee owes Mira a favour.');
+      await pl.click('#modal-confirm'); await pl.waitForSelector('.sp-request.open');
+      ok(/Officer Lee/.test(await pl.textContent('.sp-request.open')) && /Waiting for the Storyteller/.test(await pl.textContent('.sp-request.open')), `${label}: the new Contact waits for the Storyteller`);
+      ok(/Backgrounds \(1\)/.test(await pl.textContent('.setting-tab[data-tab="backgrounds"]')) && !(await pl.$('[data-new-bg="contacts"]')), `${label}: the tab counts it; no dots left to ask with`);
+      await pl.shot('2b-backgrounds');
       // Start a Wonder
+      await pl.click('.setting-player .setting-tab[data-tab="downtime"]'); await pl.waitForSelector('#sp-add-project');
       await pl.click('#sp-add-project'); await pl.waitForSelector('#pj-title');
       await pl.fill('#pj-title', 'Ring of Warding');
       await pl.selectOption('.sp-trait[data-i="0"]', 'attr.wits'); await pl.selectOption('.sp-trait[data-i="1"]', 'abil.subterfuge');
@@ -124,7 +133,13 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       // ── The Storyteller resolves the turn ──
       await st.evaluate(() => SettingUI.open(SettingUI._c, 'players')); await st.waitForSelector('.setting-pc');
       ok((await st.$$('.setting-pc .setting-pc-row')).length >= 3 && /Ring of Warding/.test(await st.textContent('.setting-pc')), `${label}: the Players tab lists actions, ties and projects`);
+      ok(/Officer Lee/.test(await st.textContent('.setting-requests')) && /Lee owes Mira/.test(await st.textContent('.setting-requests')), `${label}: the request waits in the Players tab, private notes and all`);
       await st.shot('4-players-tab');
+      await st.click('[data-req-approve]'); await st.waitForSelector('#rr-name');
+      await st.fill('#rr-name', 'Sgt. Lee'); await st.fill('#rr-note', 'Made him a sergeant.');
+      await st.click('#modal-confirm'); await st.waitForTimeout(700);
+      const lee = (await st.api('GET', S)).b.cast.find(k => k.name === 'Sgt. Lee');
+      ok(lee && lee.role === 'desk sergeant' && !(await st.$('[data-req-approve]')), `${label}: approved with an edit: Sgt. Lee joins the cast`);
       const proj = (await st.api('GET', S)).b.players.projects[0];
       await st.api('PUT', `${S}/player/projects/${proj.id}`, { target: 3 });
       const t = (await st.api('POST', `${S}/turns`, { to: '1999-10-19' })).b;
@@ -147,8 +162,10 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       await pl.click('.setting-player .setting-tab[data-tab="news"]'); await pl.waitForSelector('.sp-news');
       ok(/Strange cargo/.test(await pl.textContent('.sp-news')), `${label}: news from the turn`);
       await pl.shot('6-news');
+      await pl.click('.setting-player .setting-tab[data-tab="backgrounds"]'); await pl.waitForSelector('.sp-bg-card');
+      ok(/Sgt\. Lee/.test(await pl.textContent('.sp-bg-card[data-bg="contacts"]')) && !(await pl.$('.sp-request.open')), `${label}: Mira’s Contacts now include Sgt. Lee`);
       // A tie in danger shows on the sheet banner
-      const tie = (await st.api('GET', S)).b.players.ties[0];
+      const tie = (await st.api('GET', S)).b.players.ties.find(x => x.cast_id === rosa);
       await st.api('PUT', `${S}/player/ties/${tie.id}`, { threatened: 1, threat_note: 'Rosa has gone quiet.' });
       await pl.evaluate(id => App.viewCharacter(id), mira); await pl.waitForSelector('#btn-open-setting-player');
       ok(/1 tie in danger/.test(await pl.textContent('.setting-player-banner')), `${label}: the banner warns of a tie in danger`);
@@ -158,7 +175,7 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
         ok(over <= 1, `${label}: no horizontal scroll for the ${who} (${over}px)`);
       }
       await pl.evaluate(() => SettingPlayer.open(SettingPlayer._cid, SettingPlayer._charId)); await pl.waitForSelector('.setting-player');
-      for (const tab of ['city', 'news', 'calendar', 'downtime']) {
+      for (const tab of ['city', 'backgrounds', 'news', 'calendar', 'downtime']) {
         await pl.click(`.setting-player .setting-tab[data-tab="${tab}"]`); await pl.waitForTimeout(150);
         const over = await pl.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         ok(over <= 1, `${label}: no horizontal scroll on the player’s ${tab} (${over}px)`);

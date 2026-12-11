@@ -8,6 +8,7 @@ const Downtime = require('../public/js/setting-downtime');
 const Tables   = require('../public/js/setting-tables');
 const Portraits = require('./setting-portraits');
 const Web      = require('./setting-web');
+const BgWeb    = require('../public/js/bg-web');
 
 const parse = (s, d) => { try { return JSON.parse(s || ''); } catch { return d; } };
 
@@ -52,7 +53,7 @@ function stageMap(rows, charId) {
 
 // ── Ties, actions, projects ──
 const tieOut = t => ({ id: t.id, character_id: t.character_id, background: t.background, dots: t.dots, faction_id: t.faction_id,
-  cast_id: t.cast_id, place_id: t.place_id ?? null, note: t.note, threatened: !!t.threatened, threat_note: t.threat_note });
+  cast_id: t.cast_id, place_id: t.place_id ?? null, note: t.note, threatened: !!t.threatened, threat_note: t.threat_note, shown: !!t.shown });
 const actionOut = a => ({ id: a.id, character_id: a.character_id, kind: a.kind, faction_id: a.faction_id, goal_id: a.goal_id, tie_id: a.tie_id,
   project_id: a.project_id, traits: parse(a.traits, []), difficulty: a.difficulty, note: a.note, status: a.status, turn_id: a.turn_id,
   result: parse(a.result, {}), created_at: a.created_at });
@@ -155,6 +156,9 @@ function playerView(c, s, ch) {
     traits: Downtime.traits(ch),
     backgrounds: Object.fromEntries(Object.entries(parse(ch.backgrounds, {})).filter(([k, v]) => Downtime.TIE_BACKGROUNDS[k] && Number(v) > 0)),
     options: { actions_per_turn: opts.actions_per_turn },
+    // Backgrounds on the Web: whether the player may add things, and their requests
+    bg_web: BgWeb.mode(parse(c.rules, {})),
+    requests: require('./bg-requests').forCharacter(ch.id, s.id),
     turn_waiting: !!db.prepare("SELECT 1 FROM setting_turns WHERE setting_id = ? AND status = 'draft'").get(s.id),
   };
 }
@@ -201,9 +205,14 @@ function playerWeb(c, s, ch, seen, known) {
     .filter(l => keys.has(l.a_kind + ':' + l.a_id) && keys.has(l.b_kind + ':' + l.b_id) && (!l.hidden || seen('link', l.id)))
     .map(l => ({ id: l.id, a: { kind: l.a_kind, id: l.a_id }, b: { kind: l.b_kind, id: l.b_id }, type: l.type,
       direction: l.direction, strength: l.strength, label: l.label || '', hidden: false }));
-  // Only this character's own Background ties, to things they know
-  const ties = known.ties.filter(t => !t.hidden_target && (t.faction_id || t.cast_id || t.place_id))
-    .map(t => ({ id: t.id, character_id: t.character_id, background: t.background, dots: t.dots, faction_id: t.faction_id, cast_id: t.cast_id, place_id: t.place_id }));
+  // This character's own Background ties, to things they know, and the ties
+  // other player characters here made public (Backgrounds on the Web)
+  const own = known.ties.filter(t => !t.hidden_target && (t.faction_id || t.cast_id || t.place_id));
+  const others = db.prepare(`SELECT * FROM character_ties WHERE setting_id = ? AND shown = 1 AND character_id != ?
+    AND character_id IN (${pcsHere.map(() => '?').join(',') || 'NULL'})`).all(s.id, ch.id, ...pcsHere.map(p => p.id))
+    .filter(t => (t.faction_id && keys.has('faction:' + t.faction_id)) || (t.cast_id && keys.has('cast:' + t.cast_id)) || (t.place_id && keys.has('place:' + t.place_id)));
+  const ties = [...own, ...others]
+    .map(t => ({ id: t.id, character_id: t.character_id, background: t.background, dots: t.dots, faction_id: t.faction_id || null, cast_id: t.cast_id || null, place_id: t.place_id || null }));
   const portraits = Portraits.list(s.id).filter(p => keys.has(p.kind + ':' + p.id));
   // The cabals of this chronicle's player characters, with the members here
   const cabals = require('./cabals').forSetting(s.id, pcsHere.map(p => p.id)).filter(k => k.members.length)

@@ -10624,6 +10624,9 @@ details.setting-table-group > summary::-webkit-details-marker { display: none; }
 .setting-pc-row small { display: block; }
 .setting-pc-row.done { opacity: .75; }
 .setting-pc-row.danger { border-left: 3px solid var(--setting-red-text); padding-left: .4rem; }
+.setting-requests { background: var(--bg-raised); border: 1px solid var(--border-dim); border-radius: var(--radius-sm); padding: .5rem .8rem; margin: .8rem 0 1rem; }
+.setting-requests h3 { margin: .2rem 0 .3rem; }
+.setting-request { border-left: 3px solid var(--gold-mid); padding-left: .5rem; }
 .setting-pc-actions { display: flex; gap: .3rem; flex-wrap: wrap; justify-content: flex-end; }
 .setting-entry.entry-action { border-left-color: var(--gold-bright); }
 .setting-entry.entry-action.entry-botch { border-left-color: var(--setting-red-text); }
@@ -10659,6 +10662,20 @@ details.setting-table-group > summary::-webkit-details-marker { display: none; }
 .sp-tie { margin-left: 1rem; }
 .sp-tie.danger { border-left: 3px solid var(--setting-red-text); }
 .sp-tie-bg { margin-top: .5rem; }
+/* Backgrounds on the Web: a card per Background */
+.sp-bg-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: .75rem; margin-top: .5rem; }
+.sp-bg-card { background: var(--bg-raised); border: 1px solid var(--border-dim); border-radius: var(--radius-sm); padding: .6rem .75rem; min-width: 0; }
+.sp-bg-head { display: flex; align-items: baseline; gap: .5rem; flex-wrap: wrap; }
+.sp-bg-dots { color: var(--gold-mid); letter-spacing: .05em; }
+.sp-bg-head .setting-hint { margin-left: auto; }
+.sp-bg-card .sp-tie { margin-left: 0; }
+.sp-request.open { border-style: dashed; }
+.sp-bg-card .sp-tie > span:first-child { flex: 1; min-width: 0; }
+.sp-bg-card .sp-tie > span + span { display: flex; flex-direction: column; align-items: stretch; gap: .3rem; flex-shrink: 0; }
+.sp-request.rejected { opacity: .75; }
+.sp-bg-card .sp-request .setting-badge { display: inline-block; white-space: normal; max-width: 100%; margin-top: .25rem; }
+.sp-bg-acts { display: flex; gap: .4rem; flex-wrap: wrap; margin-top: .45rem; }
+.sp-bg-acts .btn-sm { min-height: 36px; }
 .sp-st-note { margin-top: .25rem; font-style: italic; color: var(--text-mid); }
 .sp-traits { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
 .sp-traits select { flex: 1; min-width: 8rem; }
