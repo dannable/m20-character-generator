@@ -10633,7 +10633,8 @@ details.setting-table-group > summary::-webkit-details-marker { display: none; }
 .setting-preview-note { background: var(--bg-raised); border: 1px solid var(--border-bright); border-radius: var(--radius-sm); padding: .4rem .7rem; margin: .4rem 0; font-size: .88rem; }
 .setting-player-banner { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; background: var(--bg-raised); border: 1px solid var(--border-bright);
   border-radius: var(--radius-sm); padding: .5rem .8rem; margin-bottom: .75rem; }
-.setting-player-banner .btn-secondary { margin-left: auto; }
+.setting-player-banner .sp-banner-acts { margin-left: auto; display: flex; gap: .4rem; }
+.setting-player-banner .sp-banner-bg { display: block; margin-top: .15rem; }
 .setting-player h3 { margin: 1rem 0 .4rem; }
 .setting-empty { color: var(--text-mid); max-width: 42rem; }
 .sp-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: .7rem; }
@@ -10668,14 +10669,22 @@ details.setting-table-group > summary::-webkit-details-marker { display: none; }
 .sp-bg-head { display: flex; align-items: baseline; gap: .5rem; flex-wrap: wrap; }
 .sp-bg-dots { color: var(--gold-mid); letter-spacing: .05em; }
 .sp-bg-head .setting-hint { margin-left: auto; }
-.sp-bg-card .sp-tie { margin-left: 0; }
+.sp-bg-card .sp-tie, .sp-life .sp-tie { margin-left: 0; }
 .sp-request.open { border-style: dashed; }
-.sp-bg-card .sp-tie > span:first-child { flex: 1; min-width: 0; }
-.sp-bg-card .sp-tie > span + span { display: flex; flex-direction: column; align-items: stretch; gap: .3rem; flex-shrink: 0; }
+.sp-bg-card .sp-tie > span:first-child, .sp-life .sp-tie > span:first-child { flex: 1; min-width: 0; }
+.sp-bg-card .sp-tie > span + span, .sp-life .sp-tie > span + span { display: flex; flex-direction: column; align-items: stretch; gap: .3rem; flex-shrink: 0; }
 .sp-request.rejected { opacity: .75; }
-.sp-bg-card .sp-request .setting-badge { display: inline-block; white-space: normal; max-width: 100%; margin-top: .25rem; }
+.sp-bg-card .sp-request .setting-badge, .sp-life .sp-request .setting-badge { display: inline-block; white-space: normal; max-width: 100%; margin-top: .25rem; }
 .sp-bg-acts { display: flex; gap: .4rem; flex-wrap: wrap; margin-top: .45rem; }
 .sp-bg-acts .btn-sm { min-height: 36px; }
+.sp-members { margin: -.15rem 0 .4rem .7rem; font-size: .85rem; }
+.sp-members summary { cursor: pointer; color: var(--text-mid); min-height: 28px; }
+.sp-members ul { list-style: none; margin: .25rem 0 0; padding: 0; }
+.sp-members li { display: flex; justify-content: space-between; align-items: center; gap: .4rem; padding: .2rem 0; border-top: 1px solid var(--border-dim); }
+.sp-members li.stub > span:first-child { color: var(--text-dim); font-style: italic; }
+.sp-members li > span:last-child { display: flex; gap: .3rem; align-items: center; flex-shrink: 0; }
+.sp-page { font-size: .82rem; white-space: nowrap; }
+.sp-life .sp-tie { max-width: 40rem; }
 .sp-st-note { margin-top: .25rem; font-style: italic; color: var(--text-mid); }
 .sp-traits { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
 .sp-traits select { flex: 1; min-width: 8rem; }

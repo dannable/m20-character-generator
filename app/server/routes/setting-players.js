@@ -122,7 +122,7 @@ router.put('/:id/setting/player/ties/:tid', (req, res) => {
     db.transaction(() => {
       update('character_ties', o.t.id, r.value);
       // Shown to the other players, or kept to this character
-      if ('shown' in req.body && !!req.body.shown !== !!o.t.shown) BgRequests.setShown(o.t, !!req.body.shown);
+      if ('shown' in req.body && !!req.body.shown !== !!o.t.shown) BgRequests.setShown('character_ties', o.t, !!req.body.shown, req.session.userId);
     })();
     res.json(P.tieOut(db.prepare('SELECT * FROM character_ties WHERE id = ?').get(o.t.id)));
   } catch (err) { fail(res, err); }
@@ -147,7 +147,7 @@ router.post('/:id/setting/player/requests', (req, res) => {
     if (!ch) return res.status(403).json({ error: 'That is not your character.' });
     const mode = bgMode(a);
     if (mode === 'off' && a.role !== 'st') return res.status(403).json({ error: 'The Storyteller has turned this off for this chronicle.' });
-    const r = BgRequests.sanitize(req.body, ch);
+    const r = BgRequests.sanitize(req.body, ch, a.s.id);
     if (!r.ok) return res.status(400).json({ error: r.error });
     const bad = BgRequests.overBudget(ch, a.s.id, r.value);
     if (bad) return res.status(400).json({ error: bad });
@@ -174,7 +174,7 @@ router.put('/:id/setting/player/requests/:rid', (req, res) => {
     const a = P.access(req, res); if (!a || !writable(a, res)) return;
     const o = ownRequest(a, req, res); if (!o) return;
     const cur = parse(o.r.content, {});
-    const v = BgRequests.sanitize({ ...cur, ...req.body, background: cur.background }, o.ch);
+    const v = BgRequests.sanitize({ ...cur, ...req.body, background: cur.background, target: cur.target, shape: cur.shape }, o.ch, a.s.id);
     if (!v.ok) return res.status(400).json({ error: v.error });
     const bad = BgRequests.overBudget(o.ch, a.s.id, v.value, o.r.id);
     if (bad) return res.status(400).json({ error: bad });
@@ -187,6 +187,58 @@ router.delete('/:id/setting/player/requests/:rid', (req, res) => {
     const a = P.access(req, res); if (!a || !writable(a, res)) return;
     const o = ownRequest(a, req, res); if (!o) return;
     db.prepare("UPDATE setting_requests SET status = 'withdrawn', decided_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(o.r.id);
+    res.json({ ok: true });
+  } catch (err) { fail(res, err); }
+});
+
+// ── Links: people and places in the character's life that aren't a Background
+// A friend, a rival, home: no dots, just how they're connected. The player links
+// to anyone or anywhere they know; new ones come through a request.
+function checkLink(a, ch, b) {
+  const kind = String(b.kind || '');
+  const target = b.cast_id != null ? ['cast', +b.cast_id] : b.place_id != null ? ['place', +b.place_id] : b.faction_id != null ? ['faction', +b.faction_id] : null;
+  if (!target) return { error: 'Choose who or where.' };
+  const table = { cast: 'setting_cast', place: 'setting_places', faction: 'setting_factions' }[target[0]];
+  if (!inSetting(table, a.s.id, target[1]) || !visible(a, ch, target[0], target[1])) return { error: 'That is not someone or somewhere you know.' };
+  const kinds = BgWeb.LINK_KINDS[target[0] === 'place' ? 'place' : 'person'];
+  return { value: { kind: kinds[kind] ? kind : Object.keys(kinds).pop(), cast_id: null, place_id: null, faction_id: null, [target[0] + '_id']: target[1],
+    note: String(b.note ?? '').slice(0, 300) } };
+}
+router.post('/:id/setting/player/links', (req, res) => {
+  try {
+    const a = P.access(req, res); if (!a || !writable(a, res)) return;
+    const ch = P.characterFor(a, req, req.body?.character_id);
+    if (!ch) return res.status(403).json({ error: 'That is not your character.' });
+    const r = checkLink(a, ch, req.body || {});
+    if (r.error) return res.status(400).json({ error: r.error });
+    const id = insert('character_links', { setting_id: a.s.id, character_id: ch.id, ...r.value, shown: req.body?.shown === false ? 0 : 1 });
+    res.status(201).json(P.linkOut(db.prepare('SELECT * FROM character_links WHERE id = ?').get(id)));
+  } catch (err) { fail(res, err); }
+});
+function ownLink(a, req, res) {
+  const l = db.prepare('SELECT * FROM character_links WHERE id = ? AND setting_id = ?').get(req.params.lid, a.s.id);
+  if (!l) { res.status(404).json({ error: 'Link not found' }); return null; }
+  if (!P.characterFor(a, req, l.character_id)) { res.status(403).json({ error: 'That is not your character.' }); return null; }
+  return l;
+}
+router.put('/:id/setting/player/links/:lid', (req, res) => {
+  try {
+    const a = P.access(req, res); if (!a || !writable(a, res)) return;
+    const l = ownLink(a, req, res); if (!l) return;
+    const target = l.cast_id ? 'person' : l.place_id ? 'place' : 'person';
+    db.transaction(() => {
+      if (req.body?.kind != null && BgWeb.LINK_KINDS[target][req.body.kind]) db.prepare('UPDATE character_links SET kind = ? WHERE id = ?').run(req.body.kind, l.id);
+      if (req.body?.note != null) db.prepare('UPDATE character_links SET note = ? WHERE id = ?').run(String(req.body.note).slice(0, 300), l.id);
+      if ('shown' in (req.body || {}) && !!req.body.shown !== !!l.shown) BgRequests.setShown('character_links', l, !!req.body.shown, req.session.userId);
+    })();
+    res.json(P.linkOut(db.prepare('SELECT * FROM character_links WHERE id = ?').get(l.id)));
+  } catch (err) { fail(res, err); }
+});
+router.delete('/:id/setting/player/links/:lid', (req, res) => {
+  try {
+    const a = P.access(req, res); if (!a || !writable(a, res)) return;
+    const l = ownLink(a, req, res); if (!l) return;
+    db.prepare('DELETE FROM character_links WHERE id = ?').run(l.id);
     res.json({ ok: true });
   } catch (err) { fail(res, err); }
 });

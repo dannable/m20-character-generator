@@ -59,7 +59,7 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       await pl.goto(base + '/');
       ok((await pl.api('POST', '/api/auth/signup', { username: `mira-${label}`, email: `mira-${label}@example.test`, password: 'pw-player' })).s === 201, `${label}: player signs up`);
       const ch = await pl.api('POST', '/api/characters', { name: 'Mira', character_type: 'awakened', is_draft: 1, join_code: chron.join_code,
-        wits: 3, manipulation: 4, talents: { subterfuge: 3 }, backgrounds: { contacts: 3, avatar: 2 } });
+        wits: 3, manipulation: 4, talents: { subterfuge: 3 }, backgrounds: { contacts: 3, avatar: 2, retainers: 2 } });
       ok(ch.s === 201 && ch.b.chronicle_id === cid, `${label}: character joins the chronicle`);
       const mira = ch.b.id;
 
@@ -87,6 +87,7 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       await pl.goto(base + '/'); await pl.waitForTimeout(700);
       await pl.evaluate(id => App.viewCharacter(id), mira); await pl.waitForSelector('#btn-open-setting-player');
       ok(/The Setting/.test(await pl.textContent('.setting-player-banner')), `${label}: banner on the player’s sheet`);
+      ok(/Contacts and Retainers aren’t on the Web yet/.test(await pl.textContent('.setting-player-banner')) && await pl.$('#btn-name-backgrounds'), `${label}: the banner asks the player to name their Backgrounds`);
       await pl.click('#btn-open-setting-player'); await pl.waitForSelector('.setting-player .sp-card');
       const city = await pl.textContent('.setting-player');
       ok(/Camarilla/.test(city) && /Rosa Diaz/.test(city) && /Trucks at the docks/.test(city), `${label}: The City shows what was revealed`);
@@ -164,6 +165,37 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       await pl.shot('6-news');
       await pl.click('.setting-player .setting-tab[data-tab="backgrounds"]'); await pl.waitForSelector('.sp-bg-card');
       ok(/Sgt\. Lee/.test(await pl.textContent('.sp-bg-card[data-bg="contacts"]')) && !(await pl.$('.sp-request.open')), `${label}: Mira’s Contacts now include Sgt. Lee`);
+      // Retainers: a household with two faceless members; Mira names one
+      await pl.click('[data-new-bg="retainers"]'); await pl.waitForSelector('#rq-name');
+      ok(/2 members to name later/.test(await pl.textContent('#rq-group')), `${label}: the form says how many members the group will have`);
+      await pl.fill('#rq-name', 'The Household'); await pl.click('#modal-confirm'); await pl.waitForSelector('.sp-request.open');
+      const reqs = (await st.api('GET', `${S}/requests`)).b;
+      await st.api('POST', `${S}/requests/${reqs.find(r => r.content.name === 'The Household').id}/approve`, {});
+      await pl.evaluate(() => SettingPlayer.open(SettingPlayer._cid, SettingPlayer._charId, null, 'backgrounds')); await pl.waitForSelector('.sp-members');
+      ok(/2 members/.test(await pl.textContent('.sp-members summary')) && (await pl.$$('.sp-members li.stub')).length === 2, `${label}: the household’s two retainers wait to be named`);
+      await pl.click('.sp-members li.stub [data-mine]'); await pl.waitForSelector('#rm-name');
+      await pl.fill('#rm-name', 'Mrs. Holloway'); await pl.fill('#rm-role', 'housekeeper');
+      await pl.click('#modal-confirm'); await pl.waitForTimeout(600);
+      ok(/Change waiting/.test(await pl.textContent('.sp-members')), `${label}: the name waits for the Storyteller`);
+      const nameReq = (await st.api('GET', `${S}/requests`)).b.find(r => r.kind === 'edit' && r.status === 'open');
+      await st.api('POST', `${S}/requests/${nameReq.id}/approve`, {});
+      await pl.evaluate(() => SettingPlayer.open(SettingPlayer._cid, SettingPlayer._charId, null, 'backgrounds')); await pl.waitForSelector('.sp-members');
+      ok(/Mrs\. Holloway/.test(await pl.textContent('.sp-members')) && (await pl.$$('.sp-members li.stub')).length === 1, `${label}: Retainer 1 is now Mrs. Holloway`);
+      // Someone in her life: Rosa, as a friend
+      await pl.click('[data-new-link]'); await pl.waitForSelector('#lk-target');
+      await pl.selectOption('#lk-target', `cast:${rosa}`); await pl.selectOption('#lk-kind', 'friend');
+      await pl.click('#modal-confirm'); await pl.waitForSelector('.sp-link');
+      ok(/Friend: Rosa Diaz/.test(await pl.textContent('.sp-link')), `${label}: Mira links Rosa as a friend`);
+      await pl.click('[data-new-free="place"]'); await pl.waitForSelector('#rq-link');
+      await pl.fill('#rq-name', 'Mira’s flat'); await pl.click('#modal-confirm'); await pl.waitForTimeout(600);
+      ok(/Mira’s flat/.test(await pl.textContent('.sp-life')) && /Waiting for the Storyteller/.test(await pl.textContent('.sp-life')), `${label}: her flat waits for the Storyteller`);
+      await pl.shot('7-backgrounds-more');
+      await st.evaluate(() => SettingUI.open(SettingUI._c, 'players')); await st.waitForSelector('.setting-requests');
+      ok(/Mira’s home/.test(await st.textContent('.setting-requests')), `${label}: the Storyteller sees “Mira’s home”`);
+      await st.click('[data-req-approve]'); await st.waitForSelector('#rr-name');
+      ok(/Not a Background/.test(await st.textContent('.modal-box')), `${label}: the review says it is not a Background`);
+      await st.click('#modal-confirm'); await st.waitForTimeout(700);
+      ok((await st.api('GET', S)).b.places.some(p => p.name === 'Mira’s flat'), `${label}: approved: her flat is on the Web`);
       // A tie in danger shows on the sheet banner
       const tie = (await st.api('GET', S)).b.players.ties.find(x => x.cast_id === rosa);
       await st.api('PUT', `${S}/player/ties/${tie.id}`, { threatened: 1, threat_note: 'Rosa has gone quiet.' });

@@ -91,6 +91,14 @@ const WebModel = {
       if (target) add({ key: `M:tie:${t.id}`, src: 'structure', a: K('pc', t.character_id), b: target, cat: 'structure', type: 'tie', directed: true,
         strength: t.dots || 1, hidden: false, label: `${this._bgName(t.background)} ${'•'.repeat(Math.min(5, t.dots || 1))}`, ref: { owner: K('pc', t.character_id), field: 'tie' } });
     }
+    // People and places in a character's life that aren't a Background
+    for (const l of d.players?.links || []) {
+      const target = l.cast_id ? K('cast', l.cast_id) : l.place_id ? K('place', l.place_id) : l.faction_id ? K('faction', l.faction_id) : null;
+      const label = typeof BgWeb !== 'undefined' ? BgWeb.linkLabel(l.kind) : l.kind;
+      const cat = l.kind === 'enemy' || l.kind === 'rival' ? 'hostile' : 'structure';
+      if (target) add({ key: `M:link:${l.id}`, src: 'structure', a: K('pc', l.character_id), b: target, cat, type: 'pclink', linkKind: l.kind, directed: true,
+        strength: 1, hidden: false, label, ref: { owner: K('pc', l.character_id), field: 'link' } });
+    }
     // A cabal's members belong to it, and are allied with each other
     for (const c of d.players?.cabals || []) {
       const ck = K('cabal', c.id), ref = { owner: ck, field: 'cabal' };
@@ -141,6 +149,7 @@ const WebModel = {
   phrase(e, outward) {
     if (e.src === 'standing') return (e.value > 0 ? 'on good terms with' : 'at odds with');
     if (e.src === 'structure') {
+      if (e.type === 'pclink' && typeof BgWeb !== 'undefined') return BgWeb.linkPhrase(e.linkKind, outward);
       const P = { leads: ['leads', 'is led by'], member: ['belongs to', 'counts among its own'], holds: ['holds', 'is held by'], contests: ['contests', 'is contested by'], tie: ['has a Background tie to', 'is tied to'], 'cabal-ally': ['is allied, in their cabal, with', 'is allied, in their cabal, with'] }[e.type] || ['is linked to', 'is linked to'];
       return outward ? P[0] : P[1];
     }

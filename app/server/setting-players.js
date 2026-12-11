@@ -52,6 +52,8 @@ function stageMap(rows, charId) {
 }
 
 // ── Ties, actions, projects ──
+const linkOut = l => ({ id: l.id, character_id: l.character_id, kind: l.kind, cast_id: l.cast_id || null, place_id: l.place_id || null,
+  faction_id: l.faction_id || null, note: l.note, shown: !!l.shown });
 const tieOut = t => ({ id: t.id, character_id: t.character_id, background: t.background, dots: t.dots, faction_id: t.faction_id,
   cast_id: t.cast_id, place_id: t.place_id ?? null, note: t.note, threatened: !!t.threatened, threat_note: t.threat_note, shown: !!t.shown });
 const actionOut = a => ({ id: a.id, character_id: a.character_id, kind: a.kind, faction_id: a.faction_id, goal_id: a.goal_id, tie_id: a.tie_id,
@@ -134,6 +136,10 @@ function playerView(c, s, ch) {
     }
     return o;
   });
+  // People and places in the character's life that aren't a Background
+  const links = db.prepare('SELECT * FROM character_links WHERE character_id = ? AND setting_id = ? ORDER BY id').all(ch.id, s.id)
+    .filter(l => (l.cast_id && seen('cast', l.cast_id)) || (l.place_id && seen('place', l.place_id)) || (l.faction_id && seen('faction', l.faction_id)))
+    .map(l => ({ ...linkOut(l), target_name: (l.cast_id ? cast.find(k => k.id === l.cast_id) : l.place_id ? places.find(p => p.id === l.place_id) : factions.find(f => f.id === l.faction_id))?.name || '' }));
   const actions = db.prepare('SELECT * FROM downtime_actions WHERE character_id = ? AND setting_id = ? ORDER BY id DESC LIMIT 100').all(ch.id, s.id).map(a => {
     const o = actionOut(a);
     // Targets the player can no longer see are not named
@@ -144,7 +150,7 @@ function playerView(c, s, ch) {
   });
   const projects = db.prepare('SELECT * FROM pc_projects WHERE character_id = ? AND setting_id = ? ORDER BY status, id').all(ch.id, s.id).map(projectOut);
   const opts = options(s);
-  const web = playerWeb(c, s, ch, seen, { factions, cast, places, ties });
+  const web = playerWeb(c, s, ch, seen, { factions, cast, places, ties, links });
   const journal = playerJournal(c, s, web);
   web.journal = journal;
   return {
@@ -152,13 +158,16 @@ function playerView(c, s, ch) {
     setting: { id: s.id, name: s.name, year: s.year },
     character: { id: ch.id, name: ch.name },
     calendar: { now: cal.now, rules: cal.rules },
-    factions, cast, goals, events, news, ties, actions, projects, places, web, journal,
+    factions, cast, goals, events, news, ties, links, actions, projects, places, web, journal,
     traits: Downtime.traits(ch),
     backgrounds: Object.fromEntries(Object.entries(parse(ch.backgrounds, {})).filter(([k, v]) => Downtime.TIE_BACKGROUNDS[k] && Number(v) > 0)),
     options: { actions_per_turn: opts.actions_per_turn },
     // Backgrounds on the Web: whether the player may add things, and their requests
     bg_web: BgWeb.mode(parse(c.rules, {})),
     requests: require('./bg-requests').forCharacter(ch.id, s.id),
+    // What the character brought in, to flesh out; and the world, for its pages
+    mine: require('./bg-requests').mineOut(ch.id, s.id),
+    world_id: s.world_id || null,
     turn_waiting: !!db.prepare("SELECT 1 FROM setting_turns WHERE setting_id = ? AND status = 'draft'").get(s.id),
   };
 }
@@ -213,11 +222,16 @@ function playerWeb(c, s, ch, seen, known) {
     .filter(t => (t.faction_id && keys.has('faction:' + t.faction_id)) || (t.cast_id && keys.has('cast:' + t.cast_id)) || (t.place_id && keys.has('place:' + t.place_id)));
   const ties = [...own, ...others]
     .map(t => ({ id: t.id, character_id: t.character_id, background: t.background, dots: t.dots, faction_id: t.faction_id || null, cast_id: t.cast_id || null, place_id: t.place_id || null }));
+  const knownTarget = l => (l.faction_id && keys.has('faction:' + l.faction_id)) || (l.cast_id && keys.has('cast:' + l.cast_id)) || (l.place_id && keys.has('place:' + l.place_id));
+  const otherLinks = db.prepare(`SELECT * FROM character_links WHERE setting_id = ? AND shown = 1 AND character_id != ?
+    AND character_id IN (${pcsHere.map(() => '?').join(',') || 'NULL'})`).all(s.id, ch.id, ...pcsHere.map(p => p.id));
+  const pcLinks = [...(known.links || []), ...otherLinks].filter(knownTarget).map(l => ({ id: l.id, character_id: l.character_id, kind: l.kind,
+    cast_id: l.cast_id || null, place_id: l.place_id || null, faction_id: l.faction_id || null }));
   const portraits = Portraits.list(s.id).filter(p => keys.has(p.kind + ':' + p.id));
   // The cabals of this chronicle's player characters, with the members here
   const cabals = require('./cabals').forSetting(s.id, pcsHere.map(p => p.id)).filter(k => k.members.length)
     .map(k => ({ id: k.id, name: k.name, description: k.description, members: k.members }));
-  return { setting: { id: s.id, name: s.name }, factions, cast, places, threads, links, players: { pcs: pcsHere, ties, cabals }, portraits };
+  return { setting: { id: s.id, name: s.name }, factions, cast, places, threads, links, players: { pcs: pcsHere, ties, links: pcLinks, cabals }, portraits };
 }
 
-module.exports = { access, characterFor, pcs, options, reveals, stageMap, tieOut, actionOut, projectOut, tiedDots, turnBase, playerView };
+module.exports = { access, characterFor, pcs, options, reveals, stageMap, tieOut, linkOut, actionOut, projectOut, tiedDots, turnBase, playerView };

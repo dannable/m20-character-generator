@@ -1637,5 +1637,22 @@ db.exec(`
 // A tie other players may see on their Web (made by Backgrounds on the Web and
 // not hidden). Older ties stay private to their character.
 try { db.exec('ALTER TABLE character_ties ADD COLUMN shown INTEGER NOT NULL DEFAULT 0'); } catch {}
+// People and places in a character's life that aren't a Background (a friend,
+// a rival, home): no dots, just how they're connected. Drawn on the Web.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS character_links (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    setting_id   INTEGER NOT NULL REFERENCES settings(id) ON DELETE CASCADE,
+    character_id INTEGER NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+    kind         TEXT NOT NULL DEFAULT 'knows',
+    cast_id      INTEGER REFERENCES setting_cast(id) ON DELETE CASCADE,
+    place_id     INTEGER REFERENCES setting_places(id) ON DELETE CASCADE,
+    faction_id   INTEGER REFERENCES setting_factions(id) ON DELETE CASCADE,
+    note         TEXT NOT NULL DEFAULT '',
+    shown        INTEGER NOT NULL DEFAULT 1,
+    created_at   DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE INDEX IF NOT EXISTS idx_character_links_char ON character_links(character_id, setting_id);
+`);
 
 module.exports = db;

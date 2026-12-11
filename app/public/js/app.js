@@ -10584,6 +10584,8 @@ const Creator = {
       ${bonusBgHtml}
       ${this._listSearchHTML('backgrounds', '#bg-rows', '.attr-row', 'backgrounds')}
       <div id="bg-rows">${bgRows}</div>
+      ${this.char.chronicle_id || this.char._join_code ? `<p class="chron-rules-hint bg-web-hint">Allies, Contacts, Mentor, Cult, Sanctum, Node and the like become
+        people and places on your chronicle’s Web. Once the character is saved, name them from the <strong>Setting</strong> banner on the sheet.</p>` : ''}
     </div>
 
     ${this._wonderSectionHTML()}

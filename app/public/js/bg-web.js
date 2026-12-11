@@ -28,6 +28,22 @@
   const MODES = ['off', 'requests', 'auto'];
   const MODE_LABELS = { off: 'Off', requests: 'Requests (I approve each one)', auto: 'Automatic (added at once; I am told)' };
 
+  // People and places in a character's life that aren't a Background: how
+  // they're connected (the label on the Web reads "<character> → <label>")
+  const LINK_KINDS = {
+    person: { friend: 'Friend', family: 'Family', lover: 'Lover', rival: 'Rival', enemy: 'Enemy', employer: 'Works for', acquaintance: 'Knows' },
+    place:  { home: 'Home', haunt: 'Haunt', work: 'Works at', hideout: 'Hideout', knows: 'Knows' },
+  };
+  // How a link reads on the Web, from the character and back
+  const LINK_PHRASES = {
+    friend: ['is friends with', 'is a friend of'], family: ['is family to', 'is family to'], lover: ['loves', 'is loved by'],
+    rival: ['rivals', 'is a rival of'], enemy: ['is the enemy of', 'is the enemy of'], employer: ['works for', 'employs'],
+    acquaintance: ['knows', 'knows'], home: ['lives at', 'is home to'], haunt: ['haunts', 'is a haunt of'],
+    work: ['works at', 'is the workplace of'], hideout: ['hides out at', 'is a hideout for'], knows: ['knows', 'is known to'],
+  };
+  const linkPhrase = (k, outward) => (LINK_PHRASES[k] || LINK_PHRASES.knows)[outward ? 0 : 1];
+  const linkLabel = k => LINK_KINDS.person[k] || LINK_KINDS.place[k] || 'Knows';
+
   const def = bg => BACKGROUNDS[bg] || null;
   // How many members a group Background of this many dots holds
   function groupSize(bg, dots) {
@@ -39,7 +55,7 @@
   // A chronicle's setting for this: absent means Requests
   const mode = rules => (rules && MODES.includes(rules.bgWeb) ? rules.bgWeb : 'requests');
 
-  const api = { BACKGROUNDS, MAX_STUBS, MODES, MODE_LABELS, def, groupSize, stubCount, mode };
+  const api = { BACKGROUNDS, MAX_STUBS, MODES, MODE_LABELS, LINK_KINDS, linkLabel, linkPhrase, def, groupSize, stubCount, mode };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else window.BgWeb = api;
 })();
