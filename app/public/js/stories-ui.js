@@ -196,7 +196,8 @@ const Stories = {
 
   // ── A story and its chapters ──
   async openStory(cid, id) {
-    if (this._cid !== cid || !this._d) { this._cid = cid; await this._load(); }
+    if (this._cid !== cid || !this._d) { this._cid = cid; try { await this._load(); } catch (err) { return toast(err.message, 'error'); } }
+    if (this._d.role !== 'st') return this.open(cid);
     App.showPage('chronicle');
     Router.set(`/chronicles/${cid}/stories/${id}`, { view: 'story', id: cid, story: id });
     this._view = () => this._storyView(id);
@@ -247,7 +248,8 @@ const Stories = {
 
   // ── A chapter and its scenes ──
   async openChapter(cid, id) {
-    if (this._cid !== cid || !this._d) { this._cid = cid; await this._load(); }
+    if (this._cid !== cid || !this._d) { this._cid = cid; try { await this._load(); } catch (err) { return toast(err.message, 'error'); } }
+    if (this._d.role !== 'st') return this.open(cid);
     App.showPage('chronicle');
     Router.set(`/chronicles/${cid}/chapters/${id}`, { view: 'chapter', id: cid, chapter: id });
     this._view = () => this._chapterView(id);

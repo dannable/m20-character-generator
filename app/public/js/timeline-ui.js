@@ -16,7 +16,7 @@ const Timeline = {
   _faction: '',
   _q: '',
   LANE_PAD: 6, ROW_H: 30,
-  KIND_ICON: { event: '✦', chronicle: '◈', session: '◆', death: '†', faction: '⚑\uFE0E', calendar: '◇' },
+  KIND_ICON: { event: '✦', chronicle: '◈', session: '◆', death: '†', faction: '⚑\uFE0E', calendar: '◇', story: '§', scene: '▸' },
 
   // ── Dates as day numbers (days from 1970-01-01, proleptic Gregorian) ──
   dayNumber(y, m, d) {
@@ -348,15 +348,18 @@ const Timeline = {
       ${e.hidden ? '<p class="setting-badge">Storytellers only</p>' : ''}
       ${e.summary ? `<p class="tl-card-text">${escHtml(e.summary)}</p>` : ''}
       ${e.faction ? `<p class="form-hint">Faction: ${escHtml(e.faction)}</p>` : ''}
+      ${e.kind === 'scene' ? `<p class="form-hint">In ${escHtml(e.story)} · ${escHtml(e.chronicle)}</p>` : e.kind === 'story' ? `<p class="form-hint">A story of ${escHtml(e.chronicle)}</p>` : ''}
       <div class="tl-card-actions">
         ${e.page ? '<button type="button" class="btn-primary btn-sm" id="tl-open">Open the entry</button>' : ''}
         ${canWrite ? `<button type="button" class="btn-secondary btn-sm" id="tl-write">${c.edit ? 'Write an entry' : 'Propose an entry'}</button>` : ''}
         ${!e.page && !canWrite ? '<p class="form-hint">No encyclopedia entry about this yet.</p>' : ''}
+        ${e.cid ? `<button type="button" class="btn-secondary btn-sm" id="tl-story">${e.kind === 'scene' ? 'Open the chapter' : 'Open the story'}</button>` : ''}
         ${e.date ? '<button type="button" class="btn-ghost btn-sm" id="tl-centre">Centre on it</button>' : ''}
       </div>`;
     $('.tl-card-close', card).addEventListener('click', () => { this._sel = null; card.hidden = true; $$('.is-sel').forEach(x => x.classList.remove('is-sel')); $('#tl-chart, #tl-list')?.focus?.(); });
     $('#tl-open', card)?.addEventListener('click', ev => this.openEntry(e.page, ev.currentTarget));
     $('#tl-write', card)?.addEventListener('click', () => this._write(this._draftFor(e)));
+    $('#tl-story', card)?.addEventListener('click', () => e.chapter_id ? Stories.openChapter(e.cid, e.chapter_id) : Stories.openStory(e.cid, e.story_id));
     $('#tl-centre', card)?.addEventListener('click', () => { if (this._mode !== 'chart') { this._mode = 'chart'; this._render(); } this.centre((e.from + e.to) / 2, Math.max(this.view.ppd, this._width() / Math.max(60, (e.to - e.from) * 3))); });
     if (focus) {
       $('.tl-card-title', card).focus({ preventScroll: true });
@@ -367,7 +370,7 @@ const Timeline = {
   // What a new entry about an automatic event's subject starts with
   _draftFor(e) {
     const [kind] = String(e.subject).split(':');
-    const type = kind === 'cast' || kind === 'character' ? 'person' : kind === 'faction' ? 'faction' : kind === 'sevent' ? 'event' : 'article';
+    const type = kind === 'cast' || kind === 'character' ? 'person' : kind === 'faction' ? 'faction' : ['sevent', 'story', 'scene'].includes(kind) ? 'event' : 'article';
     const title = kind === 'cast' || kind === 'character' ? e.title.replace(/ dies$/, '') : kind === 'faction' ? (e.faction || e.title)
       : kind === 'chronicle' ? (e.chronicle || e.title) : e.title;
     const sid = e.lane.startsWith('s:') ? +e.lane.slice(2) : null;

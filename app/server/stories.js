@@ -6,6 +6,7 @@
 // the next. A setting set at any level is where the levels below start; NULL
 // means "the level above's", and a story's is the chronicle's primary setting.
 const db = require('./db');
+const Prep = require('./session-prep');
 const ST = require('./storytellers');
 const { sanitizeDate } = require('./setting');
 
@@ -79,13 +80,13 @@ function tree(c, userId) {
       cast: ids(sc.cast_ids).map(id => ({ id, name: n?.cast.get(id) || null })),
       threads: ids(sc.thread_ids).map(id => ({ id, name: n?.thread.get(id) || null })),
       public_text: sc.public_text, notes: sc.notes, at_date: sc.at_date, at_time: sc.at_time, duration_min: sc.duration_min,
-      x: sc.x, y: sc.y, sort: sc.sort };
+      x: sc.x, y: sc.y, sort: sc.sort, session_id: sc.session_id ?? null };
   };
   const chapterOut = ch => ({ id: ch.id, story_id: ch.story_id, title: ch.title, summary: ch.summary, notes: ch.notes, status: ch.status,
     setting_id: ch.setting_id, setting: effChapter(ch), setting_name: setName.get(effChapter(ch)) || '', start_date: ch.start_date, sort: ch.sort,
     sessions: played.filter(p => p.chapter_id === ch.id).map(p => ({ id: p.id, number: p.number, title: p.title, status: p.status })),
     scenes: scenes.filter(sc => sc.chapter_id === ch.id).map(sceneOut),
-    links: links.filter(l => l.chapter_id === ch.id).map(l => ({ id: l.id, from: l.from_scene, to: l.to_scene, label: l.label })) });
+    links: links.filter(l => l.chapter_id === ch.id).map(l => ({ id: l.id, from: l.from_scene, to: l.to_scene, label: l.label, chosen: !!l.chosen })) });
   const storyOut = s => ({ id: s.id, arc_id: s.arc_id, title: s.title, summary: s.summary, notes: s.notes, status: s.status,
     setting_id: s.setting_id, setting: effStory(s), setting_name: setName.get(effStory(s)) || '', sort: s.sort,
     chapters: chapters.filter(ch => ch.story_id === s.id).map(chapterOut) });
@@ -227,8 +228,47 @@ function endChapter(sessionId, finished) {
   }
 }
 
+// A scene is played in a session (phase 3): it becomes the session's current
+// scene and is marked played; the branch followed to it is marked taken; a
+// scene marker goes in the session's notes; its place, NPCs and threads come
+// into play when it is in the chronicle's own setting; and a session with no
+// in-game date yet takes the scene's. Returns { error } or what was done.
+function playScene(c, s, sceneId, linkId = null) {
+  const row = sceneRow(c.id, sceneId);
+  if (!row) return { error: 'Scene not found.' };
+  let link = null;
+  if (linkId) {
+    link = db.prepare('SELECT * FROM scene_links WHERE id = ? AND to_scene = ?').get(linkId, row.id);
+    if (!link) return { error: 'That branch does not lead to this scene.' };
+  }
+  const sc = tree(c, 0).stories.flatMap(x => x.chapters).flatMap(ch => ch.scenes).find(x => x.id === row.id);
+  let inPlay = 0;
+  const here = !!c.setting_id && sc.setting === c.setting_id;
+  db.transaction(() => {
+    if (link) {
+      db.prepare('UPDATE scene_links SET chosen = 1 WHERE id = ?').run(link.id);
+      db.prepare(`UPDATE scenes SET status = 'played', session_id = IFNULL(session_id, ?) WHERE id = ? AND status != 'played'`).run(s.id, link.from_scene);
+    }
+    db.prepare(`UPDATE scenes SET status = 'played', session_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`).run(s.id, row.id);
+    db.prepare('UPDATE chronicle_sessions SET scene_id = ? WHERE id = ?').run(row.id, s.id);
+    if (!s.ingame_start && row.at_date) db.prepare('UPDATE chronicle_sessions SET ingame_start = ? WHERE id = ?').run(row.at_date, s.id);
+    // A scene from another chapter brings that chapter into the session too
+    if (!db.prepare('SELECT 1 FROM chapter_sessions WHERE chapter_id = ? AND session_id = ?').get(row.chapter_id, s.id)) startChapter(c, row.chapter_id, s.id);
+    db.prepare(`INSERT INTO session_notes (session_id, kind, title, body) VALUES (?, 'scene', ?, '')`).run(s.id, row.title.slice(0, 200));
+    if (here) {
+      const want = [...(sc.place_id ? [['place', sc.place_id]] : []), ...sc.cast.map(k => ['cast', k.id]), ...sc.threads.map(t => ['thread', t.id])];
+      const had = new Set(Prep.list(c.id, s.id, c.setting_id).map(n => `${n.kind}:${n.id}`));
+      for (const [kind, id] of want) {
+        if (had.has(`${kind}:${id}`)) continue;
+        if (!Prep.set(c.id, s.id, c.setting_id, { kind, id, on: true })) inPlay++;
+      }
+    }
+  })();
+  return { scene_id: row.id, in_play: inPlay, elsewhere: !here && !!(sc.place_id || sc.cast.length || sc.threads.length) };
+}
+
 const sessionChapter = sessionId => db.prepare(`SELECT ch.id, ch.title, ch.status, s.id AS story_id, s.title AS story FROM chapter_sessions cs
   JOIN chapters ch ON ch.id = cs.chapter_id JOIN stories s ON s.id = ch.story_id WHERE cs.session_id = ? ORDER BY ch.id DESC LIMIT 1`).get(sessionId) || null;
 
-module.exports = { ARC_STATUS, STORY_STATUS, CHAPTER_STATUS, SCENE_STATUS, SCENE_KINDS, tree, playerTree, settingsFor, clean, checkRefs,
+module.exports = { playScene, ARC_STATUS, STORY_STATUS, CHAPTER_STATUS, SCENE_STATUS, SCENE_KINDS, tree, playerTree, settingsFor, clean, checkRefs,
   arcRow, storyRow, chapterRow, sceneRow, effectiveScene, chapterForSession, startChapter, endChapter, sessionChapter, nodeNames };

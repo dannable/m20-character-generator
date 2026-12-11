@@ -12892,3 +12892,33 @@ html.codex-overlay body { overflow: hidden; }
 .ol-panel-actions { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .3rem; }
 .ol-help { margin: .3rem 0 0; padding-left: 1.1rem; color: var(--text-mid); font-size: .9rem; display: flex; flex-direction: column; gap: .35rem; }
 @media (max-width: 1100px) { .ol-wrap { grid-template-columns: minmax(0, 1fr) 16rem; } .ol-tip { display: none; } }
+
+/* At the table (STORIES-PLAN-2026-12-10, phase 3) */
+.ol-edge.is-chosen .ol-edge-line { stroke: var(--success); stroke-width: 2.4; }
+.ol-label.is-chosen rect { stroke: var(--success); }
+.tl-ev-story .tl-dot, .tl-k-story { color: var(--gold-bright); }
+.tl-ev-scene .tl-dot, .tl-k-scene { color: var(--success); }
+.session-story { margin: 1rem 0; padding: .8rem 1rem; border: 1px solid var(--border-dim); border-radius: var(--radius-lg); background: var(--bg-surface); }
+.session-track { list-style: none; display: flex; gap: .4rem; margin: .6rem 0 0; padding: 0 0 .3rem; overflow-x: auto; scrollbar-width: thin; }
+.session-track-item { display: flex; align-items: center; gap: .35rem; min-height: 44px; max-width: 16rem; padding: .35rem .7rem; border: 1px solid var(--border-dim); border-radius: var(--radius-md);
+  background: var(--bg-card); color: var(--text-mid); font: inherit; font-size: .9rem; cursor: pointer; white-space: nowrap; }
+.session-track-t { overflow: hidden; text-overflow: ellipsis; }
+.session-track-when { color: var(--text-dim); font-size: .8rem; }
+.session-track-item.scene-decision { border-color: color-mix(in srgb, var(--purple-bright) 55%, transparent); }
+.session-track-item.track-played { color: var(--success); }
+.session-track-item.track-skipped { opacity: .55; text-decoration: line-through; }
+.session-track-item.is-sel { border-color: var(--gold-bright); color: var(--text-bright); }
+.session-track-item.is-now { background: color-mix(in srgb, var(--gold-bright) 14%, var(--bg-card)); color: var(--gold-bright); border-color: var(--gold-bright); }
+.session-track-item:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
+.session-scene { margin-top: .7rem; padding: .7rem .85rem; border: 1px solid var(--border-dim); border-left: 3px solid var(--border-bright); border-radius: var(--radius-md); background: var(--bg-card); }
+.session-scene.is-now { border-left-color: var(--gold-bright); }
+.session-scene-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .7rem; }
+.session-scene-head h4 { margin: 0; color: var(--text-bright); font-size: 1.05rem; }
+.session-scene-head h4:focus { outline: none; }
+.session-scene-head .form-hint { flex-basis: 100%; }
+.session-next { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-top: .6rem; }
+.session-next .btn-secondary { white-space: normal; text-align: left; }
+/* Scene markers are added as scenes are played: keep their titles readable in a narrow notes column */
+.session-note-head { flex-wrap: wrap; }
+.session-note-head .session-note-title { flex: 1 1 10rem; }
+.session-note-head .session-save-state:empty { min-width: 0; }

@@ -116,3 +116,27 @@ setting.
 - Keyboard: Tab to a card, Enter selects, arrows move it (15 minutes,
   Shift an hour; up and down a lane), Delete deletes, Ctrl+Z undoes.
 - Tests: `tools/chapter-outline-ui-test.js`.
+
+**Phase 3** (`feat/stories-table`):
+- `scenes.session_id` (the session a scene was played in),
+  `scene_links.chosen` (a branch taken) and `chronicle_sessions.scene_id`
+  (the scene being played).
+- `POST /api/chronicles/:id/sessions/:sid/play { scene_id, link_id? }`
+  (`Stories.playScene`): the scene becomes current and played; a link
+  followed is marked taken and its source played; a scene marker goes in
+  the notes; the scene's place, NPCs and threads come into play through
+  session prep, only when the scene is in the chronicle's own setting; a
+  session with no in-game start takes the scene's date. A scene of another
+  chapter brings that chapter into the session.
+- `js/session-story-ui.js`: the session screen's Chapter section (scenes in
+  time order, the one now playing, "What next?" with a decision point's
+  branches by label), "＋ From the scenes played" on the recap, and End
+  session offering to write an empty recap from the scenes played.
+- The outline draws taken links in green.
+- World timeline: `story` events span a story's dates (for everyone once
+  something is played, spanning what was played; approvers also see
+  stories to come, marked Storytellers only) and `scene` events for played
+  scenes with a date, with their players' text. Events carry the chronicle
+  and story so the card opens them. The advance-day review leaves single
+  scenes out, like sessions.
+- Tests: `tools/stories-table-test.js`, `tools/stories-table-ui-test.js`.
