@@ -96,3 +96,23 @@ setting.
 - Links between scenes are managed in the scene form for now; the outline
   editor (phase 2) draws them.
 - Tests: `tools/stories-test.js`, `tools/stories-ui-test.js`.
+
+**Phase 2** (`feat/chapter-outline`):
+- `js/chapter-outline.js` extends `Stories`. The chapter page has an
+  Outline / List switch (remembered in `localStorage.chapterView`); phones
+  (under 760px) always get the list.
+- Time runs left to right at 2px a minute (zoomable): day 0 is the
+  chapter's start date, else its earliest scene's date, else the setting's
+  current date; with none, the outline asks for the chapter's start.
+  `scenes.y` is the card's height on the map; cards never placed by hand
+  take the first free lane. A scene's length shows as a bar under its card.
+- Dragging a card sideways sets `at_date`/`at_time` (15-minute snap);
+  dropping it on the tray clears them. Tray scenes are dragged onto the
+  map to give them a time. Undo covers moves.
+- Links are drawn from a card's handle; from a decision point, the link
+  asks for its branch label. The side panel edits a scene's status, adds
+  the next scene just after it, takes it out of time or deletes it; for a
+  link, relabels or removes it.
+- Keyboard: Tab to a card, Enter selects, arrows move it (15 minutes,
+  Shift an hour; up and down a lane), Delete deletes, Ctrl+Z undoes.
+- Tests: `tools/chapter-outline-ui-test.js`.

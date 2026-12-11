@@ -30,10 +30,10 @@ const sceneRow = (cid, id) => db.prepare(`SELECT sc.*, ch.story_id, ch.setting_i
 // The settings a chronicle's stories may use: its primary setting, the
 // settings of its world, and any the user may open
 function settingsFor(c, userId) {
-  const rows = db.prepare(`SELECT id, name, user_id, world_id FROM settings WHERE id = ? OR (world_id IS NOT NULL AND world_id = ?) OR user_id = ?
+  const rows = db.prepare(`SELECT id, name, user_id, world_id, calendar_now FROM settings WHERE id = ? OR (world_id IS NOT NULL AND world_id = ?) OR user_id = ?
     ORDER BY name COLLATE NOCASE`).all(c.setting_id || 0, c.world_id || 0, userId);
   return rows.filter(s => s.id === c.setting_id || (c.world_id && s.world_id === c.world_id) || ST.maySetting(s, userId))
-    .map(s => ({ id: s.id, name: s.name, primary: s.id === c.setting_id }));
+    .map(s => ({ id: s.id, name: s.name, primary: s.id === c.setting_id, now: s.calendar_now || '' }));
 }
 const mayUseSetting = (c, userId, sid) => settingsFor(c, userId).some(s => s.id === sid);
 

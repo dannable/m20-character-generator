@@ -41,6 +41,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     const st = await page({ width: 1440, height: 1000 }, 'st');
     await st.goto(base + '/');
     ok((await st.api('POST', '/api/auth/login', { username: 'st', password: 'pw-stories-test' })).s === 200, 'the Storyteller signs in');
+    await st.evaluate(() => localStorage.setItem('chapterView', 'list'));   // the outline has its own test
     const c = (await st.api('POST', '/api/chronicles', { name: 'Night Shift', year: '1999', new_setting: { name: 'Chicago', year: '1999' } })).b;
     const sid = (await st.api('GET', `/api/chronicles/${c.id}`)).b.setting_id;
     const P = `/api/chronicles/${c.id}/setting`;
