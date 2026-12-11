@@ -61,4 +61,20 @@ function place(c, sid, body) {
   return {};
 }
 
-module.exports = { used, view, pick, place };
+// What story text may link to ([[@kind:id|Name]]): the chronicle's settings'
+// factions, NPCs, places and threads, its player characters and its cabals
+function targets(c, settings) {
+  const out = [];
+  const sname = new Map(settings.map(s => [s.id, s.name]));
+  const q = (t, kind) => {
+    for (const s of settings) for (const r of db.prepare(`SELECT id, name FROM ${t} WHERE setting_id = ? ORDER BY name COLLATE NOCASE`).all(s.id))
+      out.push({ key: `${kind}:${r.id}`, kind, name: r.name, setting_id: s.id, setting: sname.get(s.id) });
+  };
+  q('setting_factions', 'faction'); q('setting_cast', 'cast'); q('setting_places', 'place'); q('setting_threads', 'thread');
+  for (const p of db.prepare('SELECT id, name FROM characters WHERE chronicle_id = ? AND COALESCE(is_npc, 0) = 0 ORDER BY name COLLATE NOCASE').all(c.id))
+    out.push({ key: `pc:${p.id}`, kind: 'pc', name: p.name, setting_id: c.setting_id || null, setting: sname.get(c.setting_id) || '' });
+  for (const cb of Cabals.ofChronicle(c.id)) out.push({ key: `cabal:${cb.id}`, kind: 'cabal', name: cb.name, setting_id: c.setting_id || null, setting: sname.get(c.setting_id) || '' });
+  return out;
+}
+
+module.exports = { used, view, pick, place, targets };

@@ -12956,3 +12956,18 @@ html.codex-overlay body { overflow: hidden; }
   .chron-map-page .chron-map-pick, .chron-map-page .chron-map-acts { grid-column: 1 / -1; margin-left: 0; }
   .chron-map-sub { font-size: .8rem; }
 }
+
+/* Links in story text (CABALS-PLAN-2026-12-11, phase 3) */
+.note-link { font: inherit; padding: 0; vertical-align: baseline; text-decoration: underline; text-underline-offset: 2px; color: var(--gold-bright); }
+.note-link.is-map { text-decoration-style: dotted; }
+.note-ref { font-weight: 600; }
+.note-ac-host { position: relative; }
+.note-ac { position: absolute; left: 0; right: 0; top: 100%; z-index: 30; margin-top: 2px; max-height: 16rem; overflow-y: auto;
+  background: var(--bg-card); border: 1px solid var(--gold-mid); border-radius: var(--radius-md); box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
+.note-ac-group { padding: .35rem .7rem .15rem; font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; color: var(--text-dim, var(--text-mid)); }
+.note-ac-item { display: flex; align-items: baseline; gap: .5rem; padding: .45rem .7rem; min-height: 44px; box-sizing: border-box; cursor: pointer; }
+.note-ac-item.is-active, .note-ac-item:hover { background: var(--bg-elevated, rgba(212, 175, 55, .12)); }
+.note-ac-item.is-active { outline: 1px solid var(--gold-mid); outline-offset: -1px; }
+.note-ac-name { color: var(--text-bright, inherit); overflow-wrap: anywhere; }
+.note-ac-sub { margin-left: auto; color: var(--text-mid); font-size: .85rem; white-space: nowrap; }
+.note-ac-none { padding: .6rem .7rem; color: var(--text-mid); }

@@ -39,7 +39,7 @@ Object.assign(SessionUI, {
   },
   _storyRecapText(existing = '') {
     return this._storyPlayedHere().filter(sc => !existing.includes(sc.title))
-      .map(sc => sc.public_text ? `${sc.title}: ${sc.public_text}` : sc.title).join('\n\n');
+      .map(sc => sc.public_text ? `${sc.title}: ${NoteLinks.plain(sc.public_text)}` : sc.title).join('\n\n');
   },
 
   _storyHTML() {
@@ -75,8 +75,8 @@ Object.assign(SessionUI, {
         ${sc.cast.length ? `<span>NPCs: ${sc.cast.map(k => escHtml(k.name || '?')).join(', ')}</span>` : ''}
         ${sc.threads.length ? `<span>Threads: ${sc.threads.map(t => escHtml(t.name || '?')).join(', ')}</span>` : ''}
         ${sc.setting && sc.setting !== this._data.setting_id ? `<span>in ${escHtml(sc.setting_name)}</span>` : ''}</div>
-      ${sc.public_text ? `<p class="scene-text"><span class="form-hint">Players learn:</span> ${escHtml(sc.public_text)}</p>` : ''}
-      ${sc.notes ? `<details class="story-notes"${isNow ? ' open' : ''}><summary>Storyteller notes</summary><p>${escHtml(sc.notes)}</p></details>` : ''}
+      ${sc.public_text ? `<p class="scene-text"><span class="form-hint">Players learn:</span> ${NoteLinks.html(sc.public_text, this._c.id, { world: this._story?.chronicle?.world_id })}</p>` : ''}
+      ${sc.notes ? `<details class="story-notes"${isNow ? ' open' : ''}><summary>Storyteller notes</summary><p>${NoteLinks.html(sc.notes, this._c.id, { world: this._story?.chronicle?.world_id })}</p></details>` : ''}
       ${ended ? '' : isNow ? (next.length ? `<div class="session-next" role="group" aria-label="What next?"><span class="form-hint">${sc.kind === 'decision' ? 'What do they choose?' : 'Next:'}</span>
           ${next.map(x => `<button class="btn-secondary btn-sm" data-play="${x.sc.id}"${x.link ? ` data-link="${x.link.id}"` : ''}>${x.link?.label ? `${escHtml(x.link.label)} → ` : ''}${escHtml(x.sc.title)}</button>`).join('')}</div>`
           : '<p class="form-hint">Nothing follows this scene in the outline.</p>')

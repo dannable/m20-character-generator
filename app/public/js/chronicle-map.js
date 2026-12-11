@@ -20,6 +20,15 @@ Object.assign(SettingUI, {
     try { await this._reload(); }
     catch (err) { $('#chronicle-content').innerHTML = `<p class="error-msg">${escHtml(err.message)}</p>`; return; }
     this._render();
+    if (opts.select) {
+      // Off this map: the setting's whole Web has it
+      if (!this._webAll?.byKey.has(opts.select)) {
+        if (!this._chronFull?.byKey.has(opts.select)) return toast('That is no longer on the setting’s Web.', 'error');
+        await this.open(m.setting_id, { from: { id: cid, name: m.chronicle.name }, tab: 'web' });
+        toast(`${this._webAll?.byKey.get(opts.select)?.name || 'It'} isn’t on the chronicle map; here it is on the whole setting.`);
+      }
+      this._webGoTo(opts.select);
+    }
   },
 
   // The setting's Web, cut down to this chronicle's nodes
