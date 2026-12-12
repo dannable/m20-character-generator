@@ -75,10 +75,19 @@ function checkFactionRefs(cid, v, fid = null) {
   if (v.leader_cast_id != null && !getCast(cid, v.leader_cast_id)) return 'That leader is not in this setting\'s cast.';
   return null;
 }
+// NPC sheets the setting's cast may link to: its chronicles' NPCs, and on a
+// personal Web the owner's own NPC sheets that belong to no chronicle (or that
+// it already links)
+function npcSheets(cid) {
+  const s = db.prepare('SELECT user_id, character_id FROM settings WHERE id = ?').get(cid);
+  return db.prepare(`SELECT id, name, chronicle_id FROM characters WHERE is_npc = 1 AND (chronicle_id IN (SELECT id FROM chronicles WHERE setting_id = ?)
+    OR (? AND user_id = ? AND (chronicle_id IS NULL OR id IN (SELECT character_id FROM setting_cast WHERE setting_id = ?)))) ORDER BY name`)
+    .all(cid, s?.character_id ? 1 : 0, s?.user_id ?? -1, cid);
+}
 function checkCastRefs(cid, v) {
   if (v.faction_id != null && !getFaction(cid, v.faction_id)) return 'That faction is not in this setting.';
   if (v.character_id != null) {
-    const ch = db.prepare('SELECT id FROM characters WHERE id = ? AND chronicle_id IN (SELECT id FROM chronicles WHERE setting_id = ?) AND is_npc = 1').get(v.character_id, cid);
+    const ch = npcSheets(cid).find(x => x.id === Number(v.character_id));
     if (!ch) return 'Only NPC sheets from this setting\'s chronicles can be linked.';
   }
   return null;
@@ -101,7 +110,7 @@ function settingPayload(c) {
   const cast = db.prepare('SELECT * FROM setting_cast WHERE setting_id = ? ORDER BY name').all(c.id).map(S.castOut);
   const relations = db.prepare('SELECT faction_a, faction_b, value, note FROM setting_relations WHERE setting_id = ?').all(c.id);
   const chronicles = db.prepare('SELECT id, name, is_active FROM chronicles WHERE setting_id = ? ORDER BY name').all(c.id);
-  const npc_sheets = db.prepare('SELECT id, name, chronicle_id FROM characters WHERE chronicle_id IN (SELECT id FROM chronicles WHERE setting_id = ?) AND is_npc = 1 ORDER BY name').all(c.id);
+  const npc_sheets = npcSheets(c.id);
   const events = db.prepare('SELECT * FROM setting_events WHERE setting_id = ? ORDER BY date, id').all(c.id);
   const sessions = db.prepare(`SELECT s.id, s.number, s.title, s.status, s.ingame_start, s.ingame_end, s.started_at, s.chronicle_id, c.name AS chronicle_name,
                                       s.recap, s.recap_shared

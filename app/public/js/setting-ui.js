@@ -906,7 +906,11 @@ const SettingUI = {
       const f = this._faction(+$('#sk-faction').value);
       if (f && !k && !$('#sk-name').value) $('#sk-line').value = f.line;
     });
-    $('#sk-open-sheet')?.addEventListener('click', () => { App.closeModal(); App.viewMemberCharacter((this._d.npc_sheets.find(x => x.id === k.character_id) || {}).chronicle_id, k.character_id); });
+    $('#sk-open-sheet')?.addEventListener('click', () => {
+      App.closeModal();
+      const cid = (this._d.npc_sheets.find(x => x.id === k.character_id) || {}).chronicle_id;
+      if (cid) App.viewMemberCharacter(cid, k.character_id); else App.viewCharacter(k.character_id);   // a personal Web's own sheet
+    });
     $('#sk-delete')?.addEventListener('click', async () => {
       if (!confirm(`Delete ${k.name}? If they lead a faction, it will be left without a leader.`)) return;
       try { await this._api('DELETE', `${this._base()}/cast/${k.id}`); App.closeModal(); await this._reload(); this._render(); toast('Cast member deleted'); }

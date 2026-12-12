@@ -10686,7 +10686,9 @@ details.setting-table-group > summary::-webkit-details-marker { display: none; }
 .sp-members ul { list-style: none; margin: .25rem 0 0; padding: 0; }
 .sp-members li { display: flex; justify-content: space-between; align-items: center; gap: .4rem; padding: .2rem 0; border-top: 1px solid var(--border-dim); }
 .sp-members li.stub > span:first-child { color: var(--text-dim); font-style: italic; }
-.sp-members li > span:last-child { display: flex; gap: .3rem; align-items: center; flex-shrink: 0; }
+.sp-members li { flex-wrap: wrap; }
+.sp-members li > span:first-child { min-width: 0; }
+.sp-members li > span:last-child { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .3rem; align-items: center; margin-left: auto; }
 .sp-page { font-size: .82rem; white-space: nowrap; }
 .sp-life .sp-tie { max-width: 40rem; }
 .sp-st-note { margin-top: .25rem; font-style: italic; color: var(--text-mid); }

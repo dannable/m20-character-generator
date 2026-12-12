@@ -226,7 +226,7 @@ router.post('/:id/setting/player/personal/import', (req, res) => {
         if (!r.ok) { out.skipped.push({ name: item.name, why: r.error }); continue; }
         const bad = BgRequests.overBudget(ch, a.s.id, r.value);
         if (bad) { out.skipped.push({ name: item.name, why: bad }); continue; }
-        const value = { ...r.value, from: item.from, ...(item.members ? { members: item.members } : {}) };
+        const value = { ...r.value, from: item.from, ...(item.members ? { members: item.members } : {}), ...(item.sheet_id ? { sheet_id: item.sheet_id } : {}) };
         const id = insert('setting_requests', { setting_id: a.s.id, chronicle_id: a.c.id, character_id: ch.id, user_id: req.session.userId,
           kind: r.kind, content: JSON.stringify(value) });
         out.sent++;
