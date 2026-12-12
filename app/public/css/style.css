@@ -684,7 +684,9 @@ html[data-theme="light"] .btn-primary:disabled {
   margin-bottom: 0.2rem;
 }
 
-.card-draft-badge { font-style: normal; margin-left: 0.4em; }
+.card-draft-badge, .card-npc-badge { font-style: normal; margin-left: 0.4em; }
+/* An NPC sheet: set apart from the characters the player plays */
+.character-card.is-npc { border-style: dashed; }
 
 .card-concept {
   font-style: italic;
@@ -11018,6 +11020,7 @@ html[data-theme="light"] .health-box.dmg-bashing { color: #2e5a8a; border-color:
 /* My Characters toolbar */
 .roster-toolbar { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin: 0 0 1.25rem; }
 .roster-toolbar .form-input { margin: 0; width: auto; }
+.roster-toolbar [hidden] { display: none; }
 #roster-q { flex: 1 1 18rem; min-width: 0; }
 #roster-chron, #roster-sort { flex: 0 1 13rem; }
 .roster-count { color: var(--text-faint); font-size: 0.85rem; margin-left: auto; }

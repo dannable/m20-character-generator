@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Chantry" />
-  <link rel="stylesheet" href="/css/style.css?v=146" />
+  <link rel="stylesheet" href="/css/style.css?v=147" />
 <link rel="stylesheet" href="/css/nephandi.css?v=5" />
   <!-- Quill (Storyteller notes editor) is injected by loadQuill() in app.js the first time a note form opens -->
   <script>
@@ -252,6 +252,11 @@
     <div class="roster-toolbar" id="roster-toolbar" hidden>
       <input type="search" id="roster-q" class="form-input" placeholder="Search by name, concept or tradition" aria-label="Search characters" />
       <select id="roster-chron" class="form-input" aria-label="Chronicle"></select>
+      <select id="roster-kind" class="form-input" aria-label="Player characters or NPCs" hidden>
+        <option value="">Characters and NPCs</option>
+        <option value="pc">Characters only</option>
+        <option value="npc">NPCs only</option>
+      </select>
       <select id="roster-sort" class="form-input" aria-label="Sort">
         <option value="updated">Recently updated</option>
         <option value="name">Name</option>
@@ -522,7 +527,7 @@
 <script src="/js/validate-character.js?v=4"></script>
 <script src="/js/tarot.js?v=5"></script>
 <script src="/js/router.js?v=9"></script>
-<script src="/js/app.js?v=121"></script>
+<script src="/js/app.js?v=122"></script>
 <script src="/js/a11y.js?v=1"></script>
 <script src="/js/session-ui.js?v=12"></script>
 <script src="/js/session-prep-ui.js?v=1"></script>
