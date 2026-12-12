@@ -50,10 +50,17 @@ Object.assign(SettingUI, {
             <span class="web-tool-sep" aria-hidden="true"></span>
             ${ro ? '' : `<button class="btn-ghost btn-sm" id="web-undo" title="Undo (Ctrl+Z)" aria-label="Undo"${W.undo.length ? '' : ' disabled'}>↶</button>
             <button class="btn-ghost btn-sm" id="web-redo" title="Redo (Ctrl+Y)" aria-label="Redo"${W.redo.length ? '' : ' disabled'}>↷</button>`}
-            <button class="btn-ghost btn-sm" id="web-tidy" title="Lay out the nodes you haven't placed yourself">Tidy</button>
-            <button class="btn-ghost btn-sm" id="web-fit" title="Fit the map to the screen">Fit</button>
-            <button class="btn-ghost btn-sm" id="web-save-img" title="Save the map as a PNG image or a PDF">Save image…</button>
-            ${ro ? '' : this._webSeeAsOptions()}
+            ${ro ? `<button class="btn-ghost btn-sm" id="web-tidy" title="Lay out the nodes you haven't placed yourself">Tidy</button>
+            <button class="btn-ghost btn-sm" id="web-save-img" title="Save the map as a PNG image or a PDF">Save image…</button>` : `${this._webSeeAsOptions()}
+            <div class="web-add web-more">
+              <button class="btn-ghost btn-sm" id="web-more" aria-haspopup="menu" aria-expanded="false" aria-controls="web-more-menu">More ▾</button>
+              <div class="web-menu" id="web-more-menu" role="menu" hidden>
+                <button role="menuitem" class="btn-ghost btn-sm" id="web-tidy" title="Lay out the nodes you haven't placed yourself">Tidy</button>
+                <button role="menuitem" class="btn-ghost btn-sm" id="web-save-img" title="Save the map as a PNG image or a PDF">Save image…</button>
+                ${this._chron ? '' : `<span class="web-menu-sep" role="separator"></span>
+                <button role="menuitem" class="btn-ghost btn-sm web-ctx-danger" id="web-clear" title="Empty whole parts of the Web at once">Clear…</button>`}
+              </div>
+            </div>`}
           </div>
           <div class="web-filters" id="web-filters"${W.showFilters ? '' : ' hidden'}>
             ${lines.length > 1 ? `<div class="web-filter-row"><span class="web-filter-h">Lines</span>${lines.map(l => `<button class="chip${f.lines.includes(l) ? ' is-on' : ''}" data-fline="${l}" aria-pressed="${f.lines.includes(l)}">${this._glyph(l)} ${escHtml(this._lineLabel(l))}</button>`).join('')}</div>` : ''}
@@ -73,6 +80,7 @@ Object.assign(SettingUI, {
             <div class="web-zoom" aria-label="Zoom">
               <button class="btn-ghost btn-sm" id="web-zoom-in" aria-label="Zoom in">＋</button>
               <button class="btn-ghost btn-sm" id="web-zoom-out" aria-label="Zoom out">−</button>
+              <button class="btn-ghost btn-sm web-zoom-fit" id="web-fit" title="Fit the map to the screen" aria-label="Fit the map to the screen">Fit</button>
             </div>
           </div>
         </div>
@@ -400,6 +408,17 @@ Object.assign(SettingUI, {
       document.addEventListener('click', this._webMenuOut = e => { if (!e.target.closest('.web-add') && $('#web-add-menu')) { $('#web-add-menu').hidden = true; $('#web-add')?.setAttribute('aria-expanded', 'false'); } });
     }
     $('#web-save-img')?.addEventListener('click', () => this._webExportDialog());   // setting-web-export.js
+    $('#web-clear')?.addEventListener('click', () => this._webClearDialog());   // setting-web-menu.js
+    // More ▾: the tools used less often
+    const more = $('#web-more-menu'), moreBtn = $('#web-more');
+    if (more) {
+      const setMore = open => { more.hidden = !open; moreBtn.setAttribute('aria-expanded', String(open)); if (open) more.querySelector('button')?.focus(); };
+      moreBtn.addEventListener('click', () => setMore(more.hidden));
+      $$('button', more).forEach(b => b.addEventListener('click', () => setMore(false)));
+      more.addEventListener('keydown', e => { if (e.key === 'Escape') { setMore(false); moreBtn.focus(); } });
+      if (this._webMoreOut) document.removeEventListener('click', this._webMoreOut);
+      document.addEventListener('click', this._webMoreOut = e => { if (!e.target.closest('.web-more') && $('#web-more-menu')) { $('#web-more-menu').hidden = true; $('#web-more')?.setAttribute('aria-expanded', 'false'); } });
+    }
     let qt;
     $('#web-q').addEventListener('input', e => { clearTimeout(qt); qt = setTimeout(() => { W.filter.q = e.target.value; this._webG = this._webLevelGraph(); this._webClasses(); }, 120); });
     $('#web-q').addEventListener('keydown', e => {
@@ -533,6 +552,7 @@ Object.assign(SettingUI, {
       if (hit.closest('[data-edge]')) return;
       this._webOpenAdd('cast', world(pt(e)));
     });
+    this._webWireContext(svg, pt, world);   // setting-web-menu.js
     svg.addEventListener('keydown', e => {
       const node = e.target.closest?.('[data-node]');
       if (node?.dataset.ghost && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); this._webGoTo(node.dataset.ghost); return; }

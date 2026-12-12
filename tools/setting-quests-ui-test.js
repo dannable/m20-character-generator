@@ -51,7 +51,7 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
 
     // ── The Quests view ──
     await p.goto(`${base}/settings/${sid}?tab=threads`); await p.waitForSelector('#quest-new');
-    ok(await p.$eval('.web-modes [data-tab="threads"]', b => b.classList.contains('active') && /Quests/.test(b.textContent)), 'Quests sits in the Web’s list bar');
+    ok(await p.$eval('#setting-nav .setting-subtab[data-tab="threads"]', b => b.classList.contains('active') && /Quests/.test(b.textContent)), 'Quests sits under Web in the sidebar');
     ok(/No quests yet/.test(await p.textContent('.setting-body, #setting-body')) && /Strange lights/.test(await p.textContent('.quest-more')), 'other threads are listed apart, not as quests');
     p.removeAllListeners('dialog'); p.on('dialog', d => d.accept('Find the missing ghoul'));
     await p.click('#quest-new'); await p.waitForSelector('.quest-card');

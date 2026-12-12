@@ -63,8 +63,8 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
       standing: document.querySelector('.web-src-standing')?.classList.contains('is-neg') }));
     ok(counts.n === 6, `every faction, NPC and place is a node (${counts.n})`);
     ok(counts.e === 5 && counts.lead && counts.standing, `ties: leads, member, holds, contests and the hostile standing (${counts.e})`);
-    ok(await p.$eval('.setting-ws', el => el.classList.contains('is-web')) && await p.$eval('.setting-shell > .setting-tabs', el => getComputedStyle(el).flexDirection === 'row'),
-      'the Web tab is full width with the tabs in one row');
+    ok(await p.$eval('.setting-ws', el => el.classList.contains('is-web')) && await p.$eval('.setting-shell > .setting-tabs', el => getComputedStyle(el).flexDirection === 'column'),
+      'the Web tab is full width, with the sidebar kept on the left');
     ok(await p.isVisible('#web-panel') && /The web/.test(await p.textContent('#web-panel')), 'the panel starts with the overview and key');
     ok((await p.$$eval('#web-nodes .web-node', ns => ns.every(n => n.getAttribute('tabindex') === '0' && /tie/.test(n.getAttribute('aria-label'))))), 'nodes are focusable and named for screen readers');
     // Long names end inside their cards, cut to the room the card has
@@ -87,12 +87,13 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
     await p.click('#web-checklist button:has-text("＋ Thread")'); await p.waitForSelector('#wa-kind');
     ok(await p.$eval('#wa-kind', el => el.value) === 'thread', 'a checklist button opens the matching form');
     await p.click('#web-panel-close'); await p.waitForTimeout(150);
-    ok(await p.$$eval('.web-modes .setting-tab', b => b.map(x => x.dataset.tab).join()) === 'web,factions,cast,places,threads,relations', 'Map, Factions, Cast, Places, Quests and Relations sit above the Web');
-    await p.click('.web-modes [data-tab="cast"]'); await p.waitForSelector('.setting-cast-row');
-    ok(await p.$eval('.setting-shell > .setting-tabs [data-tab="web"]', b => b.classList.contains('active')) && !(await p.$('.setting-ws.is-web')) && await p.$eval('.web-modes [data-tab="cast"]', b => b.classList.contains('active')),
+    ok(await p.$$eval('#setting-nav .setting-subtab', b => b.map(x => x.dataset.tab).join()) === 'factions,cast,places,threads,relations' && !(await p.isVisible('.web-modes')),
+      'Factions, Cast, Places, Quests and Relations sit under Web in the sidebar (no bar above the map)');
+    await p.click('#setting-nav .setting-subtab[data-tab="cast"]'); await p.waitForSelector('.setting-cast-row');
+    ok(await p.$eval('.setting-shell > .setting-tabs [data-tab="web"]', b => b.classList.contains('active')) && !(await p.$('.setting-ws.is-web')) && await p.$eval('#setting-nav [data-tab="cast"]', b => b.classList.contains('active')),
       'Cast is a list view of the Web: the Web tab stays lit');
-    ok(await p.$$eval('.setting-shell > .setting-tabs .setting-tab', b => b.map(x => x.dataset.tab).join()) === 'web,goals,calendar,turns,journal,players,tables,reference', 'the tabs are Web, Goals, Calendar, Turns, Journal, Players, Tables and Reference');
-    await p.click('.web-modes [data-tab="web"]'); await p.waitForSelector('#web-nodes .web-node');
+    ok(await p.$$eval('.setting-shell > .setting-tabs .setting-tab:not(.setting-subtab)', b => b.map(x => x.dataset.tab).join()) === 'web,goals,calendar,turns,journal,players,tables,reference', 'the tabs are Web, Goals, Calendar, Turns, Journal, Players, Tables and Reference');
+    await p.click('#setting-nav [data-tab="web"]'); await p.waitForSelector('#web-nodes .web-node');
     await p.click('#web-checklist summary'); await p.waitForTimeout(100);
     await p.reload(); await p.waitForSelector('#web-checklist');
     ok(!(await p.$eval('#web-checklist', el => el.open)), 'folding the checklist is remembered');
@@ -117,6 +118,7 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
     ok(/Sabbat/.test(await p.textContent('#web-panel h3')), 'Enter on a focused node selects it');
 
     // ── Draw a link with the handle ──
+    await p.click('#web-fit'); await p.waitForTimeout(400);   // both ends in view
     c = await at(p, LK); await p.mouse.click(c.x, c.y); await p.waitForSelector('[data-handle]');
     const h = await p.$eval('[data-handle] circle', el => { const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
     const e = await at(p, EK);
@@ -226,6 +228,7 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
 
     // ── Resize a card from its bottom-right corner ──
     await p.evaluate(k => SettingUI._webSelect({ type: 'node', key: k }), VK); await p.waitForTimeout(100);
+    await p.evaluate(k => SettingUI._webCenterOn(k), VK); await p.waitForTimeout(400);   // its corner in view, clear of the panel
     // Sizes in map units (the zoom changes on a reload); x, y on screen
     const card = () => p.evaluate(k => { const el = document.querySelector(`[data-node="${k}"] .web-card`), r = el.getBoundingClientRect(), s = SettingUI._web.scale;
       return { w: r.width / s, h: r.height / s, x: r.x, y: r.y, sw: r.width, sh: r.height }; }, VK);

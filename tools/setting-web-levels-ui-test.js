@@ -101,7 +101,12 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
 
     // ── A gathered line lists its ties and shows one where it is ──
     await p.keyboard.press('Escape'); await p.waitForTimeout(150);   // nothing selected, so no resize grip over the label
-    await p.click(`#web-labels .web-label.is-via`); await p.waitForTimeout(250);
+    // Click a part of the label nothing covers (a card can overlap its middle when the map is narrow)
+    const viaAt = await p.$eval('#web-labels .web-label.is-via', el => { const r = el.getBoundingClientRect();
+      for (let i = 0; i < 200; i++) { const x = r.left + 2 + Math.random() * (r.width - 4), y = r.top + 2 + Math.random() * (r.height - 4);
+        if (el.contains(document.elementFromPoint(x, y))) return { x, y }; } return null; });
+    ok(!!viaAt, 'the gathered line’s label can be reached');
+    await p.mouse.click(viaAt.x, viaAt.y); await p.waitForTimeout(250);
     ok(/from inside/.test(await panelH(p)) && /Ilse Rook \(Camarilla\) rivals Teodor Okafor/.test(await p.textContent('#web-panel')), 'the gathered line lists "Ilse Rook (Camarilla) rivals Teodor Okafor"');
     await p.click('#web-panel [data-via-go]'); await p.waitForTimeout(600);
     ok(await scope(p) === C(cam) && /Link/.test(await panelH(p)), '"Show" goes inside and opens the link');

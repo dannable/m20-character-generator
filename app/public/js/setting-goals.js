@@ -59,8 +59,7 @@ Object.assign(SettingUI, {
       const t = await this._api('POST', `${this._base()}/turns`, { to: iso });
       await this._reload();
       this._turn = t; this._reportDirty = false;
-      this._view = null; this._tab = 'turns';
-      this._render();
+      this._go('turns');
       const n = t.entries.filter(e => !e.skipped).length;
       toast(n ? `${n} roll${n > 1 ? 's' : ''} to review` : 'Nothing was due; review and commit to move the date');
     } catch (err) { toast(err.message, 'error'); }
@@ -138,6 +137,7 @@ Object.assign(SettingUI, {
     }
     const src = g || blank;
     this._view = { kind: 'goal', id: g ? g.id : null, draft: JSON.parse(JSON.stringify(src)) };
+    this._editorStep();
     this._render(); window.scrollTo(0, 0);
   },
 
@@ -297,7 +297,7 @@ Object.assign(SettingUI, {
       if (x.asset) g.asset = x.asset; if (x.method) g.method = x.method;
       this._render();
     });
-    $('#sg-cancel')?.addEventListener('click', () => { this._view = null; this._tab = 'goals'; this._render(); });
+    $('#sg-cancel')?.addEventListener('click', () => this._closeView('goals'));
     $('#sg-save')?.addEventListener('click', async e => {
       const g = this._readGoalForm();
       const body = { title: g.title, faction_id: g.faction_id, kind: g.kind, scope: g.scope, target: g.target, progress: g.progress,
@@ -309,12 +309,12 @@ Object.assign(SettingUI, {
       try {
         await (v.id ? this._api('PUT', `${this._base()}/goals/${v.id}`, body) : this._api('POST', `${this._base()}/goals`, body));
         await this._reload(); toast('Goal saved');
-        this._view = null; this._tab = 'goals'; this._render();
+        this._closeView('goals');
       } catch (err) { toast(err.message, 'error'); e.target.disabled = false; }
     });
     $('#sg-delete')?.addEventListener('click', () => {
       this._modal('Delete goal', `<p>Delete <strong>${escHtml(v.draft.title)}</strong>? Its roll history stays in past turns. To keep it on the books, set it to Abandoned instead.</p>`, async () => {
-        try { await this._api('DELETE', `${this._base()}/goals/${v.id}`); App.closeModal(); await this._reload(); this._view = null; this._tab = 'goals'; this._render(); toast('Goal deleted'); }
+        try { await this._api('DELETE', `${this._base()}/goals/${v.id}`); App.closeModal(); await this._reload(); this._closeView('goals'); toast('Goal deleted'); }
         catch (err) { toast(err.message, 'error'); }
       }, 'Delete', 'btn-danger');
     });
