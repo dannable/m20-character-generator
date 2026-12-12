@@ -2101,9 +2101,12 @@ const App = {
         sel.innerHTML = `<option value="">All chronicles</option><option value="none">Not in a chronicle</option>`
           + chrons.map(([id, n]) => `<option value="${id}">${escHtml(n || 'Chronicle ' + id)}</option>`).join('');
         sel.value = [...sel.options].some(o => o.value === keep) ? keep : '';
+        // Characters or NPCs: only worth asking when there are both
+        const kind = $('#roster-kind'), both = chars.some(c => c.is_npc) && chars.some(c => !c.is_npc);
+        kind.hidden = !both; if (!both) kind.value = '';
         if (!this._rosterWired) {
           this._rosterWired = true;
-          ['roster-q', 'roster-chron', 'roster-sort'].forEach(id => $('#' + id).addEventListener('input', () => this._renderRoster()));
+          ['roster-q', 'roster-chron', 'roster-kind', 'roster-sort'].forEach(id => $('#' + id).addEventListener('input', () => this._renderRoster()));
         }
         this._renderRoster();
       }
@@ -2115,12 +2118,14 @@ const App = {
   // Filter, sort and draw the roster from the cached list
   _renderRoster() {
     const grid = $('#roster-grid'), chars = this._roster || [];
-    const q = $('#roster-q').value.trim().toLowerCase(), ch = $('#roster-chron').value, sort = $('#roster-sort').value;
+    const q = $('#roster-q').value.trim().toLowerCase(), ch = $('#roster-chron').value, sort = $('#roster-sort').value, kind = $('#roster-kind').value;
     let list = chars.filter(c => {
+      if (kind === 'pc' && c.is_npc) return false;
+      if (kind === 'npc' && !c.is_npc) return false;
       if (ch === 'none' && c.chronicle_id) return false;
       if (ch && ch !== 'none' && String(c.chronicle_id) !== ch) return false;
       if (!q) return true;
-      return [c.name, c.concept, charAffiliationLabel(c), c.essence, c.linked_chronicle_name].some(v => String(v || '').toLowerCase().includes(q));
+      return [c.name, c.concept, charAffiliationLabel(c), c.essence, c.linked_chronicle_name, c.is_npc ? 'npc' : ''].some(v => String(v || '').toLowerCase().includes(q));
     });
     const by = { name: (a, b) => a.name.localeCompare(b.name), arete: (a, b) => (b.arete || 1) - (a.arete || 1) || a.name.localeCompare(b.name),
                  updated: (a, b) => String(b.updated_at).localeCompare(String(a.updated_at)) };
@@ -2146,12 +2151,12 @@ const App = {
       </div>` : '';
     const isFav = this.isFavorite(c.id);
     return `
-      <div class="character-card" onclick="App.viewCharacter(${c.id})">
+      <div class="character-card${c.is_npc ? ' is-npc' : ''}" onclick="App.viewCharacter(${c.id})">
         <div class="card-top-row">
           <div class="card-tradition">${tradition}</div>
           ${chronicleBadge}
         </div>
-        <div class="card-name">${escHtml(c.name)}${c.is_draft ? ' <span class="card-draft-badge">draft</span>' : ''}</div>
+        <div class="card-name">${escHtml(c.name)}${c.is_npc ? ' <span class="badge badge--sm badge--gold card-npc-badge" title="A non-player character: an NPC sheet, not one you play">NPC</span>' : ''}${c.is_draft ? ' <span class="card-draft-badge">draft</span>' : ''}</div>
         ${showOwner && c.owner_username ? `<div class="card-owner">✦ ${escHtml(c.owner_username)}</div>` : ''}
         <div class="card-concept">${concept}</div>
         <div class="card-stats">

@@ -62,6 +62,18 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       ok(!!danaSheet, `${label}: Free Build opens on Dana’s new sheet`);
       await pl.evaluate(id => SettingPlayer.openPersonal(id, null), ana); await pl.waitForSelector('[data-open-sheet]');
       ok(!(await pl.$('.sp-bg-card[data-bg="allies"] [data-build-sheet]')), `${label}: back on her Backgrounds, Dana has a Sheet button instead`);
+      // The roster marks Dana's sheet as an NPC, and can show either kind alone
+      await pl.evaluate(() => App.showRoster()); await pl.waitForSelector('.character-card');
+      const cards = await pl.$$eval('.character-card', cs => cs.map(c => ({ name: c.querySelector('.card-name').textContent, npc: c.classList.contains('is-npc') })));
+      ok(cards.some(c => /Dana Ruiz/.test(c.name) && /NPC/.test(c.name) && c.npc) && cards.some(c => /^Ana/.test(c.name) && !/NPC/.test(c.name) && !c.npc), `${label}: the roster marks Dana as an NPC, not Ana`);
+      ok(await pl.isVisible('#roster-kind'), `${label}: with both kinds, the roster offers a filter`);
+      await pl.selectOption('#roster-kind', 'npc'); await pl.waitForTimeout(150);
+      ok((await pl.$$eval('.character-card .card-name', cs => cs.map(c => c.textContent))).every(n => /Dana Ruiz/.test(n)), `${label}: NPCs only shows Dana`);
+      await pl.selectOption('#roster-kind', 'pc'); await pl.waitForTimeout(150);
+      ok((await pl.$$eval('.character-card .card-name', cs => cs.map(c => c.textContent))).every(n => /^Ana/.test(n)), `${label}: characters only shows Ana`);
+      await pl.selectOption('#roster-kind', '');
+      await pl.shot('1b-roster');
+      await pl.evaluate(id => SettingPlayer.openPersonal(id, null), ana); await pl.waitForSelector('[data-new-free="place"]');
       await pl.click('[data-new-free="place"]'); await pl.waitForSelector('#rq-link');
       await pl.fill('#rq-name', 'Flat on Halsted'); await pl.click('#modal-confirm'); await pl.waitForTimeout(700);
       ok(/Home: Flat on Halsted/.test(await pl.textContent('.sp-life')), `${label}: and her flat is home`);
