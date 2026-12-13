@@ -279,12 +279,12 @@ async function main() {
       const tip = card && card.querySelector('.mf-info-clickable');
       return { count: tips.length, cards: el.querySelectorAll('.mf-card').length,
                role: tip && tip.getAttribute('role'), tab: tip && tip.getAttribute('tabindex'),
-               titled: tip && /full entry/i.test(tip.getAttribute('title') || ''),
+               titled: tip && /full entry/i.test(tip.getAttribute('aria-label') || '') && !tip.getAttribute('title'),
                keepsTip: tip && !!tip.getAttribute('data-tip') };
     })()`);
     ok(wiring.count === wiring.cards, `every card's ? is wired for the reading view (${wiring.count} of ${wiring.cards})`);
     ok(wiring.role === 'button' && wiring.tab === '0', `and is reachable by keyboard (role=${wiring.role}, tabindex=${wiring.tab})`);
-    ok(wiring.titled, 'and says what it does on hover');
+    ok(wiring.titled, 'and says what it does (to screen readers; no native tooltip over the summary)');
     ok(wiring.keepsTip, 'while keeping the summary tooltip it always had');
 
     // A real mouse click, in the Grimoire, through hit-testing.

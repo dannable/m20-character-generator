@@ -105,7 +105,10 @@ const CodexPanel = {
         // Tab moves from one trait's dots to the next and must stay that way
         el.tabIndex = el.closest('#page-sheet') ? 0 : -1;
         el.setAttribute('role', 'button');
-        if (!el.title) el.title = `${hit[1]}: open in the encyclopedia`;
+        // No native tooltip when a "?" sits inside: it would pop up over the
+        // badge's own summary (the badge opens the entry too)
+        if (!el.title && !el.querySelector('.info-tip')) el.title = `${hit[1]}: open in the encyclopedia`;
+        else if (el.querySelector('.info-tip')) el.setAttribute('aria-label', `${hit[1]}: open in the encyclopedia`);
       }
     }
   },

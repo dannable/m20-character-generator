@@ -15255,10 +15255,11 @@ const Creator = {
         const customBadge = mfBadgesHTML(item);
 
         // ── Info-tip ? badge ─────────────────────────────────────
-        // Hovering still shows the summary; clicking opens the full entry.
+        // Hovering shows the summary; clicking opens the full entry (no title
+        // attribute: the browser's own tooltip was a second popup over it)
         const safeDesc = (item.description || '').replace(/"/g, '&quot;');
         const infoTip  = '<span class="info-tip mf-info-tip mf-info-clickable" role="button" tabindex="0"'
-          + ' title="Read the full entry" data-tip="' + safeDesc + '">?</span>';
+          + ' aria-label="' + escHtml(item.name) + ': read the full entry" data-tip="' + safeDesc + '">?</span>';
 
         // ── Instance rows (repeatable) ────────────────────────────
         let instancesHtml = '';
@@ -15341,6 +15342,7 @@ const Creator = {
         if (!tip || !container.contains(tip)) return;
         e.stopPropagation();
         e.preventDefault();
+        if (TapToggle.openEntry(tip)) return;   // its encyclopedia entry, when there is one
         const id = tip.closest('.mf-card')?.dataset.id;
         const current = kind === 'merit' ? this.effectiveMerits() : this.effectiveFlaws();
         const item = current.find(x => String(x.id) === id);
@@ -17740,6 +17742,29 @@ const Advancement = {
    sphere cards) so it also reacts to click. */
 const TapToggle = {
   SELECTOR: '.info-tip, .sidebar-points',
+  // A "?" badge's encyclopedia entry (2026-12-13): the trait it sits beside,
+  // matched by name like CodexPanel's links. Hover shows the short summary;
+  // a click (on touch: a second tap) opens the entry in the side panel.
+  PREFER: ['merit', 'flaw', 'attribute', 'ability', 'background', 'sphere', 'virtue', 'archetype', 'essence', 'numina', 'path', 'practice', 'instrument', 'tenet', 'wonder', 'rote'],
+  entryFor(tip) {
+    if (typeof CodexPanel === 'undefined' || !CodexPanel._titles) return null;
+    if (tip.dataset.codexEntry !== undefined) return tip.dataset.codexEntry || null;
+    const host = tip.closest('.mf-card')?.querySelector('.mf-card-name') || tip.parentElement;
+    const name = host ? CodexPanel._ownText(host).replace(/\s*\(free:.*$/i, '') : '';
+    const card = tip.closest('.mf-card');
+    const prefer = card ? (tip.closest('[data-kind="flaw"]') ? ['flaw', 'merit'] : ['merit', 'flaw']) : this.PREFER;
+    const hit = name && name.length <= 60 ? CodexPanel.lookup(name, [...prefer, ...this.PREFER]) : null;
+    tip.dataset.codexEntry = hit ? hit[0] : '';
+    if (hit) tip.classList.add('has-entry');
+    return hit ? hit[0] : null;
+  },
+  openEntry(tip) {
+    const id = this.entryFor(tip);
+    if (!id) return false;
+    this.closeAll();
+    CodexPanel.open(id, tip);
+    return true;
+  },
   closeAll(except) {
     $$('.info-tip.open, .sidebar-points.open').forEach(el => {
       if (el !== except) el.classList.remove('open');
@@ -17751,6 +17776,16 @@ const TapToggle = {
       const hit = e.target && e.target.closest ? e.target.closest(TapToggle.SELECTOR) : null;
       if (!hit) { TapToggle.closeAll(); return; }
       if (hit.classList.contains('info-tip')) {
+        // With a mouse a click opens the entry (hover already showed the
+        // summary); on touch the first tap shows the summary, the next opens it
+        const hover = window.matchMedia('(hover: hover)').matches;
+        if ((hover || hit.classList.contains('open')) && TapToggle.entryFor(hit)) {
+          e.preventDefault(); e.stopPropagation(); App.closeHamburger();
+          TapToggle.openEntry(hit);
+          return;
+        }
+        // A merit or flaw with no entry: its own summary dialog (handled on its list)
+        if (hover && hit.classList.contains('mf-info-clickable')) return;
         e.preventDefault();
         e.stopPropagation();
         App.closeHamburger();
@@ -17758,8 +17793,15 @@ const TapToggle = {
       TapToggle.closeAll(hit);
       hit.classList.toggle('open');
     }, true);
+    // Mark badges that have an entry as they're pointed at (pointer cursor and a hint)
+    document.addEventListener('mouseover', e => {
+      const tip = e.target.closest?.('.info-tip');
+      if (tip && tip.dataset.codexEntry === undefined) TapToggle.entryFor(tip);
+    });
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape') TapToggle.closeAll();
+      const tip = (e.key === 'Enter' || e.key === ' ') && e.target.closest?.('.info-tip');
+      if (tip && !tip.classList.contains('mf-info-clickable') && TapToggle.openEntry(tip)) e.preventDefault();
     });
   },
   /** Run fn on mouseenter (desktop) and on click (touch). */
