@@ -8106,6 +8106,23 @@ details[open] .chron-rules-summary::before { transform: rotate(90deg); }
   text-transform: uppercase;
 }
 .char-type-footer { margin-top: 1.5rem; }
+/* Step 0: stand-alone or joining a chronicle (2026-12-13) */
+#page-char-type.ct-stage-for .char-type-kinds { display: none; }
+.char-type-card[hidden] { display: none; }
+.ct-for-card { cursor: default; }
+button.ct-for-card { cursor: pointer; }
+.ct-join-card:hover { transform: none; }
+.ct-join-label { font-family: var(--font-heading, 'Cinzel', serif); font-size: .82rem; letter-spacing: .1em; text-transform: uppercase; color: var(--gold-mid); }
+.ct-join-row { display: flex; gap: .5rem; justify-content: center; flex-wrap: wrap; }
+.ct-join-row .form-input { width: 8.5rem; text-align: center; text-transform: uppercase; letter-spacing: .2em; font-size: 1.1rem; }
+.ct-join-card .join-code-status { min-height: 1.2em; font-size: .85rem; }
+.ct-for-chip { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .3rem .6rem; margin: -1.2rem auto 1.6rem;
+  padding: .45rem .9rem; border: 1px solid var(--border-dim); border-radius: var(--radius-md); color: var(--text-mid); font-size: .95rem; }
+.ct-for-off { color: var(--text-faint); font-style: italic; }
+/* In a chronicle, the creator offers only what it allows (what's already chosen stays visible) */
+#page-creator.chron-strict .affil-tab-restricted:not(.active),
+#page-creator.chron-strict .tradition-card-restricted:not(.selected),
+#page-creator.chron-strict .fallen-restricted:not(.selected) { display: none; }
 
 /* ─── Mortal Creator UI ────────────────────────────────────────────────── */
 /* Pool counters shown next to section titles */
