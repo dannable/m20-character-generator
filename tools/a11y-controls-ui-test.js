@@ -42,7 +42,8 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
     ok((await api('POST', '/api/auth/login', { username: 'st', password: 'pw-a11y-test' })).s === 200, 'signs in');
 
     // ── Creator: the step list ──
-    await p.goto(base + '/new'); await p.waitForSelector('.char-type-card[data-char-type="awakened"]', { state: 'visible' });
+    await p.goto(base + '/new'); await p.waitForSelector('#ct-standalone', { state: 'visible' }); await p.click('#ct-standalone');
+    await p.waitForSelector('.char-type-card[data-char-type="awakened"]', { state: 'visible' });
     await p.click('.char-type-card[data-char-type="awakened"]'); await p.waitForTimeout(400);
     await p.click('#modal-confirm'); await p.waitForTimeout(1000);
     const steps = await p.$$eval('#step-list .step-item', l => l.map(li => ({ role: li.getAttribute('role'), tab: li.tabIndex,

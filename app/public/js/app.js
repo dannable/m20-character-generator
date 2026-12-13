@@ -2271,11 +2271,86 @@ const App = {
     }
   },
 
-  startNewCharacter() {
+  // Step 0: who the character is for (on their own, or joining a chronicle
+  // with its join code), then what kind of character. A chronicle's rules
+  // then decide which kinds and build modes are offered, and the creator
+  // starts linked to it. Guests can't join chronicles, so they skip it.
+  startNewCharacter(opts = {}) {
     this.currentCharId = null;
-    // Step 0 — let the user pick a character type before entering the wizard.
+    this._newFor = null;
     this.showPage('char-type');
     this._attachCharTypePicker();
+    this._charTypeStage(this.currentUser?.role === 'guest' || opts.standalone ? 'type' : 'for');
+  },
+
+  // The kinds a chronicle doesn't allow
+  _kindAllowed(kind, rules) {
+    if (!rules) return true;
+    if (kind === 'sorcerer') return rules.sorcerer?.allowSorcerers !== false;
+    if (kind === 'nephandi') return rules.nephandi?.allowNephandi !== false;
+    return true;
+  },
+
+  _charTypeStage(stage) {
+    const page = $('#page-char-type'); if (!page) return;
+    page.classList.toggle('ct-stage-for', stage === 'for');
+    page.classList.toggle('ct-stage-type', stage === 'type');
+    const host = $('#char-type-for'), title = $('#page-char-type .char-type-title'), sub = $('#page-char-type .char-type-subtitle'), note = $('#page-char-type .char-type-subnote');
+    if (stage === 'for') {
+      title.textContent = 'A New Character';
+      sub.textContent = 'Is this character for a chronicle?';
+      note.textContent = 'You choose what kind of character next.';
+      host.innerHTML = `<div class="char-type-cards ct-for-cards">
+          <button type="button" class="char-type-card ct-for-card" id="ct-standalone">
+            <div class="char-type-card-icon" aria-hidden="true">◇</div>
+            <div class="char-type-card-name">Stand-alone</div>
+            <div class="char-type-card-desc">Build under the book’s rules, on your own. You can still join a chronicle later from the character’s sheet.</div>
+            <div class="char-type-card-cta">Build on my own →</div>
+          </button>
+          <form class="char-type-card ct-for-card ct-join-card" id="ct-join-form" novalidate>
+            <div class="char-type-card-icon" aria-hidden="true">⁂</div>
+            <div class="char-type-card-name">Joining a chronicle</div>
+            <div class="char-type-card-desc">Enter the join code from your Storyteller. The creator follows the chronicle’s rules, and only offers what it allows.</div>
+            <label class="ct-join-label" for="ct-join-code">Join code</label>
+            <div class="ct-join-row">
+              <input type="text" id="ct-join-code" class="form-input" maxlength="5" placeholder="XXXXX" autocomplete="off" spellcheck="false" aria-describedby="ct-join-status">
+              <button type="submit" class="btn-primary" id="ct-join-go">Join →</button>
+            </div>
+            <div id="ct-join-status" class="join-code-status" role="status" aria-live="polite"></div>
+          </form>
+        </div>`;
+      $('#ct-standalone').onclick = () => { this._newFor = null; this._charTypeStage('type'); };
+      const inp = $('#ct-join-code');
+      inp.addEventListener('input', () => { inp.value = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); $('#ct-join-status').textContent = ''; $('#ct-join-status').className = 'join-code-status'; });
+      $('#ct-join-form').addEventListener('submit', async e => {
+        e.preventDefault();
+        const code = inp.value.trim(), status = $('#ct-join-status');
+        if (code.length < 5) { status.textContent = 'A join code has 5 letters and numbers.'; status.className = 'join-code-status invalid'; inp.focus(); return; }
+        status.textContent = '…'; status.className = 'join-code-status';
+        const chron = await Chronicle.lookupJoinCode(code);
+        if (!chron) { status.textContent = '✗ No open chronicle has that code. Check it with your Storyteller.'; status.className = 'join-code-status invalid'; inp.focus(); return; }
+        this._newFor = { code, chron };
+        this._charTypeStage('type');
+      });
+      return;
+    }
+    // What kind of character: only those the chronicle allows
+    const rules = this._newFor?.chron.rules || null;
+    title.textContent = 'Choose Your Path';
+    sub.textContent = 'What kind of character will you create?';
+    note.textContent = rules?.allowFreeBuild === false ? 'This chronicle builds characters step by step, with the guided creator.' : 'You will choose how to build them next.';
+    const off = [];
+    $$('#page-char-type .char-type-card[data-char-type]').forEach(card => {
+      const ok = this._kindAllowed(card.dataset.charType, rules);
+      card.hidden = !ok;
+      if (!ok) off.push(card.querySelector('.char-type-card-name')?.textContent || card.dataset.charType);
+    });
+    const guest = this.currentUser?.role === 'guest';
+    host.innerHTML = guest ? '' : `<div class="ct-for-chip">${this._newFor
+        ? `For <strong>${escHtml(this._newFor.chron.name)}</strong>: its rules apply.${off.length ? ` <span class="ct-for-off">Not allowed there: ${off.map(escHtml).join(', ')}.</span>` : ''}`
+        : 'A stand-alone character.'}
+      <button type="button" class="btn-ghost btn-sm" id="ct-for-change">Change</button></div>`;
+    $('#ct-for-change')?.addEventListener('click', () => this._charTypeStage('for'));
   },
 
   _attachCharTypePicker() {
@@ -2301,6 +2376,7 @@ const App = {
     this.currentCharId = null;
     if (charType === 'nephandi') Creator.init({ charType: 'awakened', affiliation: 'Nephandi' });
     else Creator.init({ charType });
+    if (this._newFor) Creator.joinAtStart(this._newFor);
     this.showPage('creator');
   },
 
@@ -2309,6 +2385,8 @@ const App = {
   // Free Build mage still needs Spheres and a Free Build sorcerer still needs
   // Paths. Guided is preselected; Free Build is the deliberate choice.
   showBuildModeDialog(kind) {
+    // A chronicle that doesn't allow Free Build: straight to the guided creator
+    if (this._newFor?.chron.rules?.allowFreeBuild === false) { this.newCharacterOfType(kind); return; }
     const LABEL = { awakened: 'an Awakened mage', nephandi: 'one of the Fallen', mortal: 'a Mortal', sorcerer: 'a Sorcerer' };
     this.showModal('How will you build them?', `
       <p class="settings-hint" style="margin-bottom:1rem">Creating ${escHtml(LABEL[kind] || 'a character')}.</p>
@@ -2420,6 +2498,8 @@ const App = {
     if (opts.npcChronicleId) { char.is_npc = 1; char.npc_chronicle_id = opts.npcChronicleId; }
     // A player's sheet for someone their character brought onto the Web
     if (opts.npcFor) { char.is_npc = 1; char.npc_for = opts.npcFor; }
+    // Joining a chronicle from the start (step 0)
+    if (!char.is_npc && this._newFor) char.join_code = this._newFor.code;
 
     const btn = $('#modal-confirm');
     if (btn) btn.disabled = true;
@@ -8646,11 +8726,33 @@ const Creator = {
     this._renderAlerts();
   },
 
+  // Start linked to the chronicle chosen in step 0 ({ code, chron }): its
+  // rules apply from the first step, and options it doesn't allow are hidden
+  joinAtStart({ code, chron }) {
+    const c = this.char;
+    c._join_code = code;
+    c.chronicle_id = chron.id;
+    c.linked_chronicle_name = chron.name;
+    if (!c.chronicle) c.chronicle = chron.name;
+    c._chronicleRules = chron.rules || {};
+    c._worldRules = chron.world_rules || null;
+    this._lockedBaselines = null;
+    PrismUI.applyChronicleMode(c, this);
+    if (this.charType === 'sorcerer') SorcererUI.applyChronicleRules(c, this);
+    this.renderStep();
+    this.updateSidebar();
+    this.updateFreebieDisplay();
+    this._baseline = this._snap();
+    showChronicleWelcomeModal(chron.name, c._chronicleRules);
+  },
+
   // The corrupted skin (css/nephandi.css) is scoped to .nephandi-skin, which
   // overrides the palette custom properties for its subtree only — no global
   // token is touched, so every other page keeps the house style.
   _applySkin() {
     document.getElementById('page-creator')?.classList.toggle('nephandi-skin', this._isNephandi());
+    // In a chronicle: what it doesn't allow isn't offered (style.css hides it)
+    document.getElementById('page-creator')?.classList.toggle('chron-strict', !!this.char?._chronicleRules);
   },
 
   // Render sidebar step list dynamically based on the current charType.

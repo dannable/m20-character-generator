@@ -26,7 +26,7 @@ const api = { '/api/auth/me': user, '/api/custom/merits-flaws': { items: [] }, '
   // Start a character of a type: the build-mode dialog (Guided is preselected)
   // comes first, and leaving a creator with changes asks "Leave without saving?".
   const newChar = async t => {
-    await page.evaluate(() => App.startNewCharacter()); await page.waitForTimeout(250);
+    await page.evaluate(() => App.startNewCharacter({ standalone: true })); await page.waitForTimeout(250);
     if (await page.$('#cr-leave-discard:visible')) { await page.click('#cr-leave-discard'); await page.waitForTimeout(250); }
     await page.click(`.char-type-card[data-char-type="${t}"]`); await page.click('#modal-confirm'); await page.waitForTimeout(500);
   };
