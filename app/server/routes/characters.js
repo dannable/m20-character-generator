@@ -358,6 +358,12 @@ router.get('/:id', (req, res) => {
 });
 
 // POST create character
+// Blank placeholders on the chronicle's Web for the character's Backgrounds
+// (bg-requests.js); never let them stop a save
+function bgPlaceholders(id) {
+  try { return require('../bg-requests').syncPlaceholders(id); } catch (err) { console.error('placeholders', id, err.message); return 0; }
+}
+
 router.post('/', (req, res) => {
   try {
     if (!req.body.name || !req.body.name.trim()) return res.status(400).json({ error: 'Character name is required' });
@@ -416,8 +422,9 @@ router.post('/', (req, res) => {
     if (sheetFor) db.prepare('UPDATE setting_cast SET character_id = ? WHERE id = ?').run(result.lastInsertRowid, sheetFor.cast.id);
     // Joining a chronicle in a world makes its player a member of the world
     const joinedWorld = joinChronicleId ? Worlds.onCharacterJoined(joinChronicleId, data.user_id || req.session.userId) : null;
+    const placed = bgPlaceholders(result.lastInsertRowid);
     const created = db.prepare('SELECT * FROM characters WHERE id = ?').get(result.lastInsertRowid);
-    res.status(201).json({ ...parseCharacter(created), _violations: { errors: check.errors, warnings: check.warnings }, ...(joinedWorld ? { _joined_world: joinedWorld } : {}) });
+    res.status(201).json({ ...parseCharacter(created), _violations: { errors: check.errors, warnings: check.warnings }, ...(joinedWorld ? { _joined_world: joinedWorld } : {}), ...(placed ? { _bg_placeholders: placed } : {}) });
   } catch (err) { console.error(err); res.status(500).json({ error: 'Internal server error' }); }
 });
 
@@ -474,8 +481,9 @@ router.put('/:id', (req, res) => {
       || (!!existing.is_npc && ST.mayNpc(existing, req.session.userId));  // a world's approvers on its NPC sheets
     if (direct) {
       applyDirect(pickFields(data, WRITABLE_FIELDS));
+      const placed = bgPlaceholders(existing.id);
       const updated = db.prepare('SELECT * FROM characters WHERE id = ?').get(existing.id);
-      return res.json({ ...parseCharacter(updated), _violations: violations, ...(res.locals.joinedWorld ? { _joined_world: res.locals.joinedWorld } : {}) });
+      return res.json({ ...parseCharacter(updated), _violations: violations, ...(res.locals.joinedWorld ? { _joined_world: res.locals.joinedWorld } : {}), ...(placed ? { _bg_placeholders: placed } : {}) });
     }
 
     // Finalized chronicle-linked character owned by a player: in-play sheet state

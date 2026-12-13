@@ -1633,6 +1633,15 @@ db.exec(`
   );
   CREATE INDEX IF NOT EXISTS idx_setting_requests_setting ON setting_requests(setting_id, status);
   CREATE INDEX IF NOT EXISTS idx_setting_requests_char ON setting_requests(character_id);
+  -- Background placeholders (2026-12-13): how many dots of each Background a
+  -- character had when its blank placeholders were last made in a setting, so
+  -- a placeholder the player takes away isn't made again
+  CREATE TABLE IF NOT EXISTS character_bg_sync (
+    character_id INTEGER NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+    setting_id   INTEGER NOT NULL REFERENCES settings(id) ON DELETE CASCADE,
+    synced       TEXT NOT NULL DEFAULT '{}',
+    PRIMARY KEY (character_id, setting_id)
+  );
 `);
 // A tie other players may see on their Web (made by Backgrounds on the Web and
 // not hidden). Older ties stay private to their character.

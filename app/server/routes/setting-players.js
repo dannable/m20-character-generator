@@ -42,8 +42,9 @@ router.get('/:id/setting/player', (req, res) => {
     const here = a.personal ? [a.personal] : P.pcs(a.s.id).filter(c => c.chronicle_id === a.c.id);
     const mine = a.role === 'st' ? here : here.filter(c => c.user_id === req.session.userId);
     const id = Number(req.query.character_id) || mine[0]?.id;
-    const ch = id ? P.characterFor(a, req, id) : null;
+    let ch = id ? P.characterFor(a, req, id) : null;
     if (!ch) return res.status(mine.length ? 404 : 400).json({ error: mine.length ? 'Character not found' : 'This chronicle has no player characters yet.' });
+    if (!a.personal && BgRequests.syncPlaceholders(ch.id)) ch = P.characterFor(a, req, id);   // blank placeholders for new Background dots
     res.json({ ...P.playerView(a.c, a.s, ch), role: a.role, my_characters: mine.map(c => ({ id: c.id, name: c.name })) });
   } catch (err) { fail(res, err); }
 });
@@ -74,7 +75,7 @@ function checkTie(a, ch, v, tieId = null) {
   const rating = Number(parse(ch.backgrounds, {})[bg]) || 0;
   if (!rating) return `${ch.name} has no ${Downtime.TIE_BACKGROUNDS[bg]}.`;
   // Dots already tied, or waiting in a request for something new, are taken
-  const used = (BgRequests.reserved(ch.id, a.s.id)[bg] || 0) - (tieId && cur.background === bg ? cur.dots : 0);
+  const used = (BgRequests.reserved(ch.id, a.s.id, null, { hard: true })[bg] || 0) - (tieId && cur.background === bg ? cur.dots : 0);
   if (used + dots > rating) return `${ch.name} has ${rating} dot${rating === 1 ? '' : 's'} of ${Downtime.TIE_BACKGROUNDS[bg]}, ${used} already tied or asked for.`;
   if (v.faction_id != null && (!inSetting('setting_factions', a.s.id, v.faction_id) || !visible(a, ch, 'faction', v.faction_id))) return 'That faction is not one you know.';
   if (v.cast_id != null && (!inSetting('setting_cast', a.s.id, v.cast_id) || !visible(a, ch, 'cast', v.cast_id))) return 'That person is not someone you know.';
@@ -90,7 +91,11 @@ router.post('/:id/setting/player/ties', (req, res) => {
     if (!r.ok) return res.status(400).json({ error: r.error });
     const bad = checkTie(a, ch, r.value);
     if (bad) return res.status(400).json({ error: bad });
-    const id = insert('character_ties', { setting_id: a.s.id, character_id: ch.id, ...r.value, shown: req.body?.shown ? 1 : 0 });
+    let id;
+    db.transaction(() => {
+      BgRequests.makeRoom(ch, a.s.id, r.value.background, r.value.dots);   // a blank placeholder gives way
+      id = insert('character_ties', { setting_id: a.s.id, character_id: ch.id, ...r.value, shown: req.body?.shown ? 1 : 0 });
+    })();
     res.status(201).json(P.tieOut(db.prepare('SELECT * FROM character_ties WHERE id = ?').get(id)));
   } catch (err) { fail(res, err); }
 });
@@ -120,6 +125,7 @@ router.put('/:id/setting/player/ties/:tid', (req, res) => {
       if ('threat_note' in req.body) r.value.threat_note = String(req.body.threat_note ?? '').slice(0, 500);
     }
     db.transaction(() => {
+      if ((r.value.dots ?? o.t.dots) > o.t.dots) BgRequests.makeRoom(o.ch, a.s.id, o.t.background, r.value.dots, o.t);
       update('character_ties', o.t.id, r.value);
       // Shown to the other players, or kept to this character
       if ('shown' in req.body && !!req.body.shown !== !!o.t.shown) BgRequests.setShown('character_ties', o.t, !!req.body.shown, req.session.userId);
@@ -131,8 +137,10 @@ router.delete('/:id/setting/player/ties/:tid', (req, res) => {
   try {
     const a = P.access(req, res); if (!a || !writable(a, res)) return;
     const o = ownTie(a, req, res); if (!o) return;
-    db.prepare('DELETE FROM character_ties WHERE id = ?').run(o.t.id);
-    res.json({ ok: true });
+    // A blank placeholder goes with its tie; anything named stays on the Web
+    const ph = BgRequests.placeholders(o.ch.id, a.s.id).find(p => p.tie.id === o.t.id);
+    db.transaction(() => { if (ph) BgRequests.dropPlaceholder(ph, 'Taken away by the player.'); else db.prepare('DELETE FROM character_ties WHERE id = ?').run(o.t.id); })();
+    res.json({ ok: true, placeholder: !!ph });
   } catch (err) { fail(res, err); }
 });
 

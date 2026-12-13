@@ -310,11 +310,11 @@ const SettingPlayer = {
         <div class="sp-bg-head"><strong>${escHtml(label(bg))}</strong> <span class="sp-bg-dots" aria-label="${n} dots">${'●'.repeat(n)}</span>
           <span class="setting-hint" style="display:inline">${free ? `${free} free` : 'all in use'}</span></div>
         ${ties.map(t => { const m = mine.get(keyOf(t)); return `<div class="sp-tie${t.threatened ? ' danger' : ''}">
-          <span>${'●'.repeat(t.dots)} ${escHtml(tieTarget(t))}${t.note ? ` <span class="setting-hint" style="display:inline">${escHtml(t.note)}</span>` : ''}
+          <span>${'●'.repeat(t.dots)} ${escHtml(tieTarget(t))}${m?.placeholder ? ' <span class="setting-badge sp-unnamed" title="A blank placeholder on the Web, waiting for you to name it">Not named yet</span>' : ''}${t.note ? ` <span class="setting-hint" style="display:inline">${escHtml(t.note)}</span>` : ''}
             ${t.shown ? '' : ' <span class="setting-badge" title="Only you and the Storyteller see this">Hidden</span>'}
             ${t.threatened ? `<div class="setting-flag">In danger${t.threat_note ? ': ' + escHtml(t.threat_note) : ''}. Tend it in Downtime.</div>` : ''}
 </span>
-          <span>${page(m)}${m ? details(m) : ''}${sheet(m)}${ro ? '' : `<button class="btn-ghost btn-sm" data-edit-tie="${t.id}">Tie…</button>`}</span></div>
+          <span>${page(m)}${m ? details(m, m.stub ? 'Name…' : 'Details…') : ''}${sheet(m)}${ro ? '' : `<button class="btn-ghost btn-sm" data-edit-tie="${t.id}">Tie…</button>`}</span></div>
           ${m?.group ? members(m) : ''}`; }).join('')}
         ${reqs.map(waiting).join('')}
         ${!ties.length && !reqs.length ? '<p class="setting-hint">Not tied to anyone or anywhere yet.</p>' : ''}
