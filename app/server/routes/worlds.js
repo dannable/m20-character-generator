@@ -231,6 +231,7 @@ router.delete('/:id', (req, res) => {
     db.transaction(() => {
       // Chronicles and settings are kept; they just stop belonging to a world
       db.prepare('UPDATE chronicles SET world_id = NULL WHERE world_id = ?').run(ctx.w.id);
+      db.prepare('UPDATE cabals SET world_id = NULL WHERE world_id = ? AND chronicle_id IS NOT NULL').run(ctx.w.id);   // a chronicle's own cabal stays with it
       db.prepare('UPDATE settings SET world_id = NULL WHERE world_id = ?').run(ctx.w.id);
       db.prepare('DELETE FROM worlds WHERE id = ?').run(ctx.w.id);
     })();
@@ -288,6 +289,7 @@ function moveChronicle(req, c, to, withSetting) {
   db.transaction(() => {
     if (from !== to) {
       db.prepare('UPDATE chronicles SET world_id = ? WHERE id = ?').run(to, c.id);
+      require('../cabals').followChronicle(c.id, to);   // its own cabals go with it
       if (from) W.log(from, uid(req), 'chronicle-out', { id: c.id, name: c.name });
       if (to) { W.log(to, uid(req), 'chronicle-in', { id: c.id, name: c.name }); W.enrolChronicle(c.id, uid(req)); }
     }

@@ -4810,6 +4810,13 @@ const Chronicle = {
             <select class="form-input chron-setting-existing" id="chron-setting-existing" hidden></select>
             <label class="setting-radio"><input type="radio" name="chron-setting-mode" value="none"> No setting for now</label>
             <p class="form-hint">A setting is the city: its factions, people, places and calendar. Several chronicles can share one.</p>
+          </fieldset>
+          <fieldset class="form-group chron-cabal-start">
+            <legend class="form-label">Cabal</legend>
+            <label class="setting-check"><input type="checkbox" id="chron-cabal-on"> Start a cabal for the players’ characters</label>
+            <div class="form-group" id="chron-cabal-name-row" style="display:none"><label class="form-label" for="chron-cabal-name">Its name</label>
+              <input type="text" id="chron-cabal-name" class="form-input" maxlength="120" placeholder="The Lantern Society"></div>
+            <p class="form-hint">Characters made in this chronicle, or joining it, go into the cabal, and it shows on the setting’s Web. Rename it or change who’s in it later from the chronicle’s page.</p>
           </fieldset>`}
           <div class="form-group">
             <label class="form-label">Themes</label>
@@ -5845,6 +5852,10 @@ const Chronicle = {
       };
     }
 
+    $('#chron-cabal-on')?.addEventListener('change', e => {
+      $('#chron-cabal-name-row').style.display = e.target.checked ? '' : 'none';
+      if (e.target.checked) $('#chron-cabal-name').focus();
+    });
     $('#btn-save-chronicle')?.addEventListener('click', async () => {
       const name = $('#chron-name')?.value?.trim();
       if (!name) { toast('Chronicle name is required.', 'error'); return; }
@@ -5852,6 +5863,8 @@ const Chronicle = {
       const city = $('#chron-setting')?.value?.trim() || '', year = $('#chron-year')?.value?.trim() || '';
       if (mode === 'new' && !city && $('#chron-setting-wizard')?.checked) { toast('Name the city to build it with the wizard.', 'error'); return; }
       if (mode === 'existing' && !$('#chron-setting-existing')?.value) { toast('Pick one of your settings.', 'error'); return; }
+      const cabalName = !isEdit && $('#chron-cabal-on')?.checked ? $('#chron-cabal-name').value.trim() : '';
+      if (!isEdit && $('#chron-cabal-on')?.checked && !cabalName) { toast('Name the cabal, or untick it.', 'error'); $('#chron-cabal-name').focus(); return; }
       const body = {
         name,
         setting:      mode === 'existing' ? '' : city,
@@ -5859,6 +5872,7 @@ const Chronicle = {
         ...(mode === 'existing' ? { setting_id: +$('#chron-setting-existing').value } : {}),
         ...(mode === 'new' && city ? { new_setting: { name: city, year } } : {}),
         ...(!isEdit && $('#chron-world')?.value ? { world_id: +$('#chron-world').value } : {}),
+        ...(cabalName ? { cabal: { name: cabalName } } : {}),
         themes:       $('#chron-themes')?.value || '',
         notes:        $('#chron-notes')?.value || '',
         next_session: $('#chron-next-session')?.value || '',

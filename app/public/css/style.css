@@ -10724,6 +10724,9 @@ select.form-input.setting-num { width: 4.2rem; min-width: 0; padding: .2rem .35r
 .chron-setting-choice .chronicle-form-row, .chron-setting-choice .setting-check, .chron-setting-choice select { margin-left: 1.5rem; }
 .chron-setting-choice select.form-input { max-width: 28rem; }
 .chron-setting-choice [hidden] { display: none !important; }
+.chron-cabal-start { border: 1px solid var(--border-dim); border-radius: var(--radius-md); padding: .6rem .9rem .8rem; display: flex; flex-direction: column; gap: .45rem; }
+.chron-cabal-start legend { padding: 0 .35rem; }
+.chron-cabal-start .form-group { margin: 0 0 0 1.5rem; }
 .setting-dash-card { cursor: pointer; }
 @media (max-width: 600px) {
   .setting-city-input { width: 100%; max-width: none; }
