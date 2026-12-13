@@ -15,7 +15,7 @@ const db = require(path.join(root, 'server/db.js'));
 let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 'FAIL', m); };
 
 db.prepare(`INSERT INTO users (username,email,password_hash,role) VALUES ('adm','a@x.co','x','admin'),('st','s@x.co','x','awakened'),('mira','m@x.co','x','awakened'),('bob','b@x.co','x','awakened'),('out','o@x.co','x','awakened')`).run();
-const c1 = Number(db.prepare(`INSERT INTO chronicles (user_id,name,join_code,is_active,calendar_now) VALUES (2,'Chicago','AAAAA',1,'1999-10-12')`).run().lastInsertRowid);
+const c1 = Number(db.prepare(`INSERT INTO chronicles (user_id,name,join_code,is_active,calendar_now,rules) VALUES (2,'Chicago','AAAAA',1,'1999-10-12','{"bgWeb":"off"}')`).run().lastInsertRowid);
 const mk = (uid, name, o = {}) => Number(db.prepare(`INSERT INTO characters (user_id,name,character_type,chronicle_id,is_npc,wits,manipulation,backgrounds,talents)
   VALUES (?,?,?,?,?,?,?,?,?)`).run(uid, name, 'awakened', c1, o.npc || 0, 3, 4, JSON.stringify(o.bg || {}), '{"subterfuge":3}').lastInsertRowid);
 const mira = mk(3, 'Mira', { bg: { contacts: 3, allies: 1, avatar: 2 } }), bert = mk(4, 'Bert', { bg: { contacts: 1 } }), npc = mk(2, 'Prince', { npc: 1 });

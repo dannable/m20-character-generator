@@ -139,7 +139,7 @@ const FROM = '1999-10-12', D = '1999-10-19';
 db.prepare(`INSERT INTO users (username,email,password_hash,role) VALUES ('st','s@x.co','x','awakened'),('mira','m@x.co','x','awakened')`).run();
 const uid = n => db.prepare('SELECT id FROM users WHERE username = ?').get(n).id;
 const stId = uid('st'), miraId = uid('mira');
-const c1 = Number(db.prepare(`INSERT INTO chronicles (user_id,name,join_code,is_active,calendar_now) VALUES (?,'Chicago','PLACE',1,'1999-10-12')`).run(stId).lastInsertRowid);
+const c1 = Number(db.prepare(`INSERT INTO chronicles (user_id,name,join_code,is_active,calendar_now,rules) VALUES (?,'Chicago','PLACE',1,'1999-10-12','{"bgWeb":"off"}')`).run(stId).lastInsertRowid);
 const mira = Number(db.prepare(`INSERT INTO characters (user_id,name,character_type,chronicle_id,is_npc,wits,backgrounds) VALUES (?,?,?,?,0,3,?)`)
   .run(miraId, 'Mira', 'awakened', c1, JSON.stringify({ node: 3 })).lastInsertRowid);
 const app = express(); app.use(express.json());

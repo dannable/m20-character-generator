@@ -10012,6 +10012,18 @@ const Creator = {
     }
   },
 
+  // A finished character whose Backgrounds brought people and places onto the
+  // chronicle's Web as blank placeholders: offer to name them now
+  _offerNaming(char) {
+    const n = char._bg_placeholders;
+    setTimeout(() => {
+      if ($('#modal-overlay')?.style.display === 'flex') return;   // something else is asking first
+      App.showModal('On the chronicle’s Web', `<p>${escHtml(char.name)}’s Backgrounds brought ${n === 1 ? 'a blank placeholder' : `${n} blank placeholders`}
+          onto ${escHtml(char.linked_chronicle_name || 'the chronicle')}’s Web: an ally, a sanctum, a household, waiting for names.</p>
+        <p class="setting-hint">Name them now, or later from the <strong>Setting</strong> banner on the sheet. The Storyteller sees what you choose.</p>`,
+        () => { App.closeModal(); SettingPlayer.open(char.chronicle_id, char.id, () => App.viewCharacter(char.id), 'backgrounds'); }, 'Name them now', 'btn-primary');
+    }, 400);
+  },
   // Returns { ok } on success, { handled } when the rules panel already
   // explained a refusal, or { error } with the server's message.
   async saveCharacter(opts = {}) {
@@ -10044,6 +10056,7 @@ const Creator = {
       App.showPage('sheet');
       App.trackRecentView(char.id);
       RulesUI.afterSave(char, null);
+      if (char._bg_placeholders && char.chronicle_id) Creator._offerNaming(char);
       return { ok: true };
     } catch (err) {
       this.char.is_draft = 1;
@@ -10707,8 +10720,10 @@ const Creator = {
       ${bonusBgHtml}
       ${this._listSearchHTML('backgrounds', '#bg-rows', '.attr-row', 'backgrounds')}
       <div id="bg-rows">${bgRows}</div>
-      ${this.char.chronicle_id || this.char._join_code ? `<p class="chron-rules-hint bg-web-hint">Allies, Contacts, Mentor, Cult, Sanctum, Node and the like become
-        people and places on your chronicle’s Web. Once the character is saved, name them from the <strong>Setting</strong> banner on the sheet.</p>` : ''}
+      ${this.char.chronicle_id || this.char._join_code ? `<p class="chron-rules-hint bg-web-hint">Allies, Contacts, Mentor, Cult, Sanctum, Node and the like go on your
+        chronicle’s Web as blank placeholders when you finish the character. You’ll be asked to name them then, or later from the <strong>Setting</strong> banner on the sheet.</p>`
+        : `<p class="chron-rules-hint bg-web-hint">Allies, Contacts, Mentor, Cult, Sanctum, Node and the like can become people and places on a Web: your chronicle’s once you join one,
+        or a Web of your own from the sheet.</p>`}
     </div>
 
     ${this._wonderSectionHTML()}

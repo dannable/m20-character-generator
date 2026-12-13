@@ -30,9 +30,11 @@ function owned(charId, sid) {
   for (const r of rows) {
     const res = parse(r.result, {}), c = parse(r.content, {}), named = new Set(res.named || []);
     const base = { request_id: r.id, shown: !c.hidden, background: c.background || '' };
-    if (res.cast_id) out.set('cast:' + res.cast_id, { ...base, kind: 'cast', id: res.cast_id });
-    if (res.place_id) out.set('place:' + res.place_id, { ...base, kind: 'place', id: res.place_id });
-    if (res.faction_id) out.set('faction:' + res.faction_id, { ...base, kind: 'faction', id: res.faction_id, group: true });
+    // A blank placeholder is a stub until it's named
+    const ph = id => (c.placeholder && !named.has(id) ? { stub: true, placeholder: true } : {});
+    if (res.cast_id) out.set('cast:' + res.cast_id, { ...base, kind: 'cast', id: res.cast_id, ...ph(res.cast_id) });
+    if (res.place_id) out.set('place:' + res.place_id, { ...base, kind: 'place', id: res.place_id, ...ph(res.place_id) });
+    if (res.faction_id) out.set('faction:' + res.faction_id, { ...base, kind: 'faction', id: res.faction_id, group: true, ...ph(res.faction_id) });
     for (const id of res.stub_ids || []) out.set('cast:' + id, { ...base, kind: 'cast', id, group_id: res.faction_id, stub: !named.has(id) });
   }
   return out;
@@ -82,10 +84,12 @@ function sanitizeEdit(body, ch, sid) {
   return { ok: true, kind: 'edit', value: v };
 }
 
-// Dots of each Background already tied or waiting in an open request
-function reserved(charId, sid, skipRequest = null) {
+// Dots of each Background already tied or waiting in an open request. hard:
+// leave out the dots a blank placeholder holds, which give way to the real thing
+function reserved(charId, sid, skipRequest = null, { hard = false } = {}) {
   const out = {};
   for (const t of db.prepare('SELECT background, dots FROM character_ties WHERE character_id = ? AND setting_id = ?').all(charId, sid)) out[t.background] = (out[t.background] || 0) + t.dots;
+  if (hard) for (const p of placeholders(charId, sid)) out[p.background] -= p.tie.dots;
   for (const r of db.prepare("SELECT id, content FROM setting_requests WHERE character_id = ? AND setting_id = ? AND status = 'open'").all(charId, sid)) {
     if (r.id === skipRequest) continue;
     const c = parse(r.content, {}); if (c.background) out[c.background] = (out[c.background] || 0) + (Number(c.dots) || 0);
@@ -101,7 +105,7 @@ function overBudget(ch, sid, v, skipRequest = null) {
     return dup ? `A change to ${v.was} is already waiting for the Storyteller.` : null;
   }
   if (!v.background) return null;
-  const rating = Number(parse(ch.backgrounds, {})[v.background]) || 0, used = reserved(ch.id, sid, skipRequest)[v.background] || 0;
+  const rating = Number(parse(ch.backgrounds, {})[v.background]) || 0, used = reserved(ch.id, sid, skipRequest, { hard: true })[v.background] || 0;
   if (used + v.dots > rating) {
     const label = BgWeb.def(v.background).label;
     return `${ch.name} has ${rating} dot${rating === 1 ? '' : 's'} of ${label}; ${used} ${used === 1 ? 'is' : 'are'} already tied or asked for.`;
@@ -223,6 +227,7 @@ function apply(r, edits = {}, deciderId = null, auto = false) {
       out.place_id = insert('setting_places', { setting_id: sid, ...p.value });
       reveal(sid, 'place', out.place_id, who);
     } else throw new Error('Unknown request');
+    if (c.background && !c.placeholder) makeRoom(ch, sid, c.background, c.dots, null, r.id);   // the request itself is still open
     if (c.background) {
       out.tie_id = insert('character_ties', { setting_id: sid, character_id: ch.id, background: c.background, dots: c.dots,
         faction_id: out.faction_id || null, cast_id: out.cast_id || null, place_id: out.place_id || null, note: '', shown: c.hidden ? 0 : 1 });
@@ -232,7 +237,7 @@ function apply(r, edits = {}, deciderId = null, auto = false) {
     }
     // The group's page, not its faceless members': they get one when named
     const [pk, pid] = out.cast_id ? ['cast', out.cast_id] : out.place_id ? ['place', out.place_id] : ['faction', out.faction_id];
-    out.page_id = syncPage(sid, pk, pid, { shown: !c.hidden, author, message });
+    out.page_id = c.placeholder ? null : syncPage(sid, pk, pid, { shown: !c.hidden, author, message });   // a placeholder's page comes when it's named
   }
   db.prepare(`UPDATE setting_requests SET status = 'approved', auto = ?, decided_by = ?, decided_at = CURRENT_TIMESTAMP, content = ?, result = ?,
     updated_at = CURRENT_TIMESTAMP WHERE id = ?`).run(auto ? 1 : 0, deciderId, JSON.stringify(c), JSON.stringify(out), r.id);
@@ -271,7 +276,7 @@ function mineOut(charId, sid) {
     const r = rows[m.kind + ':' + m.id], key = m.kind + ':' + m.id;
     return { key, kind: m.kind, id: m.id, name: r.name, role: r.role ?? undefined, place_kind: m.kind === 'place' ? r.kind : undefined,
       line: r.line, public_text: r.public_text || '', notes: r.notes || '', background: m.background, shown: m.shown,
-      group_id: m.group_id || null, group: !!m.group, stub: !!m.stub, page_id: pages[key] || null,
+      group_id: m.group_id || null, group: !!m.group, stub: !!m.stub, placeholder: !!m.placeholder, page_id: pages[key] || null,
       sheet_id: m.kind === 'cast' ? sheetOf(r) : null, has_sheet: m.kind === 'cast' && !!r.character_id };
   });
 }
@@ -370,4 +375,91 @@ function carrySheet(r, castId, sheetId) {
   if (!sheet.chronicle_id && r.chronicle_id) db.prepare('UPDATE characters SET chronicle_id = ? WHERE id = ?').run(r.chronicle_id, sheet.id);
 }
 
-module.exports = { sheetTarget, personalItems, sanitize, reserved, overBudget, apply, setShown, owned, mineOut, pagesFor, syncPage, out, forSetting, forCharacter };
+// ── Blank placeholders (2026-12-13) ──────────────────────────────────────────
+// A character in a chronicle whose Backgrounds bring people, groups or places
+// gets a blank placeholder on the setting's Web for the dots not yet placed:
+// "Bill's ally", "Bill's Sanctum", "Bill's Retainers" with their members. The
+// player names them (edit requests, as for a group's faceless members). Made
+// once per dot: one the player takes away is not made again.
+const STUB_WORD = d => (d.shape === 'person' ? d.who.replace(/^(an?|your)\s+/i, '') : d.shape === 'place' ? d.kind : d.label);
+const placeholderName = (ch, d) => `${ch.name}’s ${STUB_WORD(d)}`;
+// The character's placeholders not yet named: { request, res, tie, background }
+function placeholders(charId, sid, bg = null) {
+  const list = [];
+  for (const r of db.prepare("SELECT * FROM setting_requests WHERE character_id = ? AND setting_id = ? AND status = 'approved' AND kind != 'edit' ORDER BY id DESC").all(charId, sid)) {
+    const c = parse(r.content, {}); if (!c.placeholder || (bg && c.background !== bg)) continue;
+    const res = parse(r.result, {}), named = new Set(res.named || []);
+    const top = res.cast_id || res.place_id || res.faction_id;
+    if (named.has(top) || (res.stub_ids || []).some(id => named.has(id))) continue;   // named (or partly): it's real now
+    const tie = res.tie_id && db.prepare('SELECT * FROM character_ties WHERE id = ?').get(res.tie_id);
+    // A tie pointed somewhere else since is the player's own now
+    if (tie && (tie.cast_id || null) === (res.cast_id || null) && (tie.place_id || null) === (res.place_id || null) && (tie.faction_id || null) === (res.faction_id || null))
+      list.push({ request: r, res, tie, background: c.background });
+  }
+  return list;
+}
+// Take a placeholder away: its tie, what it made, and its request (withdrawn)
+function dropPlaceholder(p, why) {
+  db.prepare('DELETE FROM character_ties WHERE id = ?').run(p.tie.id);
+  for (const id of p.res.stub_ids || []) db.prepare('DELETE FROM setting_cast WHERE id = ?').run(id);
+  if (p.res.cast_id) db.prepare('DELETE FROM setting_cast WHERE id = ?').run(p.res.cast_id);
+  if (p.res.place_id) db.prepare('DELETE FROM setting_places WHERE id = ?').run(p.res.place_id);
+  if (p.res.faction_id) db.prepare('DELETE FROM setting_factions WHERE id = ?').run(p.res.faction_id);
+  db.prepare("DELETE FROM setting_reveals WHERE setting_id = ? AND ((entity_kind = 'cast' AND entity_id IN (SELECT value FROM json_each(?))) OR (entity_kind = 'place' AND entity_id = ?) OR (entity_kind = 'faction' AND entity_id = ?))")
+    .run(p.request.setting_id, JSON.stringify([p.res.cast_id, ...(p.res.stub_ids || [])].filter(Boolean)), p.res.place_id || 0, p.res.faction_id || 0);
+  db.prepare("UPDATE setting_requests SET status = 'withdrawn', note = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(why, p.request.id);
+}
+// Something real is about to take `dots` of a Background: placeholders give
+// way, newest first (fewer dots, or gone), until the sheet's rating is kept
+function makeRoom(ch, sid, bg, dots, skipTie = null, skipRequest = null) {
+  const rating = Number(parse(ch.backgrounds, {})[bg]) || 0;
+  let over = (reserved(ch.id, sid, skipRequest)[bg] || 0) - (skipTie ? skipTie.dots : 0) + dots - rating;
+  for (const p of placeholders(ch.id, sid, bg)) {
+    if (over <= 0) break;
+    if (skipTie && p.tie.id === skipTie.id) continue;
+    if (p.tie.dots > over) { db.prepare('UPDATE character_ties SET dots = dots - ? WHERE id = ?').run(over, p.tie.id); over = 0; }
+    else { over -= p.tie.dots; dropPlaceholder(p, 'Gave way to something named.'); }
+  }
+}
+// Make the character's missing placeholders. Returns how many were made.
+function syncPlaceholders(charId) {
+  const ch = db.prepare('SELECT * FROM characters WHERE id = ?').get(charId);
+  if (!ch || ch.is_npc || ch.is_draft || !ch.chronicle_id) return 0;
+  const chron = db.prepare('SELECT id, setting_id, rules, user_id FROM chronicles WHERE id = ?').get(ch.chronicle_id);
+  if (!chron?.setting_id || BgWeb.mode(parse(chron.rules, {})) === 'off') return 0;
+  const sid = chron.setting_id, bgs = parse(ch.backgrounds, {});
+  const row = db.prepare('SELECT synced FROM character_bg_sync WHERE character_id = ? AND setting_id = ?').get(ch.id, sid);
+  const prev = row ? parse(row.synced, {}) : {}, used = reserved(ch.id, sid), now = {};
+  const mage = !['mortal'].includes(ch.character_type || '');
+  let made = 0;
+  db.transaction(() => {
+    for (const [bg, v] of Object.entries(bgs)) {
+      const d = BgWeb.def(bg), rating = Math.max(0, Math.floor(Number(v) || 0));
+      if (!d || !['person', 'group', 'place'].includes(d.shape)) continue;
+      now[bg] = rating;
+      const n = Math.min(rating - (used[bg] || 0), rating - (Number(prev[bg]) || 0));
+      if (n <= 0) continue;
+      const content = { background: bg, dots: n, name: placeholderName(ch, d), line: d.shape === 'place' && mage ? 'mage' : 'mortal',
+        public_text: '', notes: '', hidden: false, placeholder: true };
+      if (d.shape === 'person') content.role = d.label;
+      if (d.shape === 'place') content.kind = d.kind;
+      const id = insert('setting_requests', { setting_id: sid, chronicle_id: chron.id, character_id: ch.id, user_id: ch.user_id, kind: d.shape, content: JSON.stringify(content) });
+      apply(db.prepare('SELECT * FROM setting_requests WHERE id = ?').get(id), {}, null, true);
+      made++;
+    }
+    db.prepare(`INSERT INTO character_bg_sync (character_id, setting_id, synced) VALUES (?, ?, ?)
+      ON CONFLICT(character_id, setting_id) DO UPDATE SET synced = excluded.synced`).run(ch.id, sid, JSON.stringify(now));
+  })();
+  return made;
+}
+// Every player character of a setting (when its Storyteller opens it)
+function syncSetting(sid) {
+  let made = 0;
+  for (const r of db.prepare(`SELECT ch.id FROM characters ch JOIN chronicles c ON c.id = ch.chronicle_id
+    WHERE c.setting_id = ? AND (ch.is_npc IS NULL OR ch.is_npc = 0) AND (ch.is_draft IS NULL OR ch.is_draft = 0)`).all(sid)) {
+    try { made += syncPlaceholders(r.id); } catch (err) { console.error('placeholders', r.id, err.message); }
+  }
+  return made;
+}
+
+module.exports = { syncPlaceholders, syncSetting, placeholders, dropPlaceholder, makeRoom, sheetTarget, personalItems, sanitize, reserved, overBudget, apply, setShown, owned, mineOut, pagesFor, syncPage, out, forSetting, forCharacter };

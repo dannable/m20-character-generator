@@ -150,6 +150,7 @@ function playersPayload(cid) {
 router.get('/', (req, res) => {
   try {
     const c = loadSetting(req); if (!c) return;
+    BgRequests.syncSetting(c.id);   // blank placeholders for the players' Background dots
     res.json(settingPayload(c));
   } catch (err) { fail(res, err); }
 });
