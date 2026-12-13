@@ -4255,6 +4255,11 @@ details[open] > .fb-details-summary::before { transform: rotate(90deg); }
 
 /* Six stat cards: activity first, totals second; wraps to 3 / 2 columns */
 .admin-stat-cards-6 { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.admin-stat-cards-8 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 760px) { .admin-stat-cards-8 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; } }
+/* Discord connected (admin user list) */
+.admin-discord { display: inline-flex; vertical-align: -0.12em; color: #8f9bff; font-size: .95em; margin-left: .15rem; }
+.admin-discord svg { display: block; }
 .admin-stat-sub {
   font-family: var(--font-ui);
   font-size: 0.68rem;

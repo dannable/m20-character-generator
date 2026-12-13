@@ -1117,13 +1117,15 @@ const App = {
         </div>
 
         <!-- Stat cards: activity first, totals second -->
-        <div class="admin-stat-cards admin-stat-cards-6">
+        <div class="admin-stat-cards admin-stat-cards-6${stats.worlds ? ' admin-stat-cards-8' : ''}">
           ${card(a.active_today, 'Active today', a.guests_today ? `+ ${plural(a.guests_today, 'guest')}` : 'signed-in users')}
           ${card(a.active_7d, 'Active · 7 days', `${a.avg_7d} per day`)}
           ${card(a.active_30d, 'Active · 30 days', `${a.avg_30d} per day`)}
           ${card(stats.totals.users, 'Total users', `+${a.new_users_30d} in 30 days`)}
           ${card(stats.totals.characters, 'Characters', `+${a.new_characters_30d} in 30 days`)}
           ${card(stats.totals.chronicles, 'Chronicles', `${a.active_chronicles} active`)}
+          ${stats.worlds ? card(stats.totals.worlds, 'Worlds', `${stats.worlds.active} active · ${plural(stats.worlds.members, 'member')} · ${plural(stats.worlds.chronicles, 'chronicle')}`) : ''}
+          ${stats.settings ? card(stats.totals.settings, 'Settings', `${stats.settings.in_play} in play${stats.settings.archived ? ` · ${stats.settings.archived} archived` : ''} · +${stats.settings.new_30d} in 30 days${stats.settings.personal ? `<br>${plural(stats.settings.personal, 'personal Web')}` : ''}`) : ''}
         </div>
 
         <!-- Daily activity chart -->
@@ -1574,7 +1576,7 @@ const App = {
       return `<tr class="${u.is_active ? '' : 'admin-row-disabled'}">
         <td>
           <div class="admin-user-cell">
-            <span class="admin-user-name">${escHtml(u.username)}${isSelf ? ' <span class="admin-you">you</span>' : ''}</span>
+            <span class="admin-user-name">${escHtml(u.username)}${u.discord ? ` <span class="admin-discord" role="img" aria-label="Discord connected${u.discord_username ? `: ${escHtml(u.discord_username)}` : ''}" title="Discord connected${u.discord_username ? `: ${escHtml(u.discord_username)}` : ''}">${App.DISCORD_ICON}</span>` : ''}${isSelf ? ' <span class="admin-you">you</span>' : ''}</span>
             <span class="admin-user-email">${escHtml(u.email)}</span>
           </div>
         </td>
@@ -1601,6 +1603,9 @@ const App = {
     }).join('');
   },
 
+  // Discord's mark, for users who connected their account (admin user list)
+  DISCORD_ICON: '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" focusable="false" aria-hidden="true"><path d="M20.32 4.37A19.8 19.8 0 0 0 15.4 2.85a.07.07 0 0 0-.08.04c-.21.38-.45.87-.61 1.25a18.3 18.3 0 0 0-5.49 0 12.6 12.6 0 0 0-.62-1.25.08.08 0 0 0-.08-.04 19.7 19.7 0 0 0-4.92 1.52.07.07 0 0 0-.03.03C.53 9.05-.32 13.58.1 18.06a.08.08 0 0 0 .03.06 19.9 19.9 0 0 0 5.99 3.03.08.08 0 0 0 .08-.03c.46-.63.87-1.3 1.23-2a.08.08 0 0 0-.04-.11 13.1 13.1 0 0 1-1.87-.89.08.08 0 0 1-.01-.13l.37-.29a.07.07 0 0 1 .08-.01c3.93 1.79 8.18 1.79 12.06 0a.07.07 0 0 1 .08.01l.37.29a.08.08 0 0 1-.01.13c-.6.35-1.22.65-1.87.89a.08.08 0 0 0-.04.11c.36.7.77 1.37 1.23 2a.08.08 0 0 0 .08.03 19.8 19.8 0 0 0 6-3.03.08.08 0 0 0 .03-.06c.5-5.18-.84-9.67-3.55-13.66a.06.06 0 0 0-.03-.03ZM8.02 15.33c-1.18 0-2.16-1.09-2.16-2.42s.96-2.42 2.16-2.42c1.21 0 2.18 1.1 2.16 2.42 0 1.33-.96 2.42-2.16 2.42Zm7.97 0c-1.18 0-2.15-1.09-2.15-2.42s.95-2.42 2.15-2.42c1.21 0 2.18 1.1 2.16 2.42 0 1.33-.95 2.42-2.16 2.42Z"/></svg>',
+
   // All per-user actions in one modal (replaces five buttons per table row).
   manageUser(id) {
     const u = (this._adminUsers || []).find(x => x.id === id);
@@ -1613,6 +1618,7 @@ const App = {
       <div class="admin-manage-meta">
         <span>${escHtml(u.email)}</span>
         <span>${escHtml(u.role)} · ${u.is_active ? 'active' : 'disabled'} · ${u.login_count ?? 0} login${u.login_count === 1 ? '' : 's'}</span>
+        <span>${u.discord ? `<span class="admin-discord" aria-hidden="true">${App.DISCORD_ICON}</span> Discord: ${escHtml(u.discord_username || 'connected')}` : 'Discord not connected'}</span>
         <span>${u.character_count ?? 0} character${u.character_count === 1 ? '' : 's'} (${u.active_character_count ?? u.character_count ?? 0} active) · ${u.chronicle_count ?? 0} chronicle${u.chronicle_count === 1 ? '' : 's'}</span>
       </div>
       <div class="admin-manage-actions">
