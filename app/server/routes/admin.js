@@ -46,6 +46,7 @@ router.get('/users', (req, res) => {
   const users = db.prepare(`
     SELECT u.id, u.username, u.email, u.role, u.is_active, u.created_at,
            u.last_login, u.login_count,
+           CASE WHEN u.discord_id IS NOT NULL THEN 1 ELSE 0 END AS discord, u.discord_username,
            (SELECT COUNT(*) FROM characters c WHERE c.user_id = u.id) AS character_count,
            (SELECT COUNT(*) FROM characters c WHERE c.user_id = u.id AND COALESCE(c.is_draft, 0) = 0) AS active_character_count,
            (SELECT COUNT(*) FROM chronicles ch WHERE ch.user_id = u.id) AS chronicle_count,
@@ -181,6 +182,21 @@ router.get('/stats', (req, res) => {
       characters: db.prepare(`SELECT COUNT(*) AS c FROM characters ch JOIN users u ON u.id = ch.user_id WHERE u.role NOT IN ('guest')`).get().c,
       chronicles: db.prepare(`SELECT COUNT(*) AS c FROM chronicles`).get().c,
     };
+    // Worlds and settings (city settings; a character's personal Web is
+    // counted apart)
+    const worlds = db.prepare(`SELECT COUNT(*) AS total, SUM(CASE WHEN archived = 0 THEN 1 ELSE 0 END) AS active,
+        (SELECT COUNT(DISTINCT user_id) FROM world_members) AS members,
+        (SELECT COUNT(*) FROM chronicles WHERE world_id IS NOT NULL) AS chronicles FROM worlds`).get();
+    const settings = db.prepare(`SELECT
+        SUM(CASE WHEN character_id IS NULL THEN 1 ELSE 0 END) AS total,
+        SUM(CASE WHEN character_id IS NULL AND id IN (SELECT setting_id FROM chronicles WHERE setting_id IS NOT NULL) THEN 1 ELSE 0 END) AS in_play,
+        SUM(CASE WHEN character_id IS NULL AND COALESCE(archived, 0) = 1 THEN 1 ELSE 0 END) AS archived,
+        SUM(CASE WHEN character_id IS NOT NULL THEN 1 ELSE 0 END) AS personal,
+        SUM(CASE WHEN character_id IS NULL AND created_at >= date('now', '-29 days') THEN 1 ELSE 0 END) AS new_30d FROM settings`).get();
+    totals.worlds = worlds.total || 0;
+    totals.settings = settings.total || 0;
+    const worldStats = { active: worlds.active || 0, members: worlds.members || 0, chronicles: worlds.chronicles || 0 };
+    const settingStats = { in_play: settings.in_play || 0, archived: settings.archived || 0, personal: settings.personal || 0, new_30d: settings.new_30d || 0 };
 
     const recent_users = db.prepare(`
       SELECT u.id, u.username, u.last_login, u.login_count, u.role,
@@ -264,7 +280,7 @@ router.get('/stats', (req, res) => {
         : '',
     };
 
-    res.json({ totals, recent_users, recent_chars, activity });
+    res.json({ totals, worlds: worldStats, settings: settingStats, recent_users, recent_chars, activity });
   } catch (err) { console.error(err); res.status(500).json({ error: 'Internal server error' }); }
 });
 
