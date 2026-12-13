@@ -2646,7 +2646,8 @@ select option { background: var(--bg-deep); color: var(--text-bright); }
 /* ─── Freebie rows ───────────────────────────────────────────── */
 .fb-row {
   display: grid;
-  grid-template-columns: 200px 1fr auto;
+  /* name · dots · rate (e.g. "2 pts/dot") · cost */
+  grid-template-columns: 200px auto 1fr auto;
   align-items: center;
   gap: 0.8rem;
   padding: 0.45rem 0.5rem;
@@ -2679,6 +2680,7 @@ select option { background: var(--bg-deep); color: var(--text-bright); }
 }
 
 .fb-row-cost { text-align: right; min-width: 60px; }
+.fb-row-rate { white-space: nowrap; }
 
 
 .fb-cost-free {
@@ -2793,12 +2795,14 @@ details[open] > .fb-details-summary::before { transform: rotate(90deg); }
   width: 100%;
   font-size: 0.56rem;
 }
-/* Rows in 3-col mode: label flexes, dots + cost pack to the right. */
+/* Rows in 3-col mode: the name on its own line; dots, rate and cost on the
+   line below (side by side they crowded the name and wrapped it) */
 .fb-cols-3 .fb-row {
-  grid-template-columns: 1fr auto auto;
-  gap: 0.4rem;
-  padding: 0.3rem 0.25rem;
+  grid-template-columns: auto 1fr auto;
+  gap: 0.15rem 0.6rem;
+  padding: 0.35rem 0.25rem;
 }
+.fb-cols-3 .fb-row > .fb-row-label { grid-column: 1 / -1; }
 /* The per-row level flavor doubles up with the dot-hover tooltips inside
    these compact cards — hide it to keep the column tidy. */
 .fb-cols-3 .fb-row-desc { display: none; }
@@ -9054,7 +9058,7 @@ button.ct-for-card { cursor: pointer; }
 
   /* Finishing Touches rows: label above, dots + cost below, dots may wrap.
      (The 200px label column plus ten touch-size dots was 680px wide.) */
-  .fb-row { grid-template-columns: 1fr auto; gap: 0.3rem 0.8rem; }
+  .fb-row { grid-template-columns: auto 1fr auto; gap: 0.3rem 0.8rem; }
   .fb-row > .fb-row-label { grid-column: 1 / -1; }
   .fb-row .dots { flex-wrap: wrap; }
 
@@ -9410,7 +9414,7 @@ button.ct-for-card { cursor: pointer; }
   .fb-bank { padding: 0.8rem 1rem; }
   .fb-bank-bar { display: none; }
   .fb-bank-inner { justify-content: space-between; }
-  .fb-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .fb-row { grid-template-columns: auto minmax(0, 1fr) auto; }
   .fb-row-cost { min-width: 0; }
   .fb-core-grid { padding: 0; }
 }

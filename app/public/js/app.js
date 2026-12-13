@@ -11244,10 +11244,11 @@ const Creator = {
       return `
       <div class="fb-row" ${dataAttr} data-baseline="${baseline}" data-cost="${costPer}" data-max="${max}">
         <div class="fb-row-label">
-          <span>${label}${costNote ? `<span class="fb-cost-hint">${costNote}</span>` : ''}</span>
+          <span>${label}</span>
           <span class="fb-row-desc">${desc}</span>
         </div>
         <span class="dots" data-max="${max}">${dotsHtml}</span>
+        <span class="fb-cost-hint fb-row-rate">${costNote || ''}</span>
         <div class="fb-row-cost">${costDisplay}</div>
       </div>${specHtml}`;
     };
@@ -11411,8 +11412,9 @@ const Creator = {
         ${fbRow('willpower', 'Willpower <span class="info-tip" data-tip="Willpower reflects inner resolve, determination, and force of will. Spend a point to gain an automatic success on any roll, resist compulsions, or power certain magical effects. Regained by fulfilling your Nature archetype. Starts at 5; each dot above 5 costs 1 freebie point. See M20 p. 264.">?</span>', c.willpower, capWp, 5, 1, '1 pt/dot above 5', 'willpower')}
         ${(() => { const qFree = avatarRating; return fbRow('quintessence', `Quintessence (free: ${qFree} from Avatar) <span class="info-tip" data-tip="Quintessence is raw magical energy stored in your Avatar. Spend it to reduce the difficulty of magical Effects by 1 per point, or to fuel rituals and Tass. Your starting pool equals your Avatar background rating. Extra dots beyond that cost 1 freebie point per 4 dots. See M20 p. 266.">?</span>`, c.quintessence, 10, qFree, 1, '1 pt per 4 dots extra', 'quintessence'); })()}
         <div class="fb-row">
-          <div class="fb-row-label">Paradox <span class="info-tip" data-tip="Paradox accumulates when you work vulgar magic in front of Sleepers or when reality rejects your Effects. Higher Paradox brings Flaws, Backlashes, and eventually Quiet. It bleeds off slowly over time or can be purged through roleplay and Storyteller discretion. Begins at 0. See M20 p. 267.">?</span><span class="fb-cost-hint">begins at 0</span></div>
+          <div class="fb-row-label">Paradox <span class="info-tip" data-tip="Paradox accumulates when you work vulgar magic in front of Sleepers or when reality rejects your Effects. Higher Paradox brings Flaws, Backlashes, and eventually Quiet. It bleeds off slowly over time or can be purged through roleplay and Storyteller discretion. Begins at 0. See M20 p. 267.">?</span></div>
           <span class="dots" data-max="10" data-stat="paradox">${Array.from({length:10},(_,i)=>`<span class="dot ${i<c.paradox?'filled':''}" data-val="${i+1}"></span>`).join('')}</span>
+          <span class="fb-cost-hint fb-row-rate">begins at 0</span>
           <div class="fb-row-cost"><span class="fb-cost-free">N/A</span></div>
         </div>
         <div class="fb-arete-label" id="arete-label" style="grid-column:1/-1;font-style:italic;color:var(--text-dim);font-size:0.82rem;padding:0.2rem 0 0.5rem 0">${M20.ARETE_LABELS[c.arete] || ''}</div>
@@ -12154,10 +12156,11 @@ const Creator = {
       return `
       <div class="fb-row" ${dataAttr} data-baseline="${baseline}" data-cost="${costPer}" data-max="${max}">
         <div class="fb-row-label">
-          <span>${label}${costNote ? `<span class="fb-cost-hint">${costNote}</span>` : ''}</span>
+          <span>${label}</span>
           <span class="fb-row-desc">${desc}</span>
         </div>
         <span class="dots" data-max="${max}">${dotsHtml}</span>
+        <span class="fb-cost-hint fb-row-rate">${costNote || ''}</span>
         <div class="fb-row-cost">${costDisplay}</div>
       </div>${specHtml}`;
     };
@@ -12267,10 +12270,11 @@ const Creator = {
       return `
       <div class="fb-row" data-mortal-virtue-fb="${v.id}" data-baseline="${baseline}" data-cost="${M20.FREEBIE_COSTS_MORTAL.virtue.cost}" data-max="5">
         <div class="fb-row-label">
-          <span>${v.name}<span class="fb-cost-hint">${M20.FREEBIE_COSTS_MORTAL.virtue.cost} pts/dot</span></span>
+          <span>${v.name}</span>
           <span class="fb-row-desc">${v.description}</span>
         </div>
         <span class="dots" data-max="5">${dotsHtml}</span>
+        <span class="fb-cost-hint fb-row-rate">${M20.FREEBIE_COSTS_MORTAL.virtue.cost} pts/dot</span>
         <div class="fb-row-cost">${costDisplay}</div>
       </div>`;
     }).join('');
@@ -12442,6 +12446,7 @@ const Creator = {
           </span>
         </div>
         <span class="dots" data-max="${max}">${dotsHtml}</span>
+        <span class="fb-row-rate"></span>
         <div class="fb-row-cost">${costDisplay}</div>
       </div>`;
     };
