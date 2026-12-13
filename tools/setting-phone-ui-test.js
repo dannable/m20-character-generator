@@ -11,9 +11,9 @@ const root = path.resolve(process.argv[2] || path.join(__dirname, '..', 'app'));
 // Factions, Cast, Places and Relations are views of the Web tab (step 5): open it first
 const goTab = async (p, t) => {
   if (['factions', 'cast', 'places', 'threads', 'relations'].includes(t) && !(await p.$(`.web-modes .setting-tab[data-tab="${t}"]`))) {
-    await p.click('.setting-shell > .setting-tabs .setting-tab[data-tab="web"]'); await p.waitForSelector('.web-modes');
+    await p.click('.setting-shell > .setting-tabs .setting-tab[data-tab="web"]'); await p.waitForSelector('.web-modes', { state: 'attached' });
   }
-  await p.click(`.setting-shell .setting-tab[data-tab="${t}"]`);
+  await p.click(`.setting-shell .setting-tab[data-tab="${t}"]:visible`);
 };
 const PORT = 20000 + Math.floor(Math.random() * 1000);
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'setting-phone-ui-'));
@@ -168,7 +168,7 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       if (w === 768) {
         const m = await p.evaluate(() => {
           const h = s => document.querySelector(s).getBoundingClientRect();
-          const tabs = [...document.querySelectorAll('.setting-shell > .setting-tabs .setting-tab')].map(t => Math.round(t.getBoundingClientRect().top));
+          const tabs = [...document.querySelectorAll('.setting-shell > .setting-tabs .setting-tab')].filter(t => t.getClientRects().length).map(t => Math.round(t.getBoundingClientRect().top));
           return { today: Math.round(h('.setting-today').height), rows: new Set(tabs).size, panel: Math.round(h('.setting-shell > :not(.setting-tabs)').top + scrollY) };
         });
         ok(m.today <= 70 && m.rows === 1 && m.panel < 420, `768px: compact setting header (Today ${m.today}px, ${m.rows} tab row(s), content at ${m.panel}px)`);

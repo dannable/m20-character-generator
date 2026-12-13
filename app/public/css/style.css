@@ -11094,6 +11094,10 @@ html[data-theme="light"] .health-box.dmg-bashing { color: #2e5a8a; border-color:
 /* ── Setting workspace: grouped tabs; a sidebar from 1200px ── */
 .setting-tab-group { display: contents; }
 .setting-tab-group-h { display: none; }
+/* Below 1200px the tabs are one row: the Web's views have their own bar,
+   and there is no sidebar to fold */
+.setting-nav-list { display: contents; }
+.setting-subtab, .setting-nav-toggle { display: none; }
 @media (max-width: 600px) {
   .setting-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
   .setting-tabs::-webkit-scrollbar { display: none; }
@@ -11111,6 +11115,22 @@ html[data-theme="light"] .health-box.dmg-bashing { color: #2e5a8a; border-color:
   .setting-shell > .setting-tabs .setting-tab { text-align: left; border-bottom: 0; border-left: 2px solid transparent; border-radius: var(--radius-sm); padding: 0.45rem 0.6rem; display: flex; justify-content: space-between; align-items: baseline; }
   .setting-shell > .setting-tabs .setting-tab:hover { background: var(--bg-hover); }
   .setting-shell > .setting-tabs .setting-tab.active { border-left-color: var(--gold-mid); background: var(--gold-faint); }
+  .setting-shell > .setting-tabs { gap: .5rem; max-height: calc(100vh - var(--nav-h) - 2rem); overflow-y: auto; scrollbar-width: thin; }
+  .setting-nav-list { display: flex; flex-direction: column; gap: 1rem; }
+  .setting-shell .setting-subtab { display: flex; padding-left: 1.5rem; font-size: .92em; }
+  /* Web is the parent of its views: lit, but quieter, while one of them is open */
+  .setting-shell > .setting-tabs .setting-tab.active:not(.is-here):not(.setting-subtab)[data-tab="web"] { background: none; border-left-color: var(--gold-dim); }
+  .setting-nav-toggle { display: inline-flex; align-self: flex-end; padding: .2rem .5rem; min-height: 0; font-size: .8rem; }
+  .setting-shell.nav-hidden { grid-template-columns: 2.5rem minmax(0, 1fr); gap: 1rem; }
+  .setting-shell.nav-hidden > .setting-tabs { padding: .5rem .25rem; align-items: center; }
+  .setting-shell.nav-hidden .setting-nav-list { display: none; }
+  .setting-shell.nav-hidden .setting-nav-toggle { align-self: center; padding: .3rem .45rem; }
+  /* With the sidebar shown, the Web's views are in it, not in a bar above the map */
+  .setting-shell:not(.nav-hidden) .web-modes { display: none; }
+  /* The workspace keeps one width, so the sidebar doesn't jump between tabs;
+     reading tabs keep a comfortable measure */
+  #app-main:has(.setting-ws) { max-width: none; }
+  .setting-ws:not(.is-web) .setting-main { max-width: 84rem; }
 }
 
 /* ── Advancement: wider, trait groups side by side ── */
@@ -11755,7 +11775,7 @@ html[data-theme="light"] .health-box.dmg-bashing { color: #2e5a8a; border-color:
   border-radius: var(--radius-lg); overflow: hidden; background: var(--bg-deep); }
 .web-main { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .web-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .5rem; padding: .5rem .6rem; border-bottom: 1px solid var(--border-dim); background: var(--bg-surface); }
-.web-search { flex: 1 1 8rem; min-width: 7rem; max-width: 18rem; min-height: 34px; padding: .3rem .6rem; }
+.web-search { flex: 1 1 5rem; min-width: 5rem; max-width: 18rem; min-height: 34px; padding: .3rem .6rem; }
 .web-tool-sep { flex: 1 1 auto; }
 .web-add { position: relative; }
 .web-menu { position: absolute; left: 0; top: calc(100% + .3rem); z-index: var(--z-drawer, 50); display: flex; flex-direction: column; min-width: 10rem;
@@ -11905,17 +11925,6 @@ html[data-theme="light"] .health-box.dmg-bashing { color: #2e5a8a; border-color:
 }
 /* The Web tab takes the whole width of the screen */
 #app-main:has(.setting-ws.is-web) { max-width: none; }
-/* …so on wide screens the tab sidebar folds into one row above the map */
-@media (min-width: 1200px) {
-  .setting-ws.is-web .setting-shell { display: block; margin-top: .5rem; }
-  .setting-ws.is-web .setting-shell > .setting-tabs { position: static; flex-direction: row; flex-wrap: nowrap; gap: .1rem 0; overflow-x: auto; scrollbar-width: none;
-    margin: 0 0 .75rem; padding: 0; background: none; border: 0; border-bottom: 1px solid var(--border-dim); border-radius: 0; }
-  .setting-ws.is-web .setting-shell .setting-tab-group { display: contents; }
-  .setting-ws.is-web .setting-shell .setting-tab-group-h { display: none; }
-  .setting-ws.is-web .setting-shell > .setting-tabs .setting-tab { display: inline-flex; gap: .3rem; white-space: nowrap; flex: none; padding: .5rem .85rem;
-    border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; }
-  .setting-ws.is-web .setting-shell > .setting-tabs .setting-tab.active { border-bottom-color: var(--gold-mid); background: none; }
-}
 .web-dir-field label, .web-panel-body .web-check { font-family: var(--font-body); font-variant-caps: normal; font-weight: normal; font-size: .93rem; color: var(--text-mid); letter-spacing: 0; text-transform: none; }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -13010,3 +13019,18 @@ html.codex-overlay body { overflow: hidden; }
 .note-ac-name { color: var(--text-bright, inherit); overflow-wrap: anywhere; }
 .note-ac-sub { margin-left: auto; color: var(--text-mid); font-size: .85rem; white-space: nowrap; }
 .note-ac-none { padding: .6rem .7rem; color: var(--text-mid); }
+
+/* ── The Web: right-click menu and Clear… (setting-web-menu.js) ── */
+.web-ctx { position: fixed; z-index: var(--z-modal, 1000); display: flex; flex-direction: column; min-width: 12rem; max-width: 18rem; padding: .3rem;
+  background: var(--bg-card); border: 1px solid var(--border-bright); border-radius: var(--radius-md, 8px); box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+.web-ctx button { justify-content: flex-start; text-align: left; border: 0; font-family: var(--font-body); font-variant-caps: normal; text-transform: none;
+  letter-spacing: 0; font-size: .95rem; font-weight: normal; color: var(--text-bright); min-height: 2.1rem; }
+.web-ctx button:focus-visible { outline: 2px solid var(--gold-mid); outline-offset: -2px; }
+.web-ctx .web-ctx-danger { color: var(--danger, #e06c6c); }
+.web-clear-opts { display: flex; flex-direction: column; gap: .5rem; margin: .5rem 0 .75rem 1.4rem; }
+.web-clear-opts .setting-check { align-items: flex-start; }
+.web-clear-opts .setting-check > span { display: flex; flex-direction: column; }
+.web-clear-opts small { margin: 0; font-family: var(--font-body); font-variant-caps: normal; text-transform: none; letter-spacing: 0; font-size: .88rem; }
+.web-more .web-menu { left: auto; right: 0; }
+.web-menu .web-ctx-danger { color: var(--danger); }
+.web-zoom .web-zoom-fit { font-size: .72rem; padding-left: .35rem; padding-right: .35rem; }

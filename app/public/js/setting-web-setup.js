@@ -141,11 +141,7 @@ Object.assign(SettingUI, {
       hint: 'Open a faction, NPC or place and set Players know. Their own Web shows it.', act: null });
     return items;
   },
-  _goTab(tab) {
-    this._view = null; this._tab = tab;
-    Router.set(`/settings/${this._c.id}?tab=${tab}`, { view: 'setting', id: this._c.id });
-    this._render();
-  },
+  _goTab(tab) { this._go(tab); },
   _webChecklistHTML() {
     if (this._chron) return '';   // a chronicle map: the setting's checklist belongs to the setting
     const items = this._webChecklist(), done = items.filter(i => i.done).length;

@@ -23,7 +23,7 @@ const router  = express.Router();
 // Worlds phase 6: changes to a setting in a world go in the world's change log.
 // One entry per person and setting covers a sitting (half an hour), listing
 // what they worked on; moving cards on the map is not worth a line.
-const LOG_AREAS = ['factions', 'cast', 'places', 'threads', 'links', 'relations', 'goals', 'events', 'calendar', 'turns', 'tables', 'reveals', 'ties', 'portraits', 'prep', 'requests'];
+const LOG_AREAS = ['clear', 'factions', 'cast', 'places', 'threads', 'links', 'relations', 'goals', 'events', 'calendar', 'turns', 'tables', 'reveals', 'ties', 'portraits', 'prep', 'requests'];
 router.use((req, res, next) => {
   const s = req.setting;
   if (req.method === 'GET' || !s || !s.world_id) return next();
@@ -374,6 +374,53 @@ router.delete('/threads/:tid', (req, res) => {
     db.prepare('DELETE FROM setting_threads WHERE id = ?').run(t.id);   // links, position and reveals go by trigger
     Portraits.remove(c.id, 'thread', t.id);
     res.json({ ok: true });
+  } catch (err) { fail(res, err); }
+});
+
+// ── Clearing the Web ─────────────────────────────────────────────────────────
+// POST /clear { what: [...] } empties whole parts of the Web at once: factions
+// (their goals and standings go with them), cast, places, threads, and
+// relations (the standings between factions and every tie on the map).
+// The same tidying as deleting one by one; the calendar, turns, journal and
+// tables are left alone. Returns how many of each went.
+const CLEARABLE = ['factions', 'cast', 'places', 'threads', 'relations'];
+router.post('/clear', (req, res) => {
+  try {
+    const c = loadSetting(req); if (!c) return;
+    const what = [...new Set(Array.isArray(req.body?.what) ? req.body.what : [])];
+    if (!what.length || what.some(w => !CLEARABLE.includes(w))) return res.status(400).json({ error: `Say what to clear: ${CLEARABLE.join(', ')}.` });
+    const sid = c.id, has = w => what.includes(w), n = {};
+    const ids = (table) => db.prepare(`SELECT id FROM ${table} WHERE setting_id = ?`).all(sid).map(r => r.id);
+    const gone = { faction: has('factions') ? ids('setting_factions') : [], cast: has('cast') ? ids('setting_cast') : [],
+      place: has('places') ? ids('setting_places') : [], thread: has('threads') ? ids('setting_threads') : [] };
+    db.transaction(() => {
+      if (has('relations')) {
+        n.relations = db.prepare('DELETE FROM setting_relations WHERE setting_id = ?').run(sid).changes;
+        n.links = db.prepare('DELETE FROM setting_links WHERE setting_id = ?').run(sid).changes;   // history and reveals by cascade and trigger
+      }
+      if (has('factions')) {
+        n.goals = db.prepare('SELECT COUNT(*) n FROM setting_goals WHERE setting_id = ?').get(sid).n;
+        db.prepare("UPDATE setting_places SET controller_id = NULL, contested = '[]' WHERE setting_id = ?").run(sid);
+        db.prepare('UPDATE setting_factions SET parent_id = NULL WHERE setting_id = ?').run(sid);
+        db.prepare("DELETE FROM setting_reveals WHERE setting_id = ? AND entity_kind IN ('faction', 'goal')").run(sid);
+        n.factions = db.prepare('DELETE FROM setting_factions WHERE setting_id = ?').run(sid).changes;   // goals and standings by cascade
+      }
+      if (has('cast')) {
+        db.prepare('UPDATE setting_factions SET leader_cast_id = NULL WHERE setting_id = ?').run(sid);
+        db.prepare("DELETE FROM setting_reveals WHERE setting_id = ? AND entity_kind = 'cast'").run(sid);
+        n.cast = db.prepare('DELETE FROM setting_cast WHERE setting_id = ?').run(sid).changes;
+      }
+      if (has('places')) {
+        db.prepare("UPDATE setting_goals SET status = 'paused' WHERE setting_id = ? AND target_place_id IS NOT NULL AND kind = 'seize' AND status = 'active'").run(sid);
+        db.prepare('UPDATE setting_goals SET target_place_id = NULL WHERE setting_id = ?').run(sid);
+        db.prepare('UPDATE character_ties SET place_id = NULL WHERE setting_id = ? AND place_id IS NOT NULL').run(sid);
+        db.prepare("DELETE FROM setting_reveals WHERE setting_id = ? AND entity_kind = 'place'").run(sid);
+        n.places = db.prepare('DELETE FROM setting_places WHERE setting_id = ?').run(sid).changes;
+      }
+      if (has('threads')) n.threads = db.prepare('DELETE FROM setting_threads WHERE setting_id = ?').run(sid).changes;
+    })();
+    for (const [kind, list] of Object.entries(gone)) for (const id of list) Portraits.remove(sid, kind, id);
+    res.json({ ok: true, cleared: n });
   } catch (err) { fail(res, err); }
 });
 

@@ -20,7 +20,8 @@
 //   /chronicles/:id/setting?char=  the setting, as a player sees it
 //   /characters/:id/web            a character's own Web (their Backgrounds)
 //   /chronicles/:id/map?setting=   the chronicle map (Storyteller)
-//   /settings/:id[?tab=]           living setting workspace
+//   /settings/:id[?tab=&edit=]     living setting workspace (edit=faction:12 or goal:3);
+//                                  its tabs and editors are history steps
 //   /settings/:id/wizard           the city wizard
 //   /worlds/:id                    a world
 //   /worlds/:id/encyclopedia[/<entry id>]  its own encyclopedia
@@ -57,6 +58,16 @@ const Router = {
     if (location.pathname + location.search !== path || JSON.stringify(history.state) !== JSON.stringify(full)) {
       history.replaceState(full, '', path);
     }
+  },
+
+  // A step within a view (a workspace tab, an editor): a new history entry, so
+  // the browser's Back returns to the step before rather than leaving the view.
+  // replace: rename the current step instead (an editor saved and reopened).
+  push(path, state = {}, replace = false) {
+    if (App._popping) return;
+    const full = { page: 'chronicle', ...state, wsStep: true };
+    if (replace || (location.pathname + location.search === path && !full.editor && !history.state?.editor)) history.replaceState(full, '', path);
+    else history.pushState(full, '', path);
   },
 
   // Turn a path into a view. Returns false if the path is not ours.
@@ -106,7 +117,7 @@ const Router = {
     if ((m = p.match(/^\/chronicles\/(\d+)\/chapters\/(\d+)$/))) return await Stories.openChapter(+m[1], +m[2]), true;
     if ((m = p.match(/^\/chronicles\/(\d+)\/setting$/))) return await SettingPlayer.open(+m[1], +q.get('char') || null), true;
     if ((m = p.match(/^\/characters\/(\d+)\/web$/))) return await SettingPlayer.openPersonal(+m[1], () => App.viewCharacter(+m[1])), true;
-    if ((m = p.match(/^\/settings\/(\d+)$/)))         return await SettingUI.open(+m[1], { from: null, tab: q.get('tab') || undefined }), true;
+    if ((m = p.match(/^\/settings\/(\d+)$/)))         return SettingUI.popState(path) || await SettingUI.open(+m[1], { from: null, tab: q.get('tab') || undefined, edit: q.get('edit') || '' }), true;
     if ((m = p.match(/^\/settings\/(\d+)\/wizard$/))) return await SettingWizard.open(+m[1]), true;
     return false;
   },

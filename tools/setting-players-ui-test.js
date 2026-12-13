@@ -9,9 +9,9 @@ const root = path.resolve(process.argv[2] || path.join(__dirname, '..', 'app'));
 // Factions, Cast, Places and Relations are views of the Web tab (step 5): open it first
 const goTab = async (p, t) => {
   if (['factions', 'cast', 'places', 'threads', 'relations'].includes(t) && !(await p.$(`.web-modes .setting-tab[data-tab="${t}"]`))) {
-    await p.click('.setting-shell > .setting-tabs .setting-tab[data-tab="web"]'); await p.waitForSelector('.web-modes');
+    await p.click('.setting-shell > .setting-tabs .setting-tab[data-tab="web"]'); await p.waitForSelector('.web-modes', { state: 'attached' });
   }
-  await p.click(`.setting-shell .setting-tab[data-tab="${t}"]`);
+  await p.click(`.setting-shell .setting-tab[data-tab="${t}"]:visible`);
 };
 const shots = process.argv[3] ? path.resolve(process.argv[3]) : null;
 const PORT = 19000 + Math.floor(Math.random() * 1000);
@@ -72,7 +72,7 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       ok((await st.$$('.setting-reveal[data-kind="faction"] select')).length === 2, `${label}: reveal control lists Everyone and the PC`);
       await st.selectOption('.setting-reveal[data-kind="faction"] [data-rv-all]', '1'); await st.waitForTimeout(400);
       await st.shot('1-reveal');
-      await st.click('#setting-back'); await st.waitForSelector('.setting-tab[data-tab="cast"]');
+      await st.click('#setting-back'); await st.waitForSelector('.setting-tab[data-tab="cast"]:visible');
       await goTab(st, 'cast'); await st.waitForTimeout(200);
       await st.evaluate(id => SettingUI._editCast(id), rosa); await st.waitForSelector('.setting-reveal[data-kind="cast"]');
       await st.selectOption(`.setting-reveal[data-kind="cast"] [data-rv-pc="${mira}"]`, '1'); await st.waitForTimeout(400);

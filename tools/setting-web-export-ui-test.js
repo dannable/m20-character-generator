@@ -54,7 +54,8 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
     const sid = (await p.api('GET', '/api/living-settings')).b[0].id;
 
     await p.goto(`${base}/settings/${sid}?tab=web`); await p.waitForSelector('#web-nodes .web-node'); await p.waitForTimeout(500);
-    ok(await p.isVisible('#web-save-img'), 'the map toolbar has Save image…');
+    await p.click('#web-more');
+    ok(await p.isVisible('#web-save-img'), 'the map toolbar has Save image… (under More)');
 
     // ── The dialog ──
     await p.click('#web-save-img'); await p.waitForSelector('#wx-png');
@@ -142,7 +143,7 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
     ok(vb && Math.abs(+vb[5] - scr.w / scr.k) < 1 && Math.abs(+vb[6] - scr.h / scr.k) < 1, "what's on screen covers exactly the visible part of the map");
 
     // ── PDF: printed from a hidden frame ──
-    await p.click('#web-save-img'); await p.waitForSelector('#wx-pdf');
+    await p.click('#web-more'); await p.click('#web-save-img'); await p.waitForSelector('#wx-pdf');
     await p.check('#wx-pdf');
     await p.click('#modal-confirm');
     await p.waitForSelector('#web-print-frame', { state: 'attached', timeout: 8000 });

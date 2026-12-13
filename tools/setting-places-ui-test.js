@@ -10,9 +10,9 @@ const root = path.resolve(process.argv[2] || path.join(__dirname, '..', 'app'));
 // Factions, Cast, Places and Relations are views of the Web tab (step 5): open it first
 const goTab = async (p, t) => {
   if (['factions', 'cast', 'places', 'threads', 'relations'].includes(t) && !(await p.$(`.web-modes .setting-tab[data-tab="${t}"]`))) {
-    await p.click('.setting-shell > .setting-tabs .setting-tab[data-tab="web"]'); await p.waitForSelector('.web-modes');
+    await p.click('.setting-shell > .setting-tabs .setting-tab[data-tab="web"]'); await p.waitForSelector('.web-modes', { state: 'attached' });
   }
-  await p.click(`.setting-shell .setting-tab[data-tab="${t}"]`);
+  await p.click(`.setting-shell .setting-tab[data-tab="${t}"]:visible`);
 };
 const shots = process.argv[3] ? path.resolve(process.argv[3]) : null;
 const PORT = 19000 + Math.floor(Math.random() * 1000);

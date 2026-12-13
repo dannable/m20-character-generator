@@ -202,6 +202,7 @@ const SettingUI = {
     try { await this._reload(); }
     catch (err) { $('#chronicle-content').innerHTML = `<p class="error-msg">${escHtml(err.message)}</p>`; return; }
     this._render();
+    if (opts.edit) this._openEdit(opts.edit, false);   // a bookmarked editor
     SettingData.loadTemplates().then(() => { if (this._view?.kind === 'faction') this._render(); }).catch(() => {});
   },
   async _reload() { this._d = await this._api('GET', this._base()); this._c = this._d.setting; },
@@ -212,6 +213,7 @@ const SettingUI = {
   _glyph(l) { return `<span class="setting-glyph setting-line-${escHtml(l)}" title="${escHtml(this._lineLabel(l))}">${SettingData.LINES[l]?.glyph || '•'}</span>`; },
 
   _render() {
+    this._webCtxClose?.();
     if (this._chron && !this._view && this._tab === 'web') return this._chronRender();   // chronicle-map.js
     if (this._chron && !this._view) { this._chron = null; this._web = null; }          // a tab of the setting: the setting itself
     const d = this._d;
@@ -242,13 +244,19 @@ const SettingUI = {
           <span class="setting-era">${st.character_id ? 'Your character’s own Web' : d.chronicles.length ? 'Played in ' + d.chronicles.map(c => escHtml(c.name)).join(', ') : 'Not attached to a chronicle yet'}</span>
         </div>
         ${this._todayBarHTML()}
-        <div class="setting-shell">
-          <nav class="setting-tabs" role="tablist" aria-label="Setting">
+        <div class="setting-shell${this._navHidden() ? ' nav-hidden' : ''}">
+          <nav class="setting-tabs" id="setting-nav" aria-label="Setting">
+            <button class="btn-ghost btn-sm setting-nav-toggle" id="setting-nav-toggle" aria-controls="setting-nav-list" aria-expanded="${!this._navHidden()}"
+              title="${this._navHidden() ? 'Show the menu' : 'Hide the menu, for more room'}">${this._navHidden() ? '»' : '« Hide'}</button>
+            <div class="setting-nav-list" id="setting-nav-list">
             ${[['The city', ['web', 'goals']], ['Time', ['calendar', 'turns', 'journal']], ['The table', ['players', 'tables', 'reference']]].map(([h, keys]) => `
             <div class="setting-tab-group" role="presentation"><span class="setting-tab-group-h" aria-hidden="true">${h}</span>
               ${tabs.filter(t => keys.includes(t[0])).map(([k, label, n]) => { const on = (k === 'web' ? inWeb : this._tab === k) && !this._view;
-                return `<button class="setting-tab${on ? ' active' : ''}" data-tab="${k}" role="tab" aria-selected="${on}">${label}${n !== '' ? ` <span class="setting-count">${n}</span>` : ''}</button>`; }).join('')}
+                const tab = `<button class="setting-tab${on ? ' active' : ''}${k === 'web' && this._tab === 'web' && !this._view ? ' is-here' : ''}" data-tab="${k}"${on ? ' aria-current="page"' : ''}>${label}${n !== '' ? ` <span class="setting-count">${n}</span>` : ''}</button>`;
+                // On wide screens the Web's views sit under it in the sidebar
+                return k !== 'web' ? tab : tab + modes.filter(m => m[0] !== 'web').map(([mk, ml, mn]) => `<button class="setting-tab setting-subtab${this._tab === mk && !this._view ? ' active' : ''}" data-tab="${mk}"${this._tab === mk && !this._view ? ' aria-current="page"' : ''}>${ml}${mn !== '' ? ` <span class="setting-count">${mn}</span>` : ''}</button>`).join(''); }).join('')}
             </div>`).join('')}
+            </div>
           </nav>
           <div class="setting-main">
             ${inWeb && !this._view ? `<div class="setting-tabs web-modes" role="tablist" aria-label="Show the city as">
@@ -261,19 +269,88 @@ const SettingUI = {
     this._wire();
   },
 
+  // The sidebar can be folded away on wide screens, for more room for the map
+  _navHidden() { try { return localStorage.getItem('m20-setting-nav') === 'hidden'; } catch { return false; } },
+  _toggleNav() {
+    const hide = !this._navHidden();
+    try { localStorage.setItem('m20-setting-nav', hide ? 'hidden' : 'shown'); } catch {}
+    $('.setting-shell')?.classList.toggle('nav-hidden', hide);
+    const b = $('#setting-nav-toggle');
+    if (b) { b.textContent = hide ? '»' : '« Hide'; b.title = hide ? 'Show the menu' : 'Hide the menu, for more room'; b.setAttribute('aria-expanded', String(!hide)); }
+  },
+  // Moving within the workspace (a tab, an editor) is a step in the
+  // browser's history, so Back walks back through it (see popState)
+  _go(tab, view = null) {
+    if (tab !== 'turns' && this._turn?.status !== 'draft') this._turn = null;
+    this._view = view; if (tab) this._tab = tab;
+    Router.push(this._url(), { view: 'setting', id: this._c.id });
+    this._render();
+  },
+  // An editor's step: its own history entry (replaced, not stacked, when one
+  // editor leads to another or saves and reopens)
+  _editorStep() {
+    const v = this._view, key = `${v.kind}:${v.id || 'new'}`, cur = history.state?.editor;
+    // Saving a new one reopens it under its id: the same step
+    const same = cur === key || cur === `${v.kind}:new`;
+    Router.push(this._url(), { view: 'setting', id: this._c.id, editor: key }, same);
+  },
+  // Leave an editor. Cancel (no tab): back through history when the editor
+  // has its own entry, so Back and Cancel agree. Saved or deleted (a tab to
+  // land on): the editor's entry becomes that tab, and Back goes on from there.
+  _closeView(tab = null) {
+    const own = history.state?.editor && history.state?.wsStep && !App._popping;
+    if (own && !tab) { history.back(); return; }
+    this._view = null; if (tab) this._tab = tab;
+    if (own) Router.push(this._url(), { view: 'setting', id: this._c.id }, true);
+    else Router.set(this._url(), { view: 'setting', id: this._c.id });
+    this._render();
+  },
+  _openEdit(edit, step = true) {
+    const [k, id] = String(edit || '').split(':');
+    const was = App._popping; if (!step) App._popping = true;
+    try {
+      if (k === 'faction' && this._faction(id)) this._editFaction(+id);
+      else if (k === 'goal' && this._d.goals.find(g => g.id === +id)) this._editGoal(+id);
+      else return false;
+    } finally { App._popping = was; }
+    if (!step) Router.set(this._url(), { view: 'setting', id: this._c.id });
+    return true;
+  },
+  _url() {
+    const v = this._view && ['faction', 'goal'].includes(this._view.kind) && this._view.id ? `&edit=${this._view.kind}:${this._view.id}` : '';
+    return `/settings/${this._c.id}?tab=${this._tab}${v}`;
+  },
+  // Back or forward to another step in this setting: show it in place.
+  // Returns false when the step is somewhere else.
+  popState(url) {
+    if (!this._c) return false;
+    const u = new URL(url, location.origin), m = u.pathname.match(/^\/settings\/(\d+)$/);
+    if (!m || +m[1] !== this._c?.id || !this._d || this._chron || !$('.setting-ws') || !$('#page-chronicle')?.classList.contains('active')) return false;
+    const tab = u.searchParams.get('tab') || 'web', edit = (u.searchParams.get('edit') || '').split(':');
+    this._webCtxClose?.(); App.closeModal?.();
+    if (tab !== 'turns' && this._turn?.status !== 'draft') this._turn = null;
+    this._tab = tab;
+    if (edit[0] && this._openEdit(edit.join(':'), false)) return true;
+    this._view = null;
+    this._render();
+    return true;
+  },
+
   _wire() {
     $('#setting-back').addEventListener('click', () => {
-      if (this._view) { this._view = null; this._render(); return; }
+      // Back from an editor: the step before it, if that's where we came from
+      if (this._view) return this._closeView();
       if (this._from) Chronicle.showDetail(this._from.id); else App.showDashboard();
     });
+    $('#setting-nav-toggle')?.addEventListener('click', () => this._toggleNav());
     $('#setting-delete')?.addEventListener('click', () => this.confirmDelete({ ...this._d.setting, id: this._c.id, chronicles: this._d.chronicles }));
     $('#setting-wizard')?.addEventListener('click', () => SettingWizard.open(this._c.id, { from: this._from }));
     $('#setting-export')?.addEventListener('click', () => this.showExport());
     $('#setting-personal-bgs')?.addEventListener('click', () => SettingPlayer.openPersonal(this._d.setting.character_id, () => this.open(this._d.setting.id, { tab: 'web' })));
     this._wireTitle();
-    $$('.setting-tab').forEach(b => b.addEventListener('click', () => {
-      if (b.dataset.tab !== 'turns' && this._turn?.status !== 'draft') this._turn = null;
-      this._view = null; this._tab = b.dataset.tab; Router.set(`/settings/${this._c.id}?tab=${this._tab}`, { view: 'setting', id: this._c.id }); this._render();
+    $$('.setting-tab[data-tab]').forEach(b => b.addEventListener('click', () => {
+      if (b.dataset.tab === this._tab && !this._view) return;
+      this._go(b.dataset.tab);
     }));
     this._wireTodayBar();
     // Where a tab bar scrolls sideways (phones, tablets), keep the active tab in view
@@ -625,6 +702,7 @@ const SettingUI = {
     const src = f || blank;
     this._view = { kind: 'faction', id: f ? f.id : null,
       draft: { ...src, assets: { ...src.assets }, methods: { ...src.methods } } };
+    this._editorStep();
     this._render();
     window.scrollTo(0, 0);
   },
@@ -773,7 +851,7 @@ const SettingUI = {
     };
     this._wireDots($('.setting-editor'), onDots);
     $$('.setting-trait-label').forEach(b => b.addEventListener('click', () => this._showDoc(b.dataset.doc)));
-    $('#sf-cancel')?.addEventListener('click', () => { this._view = null; this._render(); });
+    $('#sf-cancel')?.addEventListener('click', () => this._closeView());
     $('#sf-add-cast')?.addEventListener('click', () => this._editCast(null, v.id));
     $('#sf-add-goal')?.addEventListener('click', () => this._editGoal(null, v.id));
     $('#sf-add-place')?.addEventListener('click', () => this._editPlace(null, v.id));
@@ -802,7 +880,7 @@ const SettingUI = {
         <p class="setting-hint">To keep its history, archive it instead.</p>`, async () => {
         try {
           await this._api('DELETE', `${this._base()}/factions/${v.id}`);
-          App.closeModal(); await this._reload(); this._view = null; this._render(); toast('Faction deleted');
+          App.closeModal(); await this._reload(); this._closeView(); toast('Faction deleted');
         } catch (err) { toast(err.message, 'error'); }
       }, 'Delete', 'btn-danger');
     });
