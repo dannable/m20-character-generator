@@ -1589,6 +1589,38 @@ db.exec(`
     PRIMARY KEY (chronicle_id, setting_id, node_kind, node_id)
   );
 `);
+// A chronicle's own cabal (2026-12-13): cabals may belong to a chronicle
+// (chronicle_id) instead of only a world, so a chronicle outside any world can
+// have one; world_id follows the chronicle in and out of worlds. A chronicle's
+// pc_cabal_id is the cabal its new player characters join.
+{
+  const cabalCols = db.prepare('PRAGMA table_info(cabals)').all();
+  if (!cabalCols.some(c => c.name === 'chronicle_id')) {
+    db.pragma('foreign_keys = OFF');
+    try {
+      db.transaction(() => {
+        db.exec(`CREATE TABLE cabals__c (
+          id           INTEGER PRIMARY KEY AUTOINCREMENT,
+          world_id     INTEGER REFERENCES worlds(id) ON DELETE CASCADE,
+          chronicle_id INTEGER REFERENCES chronicles(id) ON DELETE CASCADE,
+          name         TEXT NOT NULL,
+          description  TEXT NOT NULL DEFAULT '',
+          notes        TEXT NOT NULL DEFAULT '',
+          created_by   INTEGER REFERENCES users(id) ON DELETE SET NULL,
+          created_at   DATETIME DEFAULT CURRENT_TIMESTAMP,
+          updated_at   DATETIME DEFAULT CURRENT_TIMESTAMP
+        )`);
+        db.exec(`INSERT INTO cabals__c (id, world_id, name, description, notes, created_by, created_at, updated_at)
+          SELECT id, world_id, name, description, notes, created_by, created_at, updated_at FROM cabals`);
+        db.exec('DROP TABLE cabals');
+        db.exec('ALTER TABLE cabals__c RENAME TO cabals');
+        db.exec('CREATE INDEX IF NOT EXISTS idx_cabals_world ON cabals(world_id)');
+        db.exec('CREATE INDEX IF NOT EXISTS idx_cabals_chronicle ON cabals(chronicle_id)');
+      })();
+    } finally { db.pragma('foreign_keys = ON'); }
+  }
+}
+try { db.exec(`ALTER TABLE chronicles ADD COLUMN pc_cabal_id INTEGER REFERENCES cabals(id) ON DELETE SET NULL`); } catch {}
 {
   const todo = db.prepare(`SELECT c.id, c.name, c.is_active FROM chronicles c WHERE c.stories_ready = 0 AND EXISTS (SELECT 1 FROM chronicle_sessions s WHERE s.chronicle_id = c.id)
     AND NOT EXISTS (SELECT 1 FROM stories t WHERE t.chronicle_id = c.id)`).all();

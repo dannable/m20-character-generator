@@ -414,6 +414,7 @@ router.post('/', (req, res) => {
       db.prepare('UPDATE characters SET chronicle_id = ? WHERE id = ?').run(joinChronicleId, result.lastInsertRowid);
     }
     if (sheetFor) db.prepare('UPDATE setting_cast SET character_id = ? WHERE id = ?').run(result.lastInsertRowid, sheetFor.cast.id);
+    if (joinChronicleId) require('../cabals').onCharacterChronicle(Number(result.lastInsertRowid));   // into the chronicle's cabal
     // Joining a chronicle in a world makes its player a member of the world
     const joinedWorld = joinChronicleId ? Worlds.onCharacterJoined(joinChronicleId, data.user_id || req.session.userId) : null;
     const created = db.prepare('SELECT * FROM characters WHERE id = ?').get(result.lastInsertRowid);
@@ -457,6 +458,7 @@ router.put('/:id', (req, res) => {
     if (chronicleChange !== null) {
       db.prepare('UPDATE characters SET chronicle_id = ? WHERE id = ?').run(chronicleChange || null, req.params.id);
       if (chronicleChange) res.locals.joinedWorld = Worlds.onCharacterJoined(chronicleChange, existing.user_id);
+      require('../cabals').onCharacterChronicle(existing.id, existing.chronicle_id);   // into the new chronicle's cabal, out of the old one's
     }
     const violations = { errors: check.errors, warnings: check.warnings };
 

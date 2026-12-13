@@ -192,7 +192,7 @@ router.get('/:id', (req, res) => {
 // ── POST /api/chronicles — create ────────────────────────────────────────────
 router.post('/', noGuests, (req, res) => {
   try {
-    let { name, setting, year, themes, notes, next_session, rules, setting_id, new_setting, world_id } = req.body;
+    let { name, setting, year, themes, notes, next_session, rules, setting_id, new_setting, world_id, cabal } = req.body;
     if (!name?.trim()) return res.status(400).json({ error: 'Chronicle name is required' });
     const wid = world_id ? parseInt(world_id, 10) : null;
     if (wid && !Worlds.atLeast(wid, req.session.userId, 'approver')) return res.status(403).json({ error: 'Only approvers and owners can start a chronicle in that world.' });
@@ -233,6 +233,13 @@ router.post('/', noGuests, (req, res) => {
       // A brand-new setting made with it starts in the same world
       if (new_setting && sid) db.prepare('UPDATE settings SET world_id = ? WHERE id = ? AND world_id IS NULL').run(wid, sid);
       reimport(Number(result.lastInsertRowid), req.session.userId);
+    }
+    // A cabal for the players' characters: they join it as they're made, and
+    // it shows on the setting's Web
+    if (cabal && typeof cabal === 'object' && String(cabal.name || '').trim()) {
+      const chron = db.prepare('SELECT * FROM chronicles WHERE id = ?').get(result.lastInsertRowid);
+      const r = require('../cabals').found(chron, req.session.userId, { name: cabal.name, description: cabal.description || '' });
+      if (r.id && chron.world_id) Worlds.log(chron.world_id, req.session.userId, 'cabal-new', { name: String(cabal.name).trim().slice(0, 120) });
     }
     const created = db.prepare(`SELECT * FROM chronicles WHERE id = ?`).get(result.lastInsertRowid);
     res.status(201).json(created);
