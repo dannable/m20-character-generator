@@ -65,7 +65,8 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
     // ── Header ──
     await ph.evaluate(id => SettingUI.open(id, 'factions'), s.id); await ph.waitForSelector('.setting-faction-row');
     const top = await ph.evaluate(() => Math.round(document.querySelector('.setting-main').getBoundingClientRect().top + scrollY));
-    ok(top <= 280, `phone: content starts near the top (${top}px)`);
+    // (284: the sans labels of 2026-12-14 sit a pixel taller than Cinzel did)
+    ok(top <= 284, `phone: content starts near the top (${top}px)`);
     ok(/Home/.test(await ph.textContent('#setting-back')), 'phone: back says Home when not opened from a chronicle');
     ok(!(await ph.$('#setting-name')) && (await ph.textContent('#setting-name-text')) === 'Chicago', 'phone: the city is text, not an input');
 
