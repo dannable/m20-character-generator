@@ -202,6 +202,10 @@ function charAffiliationLabel(c) {
     return a ? a.name : (c.affiliation ? c.affiliation.replace(/_/g, ' ') : 'Unaligned sorcerer');
   }
   if (c.character_type === 'mortal') return c.tradition || c.affiliation || 'Mortal';
+  if (c.character_type === 'vampire') {
+    const id = c.vp_clan || (c.vampire && typeof c.vampire === 'object' ? c.vampire.clan : '');
+    return id ? 'Vampire · ' + id.replace(/-/g, ' ').replace(/\b\w/g, x => x.toUpperCase()) : 'Vampire';
+  }
   // The Fallen: show the sect, and say which path it belongs to.
   if (c.affiliation === 'Nephandi') return c.tradition ? `${c.tradition} (Fallen)` : 'Nephandi';
   return c.tradition || c.affiliation || '—';
@@ -288,7 +292,7 @@ function showChronicleWelcomeModal(chronicleName, rules) {
   const hasPoolChange = (fp !== undefined && fp !== 15)
                      || (mc !== undefined && mc !== null)
                      || (fc !== undefined && fc !== 7);
-  const hasCustom = bds.length || cBgs.length || cAbils.length || cMerits.length || cFlaws.length || normFac || capEntries.length || PrismUI.stRulesActive(rules) || SorcererUI.stRulesActive(rules);
+  const hasCustom = bds.length || cBgs.length || cAbils.length || cMerits.length || cFlaws.length || normFac || capEntries.length || PrismUI.stRulesActive(rules) || SorcererUI.stRulesActive(rules) || VampireUI.stRulesActive(rules);
   if (!hasPoolChange && !hasCustom) return;
 
   function fmtBd(bd) {
@@ -308,7 +312,7 @@ function showChronicleWelcomeModal(chronicleName, rules) {
     </div>`;
   }
 
-  let body = PrismUI.welcomeSectionHTML(rules, section) + SorcererUI.welcomeSectionHTML(rules, section);
+  let body = PrismUI.welcomeSectionHTML(rules, section) + SorcererUI.welcomeSectionHTML(rules, section) + VampireUI.welcomeSectionHTML(rules, section);
   if (hasPoolChange) {
     let rows = '';
     if (fp !== undefined && fp !== 15) rows += `<div class="cw-item"><span class="cw-label">Freebie Points:</span> <strong>${fp}</strong> <span class="cw-note">(default 15)</span></div>`;
@@ -822,6 +826,7 @@ const App = {
   async openAdvancement(charId) {
     try {
       const char = await API.get(charId);
+      if (char.character_type === 'vampire') { VampireUI.open(charId, { char, edit: true }); return; }
       Sheet.render(char, []);
       Sheet.renderToolbar('owner');
       this.showPage('sheet');
@@ -1047,7 +1052,7 @@ const App = {
         <div class="dash-compact-name">${escHtml(c.name)}${c.is_draft ? ' <span class="card-draft-badge">draft</span>' : ''}</div>
         <div class="dash-compact-tradition">${escHtml(tradition)}</div>
         ${c.concept ? `<div class="dash-compact-concept">${escHtml(c.concept)}</div>` : ''}
-        <div class="dash-compact-stats">Arete ${c.arete || 1} &nbsp;·&nbsp; WP ${c.willpower || 5}</div>
+        <div class="dash-compact-stats">${c.character_type === 'vampire' ? `Humanity ${c.humanity || 0}` : c.character_type === 'mortal' || c.character_type === 'sorcerer' ? '' : `Arete ${c.arete || 1}`}${c.character_type === 'mortal' || c.character_type === 'sorcerer' ? '' : ' &nbsp;·&nbsp; '}WP ${c.willpower || 5}</div>
       </div>`;
   },
 
@@ -2372,6 +2377,12 @@ const App = {
       card.onclick = () => {
         const t = card.dataset.charType;
         if (!Kinds.isPath(t)) return;
+        // A vampire is built in its own editor, which asks how
+        if (Kinds.path(t).editor === 'vampire') {
+          VampireUI.start({ player: true, joinCode: this._newFor?.code || null, chronicleName: this._newFor?.chron.name || '',
+            noFree: this._newFor?.chron.rules?.allowFreeBuild === false });
+          return;
+        }
         // The Fallen path is gated behind a one-time acknowledgement of the
         // book's own content warnings. That comes first: no point asking how
         // to build something they may decide not to build at all.
@@ -2453,7 +2464,7 @@ const App = {
   // bartender who needs Resources 5 would be a strange way to run a game. They
   // are exempt from the Chronicle's own allowFreeBuild rule for the same reason.
   showNpcDialog(chronicleId, chronicleName) {
-    const KINDS = Kinds.paths().map(p => [p.id, p.label, p.hint]);
+    const KINDS = Kinds.paths({ sheet: true }).map(p => [p.id, p.label, p.hint]);
     this.showModal('Create an NPC', `
       <p class="settings-hint" style="margin-bottom:1rem">
         ${chronicleId ? `For <strong>${escHtml(chronicleName || 'this Chronicle')}</strong>.` : 'For your NPC library.'} NPCs are built in
@@ -5059,6 +5070,7 @@ const Chronicle = {
 
               ${PrismUI.stRulesCardHTML(rules)}
               ${SorcererUI.stRulesCardHTML(rules)}
+              ${VampireUI.stRulesCardHTML(rules)}
 
               <div class="chron-rules-group">
                 <h4 class="chron-rules-heading">Allowed Factions
@@ -5136,7 +5148,7 @@ const Chronicle = {
           <div class="chronicle-member-row chronicle-member-clickable" data-char-id="${m.id}">
             <div class="chronicle-member-info">
               <span class="chronicle-member-name">${escHtml(m.name)}</span>
-              <span class="chronicle-member-meta">${escHtml(charAffiliationLabel(m))} · ${m.character_type === 'sorcerer' ? (m.numina_style === 'psychic' ? 'Psychic' : 'Hedge wizard') : m.character_type === 'mortal' ? 'Mortal' : `Arete ${m.arete}`} ${m.character_type === 'sorcerer' || m.character_type === 'mortal' ? '' : PrismUI.memberBadgeHTML(m, detailRules)}</span>
+              <span class="chronicle-member-meta">${escHtml(charAffiliationLabel(m))}${m.character_type === 'vampire' ? '' : ` · ${m.character_type === 'sorcerer' ? (m.numina_style === 'psychic' ? 'Psychic' : 'Hedge wizard') : m.character_type === 'mortal' ? 'Mortal' : `Arete ${m.arete}`} ${m.character_type === 'sorcerer' || m.character_type === 'mortal' ? '' : PrismUI.memberBadgeHTML(m, detailRules)}`}</span>
               ${m.owner_username ? `<span class="chronicle-member-owner">Player: ${escHtml(m.owner_username)}${m.owner_share_id ? ` <span class="share-id-inline" title="Share ID">${escHtml(m.owner_share_id)}</span>` : ''}</span>` : ''}
             </div>
             ${xpTrack}
@@ -5380,7 +5392,7 @@ const Chronicle = {
                        || (mc !== undefined && mc !== null)
                        || (fc !== undefined && fc !== 7);
     const hasContent = hasPoolChange || capPills || bds.length || cBgs.length || cAbils.length
-                    || cMerits.length || cFlaws.length || normFacDetail || PrismUI.stRulesActive(rules) || SorcererUI.stRulesActive(rules);
+                    || cMerits.length || cFlaws.length || normFacDetail || PrismUI.stRulesActive(rules) || SorcererUI.stRulesActive(rules) || VampireUI.stRulesActive(rules);
     if (!hasContent) return '';
 
     const sec = (label, rows) => rows ? `
@@ -5411,6 +5423,7 @@ const Chronicle = {
     }
     html += PrismUI.stDetailRulesHTML(rules, sec);
     html += SorcererUI.stDetailRulesHTML(rules, sec);
+    html += VampireUI.stDetailRulesHTML(rules, sec);
     if (cAbils.length) html += sec('Custom Abilities',
       cAbils.map(a => `<span class="chron-dr-pill">${escHtml(a.name)} <em>${abilCat[a.category]||a.category}</em></span>`).join(''));
     if (cBgs.length) html += sec('Custom Backgrounds',
@@ -5938,6 +5951,7 @@ const Chronicle = {
         bgWeb:              (v => v && v !== 'requests' ? v : undefined)(document.getElementById('chron-bg-web')?.value),
         ...PrismUI.collectSTRules(),
         ...SorcererUI.collectSTRules(),
+        ...VampireUI.collectSTRules(),
       };
     }
 

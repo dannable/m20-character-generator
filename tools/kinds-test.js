@@ -18,9 +18,11 @@ const K = require(path.join(root, 'public/js/kinds.js'));
 
 // ── The table ──
 ok(K.TYPES.join() === 'awakened,mortal,sorcerer,statblock,vampire', 'five character types');
-ok(K.npcOnly('vampire') && !K.ruled('vampire') && !K.isPath('vampire') && K.type('vampire').webLine === 'vampire', 'a vampire is an NPC for now, outside the Mage rules, not yet in New Character');
+ok(!K.npcOnly('vampire') && !K.ruled('vampire') && K.isPath('vampire') && K.type('vampire').webLine === 'vampire' && K.editor('vampire') === 'vampire', 'a vampire is in New Character, outside the Mage rules, in its own editor');
+ok(!K.allowed('vampire', {}) && K.allowed('vampire', { vampire: { allowVampires: true } }) && K.allowed('vampire', null), 'a chronicle takes vampires only when its Storyteller allows them; stand-alone always');
+ok(K.paths({ sheet: true }).every(p => p.id !== 'vampire') && K.paths().some(p => p.id === 'vampire'), 'sheet pickers (NPC dialog, Web sheets) leave the vampire out');
 ok(K.npcOnly('statblock') && !K.npcOnly('awakened') && !K.ruled('statblock') && K.ruled('mortal'), 'a stat block is NPC-only and outside the creation rules');
-ok(K.paths().map(p => p.id).join() === 'awakened,nephandi,mortal,sorcerer', 'four creation paths, in picker order');
+ok(K.paths().map(p => p.id).join() === 'awakened,nephandi,mortal,sorcerer,vampire', 'five creation paths, in picker order');
 ok(K.path('nephandi').type === 'awakened' && K.path('nephandi').seed.affiliation === 'Nephandi', 'the Fallen are Awakened, seeded Nephandi');
 ok(K.path('nephandi').gate === 'nephandi' && !K.path('awakened').gate, 'only the Fallen have a content gate');
 ok(K.path('sorcerer').ref === 'M20 Sorcerer p. 103–105' && K.path('nephandi').ref.includes('Book of the Fallen'), 'book pages per path');
@@ -31,7 +33,7 @@ ok(K.has('awakened', 'faction') && !K.has('sorcerer', 'faction') && !K.has('mort
 ok(K.type('sorcerer').webLine === 'mage' && K.type('mortal').webLine === 'mortal', 'Web lines (a sorcerer’s Sanctum is a mage place)');
 ok(K.allowed('sorcerer', { sorcerer: { allowSorcerers: false } }) === false && K.allowed('sorcerer', {}) && K.allowed('sorcerer', null), 'chronicles can refuse Sorcerers');
 ok(K.allowed('nephandi', { nephandi: { allowNephandi: false } }) === false && K.allowed('awakened', { nephandi: { allowNephandi: false } }), '…and the Fallen, without touching mages');
-ok(!K.isPath('vampire') && !K.allowed('vampire', null) && K.path('vampire') === null, 'nothing pretends to know a kind it doesn’t');
+ok(!K.isPath('werewolf') && !K.allowed('werewolf', null) && K.path('werewolf') === null, 'nothing pretends to know a kind it doesn’t');
 
 // ── The server ──
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kinds-test-'));

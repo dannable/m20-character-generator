@@ -747,12 +747,13 @@ router.get('/pdf/:id', async (req, res) => {
     if (!checkAccess(req, res, row)) return;
 
     const c        = parseRow(row);
-    const pdfBytes = await buildCharacterPDF(c);
+    // A V20 vampire has its own sheet
+    const pdfBytes = c.character_type === 'vampire' ? await require('../vampire-pdf').buildVampirePDF(c) : await buildCharacterPDF(c);
     const safeName = (c.name || 'character').replace(/[^a-z0-9\-_. ]/gi, '_');
 
     res.set({
       'Content-Type':        'application/pdf',
-      'Content-Disposition': `attachment; filename="${safeName} - M20 Character Sheet.pdf"`,
+      'Content-Disposition': `attachment; filename="${safeName} - ${c.character_type === 'vampire' ? 'V20' : 'M20'} Character Sheet.pdf"`,
       'Content-Length':      pdfBytes.length,
     });
     res.end(Buffer.from(pdfBytes));

@@ -105,3 +105,26 @@ Chronicle "+ Create NPC" opens the same builder.
 **Uses.** Compact stat-block view on the sheet page, in setting cast cards and in scenes;
 initiative uses the NPC's Dexterity + Wits; Special Advantages and Charms get encyclopedia
 entries (summaries + page refs; book text gated as usual).
+
+## Phase 5 design: vampire player characters
+
+**Choosing one.** A "Vampire" card in New Character. In a chronicle it shows only when the
+Storyteller ticks "Allow vampire player characters" (rules.vampire.allowVampires, off by
+default); stand-alone characters can always be vampires. The server refuses a vampire joining a
+chronicle that doesn't allow them (its Storytellers and admins aren't refused), and the shared
+validator reports it for existing members.
+
+**Creating.** The same editor as vampire NPCs, as a draft: guided (six steps; no experience step,
+since a player's experience is earned) or Free Build where the chronicle accepts it. Guided
+creation must stay within its freebies. "Finish creation" takes the creation snapshot and ends
+the draft; from then Willpower and Humanity no longer follow the Virtues.
+
+**Advancing.** Raises cost p. 124 experience, counted from the snapshot and checked on the
+server against xp_earned. Clan, Generation, Backgrounds, Merits and Flaws, the Path and the
+primary blood-magic path are locked for the player (the Storyteller may change anything). In a
+chronicle the player's changes go to the Storyteller as one pending edit; the Storyteller grants
+experience from the vampire's page (grant-xp). A stand-alone player adds their own.
+
+**Sheet, PDF, theme.** A V20 PDF sheet (server/vampire-pdf.js). The page wears the vampire
+theme in both light and dark: oxblood, black and tarnished gold, blood-red dots, and the clan's
+accent on stripes and rules only (never text).

@@ -170,6 +170,19 @@
     add('willpower', raise(fw, tw, 1));
     return { total: rows.reduce((s, r) => s + r.cost, 0), rows };
   }
+  // Once created (a snapshot taken), Willpower and Humanity stop following the
+  // Virtues: raising Courage with experience doesn't raise Willpower (p. 124).
+  // Sets them on the snapshot and the sheet where they were still derived.
+  function pin(v) {
+    if (!v || !v.snapshot) return v;
+    const fix = (x, base) => {
+      const d = derived(x);
+      if (!Number.isInteger(x.willpower)) x.willpower = base ? base.willpower : d.willpower;
+      if (!Number.isInteger(x.morality_rating)) x.morality_rating = base ? base.morality_rating : d.morality;
+    };
+    fix(v.snapshot); fix(v, v.snapshot);
+    return v;
+  }
   function xpSince(v) { return v && v.snapshot ? xpBetween(v.snapshot, v, v) : { total: 0, rows: [] }; }
 
   // The age bands V20 suggests for older characters (p. 79)
@@ -214,6 +227,6 @@
     ATTRS, ATTR_LIST, CATS, BLOOD_MAGIC, NO_APPEARANCE,
     clan, isCaitiff, noAppearance, clanDisciplines, inClan, abilityCat, merit,
     generation, generationRow, blood, morality, virtueStart, derived,
-    creation, xpBetween, xpSince, ages, ageOf, columns, blank,
+    creation, xpBetween, xpSince, pin, ages, ageOf, columns, blank,
   };
 });

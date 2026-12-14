@@ -1,14 +1,19 @@
 /* ═══════════════════════════════════════════════════════════════════════════
    VampireUI — V20 vampires (NPC-VAMPIRE-PLAN-2026-12-14, phase 4)
 
-   A vampire NPC's page: its sheet, and an editor in one of two modes.
+   A vampire's page (an NPC's, or since phase 5 a player's): its sheet, and
+   an editor in one of two modes.
    - Guided: V20 creation step by step (pp. 79–86). Free dots and freebie
      points are counted as you go (the best priority order is found for you);
      an older vampire is a neonate plus experience, priced at p. 124 costs.
    - Free Build: every trait on one page, no budgets; the same counts are
      shown for reference.
-   Traits live in the `vampire` column (see js/vampire-rules.js); the V20
-   catalogue (js/data-vampire.js) loads the first time it's needed.
+   A player's vampire is a draft while it is created (no experience step:
+   its experience is earned, xp_earned). Finishing takes the creation
+   snapshot; after that, raising traits costs experience, and in a chronicle
+   the changes go to the Storyteller for approval (server/vampire.js locks
+   the rest). Traits live in the `vampire` column (see js/vampire-rules.js);
+   the V20 catalogue (js/data-vampire.js) loads the first time it's needed.
    ═══════════════════════════════════════════════════════════════════════════ */
 const VampireUI = {
   DATA_URL: '/js/data-vampire.js?v=1',
@@ -31,6 +36,20 @@ const VampireUI = {
     }
     return this._loading;
   },
+  // The theme's clan accent: decoration only (stripes, rules), never text
+  ACCENTS: {
+    assamite: '#2f6b5e', brujah: '#d2452b', 'followers-of-set': '#c9a227', gangrel: '#7a5a32', giovanni: '#6b4f7d',
+    lasombra: '#5a62a8', malkavian: '#8e5fbf', nosferatu: '#6f7f45', ravnos: '#c2672b', toreador: '#c23b6e',
+    tremere: '#b3233b', tzimisce: '#a8493a', ventrue: '#3f6cb8', caitiff: '#8a8580',
+    baali: '#8f1d1d', 'daughters-of-cacophony': '#d17fb0', gargoyles: '#7d8186', kiasyd: '#5a8a9a', salubri: '#e0c98a',
+    samedi: '#55784e', 'true-brujah': '#7d82a3', 'blood-brothers': '#a33a3a', 'harbingers-of-skulls': '#bfb6a3',
+  },
+  accent(id) {
+    if (!id) return '#9b1b30';
+    if (this.ACCENTS[id]) return this.ACCENTS[id];
+    const parent = Object.keys(this.ACCENTS).find(k => id.includes(k));   // brujah-antitribu, city-gangrel…
+    return parent ? this.ACCENTS[parent] : '#9b1b30';
+  },
   R: () => VampireRules,
   find(list, id) { return (V20[list] || []).find(x => x.id === id) || null; },
   name(list, id) { return this.find(list, id)?.name || ''; },
@@ -42,15 +61,19 @@ const VampireUI = {
     const kinds = [['clan', 'Clans'], ['caitiff', 'Clans'], ['bloodline', 'Bloodlines'], ['variant', 'Antitribu and variants']];
     const groups = ['Clans', 'Bloodlines', 'Antitribu and variants'].map(g => `<optgroup label="${g}">${
       V20.CLANS.filter(c => kinds.find(k => k[0] === c.kind)?.[1] === g).map(c => `<option value="${c.id}">${escHtml(c.name)}</option>`).join('')}</optgroup>`).join('');
-    App.showModal('New vampire', `
-      <p class="settings-hint" style="margin-bottom:.8rem">A full V20 vampire${ctx.chronicleId ? ` for <strong>${escHtml(ctx.chronicleName || 'this chronicle')}</strong>` : ' for your NPC library'}.</p>
+    const pc = !!ctx.player;
+    const where = pc ? (ctx.joinCode ? ` for <strong>${escHtml(ctx.chronicleName || 'the chronicle')}</strong>: its rules apply` : ', stand-alone')
+      : ctx.chronicleId ? ` for <strong>${escHtml(ctx.chronicleName || 'this chronicle')}</strong>` : ' for your NPC library';
+    App.showModal(pc ? 'A new vampire' : 'New vampire', `
+      <p class="settings-hint" style="margin-bottom:.8rem">A V20 vampire${where}.</p>
       <div class="form-group"><label class="form-label" for="vp-new-name">Name</label>
         <input id="vp-new-name" class="form-input" maxlength="120" placeholder="Who were they, before?"></div>
       <div class="form-group"><label class="form-label" for="vp-new-clan">Clan</label>
         <select id="vp-new-clan" class="form-input">${groups}</select></div>
       <fieldset class="npc-range-choice"><legend class="form-label">How to build it</legend>
-        <label class="setting-check"><input type="radio" name="vp-mode" value="guided" checked> <span><strong>Guided</strong>: V20 creation step by step, with the free dots and freebie points counted, then experience for an older vampire</span></label>
-        <label class="setting-check"><input type="radio" name="vp-mode" value="free"> <span><strong>Free Build</strong>: set every trait directly, no budgets</span></label>
+        <label class="setting-check"><input type="radio" name="vp-mode" value="guided" checked> <span><strong>Guided</strong>: V20 creation step by step, with the free dots and freebie points counted${pc ? '' : ', then experience for an older vampire'}</span></label>
+        ${ctx.noFree ? '<p class="form-hint">This chronicle builds characters step by step, with guided creation.</p>'
+          : '<label class="setting-check"><input type="radio" name="vp-mode" value="free"> <span><strong>Free Build</strong>: set every trait directly, no budgets</span></label>'}
       </fieldset>`, async () => {
       const name = $('#vp-new-name').value.trim();
       if (!name) { toast('Give them a name first.', 'error'); return; }
@@ -59,12 +82,16 @@ const VampireUI = {
       if (v.mode === 'guided') v.step = 'concept';
       const btn = $('#modal-confirm'); btn.disabled = true;
       try {
-        const body = { name, character_type: 'vampire', is_npc: 1, is_draft: 0, vampire: v };
-        if (ctx.chronicleId) body.npc_chronicle_id = ctx.chronicleId;
+        const body = pc ? { name, character_type: 'vampire', is_draft: 1, vampire: v }
+          : { name, character_type: 'vampire', is_npc: 1, is_draft: 0, vampire: v };
+        if (pc && ctx.joinCode) body.join_code = ctx.joinCode;
+        if (!pc && ctx.chronicleId) body.npc_chronicle_id = ctx.chronicleId;
         const ch = await API.create(body);
+        if (typeof ch.vampire === 'string') { try { ch.vampire = JSON.parse(ch.vampire); } catch { ch.vampire = v; } }
+        if (pc && ctx.noFree) ch.chronicle_rules = { allowFreeBuild: false };
         App.closeModal(); toast(`${name} created`);
-        this.open(ch.id, { edit: true, chronicleId: ctx.chronicleId || null });
-      } catch (e) { toast(e.body?.error || 'Could not create the vampire', 'error'); btn.disabled = false; }
+        this.open(ch.id, { edit: true, char: ch, chronicleId: pc ? null : ctx.chronicleId || null });
+      } catch (e) { toast(e.body?.error || e.message || 'Could not create the vampire', 'error'); btn.disabled = false; }
     }, 'Create');
     $('#vp-new-clan').value = 'brujah';
     setTimeout(() => $('#vp-new-name')?.focus(), 50);
@@ -81,38 +108,68 @@ const VampireUI = {
     this.v = JSON.parse(JSON.stringify(ch.vampire || this.R().blank('')));
     this.fromChronicle = chronicleId || (ch.is_npc && !ch.npc_template && ch.chronicle_id) || null;
     this.editing = edit && this.mayEdit();
+    this._dirty = false;
     App.currentCharId = id;
     App.showPage('vampire');
+    App.trackRecentView?.(id);
     this.render();
   },
   mayEdit() { const ch = this.char; return !!App.currentUser && (ch.user_id === App.currentUser.id || App.currentUser.role === 'admin' || !!ch._may_edit); },
+  // A player's character (not an NPC)
+  pc() { return !this.char.is_npc; },
+  // Still being created
+  creating() { return this.pc() && !!this.char.is_draft; },
+  // The chronicle's Storyteller or an admin, who may change anything
+  privileged() { const ch = this.char; return App.currentUser?.role === 'admin' || (!!ch._may_edit && ch.user_id !== App.currentUser?.id); },
+  // Created: raising traits costs experience, and the rest is set
+  advancing() { return this.pc() && !this.char.is_draft && !this.privileged(); },
+  // A player in a chronicle: changes go to the Storyteller rather than saving
+  proposing() { return this.advancing() && !!this.char.chronicle_id; },
+  xpEarned() { return Number(this.char.xp_earned) || 0; },
+  steps() { return this.pc() ? this.STEPS.filter(s => s[0] !== 'experience') : this.STEPS; },
 
   render() {
-    const ch = this.char, host = $('#vampire-content');
-    const where = ch.npc_template ? 'Template' : ch.chronicle_id ? 'Chronicle NPC' : 'In your library';
+    const ch = this.char, host = $('#vampire-content'), pc = this.pc();
+    const where = pc ? (ch.is_draft ? 'Being created' : ch.chronicle_name || (ch.chronicle_id ? 'In a chronicle' : 'Stand-alone'))
+      : ch.npc_template ? 'Template' : ch.chronicle_id ? 'Chronicle NPC' : 'In your library';
     const clan = this.R().clan(this.v);
+    const owner = ch.user_id === App.currentUser?.id;
+    // Experience: a stand-alone player keeps their own; in a chronicle the Storyteller awards it
+    const mayAward = pc && !ch.is_draft && (this.privileged() || (owner && !ch.chronicle_id));
+    const pending = pc && ch.pending_edit && ch.pending_edit.status === 'pending';
+    const editLabel = this.creating() ? 'Continue creating' : this.advancing() ? 'Spend experience' : 'Edit';
+    const back = this.fromChronicle ? '← Chronicle' : pc ? '← Characters' : '← NPCs';
+    const tools = !this.mayEdit() ? '' : this.editing
+      ? (this.proposing()
+        ? `<button type="button" class="btn-ghost btn-sm" id="vp-cancel">Cancel</button><button type="button" class="btn-primary btn-sm" id="vp-send"${this._dirty ? '' : ' disabled'}>Send to Storyteller</button>`
+        : `<button type="button" class="btn-primary btn-sm" id="vp-done">Done</button>`)
+      : `<button type="button" class="btn-secondary btn-sm" id="vp-edit"${pending && this.proposing() ? ' disabled title="Waiting for your Storyteller"' : ''}>${editLabel}</button>
+         ${mayAward ? '<button type="button" class="btn-ghost btn-sm" id="vp-award">Add experience</button>' : ''}
+         ${!ch.is_draft && (owner || App.currentUser?.role === 'admin') ? `<a class="btn-ghost btn-sm" id="vp-pdf" href="/api/export/pdf/${ch.id}" download>PDF</a>` : ''}
+         ${pc ? '' : `<button type="button" class="btn-ghost btn-sm" id="vp-copy">Copy to chronicle…</button>
+           ${!ch.npc_template ? '<button type="button" class="btn-ghost btn-sm" id="vp-astpl">Save as template</button>' : ''}`}
+         ${owner || !pc ? '<button type="button" class="btn-ghost btn-sm" id="vp-delete">Delete</button>' : ''}`;
     host.innerHTML = `
-      <div class="vp-page npc-page${this.editing ? ' editing' : ''}" data-clan="${escHtml(this.v.clan || '')}">
+      <div class="vp-page vp-theme npc-page${this.editing ? ' editing' : ''}" data-clan="${escHtml(this.v.clan || '')}" style="--clan-accent:${this.accent(this.v.clan)}">
         <div class="npc-toolbar">
-          <button type="button" class="btn-ghost btn-sm" id="vp-back">${this.fromChronicle ? '← Chronicle' : '← NPCs'}</button>
+          <button type="button" class="btn-ghost btn-sm" id="vp-back">${back}</button>
           <span class="npc-where">${escHtml(where)} · Vampire${clan ? ' · ' + escHtml(clan.name) : ''}</span>
           <span class="npc-toolbar-gap"></span>
           <span class="vp-saved" id="vp-saved" aria-live="polite"></span>
-          ${this.mayEdit() ? (this.editing
-            ? `<button type="button" class="btn-primary btn-sm" id="vp-done">Done</button>`
-            : `<button type="button" class="btn-secondary btn-sm" id="vp-edit">Edit</button>
-               <button type="button" class="btn-ghost btn-sm" id="vp-copy">Copy to chronicle…</button>
-               ${!ch.npc_template ? '<button type="button" class="btn-ghost btn-sm" id="vp-astpl">Save as template</button>' : ''}
-               <button type="button" class="btn-ghost btn-sm" id="vp-delete">Delete</button>`) : ''}
+          ${tools}
         </div>
+        ${pending ? `<p class="vp-pending" role="status">${this.privileged() ? 'The player has sent changes for your approval: see the chronicle’s pending edits.' : 'Your changes are with your Storyteller, waiting for approval.'}</p>` : ''}
         ${this.editing ? this.editorHTML() : `<article class="vp-sheet" aria-label="Character sheet">${this.sheetHTML()}</article>`}
       </div>`;
-    $('#vp-back').onclick = () => this.fromChronicle ? Chronicle.showDetail(this.fromChronicle) : NpcUI.showLibrary();
-    $('#vp-edit') && ($('#vp-edit').onclick = () => { this.editing = true; this.render(); });
-    $('#vp-done') && ($('#vp-done').onclick = async () => { await this.save(); this.editing = false; this.render(); });
+    $('#vp-back').onclick = () => this.fromChronicle ? Chronicle.showDetail(this.fromChronicle) : pc ? App.showDashboard() : NpcUI.showLibrary();
+    $('#vp-edit') && ($('#vp-edit').onclick = () => { this.editing = true; this._dirty = false; this.render(); window.scrollTo(0, 0); });
+    $('#vp-done') && ($('#vp-done').onclick = async () => { if (await this.save()) { this.editing = false; this.render(); } });
+    $('#vp-send') && ($('#vp-send').onclick = () => this.propose());
+    $('#vp-cancel') && ($('#vp-cancel').onclick = () => { this.v = JSON.parse(JSON.stringify(this.char.vampire || {})); this.editing = false; this._dirty = false; this.render(); });
+    $('#vp-award') && ($('#vp-award').onclick = () => this.award());
     $('#vp-copy') && ($('#vp-copy').onclick = () => NpcUI.copyToChronicle(ch.id, ch.name));
     $('#vp-astpl') && ($('#vp-astpl').onclick = () => NpcUI.saveAsTemplate(ch.id));
-    $('#vp-delete') && ($('#vp-delete').onclick = () => NpcUI.remove(ch));
+    $('#vp-delete') && ($('#vp-delete').onclick = () => pc ? this.removePC() : NpcUI.remove(ch));
     $$('#vampire-content [data-codex]').forEach(b => b.addEventListener('click', () => CodexPanel.open(b.dataset.codex, b)));
     if (this.editing) this.bindEditor();
   },
@@ -184,7 +241,9 @@ const VampireUI = {
         <div class="vp-col"><h4>Flaws</h4><ul class="vp-list">${mf(v.flaws || [], 'flaw') || '<li class="vp-none">None</li>'}</ul></div></section>` : ''}
       ${clan?.weakness ? `<section class="vp-band"><h3 class="vp-band-h">Clan weakness</h3><p>${escHtml(clan.weakness.summary || '')}</p>${clan.weakness.effect ? `<p class="vp-small">${escHtml(clan.weakness.effect)}</p>` : ''}</section>` : ''}
       ${['image', 'roleplaying', 'history', 'equipment'].filter(k => v[k]).map(k => `<section class="vp-band"><h3 class="vp-band-h">${{ image: 'Image', roleplaying: 'Roleplaying notes', history: 'History', equipment: 'Equipment' }[k]}</h3><p class="vp-prose">${escHtml(v[k])}</p></section>`).join('')}
-      ${xp || v.xp_granted ? `<p class="vp-small vp-xp-note">Experience since creation: ${xp}${v.xp_granted ? ` of ${v.xp_granted}` : ''} XP.</p>` : ''}
+      ${this.pc() ? (ch.is_draft ? '<p class="vp-small vp-xp-note">Still being created.</p>'
+        : `<p class="vp-small vp-xp-note">Experience: ${this.xpEarned()} earned, ${xp} spent, ${this.xpEarned() - xp} to spend.</p>`)
+        : xp || v.xp_granted ? `<p class="vp-small vp-xp-note">Experience since creation: ${xp}${v.xp_granted ? ` of ${v.xp_granted}` : ''} XP.</p>` : ''}
       <p class="npc-block-src">V20 Core Rulebook${clan?.page ? ` · ${escHtml(clan.name)} p. ${clan.page}` : ''}</p>`;
   },
   magicSheetHTML(id, rating) {
@@ -199,11 +258,14 @@ const VampireUI = {
   },
 
   // ── The editor ─────────────────────────────────────────────────────────────
-  guided() { return this.v.mode !== 'free'; },
-  step() { return this.STEPS.some(s => s[0] === this.v.step) ? this.v.step : 'concept'; },
+  // Step by step: guided creation (a player's vampire only while it's created)
+  guided() { return this.v.mode !== 'free' && !(this.pc() && !this.char.is_draft); },
+  step() { return this.steps().some(s => s[0] === this.v.step) ? this.v.step : 'concept'; },
+  // Set once a player's vampire is created: clan, Backgrounds, Merits and Flaws, the Path…
+  locked() { return this.advancing(); },
   editorHTML() {
-    const guided = this.guided();
-    const steps = guided ? this.STEPS : [];
+    const guided = this.guided(), STEPS = this.steps();
+    const steps = guided ? STEPS : [];
     const cur = this.step();
     const show = id => !guided || id === cur;
     const body = [
@@ -212,20 +274,25 @@ const VampireUI = {
       show('abilities') && this.secAbilities(),
       show('advantages') && this.secDisciplines() + this.secBackgrounds() + this.secVirtues(),
       show('freebies') && (guided ? this.secFreebiesIntro() : '') + this.secMerits() + (guided ? '' : this.secMorality()),
-      guided && show('experience') && this.secExperience(),
+      guided && !this.pc() && show('experience') && this.secExperience(),
       show('details') && this.secDetails(),
     ].filter(Boolean).join('');
-    const i = this.STEPS.findIndex(s => s[0] === cur);
+    const i = STEPS.findIndex(s => s[0] === cur);
+    const noFree = this.creating() && this.char.chronicle_rules?.allowFreeBuild === false;
+    const modeLabel = this.locked() ? 'Spending experience' : this.pc() && !this.char.is_draft ? 'Storyteller’s edit' : guided ? 'Guided V20 creation' : 'Free Build';
+    const switchable = !this.pc() || (this.creating() && !noFree);
     return `<div class="vp-editor-wrap">
       <div class="vp-editor-main">
         <div class="vp-mode-row">
-          <span class="vp-mode">${guided ? 'Guided V20 creation' : 'Free Build'}</span>
-          <button type="button" class="btn-link" id="vp-switch-mode">${guided ? 'Switch to Free Build' : 'Switch to guided creation'}</button>
+          <span class="vp-mode">${modeLabel}</span>
+          ${switchable ? `<button type="button" class="btn-link" id="vp-switch-mode">${guided ? 'Switch to Free Build' : 'Switch to guided creation'}</button>` : ''}
         </div>
+        ${this.locked() ? `<p class="form-hint vp-adv-note">Raise traits with experience, at V20 p. 124 costs. Clan, Generation, Backgrounds, Merits and Flaws and the Path stay as created${this.proposing() ? '; your Storyteller approves what you send' : ''}.</p>` : ''}
         ${guided ? `<nav class="vp-steps" aria-label="Creation steps">${steps.map(([id, label], k) => `<button type="button" class="vp-step${id === cur ? ' active' : ''}" data-step="${id}" aria-current="${id === cur ? 'step' : 'false'}"><span class="vp-step-n">${k + 1}</span> ${label}</button>`).join('')}</nav>` : ''}
         <form class="vp-editor" id="vp-editor" autocomplete="off" onsubmit="return false">${body}</form>
-        ${guided ? `<div class="vp-step-nav">${i > 0 ? `<button type="button" class="btn-secondary" data-step="${this.STEPS[i - 1][0]}">← ${this.STEPS[i - 1][1]}</button>` : '<span></span>'}
-          ${i < this.STEPS.length - 1 ? `<button type="button" class="btn-primary" data-step="${this.STEPS[i + 1][0]}">${this.STEPS[i + 1][1]} →</button>` : '<button type="button" class="btn-primary" id="vp-finish">Finish</button>'}</div>` : ''}
+        ${guided ? `<div class="vp-step-nav">${i > 0 ? `<button type="button" class="btn-secondary" data-step="${STEPS[i - 1][0]}">← ${STEPS[i - 1][1]}</button>` : '<span></span>'}
+          ${i < STEPS.length - 1 ? `<button type="button" class="btn-primary" data-step="${STEPS[i + 1][0]}">${STEPS[i + 1][1]} →</button>` : `<button type="button" class="btn-primary" id="vp-finish">${this.creating() ? 'Finish creation' : 'Finish'}</button>`}</div>`
+          : this.creating() ? '<div class="vp-step-nav"><span></span><button type="button" class="btn-primary" id="vp-finish">Finish creation</button></div>' : ''}
       </div>
       <aside class="vp-meter" id="vp-meter" aria-label="Points">${this.meterHTML()}</aside>
     </div>`;
@@ -248,7 +315,7 @@ const VampireUI = {
       <label class="npc-field"><span>Name</span><input class="form-input" id="vp-name" maxlength="120" value="${escHtml(this.char.name)}"></label>
       <label class="npc-field"><span>Concept <span class="form-hint">(who they were in life)</span></span><input class="form-input" data-text="concept" maxlength="200" value="${escHtml(v.concept || '')}"></label>
       <div class="npc-row2">
-        <label class="npc-field"><span>Clan</span><select class="form-input" data-select="clan">${clans}</select></label>
+        <label class="npc-field"><span>Clan</span><select class="form-input" data-select="clan"${this.locked() ? ' disabled' : ''}>${clans}</select></label>
         <label class="npc-field"><span>Sect</span><select class="form-input" data-select="sect">${this.opts(V20.SECTS, v.sect)}</select></label>
       </div>
       ${clan ? `<p class="vp-clan-note">${escHtml(clan.summary || '')} <span class="vp-small">Disciplines: ${(clan.disciplines || []).map(d => escHtml(this.name('DISCIPLINES', d) || d)).join(', ') || 'any'}.</span></p>` : ''}
@@ -258,7 +325,7 @@ const VampireUI = {
       </div>
       <div class="npc-row2">
         <label class="npc-field"><span>Sire</span><input class="form-input" data-text="sire" maxlength="120" value="${escHtml(v.sire || '')}"></label>
-        ${this.guided() ? `<div class="npc-field"><span>Generation</span><p class="vp-gen">${R.generation(v)}th <span class="form-hint">from the Generation Background</span></p></div>`
+        ${this.guided() || this.locked() || (this.pc() && !this.privileged()) ? `<div class="npc-field"><span>Generation</span><p class="vp-gen">${R.generation(v)}th <span class="form-hint">from the Generation Background</span></p></div>`
           : `<label class="npc-field"><span>Generation</span><select class="form-input" data-gen><option value="">From the Generation Background (${13 - Math.min(5, v.backgrounds?.generation || 0)}th)</option>${gens.map(g => `<option value="${g}"${v.generation === g ? ' selected' : ''}>${g}th</option>`).join('')}</select></label>`}
       </div>`, 'Pick a concept, a Clan, and a Nature and Demeanor.', 'V20 p. 83');
   },
@@ -310,7 +377,7 @@ const VampireUI = {
     const ritOpts = bm.rituals.filter(r => !mine.some(m => m.id === r.id) && (!r.level || r.level <= Math.max(1, Math.min(rating, 5))));
     return `<div class="vp-magic-edit">
       <label class="npc-field"><span>Primary path <span class="form-hint">(rises with ${escHtml(bm.name)})</span></span>
-        <select class="form-input" data-primary="${id}">${this.opts(bm.paths, v.primary?.[id], 'Choose a path…')}</select></label>
+        <select class="form-input" data-primary="${id}"${this.locked() && v.primary?.[id] ? ' disabled' : ''}>${this.opts(bm.paths, v.primary?.[id], 'Choose a path…')}</select></label>
       ${sec.map(p => { const x = bm.paths.find(y => y.id === p.id); return `<div class="vp-trait"><span class="vp-trait-name">${escHtml(x?.name || p.id)}</span>${this.dots(`paths.${p.i}.rating`, p.rating, x?.name || 'Path')}<button type="button" class="btn-ghost btn-sm" data-drop-path="${p.i}" aria-label="Remove ${escHtml(x?.name || '')}">✕</button></div>`; }).join('')}
       <select class="form-input vp-add" data-add-path="${id}" aria-label="Add a secondary path"><option value="">+ Secondary path…</option>${bm.paths.filter(x => !used.has(x.id)).map(x => `<option value="${x.id}">${escHtml(x.name)}</option>`).join('')}</select>
       <div class="vp-rituals">${mine.map(r => { const x = bm.rituals.find(y => y.id === r.id); return x ? `<span class="vp-chip">${escHtml(x.name)}${x.level ? ` (${x.level})` : ''} <button type="button" data-drop-rit="${id}:${r.id}" aria-label="Remove ${escHtml(x.name)}">✕</button></span>` : ''; }).join('')}</div>
@@ -319,14 +386,15 @@ const VampireUI = {
   },
   secBackgrounds() {
     const v = this.v;
-    return this.sec('Backgrounds', `<div class="vp-cols vp-cols-2">${V20.BACKGROUNDS.map(b => `<div class="vp-trait"><span class="vp-trait-name">${escHtml(b.name)}</span>${this.dots('backgrounds.' + b.id, v.backgrounds?.[b.id], b.name)}</div>`).join('')}</div>`,
+    const lock = this.locked();
+    return this.sec('Backgrounds', `<div class="vp-cols vp-cols-2">${V20.BACKGROUNDS.filter(b => !lock || v.backgrounds?.[b.id]).map(b => `<div class="vp-trait"><span class="vp-trait-name">${escHtml(b.name)}</span>${this.dots('backgrounds.' + b.id, v.backgrounds?.[b.id], b.name, { locked: lock })}</div>`).join('') || '<p class="vp-none">None</p>'}</div>`,
       this.guided() ? '5 dots. Generation lowers the vampire’s Generation from 13th, one step a dot.' : 'Generation lowers the vampire’s Generation from 13th, one step a dot.', 'V20 p. 85');
   },
   secVirtues() {
     const v = this.v, R = this.R(), m = R.morality(v);
     const paths = [{ id: 'humanity', name: 'Humanity' }, ...V20.PATHS.map(p => ({ id: p.id, name: p.name }))];
     return this.sec('Virtues and morality', `
-      <label class="npc-field"><span>Humanity, or a Path of Enlightenment</span><select class="form-input" data-select="morality">${paths.map(p => `<option value="${p.id}"${p.id === m.id ? ' selected' : ''}>${escHtml(p.name)}</option>`).join('')}</select></label>
+      <label class="npc-field"><span>Humanity, or a Path of Enlightenment</span><select class="form-input" data-select="morality"${this.locked() ? ' disabled' : ''}>${paths.map(p => `<option value="${p.id}"${p.id === m.id ? ' selected' : ''}>${escHtml(p.name)}</option>`).join('')}</select></label>
       <div class="vp-cols">${m.virtues.map(k => `<div class="vp-trait"><span class="vp-trait-name">${this.cap(k)}</span>${this.dots('virtues.' + k, v.virtues?.[k] || 0, this.cap(k), { min: R.virtueStart(k) })}</div>`).join('')}</div>
       ${this.guided() ? '' : this.moralityRows()}`,
       this.guided() ? `7 dots on top of the starting ones. ${escHtml(m.name)} and Willpower come from them (raise them with freebies).` : '', 'V20 p. 86');
@@ -346,6 +414,10 @@ const VampireUI = {
   },
   secMerits() {
     const v = this.v;
+    if (this.locked()) {
+      const list = ids => ids.map(id => this.R().merit(id)).filter(Boolean).map(m => `<span class="vp-chip vp-chip-ro">${escHtml(m.name)} (${m.cost})</span>`).join('') || '<p class="vp-none">None</p>';
+      return this.sec('Merits and Flaws', `<div class="vp-cols vp-cols-2"><div><h4>Merits</h4><div class="vp-mf">${list(v.merits || [])}</div></div><div><h4>Flaws</h4><div class="vp-mf">${list(v.flaws || [])}</div></div></div>`);
+    }
     const pick = (kind, chosen) => {
       const list = V20.MERITS_FLAWS.filter(m => m.kind === kind);
       const cats = [...new Set(list.map(m => m.category))];
@@ -377,7 +449,7 @@ const VampireUI = {
     const line = (label, used, free, cost) => `<div class="vp-meter-row${used > free ? ' over' : ''}"><span>${label}</span><span>${used}/${free}${cost ? ` <span class="vp-fb">+${cost}</span>` : ''}</span></div>`;
     const xp = R.xpSince(v);
     const left = c.freebies.left;
-    return `<h3 class="vp-meter-h">${this.guided() ? 'Creation' : 'Against V20 creation'}</h3>
+    return `<h3 class="vp-meter-h">${this.guided() || this.pc() ? 'Creation' : 'Against V20 creation'}</h3>
       ${line('Attributes', s.attributes.spent, 15, s.attributes.freebies)}
       ${line('Abilities', s.abilities.spent, 27, s.abilities.freebies)}
       ${line('Disciplines', s.disciplines.spent + s.disciplines.secondaryPaths, 3, s.disciplines.freebies)}
@@ -389,7 +461,9 @@ const VampireUI = {
       ${v.snapshot ? '<p class="vp-small">Creation is done: these are its numbers.</p>' : ''}
       <div class="vp-meter-total${left < 0 ? ' over' : ''}"><span>Freebies</span><span>${c.freebies.spent} of ${c.freebies.available}</span></div>
       <p class="vp-small">${left >= 0 ? `${left} left` : `${-left} over${this.guided() ? '' : ' a starting neonate'}`}</p>
-      ${v.snapshot || v.xp_granted ? `<div class="vp-meter-total${v.xp_granted && xp.total > v.xp_granted ? ' over' : ''}"><span>Experience</span><span>${xp.total}${v.xp_granted ? ` of ${v.xp_granted}` : ''}</span></div>` : ''}
+      ${this.pc() ? (v.snapshot ? `<div class="vp-meter-total${xp.total > this.xpEarned() ? ' over' : ''}"><span>Experience</span><span>${xp.total} of ${this.xpEarned()}</span></div>
+          <p class="vp-small">${xp.total > this.xpEarned() ? `${xp.total - this.xpEarned()} more than earned` : `${this.xpEarned() - xp.total} to spend`}</p>${xp.rows.length ? `<p class="vp-small">${xp.rows.map(r => `${escHtml(this.cap(r.label))} ${r.cost}`).join(' · ')}</p>` : ''}` : '')
+        : v.snapshot || v.xp_granted ? `<div class="vp-meter-total${v.xp_granted && xp.total > v.xp_granted ? ' over' : ''}"><span>Experience</span><span>${xp.total}${v.xp_granted ? ` of ${v.xp_granted}` : ''}</span></div>` : ''}
       <div class="vp-meter-facts"><span>${R.generation(v)}th Generation</span><span>Blood ${b.max ?? '—'}${b.perTurn ? ` · ${b.perTurn}/turn` : ''}</span></div>`;
   },
 
@@ -407,17 +481,89 @@ const VampireUI = {
   },
   queueSave() {
     clearTimeout(this._saveT);
+    this._dirty = true;
+    if (this.proposing()) {   // nothing is saved until it's sent
+      $('#vp-saved') && ($('#vp-saved').textContent = 'Not sent');
+      $('#vp-send') && ($('#vp-send').disabled = false);
+      return;
+    }
     $('#vp-saved') && ($('#vp-saved').textContent = 'Unsaved…');
     this._saveT = setTimeout(() => this.save(), 700);
   },
-  async save() {
+  // Returns whether it saved
+  async save(extra = {}) {
     clearTimeout(this._saveT);
+    if (this.proposing() && !extra.force) return true;
     const name = $('#vp-name')?.value.trim() || this.char.name;
     try {
-      const ch = await API.update(this.char.id, { name, vampire: this.v });
-      this.char = { ...this.char, ...ch, name };
+      const ch = await API.update(this.char.id, { name, vampire: this.v, ...extra });
+      if (typeof ch.vampire === 'string') { try { ch.vampire = JSON.parse(ch.vampire); } catch { /* keep ours */ } }
+      this.char = { ...this.char, ...ch, name, _may_edit: this.char._may_edit, chronicle_rules: this.char.chronicle_rules };
+      this._dirty = false;
       if ($('#vp-saved')) $('#vp-saved').textContent = 'Saved';
-    } catch (e) { toast(e.body?.error || 'Could not save', 'error'); if ($('#vp-saved')) $('#vp-saved').textContent = 'Not saved'; }
+      return true;
+    } catch (e) {
+      toast(e.body?.error || e.message || 'Could not save', 'error');
+      if ($('#vp-saved')) $('#vp-saved').textContent = 'Not saved';
+      return false;
+    }
+  },
+  // A player in a chronicle sends their changes to the Storyteller
+  async propose() {
+    const R = this.R(), cost = R.xpSince(this.v).total;
+    if (cost > this.xpEarned()) { toast(`That costs ${cost} experience; you have earned ${this.xpEarned()}.`, 'error'); return; }
+    const btn = $('#vp-send'); if (btn) btn.disabled = true;
+    try {
+      const ch = await API.update(this.char.id, { name: $('#vp-name')?.value.trim() || this.char.name, vampire: this.v });
+      if (typeof ch.vampire === 'string') { try { ch.vampire = JSON.parse(ch.vampire); } catch { ch.vampire = null; } }
+      this.char = { ...this.char, ...ch, chronicle_rules: this.char.chronicle_rules };
+      this.v = JSON.parse(JSON.stringify(this.char.vampire || this.v));
+      this.editing = false; this._dirty = false;
+      toast(ch.pending_edit_queued ? 'Sent to your Storyteller for approval' : 'Saved');
+      this.render();
+    } catch (e) { toast(e.body?.error || e.message || 'Could not send', 'error'); if (btn) btn.disabled = false; }
+  },
+  // Done creating a player's vampire: the snapshot is taken, and it's no longer a draft
+  finish() {
+    const R = this.R(), c = R.creation(this.v);
+    if (this.guided() && c.freebies.left < 0) { toast(`${-c.freebies.left} freebie points over: lower something first.`, 'error'); return; }
+    App.showModal('Finish creation?', `<p>After this, ${escHtml(this.char.name)}’s traits rise with experience, at V20 p. 124 costs${this.char.chronicle_id ? ', with your Storyteller’s approval' : ''}. Clan, Generation, Backgrounds, Merits and Flaws and the Path are set.</p>`, async () => {
+      const snap = JSON.parse(JSON.stringify(this.v)); delete snap.snapshot; delete snap.step;
+      this.v.snapshot = snap;
+      this.R().pin(this.v);
+      if (await this.save({ is_draft: 0 })) {
+        App.closeModal(); this.editing = false; toast(`${this.char.name} is created`); this.render(); window.scrollTo(0, 0);
+      } else delete this.v.snapshot;
+    }, 'Finish');
+  },
+  // Experience: the Storyteller awards it; a stand-alone player keeps their own
+  award() {
+    App.showModal('Add experience', `
+      <div class="form-group"><label class="form-label" for="vp-award-n">Experience</label><input id="vp-award-n" class="form-input" type="number" min="1" max="1000" inputmode="numeric" value="1"></div>
+      <div class="form-group"><label class="form-label" for="vp-award-note">Note <span class="form-hint">(optional)</span></label><input id="vp-award-note" class="form-input" maxlength="200" placeholder="The session, the story…"></div>`, async () => {
+      const amount = parseInt($('#vp-award-n').value, 10);
+      if (!(amount >= 1 && amount <= 1000)) { toast('Between 1 and 1000.', 'error'); return; }
+      try {
+        const note = $('#vp-award-note').value, cid = this.char.chronicle_id;
+        // In a chronicle its Storyteller grants it, as to any member
+        const [url, body] = cid ? [`/api/chronicles/${cid}/grant-xp`, { amount, note, character_ids: [this.char.id] }] : [`/api/characters/${this.char.id}/xp/award`, { amount, note }];
+        const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Could not add experience');
+        // A Storyteller reads a player's sheet through the chronicle
+        const fresh = cid && this.char.user_id !== App.currentUser?.id
+          ? await fetch(`/api/chronicles/${cid}/members/${this.char.id}`).then(x => x.json()) : await API.get(this.char.id);
+        this.char.xp_earned = fresh.xp_earned; this.char.xp_log = fresh.xp_log;
+        App.closeModal(); toast(`+${amount} experience`); this.render();
+      } catch (e) { toast(e.message, 'error'); }
+    }, 'Add');
+    setTimeout(() => $('#vp-award-n')?.select(), 50);
+  },
+  removePC() {
+    const ch = this.char;
+    App.showModal('Delete this vampire?', `<p>${escHtml(ch.name)} will be deleted. This can't be undone.</p>`, async () => {
+      try { await API.delete(ch.id); App.closeModal(); toast(`${ch.name} deleted`); App.showDashboard(); }
+      catch (e) { toast(e.body?.error || 'Could not delete', 'error'); }
+    }, 'Delete', 'btn-danger');
   },
   bindEditor() {
     const root = $('#vampire-content .vp-editor-wrap');
@@ -435,9 +581,9 @@ const VampireUI = {
         return;
       }
       if (b.dataset.step) { v.step = b.dataset.step; this.changed(); $('#vampire-content .vp-steps .active')?.scrollIntoView({ block: 'nearest', inline: 'center' }); window.scrollTo(0, 0); return; }
-      if (b.id === 'vp-finish') { this.save().then(() => { this.editing = false; this.render(); }); return; }
+      if (b.id === 'vp-finish') { if (this.creating()) this.finish(); else this.save().then(ok => { if (ok) { this.editing = false; this.render(); } }); return; }
       if (b.id === 'vp-switch-mode') { v.mode = this.guided() ? 'free' : 'guided'; if (v.mode === 'guided') v.step = v.step || 'concept'; this.changed(); return; }
-      if (b.id === 'vp-snap') { const s = JSON.parse(JSON.stringify(v)); delete s.snapshot; v.snapshot = s; this.changed(); return; }
+      if (b.id === 'vp-snap') { const s = JSON.parse(JSON.stringify(v)); delete s.snapshot; v.snapshot = s; this.R().pin(v); this.changed(); return; }
       if (b.id === 'vp-unsnap') { delete v.snapshot; this.changed(); return; }
       if (b.dataset.dropDisc) { delete v.disciplines[b.dataset.dropDisc]; this.changed(); return; }
       if (b.dataset.dropPath !== undefined) { v.paths.splice(+b.dataset.dropPath, 1); this.changed(); return; }
@@ -488,3 +634,26 @@ const VampireUI = {
     });
   },
 };
+
+// ── The chronicle's rule: vampire player characters (off by default) ─────────
+Object.assign(VampireUI, {
+  stRulesActive(rules) { return rules?.vampire?.allowVampires === true; },
+  stRulesCardHTML(rules) {
+    const on = rules?.vampire?.allowVampires === true;
+    return `<div class="chron-rules-group" id="vp-st-rules">
+        <h4 class="chron-rules-heading">Vampires <span class="chron-rules-subhead">V20 Kindred as player characters</span></h4>
+        <label class="chron-toggle-label"><input type="checkbox" id="vp-st-allow" ${on ? 'checked' : ''}> Allow vampire player characters</label>
+        <p class="chron-rules-hint">Off by default. Your own vampire NPCs never need it.</p>
+      </div>`;
+  },
+  collectSTRules() {
+    const box = document.getElementById('vp-st-allow');
+    return box ? { vampire: { allowVampires: !!box.checked } } : {};
+  },
+  stDetailRulesHTML(rules, sec) {
+    return this.stRulesActive(rules) ? sec('Vampires (V20)', '<span class="chron-dr-pill">Vampire player characters: allowed</span>') : '';
+  },
+  welcomeSectionHTML(rules, section) {
+    return this.stRulesActive(rules) ? section('Vampires', '', '<div class="cw-item">Vampire player characters (V20) are <strong>allowed</strong>.</div>') : '';
+  },
+});
