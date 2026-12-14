@@ -17,7 +17,8 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
 const K = require(path.join(root, 'public/js/kinds.js'));
 
 // ── The table ──
-ok(K.TYPES.join() === 'awakened,mortal,sorcerer', 'three character types');
+ok(K.TYPES.join() === 'awakened,mortal,sorcerer,statblock', 'four character types');
+ok(K.npcOnly('statblock') && !K.npcOnly('awakened') && !K.ruled('statblock') && K.ruled('mortal'), 'a stat block is NPC-only and outside the creation rules');
 ok(K.paths().map(p => p.id).join() === 'awakened,nephandi,mortal,sorcerer', 'four creation paths, in picker order');
 ok(K.path('nephandi').type === 'awakened' && K.path('nephandi').seed.affiliation === 'Nephandi', 'the Fallen are Awakened, seeded Nephandi');
 ok(K.path('nephandi').gate === 'nephandi' && !K.path('awakened').gate, 'only the Fallen have a content gate');

@@ -294,6 +294,8 @@
   function validate(char, rules, opts) {
     const c = char || {}, r = obj(rules), o = opts || {};
     const out = { errors: [], warnings: [] };
+    // A kind the rules don't cover (an NPC stat block) is never checked
+    if (Kinds && !Kinds.ruled(c.character_type)) return out;
     // Free Build is exempt from the budgets and the caps — that is the mode —
     // but not from the Chronicle's own admission rules. Those run either way.
     const freeBuild = c.build_mode === 'free';

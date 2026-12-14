@@ -279,7 +279,7 @@ async function main() {
     const unflagged = await evaluate(`fetch('/api/characters', { method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({ name:'Just Mine', character_type:'awakened', affiliation:'Traditions', is_draft:0, is_npc:1 }) })
       .then(r => r.json().then(j => ({ s: r.status, npc: j.is_npc })))`);
-    ok(unflagged.s === 400, `and is_npc without a chronicle is refused outright (${unflagged.s})`);
+    ok(unflagged.s === 403, `and a guest cannot keep an NPC library either (${unflagged.s})`);
 
     ws.close();
   } finally {

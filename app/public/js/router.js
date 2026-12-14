@@ -29,6 +29,8 @@
 //   /worlds/:id/timeline           its timeline
 //   /worlds/join/:code             a world's join link
 //   /encyclopedia[/<entry id>]     the encyclopedia
+//   /npcs                          the Storyteller's NPC library
+//   /npc/:id                       one NPC stat block
 //   /account  /admin  /about  /grimoire
 //   /s/:token                      shared sheet (handled before login)
 const Router = {
@@ -47,6 +49,8 @@ const Router = {
       case 'about':      return '/about';
       case 'grimoire':   return '/grimoire';
       case 'encyclopedia': return '/encyclopedia';
+      case 'npcs':       return '/npcs';
+      case 'npc':        return id ? `/npc/${id}` : '/npcs';
       default:           return null;   // 'chronicle' views name themselves via set()
     }
   },
@@ -84,6 +88,8 @@ const Router = {
     if (p === '/about')          return App.showAbout(), true;
     if (p === '/grimoire')       return App.showGrimoire(), true;
     if (p === '/encyclopedia')   return App.showEncyclopedia({ world: 0 }), true;
+    if (p === '/npcs')           return NpcUI.showLibrary(), true;
+    if ((m = p.match(/^\/npc\/(\d+)$/))) return await NpcUI.open(+m[1]), true;
     if ((m = p.match(/^\/encyclopedia\/(.+)$/))) return App.showEncyclopedia({ entry: decodeURIComponent(m[1]), world: 0 }), true;
     if ((m = p.match(/^\/c\/(\d+)$/)))         return await App.viewCharacter(+m[1]), true;
     if ((m = p.match(/^\/c\/(\d+)\/advance$/))) return await App.openAdvancement(+m[1]), true;
