@@ -984,7 +984,12 @@ html[data-theme="light"] .btn-primary:disabled {
   border-radius: 0 0 var(--radius-lg) var(--radius-lg);
 }
 
-.creator-nav-right { display: flex; gap: 0.75rem; }
+.creator-nav-right { display: flex; gap: 0.75rem; align-items: center; }
+/* Saving as you go: the draft's state, beside Finalize */
+.cr-save-status { font-family: var(--font-ui); font-size: 0.85rem; color: var(--text-dim); white-space: nowrap; }
+.cr-save-status:empty { display: none; }
+.cr-save-status.cr-save-err .cr-save-retry { color: var(--crimson); border-color: currentColor; }
+#btn-save[hidden] { display: none; }
 
 /* ─── Step Header ────────────────────────────────────────────── */
 .step-header {
@@ -9292,6 +9297,9 @@ button.ct-for-card { cursor: pointer; }
     box-shadow: 0 -6px 20px rgba(0,0,0,0.45);
   }
   .creator-nav-right { display: contents; }
+  /* Back · status (or Finalize) · Next */
+  .creator-nav .cr-save-status { display: flex; gap: 0.3em; align-items: center; justify-content: center; text-align: center; white-space: normal; font-size: 0.75rem; line-height: 1.2; min-width: 0; }
+  .creator-nav-right:has(#btn-save:not([hidden])) .cr-save-status { display: none; }
   .creator-nav button {
     min-width: 0;
     min-height: 44px;

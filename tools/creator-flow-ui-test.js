@@ -1,7 +1,8 @@
 // End-to-end test for the character creator flow (UX pass 2026-12, phase 4A):
 // Next shows what's missing, Finalize waits for everything and reports the
-// server's own refusal, unsaved-changes guard + local autosave/restore, drafts
-// saved without a name, the phone "3 / 7" counter, list search, and step titles
+// server's own refusal, drafts that save themselves to the server (a new one
+// once it has a name), the leave guard + local copy/restore, a nameless draft
+// saved on leaving, the phone "3 / 7" counter, list search, and step titles
 // whose number matches the sidebar.
 // Usage: node tools/creator-flow-ui-test.js [app dir]
 // (needs playwright; NODE_PATH=/path/to/node_modules if it is not installed here)
@@ -95,43 +96,81 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
     const archShown = await d.$$eval('#archetype-grid > *', r => r.filter(x => x.offsetParent).length);
     ok(archAll > 10 && archShown >= 1 && archShown < archAll, `archetype search filters (${archShown} of ${archAll})`);
 
-    // ── 3. Unsaved changes: autosave, leave guard, nameless draft, restore ──
+    // ── 3. Saving as you go: local copy, nameless leave guard, server autosave, restore ──
     ok(await d.evaluate(() => Creator.isDirty()), 'edits make the creator dirty');
     await d.waitForTimeout(500);
     const keys = await d.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('chantry-creator-autosave-')));
-    ok(keys.some(k => /new-awakened$/.test(k)), 'the new character is autosaved locally');
+    ok(keys.some(k => /new-awakened$/.test(k)), 'the new character is kept locally');
+    ok(/Saves once named/.test(await d.textContent('#cr-save-status')), 'a new character waits for a name before saving');
+    ok(await d.isHidden('#btn-save'), 'there is no Save Draft button: Finalize only appears once everything is done');
     await d.click('#nav-dashboard'); await d.waitForTimeout(800);
-    ok(await d.active() === 'page-creator' && await d.textContent('#modal-title') === 'Leave without saving?', 'leaving asks first');
+    ok(await d.active() === 'page-creator' && await d.textContent('#modal-title') === 'Leave without saving?', 'leaving a nameless character asks first');
     await d.click('#modal-overlay .modal-footer .btn-ghost'); await d.waitForTimeout(300);
     ok(await d.active() === 'page-creator', 'Stay stays');
-    // Save draft without a name
+    // Save draft and leave, without a name
     ok(!(await d.evaluate(() => Creator.char.name)), 'no name yet');
+    await d.click('#nav-dashboard'); await d.waitForTimeout(600);
     const saveResp = d.waitForResponse(r => r.url().endsWith('/api/characters') && r.request().method() === 'POST');
-    await d.click('#btn-save');
+    await d.click('#modal-confirm');
     const saved = await (await saveResp).json();
-    ok(saved.id && saved.name === 'Unnamed character' && saved.is_draft, 'a draft saves without a name (placeholder name)');
-    await d.waitForTimeout(300);
-    ok(!(await d.evaluate(() => Creator.isDirty())), 'saving clears the dirty state');
+    ok(saved.id && saved.name === 'Unnamed character' && saved.is_draft, 'Save draft and leave saves without a name (placeholder name)');
+    await d.waitForTimeout(800);
+    ok(await d.active() === 'page-dashboard', 'and leaves');
     ok(await d.evaluate(() => !Object.keys(localStorage).some(k => k.startsWith('chantry-creator-autosave-'))), 'saving clears the local copy');
-    await d.click('#nav-dashboard'); await d.waitForTimeout(1000);
-    ok(await d.active() === 'page-dashboard', 'a clean creator leaves without asking');
 
-    // reopen, edit, leave without saving -> restore offer
+    // reopen: a draft saves itself
     await d.evaluate(id => App.editCharacter(id), saved.id); await d.waitForSelector('#page-creator.active'); await d.waitForTimeout(400);
     ok(await d.inputValue('#f-name') === '', 'the placeholder name shows blank in the creator');
-    await d.fill('#f-name', 'Zed Restored'); await d.press('#f-name', 'Tab'); await d.waitForTimeout(600);
-    await d.click('#nav-dashboard'); await d.waitForTimeout(600);
-    await d.click('#cr-leave-discard'); await d.waitForTimeout(1000);
-    ok(await d.active() === 'page-dashboard', 'Leave without saving leaves');
+    const put = d.waitForResponse(r => r.url().endsWith(`/api/characters/${saved.id}`) && r.request().method() === 'PUT', { timeout: 5000 });
+    await d.fill('#f-name', 'Zed Saved'); await d.press('#f-name', 'Tab');
+    ok((await put).ok(), 'a change saves itself to the server');
+    await d.waitForTimeout(300);
+    ok(!(await d.evaluate(() => Creator.isDirty())) && /Draft saved/.test(await d.textContent('#cr-save-status')), 'the status says it is saved');
+    ok((await d.api('GET', `/api/characters/${saved.id}`)).b.name === 'Zed Saved', 'the server has the change');
+    ok(new RegExp(`/c/${saved.id}/build`).test(await d.evaluate(() => location.pathname)), 'the address names the draft');
+    await d.click('#nav-dashboard'); await d.waitForTimeout(800);
+    ok(await d.active() === 'page-dashboard', 'a saved draft leaves without asking');
+
+    // the server refuses: the status says so, leaving keeps a copy, reopening offers it
+    await d.evaluate(id => App.editCharacter(id), saved.id); await d.waitForSelector('#page-creator.active'); await d.waitForTimeout(400);
+    await d.route(`**/api/characters/${saved.id}`, route => route.request().method() === 'PUT'
+      ? route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: 'The Chantry is closed' }) })
+      : route.continue());
+    await d.fill('#f-name', 'Zed Restored'); await d.press('#f-name', 'Tab'); await d.waitForTimeout(2200);
+    ok(/Not saved/.test(await d.textContent('#cr-save-status')) && await d.evaluate(() => Creator.isDirty()), 'a refused save shows Not saved, and stays dirty');
+    ok(/Chantry is closed/.test(await d.getAttribute('#cr-save-status .cr-save-retry', 'title')), 'with the server\'s reason');
+    await d.click('#nav-dashboard'); await d.waitForTimeout(1200);
+    ok(await d.active() === 'page-dashboard', 'leaving does not ask: it tries once more and goes');
+    await d.unroute(`**/api/characters/${saved.id}`);
     await d.evaluate(id => App.editCharacter(id), saved.id); await d.waitForSelector('#page-creator.active'); await d.waitForTimeout(400);
     ok(await d.isVisible('#creator-alerts .cr-restore'), 'reopening offers the unsaved copy');
-    await d.click('#creator-alerts .cr-restore-yes'); await d.waitForTimeout(400);
-    ok(await d.inputValue('#f-name') === 'Zed Restored' && await d.evaluate(() => Creator.isDirty()), 'Restore brings the edits back (still unsaved)');
+    await d.click('#creator-alerts .cr-restore-yes'); await d.waitForTimeout(300);
+    ok(await d.inputValue('#f-name') === 'Zed Restored', 'Restore brings the edits back');
     // beforeunload is armed while dirty
     const prevented = await d.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; });
     ok(prevented, 'the browser is asked to warn before unloading');
+    await d.waitForTimeout(1500);
+    ok((await d.api('GET', `/api/characters/${saved.id}`)).b.name === 'Zed Restored' && !(await d.evaluate(() => Creator.isDirty())), 'and the restored edits save themselves');
+    await d.fill('#f-name', 'Zed Late'); await d.press('#f-name', 'Tab');
+
+    // a named new character saves itself the first time too
+    const n = await page({ width: 1280, height: 800 }, 'named');
+    await signIn(n);
+    await startNew(n, 'sorcerer');
+    const post = n.waitForResponse(r => r.url().endsWith('/api/characters') && r.request().method() === 'POST', { timeout: 5000 });
+    await n.fill('#f-name', 'Nadia'); await n.press('#f-name', 'Tab');
+    const made = await (await post).json();
+    ok(made.id && made.name === 'Nadia' && made.is_draft === 1, 'naming a new character saves it as a draft');
+    await n.waitForTimeout(400);
+    ok(await n.evaluate(id => Creator.editId === id, made.id), 'and the creator goes on with that draft');
+    await n.evaluate(() => Creator.goToStep(1)); await n.waitForTimeout(300);
+    await n.click('#step-content .dot[data-val="3"]'); await n.waitForTimeout(2000);
+    const list = (await n.api('GET', '/api/characters')).b;
+    ok(Array.isArray(list) && list.filter(c => c.name === 'Nadia').length === 1, 'later saves update it, not a second copy');
+    await n.context().close();
 
     // ── 2. Finalize: lists everything missing, disabled, server error shown ──
+    await d.waitForTimeout(1600);
     await d.evaluate(() => Creator.goToStep(Creator._steps().length - 1)); await d.waitForTimeout(400);
     ok(await d.title() === 'Step VII · Finishing Touches', 'step VII title');
     ok(await d.isDisabled('#btn-next'), 'Finalize is disabled while items are missing');

@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Chantry" />
-  <link rel="stylesheet" href="/css/style.css?v=157" />
+  <link rel="stylesheet" href="/css/style.css?v=158" />
 <link rel="stylesheet" href="/css/nephandi.css?v=5" />
   <!-- Quill (Storyteller notes editor) is injected by loadQuill() in app.js the first time a note form opens -->
   <script>
@@ -395,7 +395,8 @@
         <div class="creator-nav">
           <button class="btn-secondary" id="btn-back" onclick="Creator.prevStep()" style="visibility:hidden;">← Back</button>
           <div class="creator-nav-right">
-            <button class="btn-ghost" id="btn-save" onclick="Creator.saveDraft()">Save Draft</button>
+            <span class="cr-save-status" id="cr-save-status" role="status" aria-live="polite"></span>
+            <button class="btn-secondary" id="btn-save" hidden>Finalize</button>
             <button class="btn-primary" id="btn-next" onclick="Creator.nextStep()">Next →</button>
           </div>
         </div>
@@ -546,7 +547,7 @@
 <script src="/js/validate-character.js?v=7"></script>
 <script src="/js/tarot.js?v=5"></script>
 <script src="/js/router.js?v=12"></script>
-<script src="/js/app.js?v=131"></script>
+<script src="/js/app.js?v=132"></script>
 <script src="/js/a11y.js?v=1"></script>
 <script src="/js/session-ui.js?v=13"></script>
 <script src="/js/session-prep-ui.js?v=1"></script>
