@@ -57,11 +57,11 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       const vis = await pl.$$eval('.char-type-card[data-char-type]', cs => cs.filter(c => !c.hidden && c.offsetParent).map(c => c.dataset.charType).join());
       ok(vis === 'awakened,mortal', `${label}: only the kinds the chronicle allows (${vis})`);
       const chip = await pl.textContent('.ct-for-chip');
-      ok(chip.includes(`Mystic Toronto ${label}`) && /Not allowed there: Sorcerer, The Fallen/.test(chip), `${label}: it says which chronicle, and what isn’t allowed`);
+      ok(chip.includes(`Mystic Toronto ${label}`) && /Not allowed there: Sorcerer, Vampire, The Fallen/.test(chip), `${label}: it says which chronicle, and what isn’t allowed (${chip.trim()})`);
       await pl.shot('2-kinds');
       await pl.click('#ct-for-change'); await pl.waitForSelector('#ct-standalone', { state: 'visible' });
       await pl.click('#ct-standalone'); await pl.waitForSelector('.char-type-card[data-char-type="sorcerer"]', { state: 'visible' });
-      ok((await pl.$$eval('.char-type-card[data-char-type]', cs => cs.filter(c => !c.hidden).length)) === 4 && /stand-alone/.test(await pl.textContent('.ct-for-chip')), `${label}: stand-alone offers all four`);
+      ok((await pl.$$eval('.char-type-card[data-char-type]', cs => cs.filter(c => !c.hidden).length)) === 5 && /stand-alone/.test(await pl.textContent('.ct-for-chip')), `${label}: stand-alone offers all five (a vampire too)`);
       await pl.click('#ct-for-change'); await pl.fill('#ct-join-code', chron.join_code); await pl.click('#ct-join-go');
       await pl.waitForSelector('.char-type-card[data-char-type="awakened"]', { state: 'visible' });
       await pl.click('.char-type-card[data-char-type="awakened"]');
