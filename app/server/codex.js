@@ -75,6 +75,15 @@ const TYPES = {
   phenomenon:  { label: 'Psychic Phenomenon', plural: 'Psychic Phenomena', group: 'Sorcery' },
   artifact:    { label: 'Artifact', plural: 'Artifacts', group: 'Sorcery' },
   qlipha:      { label: 'Qlipha', plural: 'Qlippoth', group: 'The Fallen' },
+  clan:        { label: 'Clan', plural: 'Clans and bloodlines', group: 'Kindred' },
+  discipline:  { label: 'Discipline', plural: 'Disciplines', group: 'Kindred' },
+  bloodpath:   { label: 'Blood magic path', plural: 'Blood magic paths', group: 'Kindred' },
+  ritual:      { label: 'Ritual', plural: 'Rituals', group: 'Kindred' },
+  morality:    { label: 'Path of Enlightenment', plural: 'Humanity and the Paths', group: 'Kindred' },
+  sect:        { label: 'Sect', plural: 'Sects', group: 'Kindred' },
+  title:       { label: 'Title', plural: 'Titles', group: 'Kindred' },
+  derangement: { label: 'Derangement', plural: 'Derangements', group: 'Character' },
+  term:        { label: 'Term', plural: 'Terms', group: 'Lore' },
   heresy:      { label: 'Heresy', plural: 'Heresies', group: 'The Fallen' },
   origin:      { label: 'Origin', plural: 'Origins', group: 'The Fallen' },
   pact:        { label: 'Pact level', plural: 'Pact levels', group: 'The Fallen' },
@@ -94,7 +103,7 @@ const DOTS = ['•', '••', '•••', '••••', '•••••', '
 // Load the browser data files (they declare globals)
 function loadBrowserData() {
   const ctx = {}; vm.createContext(ctx);
-  for (const [f, g] of [['data.js', 'M20'], ['data-prism.js', 'PRISM'], ['data-sorcerer.js', 'SORCERER'], ['data-fallen.js', 'FALLEN']]) {
+  for (const [f, g] of [['data.js', 'M20'], ['data-prism.js', 'PRISM'], ['data-sorcerer.js', 'SORCERER'], ['data-fallen.js', 'FALLEN'], ['data-vampire.js', 'V20']]) {
     vm.runInContext(fs.readFileSync(path.join(PUBLIC, 'js', f), 'utf8') + `;this.${g} = ${g};`, ctx, { filename: f });
   }
   return ctx;
@@ -119,7 +128,7 @@ function templateRefs(s) {
 }
 
 function build() {
-  const { M20, PRISM, SORCERER, FALLEN } = loadBrowserData();
+  const { M20, PRISM, SORCERER, FALLEN, V20 } = loadBrowserData();
   const out = [];
   const ids = new Set();
   const add = (e) => {
@@ -271,6 +280,8 @@ function build() {
     e._rel = rel;
   }
 
+  addVampire(V20, add, out, lvl, facIds);
+
   // ── Related: explicit links, then same-type neighbours sharing a tag ──
   const byId = new Map(out.map(e => [e.id, e]));
   for (const e of out) {
@@ -285,6 +296,120 @@ function build() {
     }
   }
   return out;
+}
+
+// ── Vampire: The Masquerade 20th Anniversary (js/data-vampire.js) ──
+// Traits the lines share (Abilities, Archetypes, Virtues) gain a V20 reference
+// on the existing entry; the rest are entries of their own on the vampire line.
+function addVampire(V20, add, out, lvl, facIds) {
+  if (!V20) return;
+  const V = 'vampire';
+  const ref = p => pageRef('V20', p);
+  const byTitle = (type, title) => out.find(e => e.type === type && slug(e.title) === slug(title));
+  const alsoIn = (e, page) => { for (const r of ref(page)) if (!e.refs.some(x => x.book === r.book)) { e.refs.push(r); e.tags.push(tag('book', r.book)); } };
+  const cap = s => String(s || '').replace(/[_-]+/g, ' ').replace(/\b\w/g, x => x.toUpperCase());
+  const discName = new Map((V20.DISCIPLINES || []).map(d => [d.id, d.name]));
+  const clanName = new Map((V20.CLANS || []).map(c => [c.id, c.name]));
+  const para = (pairs) => pairs.filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join('\n\n');
+
+  for (const a of V20.ABILITIES || []) {
+    const e = byTitle('ability', a.name);
+    if (e) alsoIn(e, a.page);
+    else add({ type: 'ability', key: `v20-${a.id}`, title: a.name, line: V, group: cap(a.category) + 's', tags: [tag('category', a.category)],
+      summary: a.summary, refs: ref(a.page), stats: [['Specialties', j(a.specialties)], ['Possessed by', j(a.possessed_by)]] });
+  }
+  for (const a of V20.ARCHETYPES || []) {
+    const e = byTitle('archetype', a.name);
+    if (e) alsoIn(e, a.page);
+    else add({ type: 'archetype', key: `v20-${a.id}`, title: a.name, line: V, summary: a.summary, refs: ref(a.page), stats: [['Regain Willpower', a.willpower_regain]] });
+  }
+  for (const v of V20.VIRTUES || []) {
+    const e = byTitle('virtue', v.name);
+    if (e) { alsoIn(e, v.page); if (e.line !== 'all') { e.tags = e.tags.map(t => t === tag('line', e.line) ? tag('line', 'all') : t); e.line = 'all'; } }
+    else add({ type: 'virtue', key: `v20-${v.id}`, title: v.name, line: V, summary: v.summary, refs: ref(v.page),
+      stats: [['Replaces', cap(v.replaces)]], levels: lvl(v.levels) });
+  }
+  for (const b of V20.BACKGROUNDS || []) add({ type: 'background', key: `v20-${b.id}`, title: b.name, line: V, summary: b.summary, refs: ref(b.page),
+    tags: b.poolable ? ['poolable'] : [], stats: [['Can be pooled', b.poolable ? 'Yes' : '']],
+    levels: (b.levels || []).map((l, i) => ({ label: DOTS[(l.dots || i + 1) - 1], text: l.description || l.text || '' })) });
+  for (const m of V20.MERITS_FLAWS || []) add({ type: m.kind === 'flaw' ? 'flaw' : 'merit', key: `v20-${m.id}`, title: m.name, line: V, group: m.category,
+    tags: [tag('category', m.category), tag('cost', m.cost)], summary: m.summary, refs: ref(m.page), stats: [['Cost', m.cost], ['Category', m.category]] });
+
+  // Disciplines, each power a level
+  const discIds = new Map();
+  for (const d of V20.DISCIPLINES || []) {
+    const e = add({ type: 'discipline', key: d.id, title: d.name, line: V, summary: d.summary, text: d.note, refs: ref(d.page),
+      stats: [['Clans', j((d.clans || []).map(c => clanName.get(slug(c)) || cap(c)))]],
+      levels: (d.levels || []).map(l => ({ label: `${l.level ? DOTS[Math.min(l.level, 10) - 1] + ' ' : ''}${l.name}`,
+        text: [l.summary, l.system ? `System: ${l.system}` : ''].filter(Boolean).join(' ') })) });
+    discIds.set(d.id, e);
+  }
+  // Clans, bloodlines and variants
+  const KIND = { clan: 'Clans', caitiff: 'Clans', bloodline: 'Bloodlines', variant: 'Antitribu and variants' };
+  const clanIds = new Map();
+  for (const c of V20.CLANS || []) {
+    const e = add({ type: 'clan', key: c.id, title: c.name, line: V, group: KIND[c.kind] || 'Clans', aka: c.nicknames || [],
+      tags: [tag('kind', c.kind), ...(c.sects || []).map(s => tag('sect', s))],
+      summary: c.summary,
+      text: para([['Appearance', c.appearance], ['Haven', c.haven], ['Background', c.background], ['Character creation', c.creation], ['Organization', c.organization], ['Note', c.note]]),
+      refs: ref(c.page),
+      stats: [['Sects', j(c.sects)], ['Disciplines', j((c.disciplines || []).map(d => discName.get(d) || cap(d)))],
+        ['Weakness', c.weakness?.summary], ['In play', c.weakness?.effect]],
+      rel: (c.disciplines || []).filter(d => discIds.has(d)).map(d => discIds.get(d).id) });
+    clanIds.set(c.id, e);
+  }
+  // Clan ↔ Discipline, clan ↔ its faction in the setting templates
+  for (const [id, d] of discIds) {
+    const src = (V20.DISCIPLINES.find(x => x.id === id).clans || []).map(c => clanIds.get(slug(c))).filter(Boolean);
+    d._rel = [...(d._rel || []), ...src.map(c => c.id)];
+  }
+  const facs = [...(facIds?.values() || [])].filter(f => f.line === V);
+  for (const c of clanIds.values()) {
+    const f = facs.find(x => slug(x.title.replace(/\s*\(.*\)$/, '')) === slug(c.title) || slug(x.title).startsWith(slug(c.title) + '-'));
+    if (f) { c._rel = [...(c._rel || []), f.id]; f._rel = [...(f._rel || []), c.id]; }
+  }
+  // Blood magic: Thaumaturgy, Necromancy, Assamite and Koldunic Sorcery
+  for (const bm of V20.BLOOD_MAGIC || []) {
+    const parent = discIds.get(bm.id);
+    const kids = [];
+    for (const p of bm.paths || []) kids.push(add({ type: 'bloodpath', key: `${bm.id}-${p.id}`, title: p.name, line: V, group: bm.name, tags: [tag('magic', bm.id)],
+      summary: p.summary, refs: ref(p.page),
+      levels: (p.levels || []).map(l => ({ label: `${l.level ? DOTS[Math.min(l.level, 10) - 1] + ' ' : ''}${l.name}`, text: [l.summary, l.system ? `System: ${l.system}` : ''].filter(Boolean).join(' ') })),
+      rel: parent ? [parent.id] : [] }));
+    for (const r of bm.rituals || []) kids.push(add({ type: 'ritual', key: `${bm.id}-${r.id}`, title: r.name, line: V, group: bm.name,
+      tags: [tag('magic', bm.id), ...(r.level ? [tag('level', r.level)] : [])], summary: r.summary, refs: ref(r.page),
+      stats: [['Level', r.level], ['System', r.system]], rel: parent ? [parent.id] : [] }));
+    if (parent) {
+      const rules = bm.rules || {};
+      if (!parent.text) parent.text = clean(para([['How it works', rules.summary], ['The roll', rules.roll], ['Rituals', bm.note]]));
+      parent._rel = [...(parent._rel || []), ...kids.filter(k => k.type === 'bloodpath').map(k => k.id)];
+    }
+  }
+  // Humanity and the Paths of Enlightenment
+  const VIRTUE = new Map((V20.VIRTUES || []).map(v => [slug(v.id), v.name]));
+  const virtueName = id => VIRTUE.get(slug(id)) || (slug(id) === 'instincts' ? VIRTUE.get('instinct') : null) || cap(id);
+  const H = V20.HUMANITY;
+  if (H) add({ type: 'morality', key: 'humanity', title: H.name, line: V, summary: H.summary, refs: ref(H.page),
+    stats: [['Virtues', j((H.virtues || []).map(virtueName))], ['Bearing', H.bearing ? `${H.bearing.name} (${H.bearing.affects})` : ''],
+      ['Hierarchy of Sins', (H.hierarchy_of_sins || []).map(s => typeof s === 'object' ? `${s.rating ?? s.level}: ${s.sin || s.text}` : s).join(' · ')]],
+    levels: (H.levels || []).map(l => ({ label: String(l.rating ?? ''), text: [l.label, l.summary || l.text].filter(Boolean).join(': ') })) });
+  for (const p of V20.PATHS || []) add({ type: 'morality', key: p.id, title: p.name, line: V, aka: p.nickname ? [p.nickname] : [],
+    summary: p.summary, text: p.note, refs: ref(p.page),
+    stats: [['Followers', p.nickname], ['Virtues', j((p.virtues || []).map(virtueName))], ['Bearing', p.bearing ? `${p.bearing.name} (${p.bearing.affects})` : ''],
+      ['Ethics', j(p.ethics)], ['Typical followers', p.typical_followers],
+      ['Hierarchy of Sins', (p.hierarchy_of_sins || []).map(s => typeof s === 'object' ? `${s.rating ?? s.level}: ${s.sin || s.text}` : s).join(' · ')]] });
+  // Sects, titles, derangements, terms and ages
+  for (const s of V20.SECTS || []) {
+    const e = add({ type: 'sect', key: s.id, title: s.name, line: V, aka: s.aka || [], summary: s.summary, text: s.note, refs: [...ref(s.page), ...(s.overview_page ? ref(s.overview_page) : [])],
+      stats: [['Strongholds', j(s.strongholds)], ['Clans', j((s.member_clans || []).map(c => clanIds.get(c)?.title || cap(c)))]],
+      rel: (s.member_clans || []).filter(c => clanIds.has(c)).map(c => clanIds.get(c).id) });
+    const f = facs.find(x => slug(x.title).startsWith(slug(s.name.replace(/^The /, ''))) || slug(x.title).startsWith(slug(s.name)));
+    if (f) { e._rel.push(f.id); f._rel = [...(f._rel || []), e.id]; }
+  }
+  for (const t of V20.TITLES || []) add({ type: 'title', key: t.id, title: t.name, line: V, group: t.sect ? cap(t.sect) : null, tags: t.sect ? [tag('sect', t.sect)] : [],
+    summary: t.summary, refs: ref(t.page) });
+  for (const d of V20.DERANGEMENTS || []) add({ type: 'derangement', key: `v20-${d.id}`, title: d.name, line: V, summary: d.summary, refs: ref(d.page) });
+  for (const t of [...(V20.TERMS || []), ...(V20.AGES || [])]) add({ type: 'term', key: `v20-${t.id}`, title: t.name, line: V, summary: t.summary, refs: ref(t.page) });
 }
 
 let cache = null;
