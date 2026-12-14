@@ -86,18 +86,36 @@ function sanitize(v, { snapshot = false } = {}) {
   out.mode = v.mode === 'free' ? 'free' : 'guided';
   if (AGES.has(v.age)) out.age = v.age;
   if (Number.isInteger(v.xp_granted)) out.xp_granted = Math.max(0, Math.min(5000, v.xp_granted));
-  if (v.snapshot && typeof v.snapshot === 'object') out.snapshot = sanitize(v.snapshot, { snapshot: true });
+  if (v.snapshot && typeof v.snapshot === 'object') {
+    out.snapshot = sanitize(v.snapshot, { snapshot: true });
+    Rules.pin(out);   // Willpower and Humanity stop following the Virtues
+  }
   for (const k of ['image', 'roleplaying', 'history', 'equipment', 'haven']) if (str(v[k], 4000)) out[k] = str(v[k], 4000);
   if (typeof v.step === 'string' && /^[a-z]{3,20}$/.test(v.step)) out.step = v.step;
   return out;
 }
 
+// What a player's vampire may not change once creation is done (its
+// snapshot is taken): experience buys traits, not a new clan or Background.
+// V20 p. 124: Backgrounds aren't bought with experience.
+const LOCKED = ['clan', 'generation', 'backgrounds', 'merits', 'flaws', 'morality', 'primary', 'mode', 'snapshot'];
+
+function parsedVampire(row) {
+  if (!row || !row.vampire) return null;
+  if (typeof row.vampire === 'object') return row.vampire;
+  try { return JSON.parse(row.vampire); } catch { return null; }
+}
+
 /**
- * Settle a write in place: a vampire is (for now) an NPC, its JSON is
- * cleaned, and its columns follow the JSON. Rows of other types drop any
- * vampire JSON. Returns an error string when the write is refused.
+ * Settle a write in place: its JSON is cleaned and its columns follow the
+ * JSON. Rows of other types drop any vampire JSON. A player's vampire gets
+ * its experience from the Storyteller (xp_earned), never from its own sheet;
+ * once its creation is done the traits it spends experience on are all it
+ * may change, and they must fit what it has earned. The chronicle's
+ * Storytellers and admins (`privileged`) may change anything.
+ * Returns an error string when the write is refused.
  */
-function normalizeCharacterVampire(c, existing, { isNpc } = {}) {
+function normalizeCharacterVampire(c, existing, { isNpc, privileged = false } = {}) {
   if (!c || typeof c !== 'object') return null;
   const type = c.character_type !== undefined ? c.character_type : existing?.character_type;
   if (type !== TYPE) {
@@ -105,13 +123,34 @@ function normalizeCharacterVampire(c, existing, { isNpc } = {}) {
     else if (c.vampire !== undefined) delete c.vampire;
     return null;
   }
-  if (Kinds.npcOnly(TYPE) && !(isNpc ?? existing?.is_npc)) return 'Vampires are NPCs for now: make one from the NPC builder';
+  const npc = !!(isNpc ?? existing?.is_npc);
+  if (Kinds.npcOnly(TYPE) && !npc) return 'Vampires are NPCs for now: make one from the NPC builder';
   if (c.vampire === undefined && existing) return null;   // untouched by this write
   const v = sanitize(c.vampire);
+  if (!npc) {
+    delete v.xp_granted; delete v.age;   // a player's experience is earned (xp_earned), not set on the sheet
+    const old = parsedVampire(existing);
+    if (old && old.snapshot && !privileged) {
+      for (const k of LOCKED) { if (old[k] === undefined) delete v[k]; else v[k] = JSON.parse(JSON.stringify(old[k])); }
+      const cost = Rules.xpSince(v).total, have = Number(existing.xp_earned) || 0;
+      if (cost > have) return `That costs ${cost} experience in all, and ${existing.name || 'this character'} has earned ${have}`;
+    }
+  }
   c.vampire = v;
   Object.assign(c, Rules.columns(v));
   c.build_mode = 'free';   // the Mage creation rules leave it alone; V20's are in vampire-rules.js
   return null;
 }
 
-module.exports = { TYPE, sanitize, normalizeCharacterVampire };
+/**
+ * Whether a chronicle takes this vampire as a player's character: only if its
+ * Storyteller allows vampire player characters (off by default). The
+ * chronicle's Storytellers and admins are not refused.
+ */
+function admissionError(type, { isNpc, rules, privileged }) {
+  if (type !== TYPE || isNpc || privileged) return null;
+  if (rules && rules.vampire && rules.vampire.allowVampires === true) return null;
+  return 'This chronicle doesn’t allow vampire player characters. Its Storyteller can turn on “Allow vampire player characters” in the chronicle’s rules.';
+}
+
+module.exports = { TYPE, LOCKED, sanitize, normalizeCharacterVampire, admissionError };

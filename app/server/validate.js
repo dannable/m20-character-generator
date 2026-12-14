@@ -13,7 +13,7 @@ const CharValidator = require(path.join(__dirname, '..', 'public', 'js', 'valida
 
 const ENFORCE = /^(1|true|yes)$/i.test(String(process.env.RULES_ENFORCE || ''));
 
-const JSON_COLS = ['talents','skills','knowledges','backgrounds','spheres','merits','flaws','tenets','practice_ratings','practice_specialties','numina','rituals','artifacts'];
+const JSON_COLS = ['talents','skills','knowledges','backgrounds','spheres','merits','flaws','tenets','practice_ratings','practice_specialties','numina','rituals','artifacts','vampire'];
 function parsed(row) {
   const c = { ...row };
   JSON_COLS.forEach(k => { if (typeof c[k] === 'string') { try { c[k] = JSON.parse(c[k]); } catch { c[k] = (k === 'rituals' || k === 'artifacts') ? [] : {}; } } });
@@ -34,7 +34,7 @@ function chronicleRules(chronicleId) {
  */
 function check(merged, chronicleId, opts = {}) {
   const rules = chronicleRules(chronicleId);
-  const res = CharValidator.validate(parsed(merged), rules, { creation: !!opts.creation });
+  const res = CharValidator.validate(parsed(merged), rules, { creation: !!opts.creation, chronicle: !!chronicleId });
   return { ...res, enforce: ENFORCE };
 }
 
@@ -43,7 +43,7 @@ function checkChronicleMembers(chronicleId) {
   const rules = chronicleRules(chronicleId);
   const rows = db.prepare('SELECT * FROM characters WHERE chronicle_id = ?').all(chronicleId);
   return rows.map(row => {
-    const r = CharValidator.validate(parsed(row), rules, { creation: !!row.is_draft });
+    const r = CharValidator.validate(parsed(row), rules, { creation: !!row.is_draft, chronicle: true });
     return { id: row.id, name: row.name, is_draft: !!row.is_draft, errors: r.errors, warnings: r.warnings };
   }).filter(x => x.errors.length || x.warnings.length);
 }

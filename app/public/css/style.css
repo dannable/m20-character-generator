@@ -13342,3 +13342,40 @@ button.vp-dot:disabled { opacity: .35; cursor: not-allowed; }
   .vp-trait { min-height: 40px; }
   .vp-col h4 { margin-top: .8rem; }
 }
+
+/* ─── The vampire theme (phase 5): oxblood, black and tarnished gold, with a
+   clan accent (--clan-accent, set by vampire-ui.js) on stripes and rules only,
+   never on text. Scoped to the vampire page so the site's chrome is unchanged. */
+.vp-theme {
+  --bg-card: #171113; --bg-raised: #21171a; --bg-surface: #120d0f; --bg-hover: #2a1c20;
+  --border-bright: #4a2c31; --border-dim: #2c1b1f; --border-input: #6a3c43;
+  --gold-bright: #dcbc6e; --gold-mid: #b8954a; --gold-dim: #7d6332; --gold-text-muted: #b39a63;
+  --text-bright: #f0e6d2; --text-mid: #d9ccb4; --text-dim: #ab9c88; --text-faint: #9a8a76;
+  --purple-bright: #e0838c;
+  --vp-blood: #c4353f; --vp-blood-edge: #e0838c; --vp-oxblood: #7a0f16;
+  background: radial-gradient(120% 50% at 50% 0%, rgba(122, 15, 22, .22), transparent 70%);
+  border-radius: var(--radius-md); padding: .8rem .8rem 1.2rem;
+}
+html[data-theme="light"] .vp-theme {
+  --bg-card: #f5ece4; --bg-raised: #ecdcd2; --bg-surface: #f0e4da; --bg-hover: #e6d2c8;
+  --border-bright: #b98f88; --border-dim: #dcc4bc; --border-input: #9a6c66;
+  --gold-bright: #6b1018; --gold-mid: #7a1a22; --gold-dim: #a8676b; --gold-text-muted: #7a3a36;
+  --text-bright: #1d0f0f; --text-mid: #2e1a19; --text-dim: #5a3a36; --text-faint: #6e4c47;
+  --purple-bright: #7a0f16;
+  --vp-blood: #9b1b24; --vp-blood-edge: #7a0f16; --vp-oxblood: #7a0f16;
+  background: radial-gradient(120% 50% at 50% 0%, rgba(122, 15, 22, .08), transparent 70%);
+}
+.vp-theme .vp-sheet { border-top: 4px solid var(--clan-accent, var(--vp-oxblood)); box-shadow: 0 0 0 1px rgba(0, 0, 0, .2), 0 12px 32px rgba(40, 0, 6, .35); }
+.vp-theme .vp-band-h { display: flex; align-items: center; gap: .8rem; }
+.vp-theme .vp-band-h::before, .vp-theme .vp-band-h::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--clan-accent, var(--vp-oxblood))); }
+.vp-theme .vp-band-h::after { background: linear-gradient(90deg, var(--clan-accent, var(--vp-oxblood)), transparent); }
+.vp-theme .vp-dot.on { background: var(--vp-blood); border-color: var(--vp-blood-edge); }
+.vp-theme button.vp-dot:hover { border-color: var(--vp-blood-edge); }
+.vp-theme .vp-step.active { background: var(--vp-oxblood); color: #f5ece4; border-color: var(--clan-accent, var(--vp-oxblood)); }
+.vp-theme .vp-meter { border-top: 3px solid var(--clan-accent, var(--vp-oxblood)); }
+.vp-theme .npc-sec { border-color: var(--border-bright); }
+.vp-pending { margin: 0 0 .8rem; padding: .6rem .8rem; border: 1px solid var(--border-bright); border-left: 3px solid var(--gold-mid); border-radius: var(--radius-md); background: var(--bg-raised); color: var(--text-mid); }
+.vp-adv-note { margin: -.2rem 0 .8rem; }
+.vp-chip-ro { padding-right: .6rem; }
+.char-type-card-vampire { border-top: 3px solid #7a0f16; }
+.char-type-card-vampire .char-type-card-icon { color: #c4353f; }

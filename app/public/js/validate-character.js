@@ -14,12 +14,12 @@
 (function (root, factory) {
   if (typeof module !== 'undefined' && module.exports) {
     const path = require('path');
-    module.exports = factory(require(path.join(__dirname, 'data.js')), require(path.join(__dirname, 'data-prism.js')), require(path.join(__dirname, 'data-sorcerer.js')), require(path.join(__dirname, 'data-fallen.js')), require(path.join(__dirname, 'kinds.js')));
+    module.exports = factory(require(path.join(__dirname, 'data.js')), require(path.join(__dirname, 'data-prism.js')), require(path.join(__dirname, 'data-sorcerer.js')), require(path.join(__dirname, 'data-fallen.js')), require(path.join(__dirname, 'kinds.js')), require(path.join(__dirname, 'vampire-rules.js')));
   } else {
     // M20 / PRISM / SORCERER / FALLEN are top-level consts from the data files (shared script scope, not window properties)
     root.CharValidator = factory(M20, PRISM, typeof SORCERER !== 'undefined' ? SORCERER : null, typeof FALLEN !== 'undefined' ? FALLEN : null, root.Kinds);
   }
-})(typeof self !== 'undefined' ? self : this, function (M20, PRISM, SORCERER, FALLEN, Kinds) {
+})(typeof self !== 'undefined' ? self : this, function (M20, PRISM, SORCERER, FALLEN, Kinds, VRules) {
   'use strict';
 
   const ABILITY_NAME = {};
@@ -291,9 +291,36 @@
     }
   }
 
+  // ── V20 vampires (NPC-VAMPIRE-PLAN phase 5) ──
+  // A chronicle takes vampire player characters only when its Storyteller
+  // allows them (rules.vampire.allowVampires; off by default). opts.chronicle
+  // says the character is in one: a stand-alone vampire is always fine.
+  // Guided creation must stay within its freebie points; Free Build is barred
+  // where the chronicle bars Free Build. NPCs are never checked.
+  function vampireChecks(c, rules, out, opts) {
+    if (c.is_npc) return out;
+    const v = obj(c.vampire);
+    if (opts.chronicle && !(obj(rules.vampire).allowVampires === true)) {
+      out.errors.push({ code: 'vampire_barred', field: 'character_type', step: 0, message: 'This Chronicle does not allow vampire player characters' });
+    }
+    if (v.mode === 'free' && rules.allowFreeBuild === false) {
+      out.errors.push({ code: 'free_build_barred', field: 'build_mode', step: 0, message: 'This Chronicle does not accept Free Build characters' });
+    }
+    // The catalogue loads lazily in the browser; the server always has it
+    const VR = VRules || (typeof VampireRules !== 'undefined' ? VampireRules : null);
+    if (opts.creation && v.mode !== 'free' && VR && (typeof V20 !== 'undefined' || typeof module !== 'undefined')) {
+      try {
+        const left = VR.creation(v.snapshot || v).freebies.left;
+        if (left < 0) out.errors.push({ code: 'vampire_freebies', field: 'vampire', step: 4, message: `${-left} freebie point${left === -1 ? '' : 's'} over the 15 (and what Flaws give back)` });
+      } catch { /* an unreadable sheet is the sanitiser's problem */ }
+    }
+    return out;
+  }
+
   function validate(char, rules, opts) {
     const c = char || {}, r = obj(rules), o = opts || {};
     const out = { errors: [], warnings: [] };
+    if (c.character_type === 'vampire') return vampireChecks(c, r, out, o);
     // A kind the rules don't cover (an NPC stat block) is never checked
     if (Kinds && !Kinds.ruled(c.character_type)) return out;
     // Free Build is exempt from the budgets and the caps — that is the mode —
@@ -313,5 +340,6 @@
     prismChecks: (c, r) => { const out = { errors: [], warnings: [] }; prismChecks(c, obj(r), out); return out; },
     sorcererChecks: (c, r, o) => { const out = { errors: [], warnings: [] }; sorcererChecks(c, obj(r), out, o || {}); return out; },
     nephandiChecks: (c, r, o) => { const out = { errors: [], warnings: [] }; nephandiChecks(c, obj(r), out, o || {}); return out; },
+    vampireChecks: (c, r, o) => vampireChecks(c || {}, obj(r), { errors: [], warnings: [] }, o || {}),
     normalizeAllowedFactions };
 });

@@ -68,8 +68,8 @@ async function main() {
     // ── The way in ──────────────────────────────────────────────────────────
     await evaluate('App.showPage("char-type"); App._attachCharTypePicker(); "ok"');
     await sleep(500);
-    ok(await evaluate('document.querySelectorAll("#page-char-type .char-type-card").length === 4'),
-      'the picker offers the four kinds of character, and no longer a fifth card for the mode');
+    ok(await evaluate('document.querySelectorAll("#page-char-type .char-type-card").length === 5'),
+      'the picker offers the five kinds of character (Vampire since phase 5), and no card for the mode');
     await shot('01-picker', 1000);
     await evaluate('document.querySelector(\'[data-char-type="awakened"]\').click(); "ok"');
     await sleep(500);

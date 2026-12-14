@@ -14,6 +14,8 @@ function sanitizeChronicleRules(rules) {
   if (r && typeof r === 'object' && r.allowFreeBuild !== undefined) r.allowFreeBuild = !!r.allowFreeBuild;
   if (r && typeof r === 'object' && r.sorcerer !== undefined) r.sorcerer = sanitizeSorcererRules(r.sorcerer);
   if (r && typeof r === 'object' && r.nephandi !== undefined) r.nephandi = sanitizeNephandiRules(r.nephandi);
+  // V20 vampires: off unless the Storyteller allows them
+  if (r && typeof r === 'object' && r.vampire !== undefined) r.vampire = { allowVampires: !!(r.vampire && r.vampire.allowVampires === true) };
   // Backgrounds on the Web: off | requests | auto (absent = requests)
   if (r && typeof r === 'object' && r.bgWeb !== undefined && !['off', 'requests', 'auto'].includes(r.bgWeb)) delete r.bgWeb;
   return r;
@@ -152,7 +154,7 @@ router.get('/:id', (req, res) => {
     const rawMembers = db.prepare(`
       SELECT ch.id, ch.name, ch.player, ch.affiliation, ch.tradition, ch.arete, ch.user_id,
              ch.focus_mode, ch.character_type, ch.numina_style, ch.xp_earned, ch.xp_log,
-             ch.is_npc, ch.build_mode, ch.build_freebies,
+             ch.is_npc, ch.build_mode, ch.build_freebies, json_extract(ch.vampire, '$.clan') AS vp_clan,
              u.username AS owner_username, u.share_id AS owner_share_id
       FROM characters ch
       LEFT JOIN users u ON u.id = ch.user_id

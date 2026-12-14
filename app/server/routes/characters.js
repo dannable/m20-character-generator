@@ -10,7 +10,8 @@ const { normalizeCharacterSorcerer } = Sorc;
 const { normalizeCharacterNephandi } = require('../nephandi');
 const { normalizeCharacterFreeBuild } = require('../freebuild');
 const { normalizeCharacterStatblock } = require('../statblock');
-const { normalizeCharacterVampire } = require('../vampire');
+const { normalizeCharacterVampire, admissionError: vampireAdmission } = require('../vampire');
+const chronRules = id => { try { return JSON.parse(db.prepare('SELECT rules FROM chronicles WHERE id = ?').get(id)?.rules || '{}') || {}; } catch { return {}; } };
 const Rules = require('../validate');
 const Kinds = require('../../public/js/kinds');
 // Only the kinds the site knows how to build (a typo'd or future type would
@@ -272,13 +273,18 @@ router.get('/recent/all', (req, res) => {
 router.get('/attention-summary', (req, res) => {
   try {
     const rows = db.prepare(
-      `SELECT id, name, xp_earned, xp_log, chronicle_id FROM characters WHERE user_id = ?`
+      `SELECT id, name, xp_earned, xp_log, chronicle_id, character_type, vampire, is_draft FROM characters WHERE user_id = ?`
     ).all(req.session.userId);
 
     const summary = rows.map(row => {
       let log = [];
       try { log = JSON.parse(row.xp_log || '[]'); } catch {}
-      const xpSpent   = log.filter(e => e.type === 'spend').reduce((s, e) => s + (e.cost || 0), 0);
+      let xpSpent   = log.filter(e => e.type === 'spend').reduce((s, e) => s + (e.cost || 0), 0);
+      // A vampire's experience is spent on its sheet: what it has raised since creation
+      if (row.character_type === 'vampire') {
+        if (row.is_draft) return { id: row.id, xp_remaining: 0 };
+        try { xpSpent = require('../../public/js/vampire-rules.js').xpSince(JSON.parse(row.vampire || '{}')).total; } catch { xpSpent = 0; }
+      }
       const hasPending = log.some(e => e.type === 'spend' && !!e.submitted && !e.finalized);
       return {
         id:                   row.id,
@@ -421,7 +427,8 @@ router.post('/', (req, res) => {
       joinChronicleId = cid;
       bodyRest.is_npc = 1;   // so the rules check sees it (NPCs are exempt from allowFreeBuild)
     }
-    const sbError = normalizeCharacterStatblock(bodyRest, null, { isNpc }) || normalizeCharacterVampire(bodyRest, null, { isNpc });
+    const sbError = normalizeCharacterStatblock(bodyRest, null, { isNpc }) || normalizeCharacterVampire(bodyRest, null, { isNpc })
+      || (joinChronicleId && vampireAdmission(bodyRest.character_type, { isNpc, rules: chronRules(joinChronicleId), privileged: req.session.role === 'admin' || isChronicleST(req, joinChronicleId) }));
     if (sbError) return res.status(400).json({ error: sbError });
     // Free Build is exempt from budgets and caps but NOT from the Chronicle's
     // admission rules — validate-character.js draws that line, so the check
@@ -479,7 +486,12 @@ router.put('/:id', (req, res) => {
     normalizeCharacterSorcerer(rest, existing);
     normalizeCharacterNephandi(rest, existing);
     normalizeCharacterFreeBuild(rest);
-    const sbError = normalizeCharacterStatblock(rest, existing) || normalizeCharacterVampire(rest, existing);
+    const privileged = isAdmin || (!!existing.chronicle_id && isChronicleST(req, existing.chronicle_id));
+    const newType = rest.character_type !== undefined ? rest.character_type : existing.character_type;
+    const sbError = normalizeCharacterStatblock(rest, existing) || normalizeCharacterVampire(rest, existing, { privileged })
+      // Into a chronicle (joining, or becoming a vampire in one): does it take vampire players?
+      || ((chronicleChange || (targetChronicleId && newType !== existing.character_type))
+        && vampireAdmission(newType, { isNpc: !!existing.is_npc, rules: chronRules(targetChronicleId), privileged: isAdmin || isChronicleST(req, targetChronicleId) }));
     if (sbError) return res.status(400).json({ error: sbError });
     const willBeDraft = rest.is_draft !== undefined ? !!rest.is_draft : !!existing.is_draft;
     const mergedRow = { ...parseCharacter(existing), ...rest };

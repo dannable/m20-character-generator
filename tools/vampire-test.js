@@ -75,6 +75,7 @@ const app = express(); app.use(express.json({ limit: '2mb' }));
 let sess = { userId: ST, role: 'user' }; app.use((req, res, n) => { req.session = sess; n(); });
 app.use('/api/characters', require(path.join(root, 'server/routes/characters.js')));
 app.use('/api/chronicles', require(path.join(root, 'server/routes/chronicles.js')));
+app.use('/api/export', require(path.join(root, 'server/routes/export.js')));
 const srv = app.listen(0, async () => {
   try {
     const host = 'http://localhost:' + srv.address().port;
@@ -83,7 +84,7 @@ const srv = app.listen(0, async () => {
     const body = { name: 'Lodin', character_type: 'vampire', vampire: { ...R.blank('ventrue'), attrs: { ...R.blank('ventrue').attrs, strength: 2, wits: 3 }, abilities: { leadership: 4, firearms: 2 },
       backgrounds: { generation: 4 }, virtues: { conscience: 2, self_control: 4, courage: 3 }, sect: 'camarilla', nature: 'architect' } };
     let r = await j('POST', '/api/characters', body);
-    ok(r.s === 400 && /NPC/.test(r.b.error || ''), `a vampire player character is refused for now (${r.s})`);
+    ok(r.s === 201, `a stand-alone vampire player character (${r.s})`);
     r = await j('POST', '/api/characters', { ...body, is_npc: 1, npc_chronicle_id: chron.id });
     ok(r.s === 201 || r.s === 200, `a vampire NPC in a chronicle (${r.s})`);
     const id = r.b.id;
@@ -120,6 +121,63 @@ const srv = app.listen(0, async () => {
     sess = { userId: PL, role: 'user' };
     r = await j('GET', `/api/characters/${id}`);
     ok(r.s === 403 || r.s === 404, `a player can’t open the Storyteller’s vampire (${r.s})`);
+
+    // ── Players' vampires (phase 5) ──
+    const pcBody = { name: 'Annabelle', character_type: 'vampire', is_draft: 1, vampire: { ...R.blank('brujah'), sect: 'anarch' } };
+    r = await j('POST', '/api/characters', { ...pcBody, join_code: chron.join_code });
+    ok(r.s === 400 && /allow vampire player characters/.test(r.b.error || ''), `a chronicle refuses a vampire until its Storyteller allows them (${r.s})`);
+    sess = { userId: ST, role: 'user' };
+    r = await j('PUT', `/api/chronicles/${chron.id}`, { rules: { vampire: { allowVampires: 'yes' } } });
+    const stored = (await j('GET', `/api/chronicles/${chron.id}`)).b.rules;
+    ok(r.s === 200 && stored?.vampire?.allowVampires === false, 'the rule stores only a true boolean');
+    await j('PUT', `/api/chronicles/${chron.id}`, { rules: { vampire: { allowVampires: true } } });
+    sess = { userId: PL, role: 'user' };
+    r = await j('POST', '/api/characters', { ...pcBody, join_code: chron.join_code });
+    ok(r.s === 201 && r.b.chronicle_id === chron.id && r.b.is_draft === 1, `allowed, it joins as a draft (${r.s} ${r.b.error || ''})`);
+    const pcId = r.b.id;
+    let pv = r.b.vampire;
+    pv.disciplines = { celerity: 1, potence: 1, presence: 1 }; pv.backgrounds = { generation: 1, contacts: 2, resources: 2 };
+    pv.snapshot = JSON.parse(JSON.stringify(pv));
+    r = await j('PUT', `/api/characters/${pcId}`, { vampire: pv, is_draft: 0 });
+    ok(r.s === 200 && r.b.is_draft === 0 && r.b.vampire?.snapshot?.disciplines?.potence === 1, `finishing creation writes directly and keeps the snapshot (${r.s})`);
+    ok(!('xp_granted' in r.b.vampire), 'a player’s sheet grants itself no experience');
+    pv = r.b.vampire;
+    r = await j('PUT', `/api/characters/${pcId}`, { vampire: { ...pv, disciplines: { ...pv.disciplines, potence: 2 } } });
+    ok(r.s === 400 && /costs 5 experience.*earned 0/.test(r.b.error || ''), `raising a trait needs earned experience (${r.s} ${r.b.error || ''})`);
+    r = await j('POST', `/api/characters/${pcId}/xp/award`, { amount: 20 });
+    ok(r.s === 403, 'a player can’t award their own experience in a chronicle');
+    sess = { userId: ST, role: 'user' };
+    r = await j('POST', `/api/chronicles/${chron.id}/grant-xp`, { amount: 20, note: 'Session one', character_ids: [pcId] });
+    ok(r.s === 200 && db.prepare('SELECT xp_earned FROM characters WHERE id = ?').get(pcId).xp_earned === 20, `the Storyteller grants it (${r.s})`);
+    sess = { userId: PL, role: 'user' };
+    r = await j('PUT', `/api/characters/${pcId}`, { vampire: { ...pv, clan: 'toreador', backgrounds: { resources: 5 }, disciplines: { ...pv.disciplines, potence: 2 } } });
+    ok(r.s === 200 && r.b.pending_edit_queued, `in a chronicle the raise goes to the Storyteller (${r.s} ${r.b.error || ''})`);
+    const pe = db.prepare('SELECT char_snapshot FROM pending_edits WHERE character_id = ?').get(pcId);
+    const prop = JSON.parse(JSON.parse(pe.char_snapshot).vampire);
+    ok(prop.disciplines.potence === 2 && prop.clan === 'brujah' && prop.backgrounds.resources === 2, 'what it proposes keeps the clan and Backgrounds as created');
+    // Stand-alone: the owner keeps their own experience, and the sheet saves directly
+    r = await j('POST', '/api/characters', { ...pcBody, name: 'Solo' });
+    const solo = r.b.id; let sv = r.b.vampire; sv.snapshot = JSON.parse(JSON.stringify(sv));
+    r = await j('PUT', `/api/characters/${solo}`, { vampire: sv, is_draft: 0 }); sv = r.b.vampire;
+    r = await j('POST', `/api/characters/${solo}/xp/award`, { amount: 12 });
+    ok(r.s === 200 && r.b.xp_earned === 12, 'a stand-alone player adds their own experience');
+    r = await j('PUT', `/api/characters/${solo}`, { vampire: { ...sv, attrs: { ...sv.attrs, strength: 2 }, abilities: { brawl: 1 }, virtues: { ...sv.virtues, courage: 2 } } });
+    ok(r.s === 200 && r.b.strength === 2 && r.b.vampire.abilities.brawl === 1, `Strength 2 (4), a new Ability (3) and Courage 2 (2) fit 12 (${r.s} ${r.b.error || ''})`);
+    r = await j('PUT', `/api/characters/${solo}`, { vampire: { ...r.b.vampire, attrs: { ...r.b.vampire.attrs, dexterity: 2 } } });
+    ok(r.s === 400, 'one more Attribute dot (4) is more than earned');
+    r = await j('GET', '/api/characters/attention-summary');
+    ok((Array.isArray(r.b) ? r.b : []).some(x => x.id === solo && x.xp_remaining === 3), `the dashboard counts what is left to spend (${JSON.stringify(r.b)})`);
+    r = await fetch(host + `/api/export/pdf/${solo}`);
+    const pdf = Buffer.from(await r.arrayBuffer());
+    ok(r.status === 200 && /V20 Character Sheet/.test(r.headers.get('content-disposition') || '') && pdf.slice(0, 5).toString() === '%PDF-', `a V20 PDF sheet (${r.status}, ${pdf.length} bytes)`);
+    // The validator: the rule, and guided creation's freebies
+    const CV = require(path.join(root, 'public/js/validate-character.js'));
+    const over = { ...R.blank('brujah'), attrs: { ...R.blank('brujah').attrs, strength: 5, dexterity: 5, stamina: 5, charisma: 5, wits: 5 } };
+    let res = CV.validate({ character_type: 'vampire', vampire: over }, {}, { creation: true, chronicle: true });
+    ok(res.errors.some(e => e.code === 'vampire_barred') && res.errors.some(e => e.code === 'vampire_freebies'), 'barred where not allowed; freebies over in guided creation');
+    res = CV.validate({ character_type: 'vampire', vampire: { ...over, mode: 'free' } }, { vampire: { allowVampires: true }, allowFreeBuild: false }, { creation: true, chronicle: true });
+    ok(res.errors.length === 1 && res.errors[0].code === 'free_build_barred', 'Free Build has no budget, but a chronicle may bar it');
+    ok(CV.validate({ character_type: 'vampire', vampire: over }, {}, { creation: true }).errors.every(e => e.code !== 'vampire_barred'), 'stand-alone is never barred');
   } catch (e) { fails++; console.log('FAIL exception', e.stack); }
   finally {
     srv.close(); fs.rmSync(tmp, { recursive: true, force: true });
