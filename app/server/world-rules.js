@@ -137,7 +137,9 @@ function importChronicle(wid, cid, authorId) {
   for (const w of q('chronicle_custom_wonders')) push('wonder', null, { title: w.name, summary: w.description, stats: [['Background cost', w.level]] });
 
   const base = C.entries();
-  const bookTitle = new Map(base.list.filter(e => TYPES.includes(e.type)).map(e => [`${e.type}|${e.title.toLowerCase()}`, e.id]));
+  // A chronicle's house rules are Mage rules: a name shared with another line's entry (V20's Lucky) means the M20 one, listed first
+  const bookTitle = new Map();
+  for (const e of base.list) if (TYPES.includes(e.type) && e.line !== 'vampire') { const k = `${e.type}|${e.title.toLowerCase()}`; if (!bookTitle.has(k)) bookTitle.set(k, e.id); }
   const added = []; let merged = 0;
   const author = authorId || chron.user_id;
   db.transaction(() => {

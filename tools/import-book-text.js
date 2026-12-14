@@ -472,6 +472,13 @@ function extractEntries(entries, books, opts = {}) {
     const starts = startsByBook.get(f.key);
     const own = new Set(variantsOf(entry).map(v => norm(v).replace(/^the /, '')));
     const siblings = titleSets[entry.type];
+    // two headings stacked ("Fame" / "Generation" / Fame's text): what follows belongs to the first
+    let pj = f.start - 1;
+    while (pj >= 0 && (!book.lines[pj].t || book.lines[pj].hdr)) pj--;
+    if (pj >= 0 && starts.has(pj) && book.lines[pj].page === book.lines[f.start].page && book.lines[pj].t.length <= 60) {
+      const pn = norm(book.lines[pj].t.replace(/\s*\([^)]*\)\s*$/, '')).replace(/^the /, '');
+      if (siblings.has(pn) && !own.has(pn)) { stats.push({ e: entry, status: 'garbled-order' }); continue; }
+    }
     const extraPages = entry.type === 'faction' || entry.type === 'sphere' ? 3 : 1;
     const lastPage = Math.min(book.pages - 1, f.endPage + (f.toRange ? 0 : extraPages));
     const out = [];

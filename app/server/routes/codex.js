@@ -112,11 +112,13 @@ function runSearch(list, query) {
       if (!words.length) return 0;
       const title = e.title.toLowerCase(), aka = (e.aka || []).join(' ').toLowerCase();
       const body = `${e.summary} ${e.text} ${e.group || ''}`.toLowerCase();
+      const levels = (e.levels || []).map(l => l.label).join(' ').toLowerCase();   // a Discipline's powers, a Sphere's ranks
       let score = 0;
       for (const w of words) {
         if (title === w) score += 100;
         else if (title.startsWith(w)) score += 40;
         else if (title.includes(w) || aka.includes(w)) score += 20;
+        else if (levels.includes(w)) score += 10;
         else if (body.includes(w)) score += 3;
         else return -1;
       }
@@ -156,7 +158,8 @@ router.get('/search', (req, res) => {
 // Titles of the entries trait names on the sheet and in the creator can
 // link to: [id, title, type, line, aka[]]. Cached by the client per version.
 const LINKABLE = new Set(['attribute', 'ability', 'background', 'sphere', 'virtue', 'merit', 'flaw', 'archetype', 'essence',
-  'paradigm', 'practice', 'instrument', 'tenet', 'rote', 'wonder', 'numina', 'path', 'qlipha', 'heresy', 'origin', 'pact']);
+  'paradigm', 'practice', 'instrument', 'tenet', 'rote', 'wonder', 'numina', 'path', 'qlipha', 'heresy', 'origin', 'pact',
+  'clan', 'discipline', 'bloodpath', 'ritual', 'morality', 'sect', 'title', 'derangement', 'term']);
 let titlesCache = null;
 router.get('/titles', (req, res) => {
   try {
