@@ -2058,6 +2058,7 @@ const App = {
       if (id === 'free-edit' && FreeEdit.char?.id) state.charId = FreeEdit.char.id;
       if (id === 'advancement' && Advancement.char?.id) state.charId = Advancement.char.id;
       if (id === 'npc' && NpcUI.char?.id) state.charId = NpcUI.char.id;
+      if (id === 'vampire' && VampireUI.char?.id) state.charId = VampireUI.char.id;
       // Each page has its own URL (router.js); views inside #page-chronicle
       // rename this entry with Router.set() once they know what they show.
       const path = Router.pathFor(state) ?? location.pathname + location.search;
@@ -2228,6 +2229,7 @@ const App = {
         fetch(`/api/characters/${id}/storyteller-notes`).then(r => r.ok ? r.json() : []).catch(() => []),
       ]);
       if (char.character_type === 'statblock') { NpcUI.open(id, { char }); return; }   // an NPC stat block
+      if (char.character_type === 'vampire') { VampireUI.open(id, { char }); return; }   // a V20 vampire
       Sheet.sharedToken = null;
       Sheet.render(char, stNotes);
       Sheet.renderToolbar('owner');
@@ -2251,6 +2253,7 @@ const App = {
       const allEdits = (editsRes?.ok) ? await editsRes.json() : [];
       const pendingEdits = allEdits.filter(e => e.character_id === charId);
       if (char.character_type === 'statblock') { NpcUI.open(charId, { char, chronicleId, mayEdit: true }); return; }
+      if (char.character_type === 'vampire') { VampireUI.open(charId, { char, chronicleId, mayEdit: true }); return; }
       Sheet.sharedToken = null;
       Sheet.render(char, [], { mode: 'storyteller', chronicleId, pendingEdits });
       Sheet.renderToolbar('storyteller', { chronicleId });
@@ -2262,6 +2265,8 @@ const App = {
     this.currentCharId = id;
     try {
       const char = await API.get(id);
+      if (char.character_type === 'vampire') { VampireUI.open(id, { char, edit: true }); return; }
+      if (char.character_type === 'statblock') { NpcUI.open(id, { char, edit: true }); return; }
       // Always load chronicle rules if in a chronicle
       if (char.chronicle_id) {
         try {

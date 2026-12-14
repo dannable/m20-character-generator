@@ -109,15 +109,21 @@ const NpcUI = {
           <span class="npc-start-desc">Anyone or anything, in the books’ stat-block format: a beat cop, a Bygone, a familiar, a Paradox spirit. Start from one of the books’ templates or from scratch.</span>
           <span class="npc-start-src">Gods &amp; Monsters · M20 Appendix I</span>
         </button>
+        <button type="button" class="npc-start-card" data-npc-start="vampire">
+          <span class="npc-start-name">Vampire</span>
+          <span class="npc-start-desc">A full V20 vampire: Clan, Generation, Disciplines, Virtues, Humanity or a Path. Guided creation with freebies and experience, or Free Build.</span>
+          <span class="npc-start-src">V20 Core Rulebook</span>
+        </button>
         <button type="button" class="npc-start-card" data-npc-start="sheet">
-          <span class="npc-start-name">Full character sheet</span>
-          <span class="npc-start-desc">A complete sheet, like a player’s: a rival mage, a Sorcerer, one of the Fallen, a Mortal. Built in Free Build.</span>
+          <span class="npc-start-name">Mage sheet</span>
+          <span class="npc-start-desc">A complete M20 sheet, like a player’s: a rival mage, a Sorcerer, one of the Fallen, a Mortal. Built in Free Build.</span>
           <span class="npc-start-src">The character creator</span>
         </button>
       </div>`, null, 'Cancel', 'btn-secondary');
     $('#modal-confirm').onclick = () => App.closeModal();
     $$('#modal-body [data-npc-start]').forEach(b => b.addEventListener('click', () => {
       if (b.dataset.npcStart === 'sheet') App.showNpcDialog(ctx.chronicleId || null, ctx.chronicleName || '');
+      else if (b.dataset.npcStart === 'vampire') VampireUI.start(ctx);
       else this.pickCategory(ctx);
     }));
   },
@@ -256,6 +262,7 @@ const NpcUI = {
     const npcs = rows.filter(c => !c.npc_template), tpls = rows.filter(c => c.npc_template);
     const kindOf = c => c.character_type === 'statblock'
       ? `${this.cat(c.sb_category)?.name || 'Stat block'}${c.sb_template && this.template(c.sb_template) ? ' · from ' + this.template(c.sb_template).name : ''}`
+      : c.character_type === 'vampire' ? `Vampire${c.vp_clan ? ' · ' + c.vp_clan.replace(/-/g, ' ').replace(/\b\w/g, x => x.toUpperCase()) : ''}`
       : `Full sheet · ${Kinds.type(c.character_type).label}`;
     const list = (items, isTpl) => items.length ? `<div class="npc-lib-list">${items.map(c => `
       <div class="npc-lib-row" data-id="${c.id}">
@@ -321,7 +328,9 @@ const NpcUI = {
   async open(id, { edit = false, char = null, chronicleId = null, mayEdit = false } = {}) {
     let ch = char;
     try { [ch] = await Promise.all([ch ? Promise.resolve(ch) : API.get(id), this.data()]); } catch { toast('Could not load the NPC', 'error'); return; }
+    if (ch.character_type === 'vampire') return VampireUI.open(id, { edit, char, chronicleId, mayEdit });
     if (ch.character_type !== 'statblock') { App.viewCharacter(id); return; }
+    if (typeof ch.statblock === 'string') { try { ch.statblock = JSON.parse(ch.statblock); } catch { ch.statblock = null; } }
     if (mayEdit) ch._may_edit = true;
     this.fromChronicle = chronicleId || (ch.is_npc && !ch.npc_template && ch.chronicle_id) || null;
     this.char = ch;
@@ -552,10 +561,9 @@ const NpcUI = {
     } catch (e) { toast(e.body?.error || 'Could not save', 'error'); }
   },
 
-  remove() {
-    const ch = this.char;
+  remove(ch = this.char) {
     App.showModal(`Delete ${ch.name}?`, `<p>This NPC${ch.npc_template ? ' template' : ''} is deleted for good. Copies already in chronicles stay.</p>`, async () => {
-      try { await API.delete(ch.id); App.closeModal(); toast(`${ch.name} deleted`); this.showLibrary(); }
+      try { await API.delete(ch.id); App.closeModal(); toast(`${ch.name} deleted`); ch.chronicle_id && !ch.npc_template ? Chronicle.showDetail(ch.chronicle_id) : this.showLibrary(); }
       catch { toast('Could not delete it', 'error'); }
     }, 'Delete', 'btn-danger');
   },

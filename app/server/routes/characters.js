@@ -10,6 +10,7 @@ const { normalizeCharacterSorcerer } = Sorc;
 const { normalizeCharacterNephandi } = require('../nephandi');
 const { normalizeCharacterFreeBuild } = require('../freebuild');
 const { normalizeCharacterStatblock } = require('../statblock');
+const { normalizeCharacterVampire } = require('../vampire');
 const Rules = require('../validate');
 const Kinds = require('../../public/js/kinds');
 // Only the kinds the site knows how to build (a typo'd or future type would
@@ -21,7 +22,7 @@ const JSON_FIELDS = ['talents','skills','knowledges','backgrounds','spheres',
   'customArchetypes','custom_ability_names','health_track','merit_labels','resonance','rotes','xp_log',
   'creation_baselines','wonders','gear','weapons','virtues','numina',
   'rituals','artifacts',
-  'tenets','practice_ratings','practice_specialties','statblock'];
+  'tenets','practice_ratings','practice_specialties','statblock','vampire'];
 
 const ARRAY_JSON_FIELDS = new Set(['instruments','wonders','gear','weapons','rituals','artifacts']);
 
@@ -82,6 +83,8 @@ const EDITABLE_FIELDS = new Set([
   'build_mode','build_freebies',
   // NPC stat blocks (see server/statblock.js)
   'statblock','npc_template',
+  // V20 vampires (see server/vampire.js)
+  'vampire',
 ]);
 
 // ── Columns a plain POST / PUT may write ──────────────────────────────────────
@@ -203,7 +206,7 @@ function computeDiff(originalRow, proposed) {
 const SUMMARY_COLS = `characters.id, characters.user_id, characters.name, characters.player, characters.chronicle, characters.concept, characters.affiliation,
   characters.tradition, characters.essence, characters.character_type, characters.numina_style, characters.arete, characters.willpower, characters.willpower_spent, characters.quintessence, characters.paradox, characters.health_track, characters.is_draft, characters.is_npc, characters.npc_template,
   json_extract(characters.statblock, '$.category') AS sb_category, json_extract(characters.statblock, '$.model') AS sb_model,
-  json_extract(characters.statblock, '$.template') AS sb_template, characters.created_at, characters.updated_at, characters.chronicle_id`;
+  json_extract(characters.statblock, '$.template') AS sb_template, json_extract(characters.vampire, '$.clan') AS vp_clan, characters.created_at, characters.updated_at, characters.chronicle_id`;
 
 // Chronicle join columns & clause (used in list queries)
 const CHRON_COLS = `chr.name AS linked_chronicle_name, cu.username AS chronicle_storyteller, chr.next_session AS chronicle_next_session, chr.allow_bg_xp AS chronicle_allow_bg_xp`;
@@ -418,7 +421,7 @@ router.post('/', (req, res) => {
       joinChronicleId = cid;
       bodyRest.is_npc = 1;   // so the rules check sees it (NPCs are exempt from allowFreeBuild)
     }
-    const sbError = normalizeCharacterStatblock(bodyRest, null, { isNpc });
+    const sbError = normalizeCharacterStatblock(bodyRest, null, { isNpc }) || normalizeCharacterVampire(bodyRest, null, { isNpc });
     if (sbError) return res.status(400).json({ error: sbError });
     // Free Build is exempt from budgets and caps but NOT from the Chronicle's
     // admission rules — validate-character.js draws that line, so the check
@@ -476,7 +479,7 @@ router.put('/:id', (req, res) => {
     normalizeCharacterSorcerer(rest, existing);
     normalizeCharacterNephandi(rest, existing);
     normalizeCharacterFreeBuild(rest);
-    const sbError = normalizeCharacterStatblock(rest, existing);
+    const sbError = normalizeCharacterStatblock(rest, existing) || normalizeCharacterVampire(rest, existing);
     if (sbError) return res.status(400).json({ error: sbError });
     const willBeDraft = rest.is_draft !== undefined ? !!rest.is_draft : !!existing.is_draft;
     const mergedRow = { ...parseCharacter(existing), ...rest };
@@ -605,7 +608,7 @@ router.post('/:id/edit-request', (req, res) => {
     normalizeCharacterSorcerer(proposed, existing);
     normalizeCharacterNephandi(proposed, existing);
     normalizeCharacterFreeBuild(proposed);
-    const sbError = normalizeCharacterStatblock(proposed, existing);
+    const sbError = normalizeCharacterStatblock(proposed, existing) || normalizeCharacterVampire(proposed, existing);
     if (sbError) return res.status(400).json({ error: sbError });
     const mergedProposed = { ...parseCharacter(existing), ...proposed };
     const check = Rules.check(mergedProposed, existing.chronicle_id, { creation: false });

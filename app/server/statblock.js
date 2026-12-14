@@ -132,7 +132,8 @@ function normalizeCharacterStatblock(c, existing, { isNpc } = {}) {
   if (!c || typeof c !== 'object') return null;
   const type = c.character_type !== undefined ? c.character_type : existing?.character_type;
   if (type !== TYPE) {
-    if (c.statblock !== undefined) delete c.statblock;
+    if (existing?.character_type === TYPE) c.statblock = null;   // no longer a stat block
+    else if (c.statblock !== undefined) delete c.statblock;
     if (c.npc_template !== undefined) delete c.npc_template;
     return null;
   }
