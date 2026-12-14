@@ -8734,6 +8734,7 @@ const Creator = {
 
   init(opts = {}) {
     this._bindOnce();
+    this._newSession();
     this._baseline = null; this._missingFor = null; this._restoreOffer = null;
     this.step = 0;
     this.charType = this._charTypeOf(opts.charType);
@@ -8813,6 +8814,7 @@ const Creator = {
 
   loadCharacter(char) {
     this._bindOnce();
+    this._newSession();
     this._baseline = null; this._missingFor = null; this._restoreOffer = null;
     this.step = 0;
     this.charType = this._charTypeOf(char.character_type);
@@ -9002,7 +9004,8 @@ const Creator = {
     if (this._missingFor !== this.step) this._missingFor = null;
     this._renderAlerts();
     if (wasClean) this._baseline = this._snap();
-    else this._autosave();
+    else { this._autosave(); this._scheduleServerSave(400); }
+    this._renderSaveStatus();
   },
 
   updateNav() {
@@ -9018,12 +9021,16 @@ const Creator = {
     next.disabled = onLast && !complete;
     next.title = next.disabled ? 'Finish the steps listed at the top of this page first' : '';
     if (save) {
-      // On the last step Next already finalizes, so this stays Save Draft there.
+      // Drafts save themselves (see _scheduleServerSave), so this button is
+      // only Finalize: shown once every step is done, before the last step
+      // (where Next already finalizes).
       const fin = complete && !onLast;
-      save.textContent = fin ? 'Finalize' : 'Save Draft';
-      save.className   = fin ? 'btn-secondary' : 'btn-ghost';
-      save.onclick     = fin ? () => this.showFinalizeModal() : () => this.saveDraft();
+      save.hidden = !fin;
+      save.textContent = 'Finalize';
+      save.className = 'btn-secondary';
+      save.onclick = () => this.showFinalizeModal();
     }
+    this._renderSaveStatus();
   },
 
   // Returns array of outstanding requirement strings for a given step index
@@ -9217,7 +9224,7 @@ const Creator = {
       parts.push(missing.length ? `
         <div class="cr-missing cr-finalize-list" role="region" aria-labelledby="cr-fin-title">
           <h3 class="cr-missing-title" id="cr-fin-title">Before you can finalize</h3>
-          <p class="cr-missing-sub">Finalizing locks in creation. Finish these first, or save a draft and come back.</p>
+          <p class="cr-missing-sub">Finalizing locks in creation. Finish these first, or come back later: the draft is saved as you go.</p>
           ${missing.map(m => `
             <div class="cr-missing-group">
               <button type="button" class="cr-missing-goto" data-goto-step="${m.step}">Step ${this._roman(m.step + 1)} · ${m.label}</button>
@@ -9232,7 +9239,7 @@ const Creator = {
         <div class="cr-missing" role="region" aria-labelledby="cr-missing-title" tabindex="-1">
           <h3 class="cr-missing-title" id="cr-missing-title">Step ${n} isn't finished</h3>
           <ul class="cr-missing-list">${issues.map(i => `<li>${escHtml(i)}</li>`).join('')}</ul>
-          <p class="cr-missing-sub">You can carry on and come back later; drafts save as they are.</p>
+          <p class="cr-missing-sub">You can carry on and come back later; the draft is saved as it is.</p>
           <div class="cr-missing-actions">
             <button type="button" class="btn-primary cr-missing-continue">Continue anyway →</button>
             <button type="button" class="btn-ghost cr-missing-dismiss">Keep editing</button>
@@ -9374,7 +9381,8 @@ const Creator = {
     this.renderStep();
     this.updateFreebieDisplay();
     this._autosave();
-    toast('Unsaved changes restored. Save a draft to keep them.');
+    this._scheduleServerSave(400);
+    toast('Unsaved changes restored.');
   },
   _discardRestore() {
     this._restoreOffer = null;
@@ -9387,6 +9395,9 @@ const Creator = {
   guardLeave(proceed) {
     if (this._leaving || !document.getElementById('page-creator')?.classList.contains('active') || !this.isDirty()) return false;
     this._autosave();
+    // A draft that can save itself does so on the way out; the local copy
+    // stays until the server has it, and a refusal is reported by toast.
+    if (this._canServerSave() && !this._finalizing) { this._serverSave({ leaving: true }); return false; }
     // A browser Back has already moved the URL: put the creator's entry back
     // so "Stay" leaves the address bar where the user still is.
     if (App._popping) {
@@ -9428,6 +9439,7 @@ const Creator = {
       t = setTimeout(() => {
         if (!page.classList.contains('active')) return;
         this._autosave();
+        this._scheduleServerSave();
         this.updateNav();
         this.updateSidebar();
         if (this._missingFor === this.step || this.step === this._steps().length - 1) this._renderAlerts();
@@ -9998,11 +10010,81 @@ const Creator = {
     return fallback;
   },
 
+  /* ── Saving as you go ──────────────────────────────────────────────────
+     A draft saves itself to the server a moment after each change (and on a
+     step change or leaving), the standard for every builder. A brand-new
+     character waits for a name before its first save, so opening the creator
+     and wandering off leaves nothing behind; until then (and whenever the
+     server can't be reached) the local copy above is the safety net. */
+  SAVE_DELAY: 1200,
+  _newSession() {
+    this._session = (this._session || 0) + 1;
+    clearTimeout(this._srvTimer);
+    this._saving = null; this._saveAgain = false; this._saveState = ''; this._saveError = '';
+    this._finalizing = false; this._autoToasted = false;
+  },
+  _canServerSave() { return !!this.char && (!!this.editId || !!String(this.char.name || '').trim()); },
+  _scheduleServerSave(delay = this.SAVE_DELAY) {
+    clearTimeout(this._srvTimer);
+    if (!this.char || this._finalizing || this._baseline == null) return;
+    if (this.isDirty() && this._canServerSave()) {
+      const session = this._session;
+      this._srvTimer = setTimeout(() => { if (session === this._session) this._serverSave(); }, delay);
+    }
+    this._renderSaveStatus();
+  },
+  // One save at a time; changes made while one is out go in the next.
+  async _serverSave(opts = {}) {
+    clearTimeout(this._srvTimer);
+    if (this._saving) { this._saveAgain = true; return this._saving; }
+    if (!this.isDirty() || this._finalizing || !this._canServerSave()) return true;
+    const session = this._session;
+    this._saveState = 'saving'; this._renderSaveStatus();
+    this._saving = this.saveDraft({ auto: true, leaving: !!opts.leaving });
+    const ok = await this._saving;
+    if (session !== this._session) return ok;
+    this._saving = null;
+    this._saveState = ok ? 'saved' : 'error';
+    this._renderSaveStatus();
+    if (this._saveAgain) { this._saveAgain = false; if (ok && this.isDirty()) return this._serverSave(); }
+    return ok;
+  },
+  // Wait for whatever is out, then save anything left (Finalize, leaving).
+  async flushSave() {
+    clearTimeout(this._srvTimer);
+    if (this._saving) await this._saving;
+    return this.isDirty() ? this._serverSave() : true;
+  },
+  _renderSaveStatus() {
+    const el = document.getElementById('cr-save-status');
+    if (!el || !this.char) return;
+    const dirty = this.isDirty();
+    let html = '', cls = '';
+    if (this._saveState === 'saving') html = 'Saving…';
+    else if (this._saveState === 'error' && dirty) {
+      cls = 'cr-save-err';
+      html = `<button type="button" class="btn-ghost btn-sm cr-save-retry" title="${escHtml(this._saveError || 'The server refused it')}">Not saved · Retry</button>`;
+    } else if (dirty && !this._canServerSave()) html = 'Saves once named';
+    else if (dirty) html = 'Unsaved changes';
+    else if (this.editId) html = '<span aria-hidden="true">✓</span> Draft saved';
+    if (el._html === html + cls) return;
+    el._html = html + cls;
+    el.className = `cr-save-status ${cls}`.trim();
+    el.innerHTML = html;
+    el.querySelector('.cr-save-retry')?.addEventListener('click', () => this.saveDraft().then(ok => {
+      this._saveState = ok ? 'saved' : 'error'; this._renderSaveStatus();
+    }));
+  },
+
   // A draft may be saved incomplete, even without a name: the server needs one,
   // so a blank name is stored as UNNAMED (and shown blank again on load).
-  // Returns true when saved.
-  async saveDraft() {
+  // `auto` (saving as you go): no toasts unless it fails while leaving, and the
+  // rules panel waits for an explicit save. Returns true when saved.
+  async saveDraft(opts = {}) {
+    const auto = !!opts.auto, session = this._session;
     this.char.is_draft = 1;
+    const sent = this._snap();
+    const key = this._autosaveKey(), wasNew = !this.editId;
     const base = ('_join_code' in this.char)
       ? { ...this.char, join_code: this.char._join_code }
       : { ...this.char };
@@ -10012,18 +10094,37 @@ const Creator = {
       let saved;
       if (this.editId) {
         saved = await API.update(this.editId, payload);
-        toast('Draft saved.');
+        if (!auto) toast('Draft saved.');
       } else {
         saved = await API.create(payload);
+        if (!auto) toast('Draft saved as new character.');
+      }
+      if (session !== this._session) {   // the creator has moved on to another character
+        try { localStorage.removeItem(key); } catch {}
+        return true;
+      }
+      if (wasNew) {
         this.editId = saved.id;
         App.currentCharId = saved.id;
-        toast('Draft saved as new character.');
+        // The address now names the draft, so a reload reopens it
+        if (document.getElementById('page-creator')?.classList.contains('active')) {
+          const st = { page: 'creator', charId: saved.id, step: this.step };
+          history.replaceState(st, '', (typeof Router !== 'undefined' && Router.pathFor?.(st)) || location.pathname);
+        }
+        if (auto && !this._autoToasted) { this._autoToasted = true; toast('Draft saved. From here on it saves as you go.'); }
       }
-      this._markClean();
-      RulesUI.afterSave(saved, this);
+      // Only what was sent counts as saved: edits made meanwhile stay dirty
+      this._baseline = sent;
+      this._saveError = '';
+      if (this.isDirty()) this._autosave(); else this._clearAutosave();
+      if (wasNew) try { localStorage.removeItem(key); } catch {}
+      if (!auto) RulesUI.afterSave(saved, this);
       return true;
     } catch (err) {
-      if (!RulesUI.onRejected(err, this)) toast(`Draft not saved: ${this._serverError(err, 'the server refused it.')}`, 'error');
+      const msg = this._serverError(err, 'the server refused it.');
+      if (session === this._session) this._saveError = msg;
+      if (!auto) { if (!RulesUI.onRejected(err, this)) toast(`Draft not saved: ${msg}`, 'error'); }
+      else if (opts.leaving) toast(`Draft not saved: ${msg} A copy stays on this device.`, 'error');
       return false;
     }
   },
@@ -10043,6 +10144,10 @@ const Creator = {
   // Returns { ok } on success, { handled } when the rules panel already
   // explained a refusal, or { error } with the server's message.
   async saveCharacter(opts = {}) {
+    // A draft save still out would land after this and undo the finalize
+    this._finalizing = true;
+    clearTimeout(this._srvTimer);
+    if (this._saving) await this._saving;
     this.char.is_draft = 0;
     // Persist the creation baselines so that future XP spending doesn't
     // retroactively inflate the freebie calculation. Once locked, the
@@ -10076,6 +10181,7 @@ const Creator = {
       return { ok: true };
     } catch (err) {
       this.char.is_draft = 1;
+      this._finalizing = false;
       if (RulesUI.onRejected(err, this)) return { handled: true };
       const error = this._serverError(err, 'The server refused to finalize this character.');
       if (!opts.quiet) toast(`Not finalized: ${error}`, 'error');
