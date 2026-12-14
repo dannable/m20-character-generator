@@ -76,6 +76,8 @@
 
   /* Labels, trait names, chips and badges: book small caps, not Cinzel */
   --font-label: 'Crimson Text', 'EB Garamond', Georgia, serif;
+  /* Trait names in the creator and the "?" summaries: a plain, readable sans */
+  --font-read: 'Source Sans 3', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
   --radius-pill: 999px;
   --z-raised: 10; --z-sticky: 100; --z-header: 200; --z-drawer: 300; --z-modal: 500; --z-toast: 700; --z-egg: 900;
 }
@@ -13067,3 +13069,18 @@ html.codex-overlay body { overflow: hidden; }
 .web-more .web-menu { left: auto; right: 0; }
 .web-menu .web-ctx-danger { color: var(--danger); }
 .web-zoom .web-zoom-fit { font-size: .72rem; padding-left: .35rem; padding-right: .35rem; }
+
+/* ─── Readable trait names and "?" summaries (2026-12-13) ───────────────
+   Small-caps Crimson was hard to read at these sizes, and the summaries
+   inherited the small caps from the name beside them. */
+.attr-name, .mf-card-name, .bg-item-name, .fb-row-label > span:first-child {
+  font-family: var(--font-read); font-variant-caps: normal; letter-spacing: 0; font-weight: 600;
+}
+.info-tip::after {
+  font-family: var(--font-read); font-variant-caps: normal; text-transform: none; letter-spacing: normal;
+  font-weight: 400; font-style: normal; font-size: 0.78rem; line-height: 1.45; text-align: left;
+}
+/* A badge whose trait has an encyclopedia entry: a click opens it */
+.info-tip.has-entry { cursor: pointer; }
+.info-tip.has-entry::after { content: attr(data-tip) "\A\A" "Click to read the full entry."; white-space: pre-line; }
+
