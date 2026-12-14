@@ -88,8 +88,20 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       ok(!!target, `${label}: merits have entries to open (${target})`);
       if (target) {
         const before = await p.$$eval('#fb-merits .mf-card.mf-active', cs => cs.length);
-        await p.locator('#tip-under-test').scrollIntoViewIfNeeded();
-        if (label === 'mobile') { await p.tap('#tip-under-test'); await p.waitForTimeout(150); await p.tap('#tip-under-test'); } else await p.click('#tip-under-test');
+        // to mid-screen: at the top edge a sticky category header covers it
+        await p.waitForTimeout(600);   // let the step change's smooth scroll finish first
+        await p.waitForFunction(() => {
+          const t = document.getElementById('tip-under-test'); let r = t.getBoundingClientRect();
+          if (r.top > 120 && r.bottom < innerHeight - 120) return true;
+          window.scrollTo({ top: scrollY + r.top - innerHeight / 2, behavior: 'instant' });
+          r = t.getBoundingClientRect(); return r.top > 120 && r.bottom < innerHeight - 120;
+        }, null, { timeout: 8000, polling: 200 });
+        if (label === 'mobile') {
+          // Tap where it is on screen (Playwright's own tap re-scrolls it under the fixed header)
+          const at = await p.evaluate(() => { const r = document.getElementById('tip-under-test').getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2; return { x, y, top: document.elementFromPoint(x, y)?.id, what: document.elementFromPoint(x, y)?.className }; });
+          ok(at.top === 'tip-under-test', `${label}: the merit’s “?” isn’t covered on screen (${at.top || at.what || 'nothing'} on top)`);
+          await p.touchscreen.tap(at.x, at.y); await p.waitForTimeout(200); await p.touchscreen.tap(at.x, at.y);
+        } else await p.click('#tip-under-test');
         await p.waitForSelector('.codex-panel:not([hidden]) .codex-entry-title', { timeout: 8000 });
         ok((await p.textContent('.codex-entry-title')).toLowerCase().includes(target.toLowerCase()), `${label}: clicking a merit’s “?” opens its entry`);
         ok((await p.$$eval('#fb-merits .mf-card.mf-active', cs => cs.length)) === before, `${label}: …without taking the merit`);
