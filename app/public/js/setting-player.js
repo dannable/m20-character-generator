@@ -459,8 +459,7 @@ const SettingPlayer = {
     if (!m) return;
     const d = this._d;
     const guess = m.line === 'mage' ? 'awakened' : 'mortal';
-    const KINDS = [['awakened', 'Awakened', 'Spheres, Arete, Resonance'], ['mortal', 'Mortal', 'Virtues, Humanity, Numina'],
-      ['sorcerer', 'Sorcerer', 'Linear Paths and rituals'], ['nephandi', 'The Fallen', 'An Awakened Nephandus']];
+    const KINDS = Kinds.paths().map(p => [p.id, p.label, p.hint]);
     SettingUI._modal(`A full sheet for ${m.name}`, `
       <p class="setting-hint">Built in Free Build: no point pools, no caps, no rules checks. The sheet is yours to edit${d.personal ? '' : ', and the Storyteller’s'};
         other players never see its numbers.</p>

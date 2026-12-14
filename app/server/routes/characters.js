@@ -10,6 +10,10 @@ const { normalizeCharacterSorcerer } = Sorc;
 const { normalizeCharacterNephandi } = require('../nephandi');
 const { normalizeCharacterFreeBuild } = require('../freebuild');
 const Rules = require('../validate');
+const Kinds = require('../../public/js/kinds');
+// Only the kinds the site knows how to build (a typo'd or future type would
+// otherwise be stored, then read back as a mage everywhere)
+const badType = t => t !== undefined && t !== null && t !== '' && !Kinds.isType(t);
 
 const JSON_FIELDS = ['talents','skills','knowledges','backgrounds','spheres',
   'instruments','freebie_spent','attr_priority','ability_priority','merits','flaws','specialties',
@@ -367,6 +371,7 @@ function bgPlaceholders(id) {
 router.post('/', (req, res) => {
   try {
     if (!req.body.name || !req.body.name.trim()) return res.status(400).json({ error: 'Character name is required' });
+    if (badType(req.body.character_type)) return res.status(400).json({ error: 'Unknown kind of character' });
     const { join_code, chronicle_id: _cid, _join_code: _jc, override: _ov,
             is_npc: wantsNpc, npc_chronicle_id: npcChronicleId, npc_for: npcFor, ...bodyRest } = req.body;
     normalizeCharacterFocus(bodyRest, null);
@@ -453,6 +458,8 @@ router.put('/:id', (req, res) => {
       }
     }
 
+    // Refuse a change TO an unknown kind (an odd old value is left alone, so it can't block edits)
+    if (rest.character_type !== existing.character_type && badType(rest.character_type)) return res.status(400).json({ error: 'Unknown kind of character' });
     normalizeCharacterFocus(rest, existing);
     normalizeCharacterSorcerer(rest, existing);
     normalizeCharacterNephandi(rest, existing);

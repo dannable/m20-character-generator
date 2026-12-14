@@ -14,12 +14,12 @@
 (function (root, factory) {
   if (typeof module !== 'undefined' && module.exports) {
     const path = require('path');
-    module.exports = factory(require(path.join(__dirname, 'data.js')), require(path.join(__dirname, 'data-prism.js')), require(path.join(__dirname, 'data-sorcerer.js')), require(path.join(__dirname, 'data-fallen.js')));
+    module.exports = factory(require(path.join(__dirname, 'data.js')), require(path.join(__dirname, 'data-prism.js')), require(path.join(__dirname, 'data-sorcerer.js')), require(path.join(__dirname, 'data-fallen.js')), require(path.join(__dirname, 'kinds.js')));
   } else {
     // M20 / PRISM / SORCERER / FALLEN are top-level consts from the data files (shared script scope, not window properties)
-    root.CharValidator = factory(M20, PRISM, typeof SORCERER !== 'undefined' ? SORCERER : null, typeof FALLEN !== 'undefined' ? FALLEN : null);
+    root.CharValidator = factory(M20, PRISM, typeof SORCERER !== 'undefined' ? SORCERER : null, typeof FALLEN !== 'undefined' ? FALLEN : null, root.Kinds);
   }
-})(typeof self !== 'undefined' ? self : this, function (M20, PRISM, SORCERER, FALLEN) {
+})(typeof self !== 'undefined' ? self : this, function (M20, PRISM, SORCERER, FALLEN, Kinds) {
   'use strict';
 
   const ABILITY_NAME = {};
@@ -42,7 +42,7 @@
 
   function factionChecks(c, rules, out) {
     const norm = normalizeAllowedFactions(rules.allowedFactions);
-    if (!norm || c.character_type === 'mortal' || c.character_type === 'sorcerer') return;
+    if (!norm || !Kinds.has(c.character_type, 'faction')) return;
     const aff = c.affiliation || '';
     if (aff && !(aff in norm)) {
       out.errors.push({ code: 'faction', field: 'affiliation', step: 0, message: `${FACTION_LABEL[aff] || aff} is not allowed in this Chronicle` });
@@ -177,7 +177,7 @@
   function factionSpecialty(c) { return c.tradition ? (PRISM.SPECIALTIES.find(s => s.faction === c.tradition) || null) : null; }
 
   function prismChecks(c, rules, out) {
-    if (c.character_type === 'mortal' || c.character_type === 'sorcerer') return;
+    if (!Kinds.has(c.character_type, 'prism')) return;
     const mode = c.focus_mode === 'prism' ? 'prism' : 'core';
     const forced = rules.focusMode === 'core' || rules.focusMode === 'prism' ? rules.focusMode : null;
     if (forced && forced !== mode) out.errors.push({ code: 'focus_mode', field: 'focus_mode', step: 0, message: `This Chronicle requires the ${forced === 'prism' ? 'Prism of Focus' : 'M20 Core'} focus system` });

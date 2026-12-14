@@ -46,7 +46,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     // A player joins with a mage
     const pl = await page({ width: 1280, height: 900 }, 'player');
     await pl.goto(base + '/'); await pl.api('POST', '/api/auth/signup', { username: 'pat', email: 'p@example.test', password: 'pw-player-1' });
-    const ch = (await pl.api('POST', '/api/characters', { name: 'Pat', character_type: 'mage' })).b;
+    const ch = (await pl.api('POST', '/api/characters', { name: 'Pat', character_type: 'awakened' })).b;
     const full = (await pl.api('GET', `/api/characters/${ch.id}`)).b;
     ok((await pl.api('PUT', `/api/characters/${ch.id}`, { ...full, join_code: c.join_code })).s < 300, 'a player’s mage joins');
 

@@ -2290,12 +2290,7 @@ const App = {
   },
 
   // The kinds a chronicle doesn't allow
-  _kindAllowed(kind, rules) {
-    if (!rules) return true;
-    if (kind === 'sorcerer') return rules.sorcerer?.allowSorcerers !== false;
-    if (kind === 'nephandi') return rules.nephandi?.allowNephandi !== false;
-    return true;
-  },
+  _kindAllowed(kind, rules) { return Kinds.allowed(kind, rules); },
 
   _charTypeStage(stage) {
     const page = $('#page-char-type'); if (!page) return;
@@ -2363,11 +2358,11 @@ const App = {
     document.querySelectorAll('#page-char-type .char-type-card').forEach(card => {
       card.onclick = () => {
         const t = card.dataset.charType;
-        if (t !== 'mortal' && t !== 'awakened' && t !== 'sorcerer' && t !== 'nephandi') return;
+        if (!Kinds.isPath(t)) return;
         // The Fallen path is gated behind a one-time acknowledgement of the
         // book's own content warnings. That comes first: no point asking how
         // to build something they may decide not to build at all.
-        if (t === 'nephandi' && !this.currentUser?.nephandi_ack) {
+        if (Kinds.path(t).gate === 'nephandi' && !this.currentUser?.nephandi_ack) {
           this.showNephandiGate(() => this.showBuildModeDialog(t));
           return;
         }
@@ -2380,8 +2375,8 @@ const App = {
   // 'awakened' character whose affiliation is 'Nephandi'. See server/nephandi.js.
   newCharacterOfType(charType) {
     this.currentCharId = null;
-    if (charType === 'nephandi') Creator.init({ charType: 'awakened', affiliation: 'Nephandi' });
-    else Creator.init({ charType });
+    const p = Kinds.path(charType) || Kinds.path(Kinds.DEFAULT_TYPE);
+    Creator.init({ charType: p.type, ...p.seed });
     if (this._newFor) Creator.joinAtStart(this._newFor);
     this.showPage('creator');
   },
@@ -2393,9 +2388,8 @@ const App = {
   showBuildModeDialog(kind) {
     // A chronicle that doesn't allow Free Build: straight to the guided creator
     if (this._newFor?.chron.rules?.allowFreeBuild === false) { this.newCharacterOfType(kind); return; }
-    const LABEL = { awakened: 'an Awakened mage', nephandi: 'one of the Fallen', mortal: 'a Mortal', sorcerer: 'a Sorcerer' };
     this.showModal('How will you build them?', `
-      <p class="settings-hint" style="margin-bottom:1rem">Creating ${escHtml(LABEL[kind] || 'a character')}.</p>
+      <p class="settings-hint" style="margin-bottom:1rem">Creating ${escHtml(Kinds.path(kind)?.article || 'a character')}.</p>
       <div class="build-mode-grid">
         <button type="button" class="build-mode-card selected" data-build-mode="guided">
           <div class="build-mode-name">Guided</div>
@@ -2446,12 +2440,7 @@ const App = {
   // bartender who needs Resources 5 would be a strange way to run a game. They
   // are exempt from the Chronicle's own allowFreeBuild rule for the same reason.
   showNpcDialog(chronicleId, chronicleName) {
-    const KINDS = [
-      ['awakened', 'Awakened', 'Spheres, Arete, Resonance'],
-      ['nephandi', 'The Fallen', 'An Awakened Nephandus'],
-      ['mortal',   'Mortal',    'Virtues, Humanity, Numina'],
-      ['sorcerer', 'Sorcerer',  'Linear Paths and rituals'],
-    ];
+    const KINDS = Kinds.paths().map(p => [p.id, p.label, p.hint]);
     this.showModal('Create an NPC', `
       <p class="settings-hint" style="margin-bottom:1rem">
         For <strong>${escHtml(chronicleName || 'this Chronicle')}</strong>. NPCs are built in
@@ -2494,10 +2483,10 @@ const App = {
     const freebies = $('#fbuild-freebies') ? $('#fbuild-freebies').checked : opts.freebies !== false;
     if (!name) { toast('Give them a name first.', 'error'); return; }
 
-    const charType = kind === 'nephandi' ? 'awakened' : kind;
-    const char = Creator.defaultChar(charType);
+    const path = Kinds.path(kind) || Kinds.path(Kinds.DEFAULT_TYPE);
+    const char = Creator.defaultChar(path.type);
     char.name = name;
-    if (kind === 'nephandi') char.affiliation = 'Nephandi';
+    Object.assign(char, path.seed);
     char.build_mode = 'free';
     char.build_freebies = freebies ? 1 : 0;
     char.is_draft = 0;          // Free Build skips the creator, so it is never a draft
@@ -8647,16 +8636,12 @@ const Creator = {
   _roman(n) { return ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][n - 1] || String(n); },
 
   // Active step list for the current charType. Use everywhere instead of STEPS_*.
-  _steps() {
-    if (this.charType === 'mortal')   return this.STEPS_MORTAL;
-    if (this.charType === 'sorcerer') return this.STEPS_SORCERER;
-    return this.STEPS_AWAKENED;
-  },
+  _steps() { return this[Kinds.type(this.charType).steps]; },
   // Mortal and Sorcerer share the HH II-style Attribute/Ability steps; the pools differ.
   _mortalLike()     { return this.charType === 'mortal' || this.charType === 'sorcerer'; },
   _mortalCreation() { return this.charType === 'sorcerer' ? SORCERER.CREATION : M20.CREATION_MORTAL; },
   _mortalCosts()    { return this.charType === 'sorcerer' ? SORCERER.FREEBIE_COSTS : M20.FREEBIE_COSTS_MORTAL; },
-  _charTypeOf(t)    { return (t === 'mortal' || t === 'sorcerer') ? t : 'awakened'; },
+  _charTypeOf(t)    { return Kinds.typeOf(t); },
   // The Fallen are a fourth affiliation, not a fourth charType, so this reads the
   // working character rather than this.charType — which keeps re-editing a saved
   // Nephandus working, since `affiliation` round-trips through the server.
@@ -8793,10 +8778,7 @@ const Creator = {
     }
     // Update the sidebar ref tag too
     const ref = document.querySelector('.creator-sidebar .sidebar-ref');
-    if (ref) ref.textContent = this.charType === 'mortal' ? 'Hunters Hunted II p. 35'
-      : this.charType === 'sorcerer' ? 'M20 Sorcerer p. 103–105'
-      : this._isNephandi() ? 'M20 p. 254–260 · Book of the Fallen pp. 55–60, 115–150'
-      : 'M20 p. 254–260';
+    if (ref) ref.textContent = Kinds.path(this._isNephandi() ? 'nephandi' : this.charType).ref;
     // The step-list click handler is bound globally on DOMContentLoaded and uses
     // event delegation on the <ol>, so it still works after this innerHTML swap.
   },
