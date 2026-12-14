@@ -10484,7 +10484,7 @@ const Creator = {
       return `
       <div class="attr-block">
         <div class="attr-block-header">
-          <span class="attr-block-title">${cat} Attributes</span>
+          <span class="attr-block-title">${cat}</span>
           <span class="attr-block-points">
             <span class="pts">${displayRem}</span> / ${totalExtra} pts remaining
             ${overBy > 0 ? `<span class="pts-freebie">+${overBy} via freebies</span>` : ''}
@@ -11272,7 +11272,7 @@ const Creator = {
       return `
       <div class="fb-group">
         <div class="fb-group-header">
-          <span class="fb-group-label">${g.label} Attributes</span>
+          <span class="fb-group-label">${g.label}</span>
           <span class="fb-group-alloc">${alloc} creation pts · over-allocation costs 5 freebies/dot${attrBonus.length ? ` · <span class="cb-grant">${attrBonus.join(', ')} (free)</span>` : ''}</span>
         </div>
         ${rows}
@@ -12181,7 +12181,7 @@ const Creator = {
       }).join('');
       return `<div class="fb-group">
         <div class="fb-group-header">
-          <span class="fb-group-label">${g.label} Attributes</span>
+          <span class="fb-group-label">${g.label}</span>
         </div>
         ${rows}
       </div>`;
