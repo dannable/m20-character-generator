@@ -1,0 +1,117 @@
+// V20 vampires (NPC-VAMPIRE-PLAN-2026-12-14, phase 4): a character_type
+// 'vampire' row keeps its traits in the `vampire` JSON column (see
+// js/vampire-rules.js for the shape). The server keeps only what the V20
+// catalogue knows, clamps ratings, and mirrors Attributes, Abilities,
+// Backgrounds, Virtues, Humanity and Willpower into the shared columns so dice
+// rolls and initiative read them like anyone else's.
+//
+// For now a vampire is an NPC (phase 5 opens them to players).
+'use strict';
+const Kinds = require('../public/js/kinds.js');
+const V20 = require('../public/js/data-vampire.js');
+const Rules = require('../public/js/vampire-rules.js');
+
+const TYPE = 'vampire';
+const ids = list => new Set((list || []).map(x => x.id));
+const CLANS = ids(V20.CLANS), SECTS = ids(V20.SECTS), ABIL = ids(V20.ABILITIES), DISC = ids(V20.DISCIPLINES),
+  BGS = ids(V20.BACKGROUNDS), MF = new Map((V20.MERITS_FLAWS || []).map(m => [m.id, m])), PATHS = ids(V20.PATHS),
+  ARCH = ids(V20.ARCHETYPES);
+const MAGIC = new Map((V20.BLOOD_MAGIC || []).map(b => [b.id, { paths: ids(b.paths), rituals: ids(b.rituals) }]));
+const VIRTUES = ['conscience', 'conviction', 'self_control', 'instinct', 'courage'];
+const AGES = new Set(Rules.ages().map(a => a.id));
+
+const str = (s, max = 200) => (typeof s === 'string' ? s.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max) : '');
+const rating = (x, max = 10) => { const v = Math.round(Number(x)); return Number.isFinite(v) ? Math.max(0, Math.min(max, v)) : 0; };
+// { known id: rating } with unknown ids dropped
+function ratings(o, known, max = 10, keepZero = false) {
+  const out = {};
+  if (o && typeof o === 'object' && !Array.isArray(o)) {
+    for (const [k, v] of Object.entries(o)) { if (!known.has(k)) continue; const r = rating(v, max); if (r || keepZero) out[k] = r; }
+  }
+  return out;
+}
+
+function sanitize(v, { snapshot = false } = {}) {
+  v = v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  const out = {
+    clan: CLANS.has(v.clan) ? v.clan : '',
+    sect: SECTS.has(v.sect) ? v.sect : '',
+    sire: str(v.sire, 120), concept: str(v.concept, 200),
+    nature: ARCH.has(v.nature) ? v.nature : '', demeanor: ARCH.has(v.demeanor) ? v.demeanor : '',
+    attrs: ratings(v.attrs, new Set(Rules.ATTR_LIST), 10, true),
+    abilities: ratings(v.abilities, ABIL),
+    specialties: {},
+    disciplines: ratings(v.disciplines, DISC, 10, true),
+    primary: {}, paths: [], rituals: [], elder: {},
+    backgrounds: ratings(v.backgrounds, BGS),
+    virtues: ratings(v.virtues, new Set(VIRTUES), 5, true),
+    morality: v.morality === 'humanity' || PATHS.has(v.morality) ? v.morality : 'humanity',
+    merits: [], flaws: [],
+  };
+  for (const a of Rules.ATTR_LIST) if (out.attrs[a] === undefined) out.attrs[a] = 1;
+  if (Number.isInteger(v.generation)) out.generation = Math.max(3, Math.min(15, v.generation));
+  if (Number.isInteger(v.morality_rating)) out.morality_rating = rating(v.morality_rating);
+  if (Number.isInteger(v.willpower)) out.willpower = rating(v.willpower);
+  if (v.specialties && typeof v.specialties === 'object') {
+    for (const [k, s] of Object.entries(v.specialties)) if ((ABIL.has(k) || Rules.ATTR_LIST.includes(k)) && str(s, 60)) out.specialties[k] = str(s, 60);
+  }
+  for (const [d, m] of MAGIC) {
+    if (v.primary && m.paths.has(v.primary[d])) out.primary[d] = v.primary[d];
+  }
+  const seenPath = new Set();
+  for (const p of Array.isArray(v.paths) ? v.paths.slice(0, 40) : []) {
+    const m = MAGIC.get(p && p.discipline);
+    if (!m || !m.paths.has(p.id) || out.primary[p.discipline] === p.id || seenPath.has(p.discipline + p.id)) continue;
+    seenPath.add(p.discipline + p.id);
+    out.paths.push({ discipline: p.discipline, id: p.id, rating: rating(p.rating, 5) });
+  }
+  const seenRit = new Set();
+  for (const r of Array.isArray(v.rituals) ? v.rituals.slice(0, 200) : []) {
+    const m = MAGIC.get(r && r.discipline);
+    if (!m || !m.rituals.has(r.id) || seenRit.has(r.discipline + r.id)) continue;
+    seenRit.add(r.discipline + r.id); out.rituals.push({ discipline: r.discipline, id: r.id });
+  }
+  if (v.elder && typeof v.elder === 'object') {
+    for (const [d, list] of Object.entries(v.elder)) {
+      const disc = (V20.DISCIPLINES || []).find(x => x.id === d);
+      if (!disc || !Array.isArray(list)) continue;
+      const names = new Set((disc.levels || []).filter(l => l.level >= 6).map(l => l.name));
+      const keep = [...new Set(list.filter(x => names.has(x)))].slice(0, 20);
+      if (keep.length) out.elder[d] = keep;
+    }
+  }
+  for (const id of Array.isArray(v.merits) ? v.merits : []) if (MF.get(id)?.kind === 'merit' && !out.merits.includes(id)) out.merits.push(id);
+  for (const id of Array.isArray(v.flaws) ? v.flaws : []) if (MF.get(id)?.kind === 'flaw' && !out.flaws.includes(id)) out.flaws.push(id);
+  if (snapshot) return out;
+  out.mode = v.mode === 'free' ? 'free' : 'guided';
+  if (AGES.has(v.age)) out.age = v.age;
+  if (Number.isInteger(v.xp_granted)) out.xp_granted = Math.max(0, Math.min(5000, v.xp_granted));
+  if (v.snapshot && typeof v.snapshot === 'object') out.snapshot = sanitize(v.snapshot, { snapshot: true });
+  for (const k of ['image', 'roleplaying', 'history', 'equipment', 'haven']) if (str(v[k], 4000)) out[k] = str(v[k], 4000);
+  if (typeof v.step === 'string' && /^[a-z]{3,20}$/.test(v.step)) out.step = v.step;
+  return out;
+}
+
+/**
+ * Settle a write in place: a vampire is (for now) an NPC, its JSON is
+ * cleaned, and its columns follow the JSON. Rows of other types drop any
+ * vampire JSON. Returns an error string when the write is refused.
+ */
+function normalizeCharacterVampire(c, existing, { isNpc } = {}) {
+  if (!c || typeof c !== 'object') return null;
+  const type = c.character_type !== undefined ? c.character_type : existing?.character_type;
+  if (type !== TYPE) {
+    if (existing?.character_type === TYPE) c.vampire = null;   // no longer a vampire: its traits go
+    else if (c.vampire !== undefined) delete c.vampire;
+    return null;
+  }
+  if (Kinds.npcOnly(TYPE) && !(isNpc ?? existing?.is_npc)) return 'Vampires are NPCs for now: make one from the NPC builder';
+  if (c.vampire === undefined && existing) return null;   // untouched by this write
+  const v = sanitize(c.vampire);
+  c.vampire = v;
+  Object.assign(c, Rules.columns(v));
+  c.build_mode = 'free';   // the Mage creation rules leave it alone; V20's are in vampire-rules.js
+  return null;
+}
+
+module.exports = { TYPE, sanitize, normalizeCharacterVampire };

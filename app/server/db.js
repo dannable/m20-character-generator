@@ -382,6 +382,8 @@ try { db.exec(`ALTER TABLE characters ADD COLUMN is_npc INTEGER NOT NULL DEFAULT
 //   npc_template   1 = a Storyteller's reusable template (may hold ranges)
 try { db.exec(`ALTER TABLE characters ADD COLUMN statblock TEXT`); } catch {}
 try { db.exec(`ALTER TABLE characters ADD COLUMN npc_template INTEGER NOT NULL DEFAULT 0`); } catch {}
+// V20 vampires (phase 4; see server/vampire.js): the traits of a character_type 'vampire' row
+try { db.exec(`ALTER TABLE characters ADD COLUMN vampire TEXT`); } catch {}
 
 // ── Chronicle notes tables ────────────────────────────────────────────────────
 db.exec(`

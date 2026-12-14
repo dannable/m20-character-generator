@@ -5,7 +5,7 @@
 
    Two vocabularies live here:
    - a character's `character_type`, stored on the row: awakened, mortal,
-     sorcerer (vampire and the other lines will join);
+     sorcerer, vampire (werewolf and the other lines will join), plus statblock;
    - a creation PATH, which is what New Character and the NPC dialogs offer.
      Most paths are a type; 'nephandi' is an awakened character whose
      affiliation is Nephandi (see server/nephandi.js).
@@ -54,6 +54,13 @@
       label: 'Stat block', article: 'an NPC stat block', hint: 'Any creature, in the books’ stat-block format',
       steps: null, ref: 'M20 Gods & Monsters · M20 pp. 618–641', webLine: 'mortal',
       traits: [], npcOnly: true, rules: false,
+    },
+    // A V20 vampire: its traits are in the `vampire` column (server/vampire.js,
+    // js/vampire-rules.js, js/vampire-ui.js). NPCs only until phase 5.
+    vampire: {
+      label: 'Vampire', article: 'a Vampire', hint: 'Clan, Disciplines, blood and the Beast',
+      steps: null, ref: 'V20 pp. 79–86', webLine: 'vampire',
+      traits: ['blood', 'disciplines'], npcOnly: true, rules: false,
     },
   };
   const DEFAULT_TYPE = 'awakened';
