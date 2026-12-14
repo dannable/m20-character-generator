@@ -30,6 +30,8 @@
   // traits     what it has: spheres, arete, resonance, quintessence (mage
   //            magick), faction (Traditions/Conventions), prism (Prism of
   //            Focus), numina, virtues, humanity
+  // npcOnly    made only as an NPC, never offered in New Character
+  // rules      false: the creation rules engine leaves it alone
   const TYPES = {
     awakened: {
       label: 'Awakened', article: 'an Awakened mage', hint: 'Spheres, Arete, Resonance',
@@ -45,6 +47,13 @@
       label: 'Sorcerer', article: 'a Sorcerer', hint: 'Linear Paths and rituals',
       steps: 'STEPS_SORCERER', ref: 'M20 Sorcerer p. 103–105', webLine: 'mage',
       traits: ['numina', 'paths'],
+    },
+    // An NPC in the books' own stat-block format (Gods & Monsters, M20
+    // Appendix I): see server/statblock.js and js/npc-ui.js
+    statblock: {
+      label: 'Stat block', article: 'an NPC stat block', hint: 'Any creature, in the books’ stat-block format',
+      steps: null, ref: 'M20 Gods & Monsters · M20 pp. 618–641', webLine: 'mortal',
+      traits: [], npcOnly: true, rules: false,
     },
   };
   const DEFAULT_TYPE = 'awakened';
@@ -74,6 +83,9 @@
   function typeOf(t) { return isType(t) ? t : DEFAULT_TYPE; }
   function type(t) { return Object.assign({ id: typeOf(t) }, TYPES[typeOf(t)]); }
   function has(t, trait) { return TYPES[typeOf(t)].traits.indexOf(trait) >= 0; }
+  function npcOnly(t) { return !!TYPES[typeOf(t)].npcOnly; }
+  // Whether the creation rules apply at all
+  function ruled(t) { return TYPES[typeOf(t)].rules !== false; }
 
   function isPath(p) { return Object.prototype.hasOwnProperty.call(PATHS, p); }
   // A path with its type's fields filled in where it doesn't override them
@@ -96,7 +108,7 @@
 
   return {
     TYPES: Object.keys(TYPES), DEFAULT_TYPE: DEFAULT_TYPE,
-    isType: isType, typeOf: typeOf, type: type, has: has,
+    isType: isType, typeOf: typeOf, type: type, has: has, npcOnly: npcOnly, ruled: ruled,
     isPath: isPath, path: path, paths: paths, allowed: allowed,
   };
 });

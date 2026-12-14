@@ -9,6 +9,7 @@ const Sorc = require('../sorcerer');
 const { normalizeCharacterSorcerer } = Sorc;
 const { normalizeCharacterNephandi } = require('../nephandi');
 const { normalizeCharacterFreeBuild } = require('../freebuild');
+const { normalizeCharacterStatblock } = require('../statblock');
 const Rules = require('../validate');
 const Kinds = require('../../public/js/kinds');
 // Only the kinds the site knows how to build (a typo'd or future type would
@@ -20,7 +21,7 @@ const JSON_FIELDS = ['talents','skills','knowledges','backgrounds','spheres',
   'customArchetypes','custom_ability_names','health_track','merit_labels','resonance','rotes','xp_log',
   'creation_baselines','wonders','gear','weapons','virtues','numina',
   'rituals','artifacts',
-  'tenets','practice_ratings','practice_specialties'];
+  'tenets','practice_ratings','practice_specialties','statblock'];
 
 const ARRAY_JSON_FIELDS = new Set(['instruments','wonders','gear','weapons','rituals','artifacts']);
 
@@ -79,6 +80,8 @@ const EDITABLE_FIELDS = new Set([
   'nephandi_origin','nephandi_prior_affiliation','nephandi_prior_faction','pact_rating',
   // Free Build (see server/freebuild.js) — a build mode, not a character type
   'build_mode','build_freebies',
+  // NPC stat blocks (see server/statblock.js)
+  'statblock','npc_template',
 ]);
 
 // ── Columns a plain POST / PUT may write ──────────────────────────────────────
@@ -198,7 +201,9 @@ function computeDiff(originalRow, proposed) {
 }
 
 const SUMMARY_COLS = `characters.id, characters.user_id, characters.name, characters.player, characters.chronicle, characters.concept, characters.affiliation,
-  characters.tradition, characters.essence, characters.character_type, characters.numina_style, characters.arete, characters.willpower, characters.willpower_spent, characters.quintessence, characters.paradox, characters.health_track, characters.is_draft, characters.is_npc, characters.created_at, characters.updated_at, characters.chronicle_id`;
+  characters.tradition, characters.essence, characters.character_type, characters.numina_style, characters.arete, characters.willpower, characters.willpower_spent, characters.quintessence, characters.paradox, characters.health_track, characters.is_draft, characters.is_npc, characters.npc_template,
+  json_extract(characters.statblock, '$.category') AS sb_category, json_extract(characters.statblock, '$.model') AS sb_model,
+  json_extract(characters.statblock, '$.template') AS sb_template, characters.created_at, characters.updated_at, characters.chronicle_id`;
 
 // Chronicle join columns & clause (used in list queries)
 const CHRON_COLS = `chr.name AS linked_chronicle_name, cu.username AS chronicle_storyteller, chr.next_session AS chronicle_next_session, chr.allow_bg_xp AS chronicle_allow_bg_xp`;
@@ -398,6 +403,11 @@ router.post('/', (req, res) => {
       isNpc = 1;
       joinChronicleId = t.chronicleId;
       bodyRest.is_npc = 1;
+    } else if (wantsNpc && !npcChronicleId) {
+      // A Storyteller's own NPC, in their library rather than any chronicle
+      if (req.session.role === 'guest') return res.status(403).json({ error: 'Sign in to keep NPCs' });
+      isNpc = 1;
+      bodyRest.is_npc = 1;
     } else if (wantsNpc) {
       const cid = parseInt(npcChronicleId, 10);
       if (!cid) return res.status(400).json({ error: 'An NPC needs a chronicle' });
@@ -408,6 +418,8 @@ router.post('/', (req, res) => {
       joinChronicleId = cid;
       bodyRest.is_npc = 1;   // so the rules check sees it (NPCs are exempt from allowFreeBuild)
     }
+    const sbError = normalizeCharacterStatblock(bodyRest, null, { isNpc });
+    if (sbError) return res.status(400).json({ error: sbError });
     // Free Build is exempt from budgets and caps but NOT from the Chronicle's
     // admission rules — validate-character.js draws that line, so the check
     // runs for every character and a barred Free Build is still refused here.
@@ -464,6 +476,8 @@ router.put('/:id', (req, res) => {
     normalizeCharacterSorcerer(rest, existing);
     normalizeCharacterNephandi(rest, existing);
     normalizeCharacterFreeBuild(rest);
+    const sbError = normalizeCharacterStatblock(rest, existing);
+    if (sbError) return res.status(400).json({ error: sbError });
     const willBeDraft = rest.is_draft !== undefined ? !!rest.is_draft : !!existing.is_draft;
     const mergedRow = { ...parseCharacter(existing), ...rest };
     const check = Rules.check(mergedRow, targetChronicleId, { creation: !!existing.is_draft });
@@ -535,6 +549,36 @@ router.put('/:id', (req, res) => {
 });
 
 // DELETE character
+// ── Copy an NPC ───────────────────────────────────────────────────────────────
+// Into one of the requester's chronicles, into their own library (no chronicle),
+// or as a reusable template. Whoever may edit the NPC may copy it; the copy is
+// the requester's. Only NPCs: a player's character is never duplicated this way.
+const NOT_COPIED = new Set(['id', 'user_id', 'chronicle_id', 'created_at', 'updated_at', 'xp_earned', 'xp_spent', 'xp_log',
+  'is_draft', 'is_npc', 'npc_template', 'join_code']);
+router.post('/:id/copy', (req, res) => {
+  try {
+    if (req.session.role === 'guest') return res.status(403).json({ error: 'Sign in to keep NPCs' });
+    const src = db.prepare('SELECT * FROM characters WHERE id = ?').get(req.params.id);
+    if (!src || !src.is_npc) return res.status(404).json({ error: 'NPC not found' });
+    const isAdmin = req.session.role === 'admin';
+    if (!isAdmin && src.user_id !== req.session.userId && !ST.mayNpc(src, req.session.userId)) return res.status(403).json({ error: 'Access denied' });
+    const cid = req.body.npc_chronicle_id ? parseInt(req.body.npc_chronicle_id, 10) : null;
+    if (cid && !isChronicleST(req, cid) && !isAdmin) return res.status(403).json({ error: 'Only the Storyteller of that Chronicle may add its NPCs' });
+    const template = !!req.body.template && !cid;
+    const cols = db.prepare('PRAGMA table_info(characters)').all().map(c => c.name).filter(c => !NOT_COPIED.has(c));
+    const data = {};
+    for (const c of cols) data[c] = src[c];
+    if (req.body.name && String(req.body.name).trim()) data.name = String(req.body.name).trim().slice(0, 120);
+    Object.assign(data, { user_id: req.session.userId, chronicle_id: cid, is_npc: 1, is_draft: 0, npc_template: template ? 1 : 0 });
+    const keys = Object.keys(data);
+    const r = db.prepare(`INSERT INTO characters (${keys.join(', ')}) VALUES (${keys.map(k => '@' + k).join(', ')})`).run(data);
+    res.status(201).json(parseCharacter(db.prepare('SELECT * FROM characters WHERE id = ?').get(r.lastInsertRowid)));
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: 'Could not copy the NPC' });
+  }
+});
+
 router.delete('/:id', (req, res) => {
   try {
     const existing = db.prepare('SELECT * FROM characters WHERE id = ?').get(req.params.id);
@@ -561,6 +605,8 @@ router.post('/:id/edit-request', (req, res) => {
     normalizeCharacterSorcerer(proposed, existing);
     normalizeCharacterNephandi(proposed, existing);
     normalizeCharacterFreeBuild(proposed);
+    const sbError = normalizeCharacterStatblock(proposed, existing);
+    if (sbError) return res.status(400).json({ error: sbError });
     const mergedProposed = { ...parseCharacter(existing), ...proposed };
     const check = Rules.check(mergedProposed, existing.chronicle_id, { creation: false });
     const rejected = Rules.gate(req, check, { characterName: existing.name, isDraft: false, canOverride: req.session.role === 'admin' || isChronicleST(req, existing.chronicle_id) });

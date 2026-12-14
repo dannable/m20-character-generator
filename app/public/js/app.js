@@ -882,6 +882,11 @@ const App = {
           <span class="dash-nav-label">Chronicles</span>
           <span class="dash-nav-sub">Your ongoing stories</span>
         </button>` : ''}
+        ${!isGuest ? `<button class="dash-nav-tile" onclick="NpcUI.showLibrary()">
+          <span class="dash-nav-icon" aria-hidden="true">☿</span>
+          <span class="dash-nav-label">NPCs</span>
+          <span class="dash-nav-sub">Allies, foes &amp; monsters</span>
+        </button>` : ''}
         ${!isGuest ? `<button class="dash-nav-tile" onclick="App.showEncyclopedia()">
           <span class="dash-nav-icon">☽</span>
           <span class="dash-nav-label">Encyclopedia</span>
@@ -2052,6 +2057,7 @@ const App = {
       }
       if (id === 'free-edit' && FreeEdit.char?.id) state.charId = FreeEdit.char.id;
       if (id === 'advancement' && Advancement.char?.id) state.charId = Advancement.char.id;
+      if (id === 'npc' && NpcUI.char?.id) state.charId = NpcUI.char.id;
       // Each page has its own URL (router.js); views inside #page-chronicle
       // rename this entry with Router.set() once they know what they show.
       const path = Router.pathFor(state) ?? location.pathname + location.search;
@@ -2221,6 +2227,7 @@ const App = {
         API.get(id),
         fetch(`/api/characters/${id}/storyteller-notes`).then(r => r.ok ? r.json() : []).catch(() => []),
       ]);
+      if (char.character_type === 'statblock') { NpcUI.open(id, { char }); return; }   // an NPC stat block
       Sheet.sharedToken = null;
       Sheet.render(char, stNotes);
       Sheet.renderToolbar('owner');
@@ -2243,6 +2250,7 @@ const App = {
       const char = await charRes.json();
       const allEdits = (editsRes?.ok) ? await editsRes.json() : [];
       const pendingEdits = allEdits.filter(e => e.character_id === charId);
+      if (char.character_type === 'statblock') { NpcUI.open(charId, { char, chronicleId, mayEdit: true }); return; }
       Sheet.sharedToken = null;
       Sheet.render(char, [], { mode: 'storyteller', chronicleId, pendingEdits });
       Sheet.renderToolbar('storyteller', { chronicleId });
@@ -2443,9 +2451,9 @@ const App = {
     const KINDS = Kinds.paths().map(p => [p.id, p.label, p.hint]);
     this.showModal('Create an NPC', `
       <p class="settings-hint" style="margin-bottom:1rem">
-        For <strong>${escHtml(chronicleName || 'this Chronicle')}</strong>. NPCs are built in
+        ${chronicleId ? `For <strong>${escHtml(chronicleName || 'this Chronicle')}</strong>.` : 'For your NPC library.'} NPCs are built in
         Free Build — no point pools, no trait caps, no rules checks — and carry the experience
-        they would have cost. They are yours, listed apart from the players' characters.
+        they would have cost. ${chronicleId ? "They are yours, listed apart from the players' characters." : 'Copy one into any chronicle you run.'}
       </p>
       <div class="form-group" style="margin-bottom:0.9rem">
         <label class="form-label">Name</label>
@@ -2467,7 +2475,7 @@ const App = {
       </p>`, null, 'Create');
     $('#modal-confirm').onclick = () => {
       const kind = $('#npc-kind')?.value || 'awakened';
-      this.startFreeBuild(kind, { npcChronicleId: chronicleId });
+      this.startFreeBuild(kind, chronicleId ? { npcChronicleId: chronicleId } : { npcLibrary: true });
     };
     setTimeout(() => $('#fbuild-name')?.focus(), 60);
   },
@@ -2491,6 +2499,7 @@ const App = {
     char.build_freebies = freebies ? 1 : 0;
     char.is_draft = 0;          // Free Build skips the creator, so it is never a draft
     if (opts.npcChronicleId) { char.is_npc = 1; char.npc_chronicle_id = opts.npcChronicleId; }
+    if (opts.npcLibrary) char.is_npc = 1;   // a Storyteller's own NPC, in no chronicle
     // A player's sheet for someone their character brought onto the Web
     if (opts.npcFor) { char.is_npc = 1; char.npc_for = opts.npcFor; }
     // Joining a chronicle from the start (step 0)
@@ -6029,7 +6038,7 @@ const Chronicle = {
     });
 
     // Grant XP to members
-    $('#btn-create-npc')?.addEventListener('click', () => App.showNpcDialog(c.id, c.name));
+    $('#btn-create-npc')?.addEventListener('click', () => NpcUI.openBuilder({ chronicleId: c.id, chronicleName: c.name }));
     $('#btn-grant-xp')?.addEventListener('click', () => this._showGrantXpModal(c));
     SessionUI.attachCard(c);
     Cabals.attachChronicle(c);

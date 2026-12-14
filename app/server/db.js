@@ -377,6 +377,11 @@ try { db.exec(`ALTER TABLE characters ADD COLUMN build_freebies INTEGER DEFAULT 
 // A Storyteller's own cast, owned by them and belonging to one chronicle.
 // Set only by the server, and only for that chronicle's ST — see routes/characters.js.
 try { db.exec(`ALTER TABLE characters ADD COLUMN is_npc INTEGER NOT NULL DEFAULT 0`); } catch {}
+// NPC stat blocks (NPC-VAMPIRE-PLAN-2026-12-14, phase 2; see server/statblock.js):
+//   statblock      JSON: the trait model of a character_type 'statblock' NPC
+//   npc_template   1 = a Storyteller's reusable template (may hold ranges)
+try { db.exec(`ALTER TABLE characters ADD COLUMN statblock TEXT`); } catch {}
+try { db.exec(`ALTER TABLE characters ADD COLUMN npc_template INTEGER NOT NULL DEFAULT 0`); } catch {}
 
 // ── Chronicle notes tables ────────────────────────────────────────────────────
 db.exec(`
