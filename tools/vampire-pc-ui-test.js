@@ -1,7 +1,8 @@
 // End-to-end UI test for vampire player characters (NPC-VAMPIRE-PLAN-2026-12-14,
 // phase 5): the Storyteller allows them in a chronicle's rules; a player picks
-// Vampire in New Character with the join code, creates it in guided steps (no
-// experience step), finishes, and from then on spends earned experience, which
+// Vampire in New Character with the join code, chooses Guided, creates it in
+// the Mage creator's frame (builder standard phase 2), finalizes, and from then
+// on spends earned experience, which
 // goes to the Storyteller for approval; a stand-alone vampire spends its own,
 // and has a PDF sheet. The page wears the vampire theme. Desktop and phone.
 // Usage: node tools/vampire-pc-ui-test.js [app dir] [screenshot dir]
@@ -39,6 +40,11 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
     for (const [label, viewport] of [['desktop', { width: 1280, height: 950 }], ['mobile', { width: 390, height: 844 }]]) {
       const shot = async (page, n) => { if (shots) { fs.mkdirSync(shots, { recursive: true }); await page.screenshot({ path: path.join(shots, `${label}-${n}.png`), fullPage: true }); } };
       const dot = (page, p, n) => page.click(`[data-dot="${p}"][data-val="${n}"]`);
+      const cdot = async (page, p, n) => {
+        const sel = `#step-content [data-vdot="${p}"] .dot[data-val="${n}"]`;
+        await page.$eval(sel, e => e.scrollIntoView({ block: 'center' }));
+        await page.click(sel); await page.waitForTimeout(120);
+      };
 
       // The Storyteller: a chronicle, and the rule switched on in its form
       const st = await ctxFor(label + ' st', viewport);
@@ -65,30 +71,40 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       await pl.page.waitForSelector('.char-type-card[data-char-type="vampire"]', { state: 'visible' });
       await shot(pl.page, '1-picker');
       await pl.page.click('.char-type-card[data-char-type="vampire"]');
-      await pl.page.waitForSelector('#vp-new-clan', { state: 'visible' });
-      ok(/Night/.test(await pl.page.textContent('#modal-body')), `${label}: the new vampire is for the chronicle`);
-      await pl.page.fill('#vp-new-name', 'Annabelle');
-      await pl.page.selectOption('#vp-new-clan', 'toreador');
+      await pl.page.waitForSelector('.build-mode-card[data-build-mode="guided"]', { state: 'visible' });
+      ok(/a Vampire/.test(await pl.page.textContent('#modal-body')) && /five-step creator/.test(await pl.page.textContent('#modal-body')), `${label}: asked how to build it, like any kind`);
       await pl.page.click('#modal-confirm');
-      await pl.page.waitForSelector('.vp-steps', { state: 'visible' });
-      const id = +new URL(pl.page.url()).pathname.split('/').pop();
-      const steps = await pl.page.$$eval('.vp-step', e => e.map(x => x.textContent.trim()));
-      ok(steps.length === 6 && !steps.some(s => /Experience/.test(s)), `${label}: six steps, no experience step for a player (${steps.join(', ')})`);
-      ok(await pl.page.$eval('.vp-theme', e => getComputedStyle(e).getPropertyValue('--clan-accent').trim() === '#c23b6e'), `${label}: the page wears the theme with the Toreador accent`);
+      await pl.page.waitForSelector('#page-creator.active');
+      const steps = await pl.page.$$eval('#step-list .step-label', e => e.map(x => x.textContent.trim()));
+      ok(steps.length === 5 && !steps.some(s => /Experience/.test(s)), `${label}: five steps in the sidebar, no experience step (${steps.join(', ')})`);
+      ok(await pl.page.isVisible('.chron-welcome-overlay'), `${label}: the chronicle's rules are shown first, as for any kind`);
+      await pl.page.click('.chron-welcome-overlay .chron-welcome-ok, .chron-welcome-overlay .chron-welcome-close');
+      ok(/Night/.test(await pl.page.textContent('#step-content')), `${label}: the new vampire is for the chronicle`);
+      const made = pl.page.waitForResponse(r => r.url().endsWith('/api/characters') && r.request().method() === 'POST', { timeout: 8000 });
+      await pl.page.fill('#f-name', 'Annabelle'); await pl.page.press('#f-name', 'Tab');
+      const id = (await (await made).json()).id;
+      await pl.page.click('[data-vclan="toreador"]'); await pl.page.waitForTimeout(200);
+      ok(await pl.page.$eval('#page-creator', e => e.classList.contains('vampire-skin') && getComputedStyle(e).getPropertyValue('--clan-accent').trim() === '#c23b6e'), `${label}: the creator wears the vampire skin with the Toreador accent`);
+      await pl.page.fill('#vc-concept', 'Gallery owner');
+      await pl.page.click('[data-vnd="nature"][data-id="architect"]'); await pl.page.waitForTimeout(150);
+      await pl.page.click('[data-vnd="demeanor"][data-id="architect"]'); await pl.page.waitForTimeout(1600);
       const draft = (await pl.page.api('GET', `/api/characters/${id}`)).b;
-      ok(draft.is_draft === 1 && draft.chronicle_id === chron.id && !draft.is_npc, `${label}: a draft in the chronicle`);
-      await pl.page.fill('[data-text="concept"]', 'Gallery owner');
-      await pl.page.click('.vp-step[data-step="attributes"]');
-      for (const [a, n] of [['charisma', 4], ['manipulation', 3], ['appearance', 4], ['perception', 3], ['wits', 3], ['dexterity', 2], ['stamina', 2]]) await dot(pl.page, 'attrs.' + a, n);
-      await pl.page.click('.vp-step[data-step="advantages"]');
-      await dot(pl.page, 'disciplines.presence', 2); await dot(pl.page, 'disciplines.auspex', 1);
-      await dot(pl.page, 'backgrounds.resources', 3); await dot(pl.page, 'backgrounds.generation', 2);
-      await dot(pl.page, 'virtues.conscience', 3); await dot(pl.page, 'virtues.self_control', 3); await dot(pl.page, 'virtues.courage', 4);
+      ok(draft.is_draft === 1 && draft.chronicle_id === chron.id && !draft.is_npc && draft.vampire.clan === 'toreador', `${label}: a draft in the chronicle, saved as it goes`);
+      await pl.page.evaluate(() => Creator.goToStep(1)); await pl.page.waitForTimeout(300);
+      await pl.page.evaluate(() => Creator._swapPriority('attr_priority', 'Social', 'Physical'));
+      for (const [a, n] of [['charisma', 4], ['manipulation', 3], ['appearance', 3], ['strength', 3], ['dexterity', 3], ['stamina', 2], ['perception', 3], ['wits', 2]]) await cdot(pl.page, 'attrs.' + a, n);
+      await pl.page.evaluate(() => Creator.goToStep(2)); await pl.page.waitForTimeout(300);
+      for (const [a, n] of [['empathy', 3], ['expression', 3], ['subterfuge', 3], ['awareness', 2], ['alertness', 2], ['etiquette', 3], ['performance', 3], ['drive', 1], ['stealth', 2], ['academics', 2], ['investigation', 2], ['computer', 1]]) await cdot(pl.page, 'abilities.' + a, n);
+      await pl.page.evaluate(() => Creator.goToStep(3)); await pl.page.waitForTimeout(300);
+      await cdot(pl.page, 'disciplines.presence', 2); await cdot(pl.page, 'disciplines.auspex', 1);
+      await cdot(pl.page, 'backgrounds.resources', 3); await cdot(pl.page, 'backgrounds.generation', 2);
+      await cdot(pl.page, 'virtues.conscience', 3); await cdot(pl.page, 'virtues.self_control', 3); await cdot(pl.page, 'virtues.courage', 4);
       await shot(pl.page, '2-creating');
-      await pl.page.click('.vp-step[data-step="details"]');
-      await pl.page.click('#vp-finish');
-      await pl.page.waitForSelector('#modal-confirm', { state: 'visible' });
-      await pl.page.click('#modal-confirm');
+      await pl.page.evaluate(() => Creator.goToStep(4)); await pl.page.waitForTimeout(400);
+      ok(/Every step is complete/.test(await pl.page.textContent('#creator-alerts')), `${label}: every step is complete (${(await pl.page.textContent('#creator-alerts')).replace(/\s+/g, ' ').slice(0, 160)})`);
+      await pl.page.click('#btn-next');
+      await pl.page.waitForSelector('.fin-confirm-btn', { state: 'visible' });
+      await pl.page.click('.fin-confirm-btn');
       await pl.page.waitForSelector('.vp-sheet', { state: 'visible' });
       const done = (await pl.page.api('GET', `/api/characters/${id}`)).b;
       ok(done.is_draft === 0 && done.vampire.snapshot?.disciplines?.presence === 2 && done.vampire.willpower === 4, `${label}: finished: the snapshot is taken, Willpower set`);
@@ -130,11 +146,11 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       await pl.page.evaluate(() => App.startNewCharacter());
       await pl.page.click('#ct-standalone');
       await pl.page.click('.char-type-card[data-char-type="vampire"]');
-      await pl.page.fill('#vp-new-name', 'Solo');
-      await pl.page.selectOption('#vp-new-clan', 'gangrel');
-      await pl.page.check('input[name="vp-mode"][value="free"]');
+      await pl.page.click('.build-mode-card[data-build-mode="free"]');
+      await pl.page.fill('#fbuild-name', 'Solo');
       await pl.page.click('#modal-confirm');
       await pl.page.waitForSelector('#vp-finish', { state: 'visible' });
+      await pl.page.selectOption('[data-select="clan"]', 'gangrel'); await pl.page.waitForTimeout(200);
       await dot(pl.page, 'disciplines.protean', 3);
       await pl.page.click('#vp-finish'); await pl.page.click('#modal-confirm');
       await pl.page.waitForSelector('#vp-award', { state: 'visible' });

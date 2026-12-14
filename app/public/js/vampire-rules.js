@@ -15,7 +15,8 @@
        age, xp_granted, snapshot: { …the traits when creation ended } }
 
    creation(v) prices a build the way V20 creation does (pp. 82–86): the free
-   dots of each step, best priority order found automatically, then freebie
+   dots of each step, in the priority order ranked in the creator
+   (v.priorities; failing that, the best order is found), then freebie
    points. xpSince(v) prices what was raised after creation at the experience
    costs (p. 124), for an older vampire built as a neonate plus experience.
    ═══════════════════════════════════════════════════════════════════════════ */
@@ -87,6 +88,15 @@
     keys.forEach((k, i) => { out[k] = { dots: dots[k], free: allot[i], over: Math.max(0, dots[k] - allot[i]) }; });
     return out;
   }
+  // The ranking chosen in the creator (v.priorities), when there is one: the
+  // first-ranked group gets the first allotment, and so on.
+  function ranked(dots, allot, order) {
+    const keys = Object.keys(dots);
+    if (!Array.isArray(order) || order.length !== keys.length || !keys.every(k => order.indexOf(k) >= 0)) return bestOrder(dots, allot);
+    const out = {};
+    order.forEach((k, i) => { out[k] = { dots: dots[k], free: allot[i], over: Math.max(0, dots[k] - allot[i]) }; });
+    return out;
+  }
   function abilityCat(id) { const a = (V().ABILITIES || []).find(x => x.id === id); return a ? a.category : null; }
   function merit(id) { return (V().MERITS_FLAWS || []).find(m => m.id === id) || null; }
 
@@ -99,7 +109,8 @@
     for (const [cat, list] of Object.entries(ATTRS)) {
       attrDots[cat] = list.reduce((s, a) => s + (a === 'appearance' && noAppearance(v) ? 0 : Math.max(0, n(v.attrs && v.attrs[a]) - 1)), 0);
     }
-    const attrs = bestOrder(attrDots, C.attributes.priorities);
+    const pri = v.priorities || {};
+    const attrs = ranked(attrDots, C.attributes.priorities, pri.attributes);
     const attrOver = Object.values(attrs).reduce((s, x) => s + x.over, 0);
     out.sections.attributes = { groups: attrs, free: 15, spent: sum(attrDots), freebies: attrOver * F.attribute };
     // Abilities: 13/9/5, none above 3 before freebies
@@ -108,7 +119,7 @@
       const cat = abilityCat(id); if (!cat) continue;
       within[cat] += Math.min(3, n(r)); above += Math.max(0, n(r) - 3);
     }
-    const abil = bestOrder(within, C.abilities.priorities);
+    const abil = ranked(within, C.abilities.priorities, pri.abilities);
     const abilOver = Object.values(abil).reduce((s, x) => s + x.over, 0) + above;
     out.sections.abilities = { groups: abil, above3: above, free: 27, spent: sum(within) + above, freebies: abilOver * F.ability };
     // Disciplines: 3 dots in Clan Disciplines (any for Caitiff); secondary blood-magic paths priced like Discipline dots

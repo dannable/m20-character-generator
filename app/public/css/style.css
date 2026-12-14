@@ -13373,6 +13373,53 @@ html[data-theme="light"] .vp-theme {
   --vp-blood: #9b1b24; --vp-blood-edge: #7a0f16; --vp-oxblood: #7a0f16;
   background: radial-gradient(120% 50% at 50% 0%, rgba(122, 15, 22, .08), transparent 70%);
 }
+/* The vampire skin on the creator (builder standard, phase 2): the same
+   palette as the vampire page, over the Mage creator's own layout, the way
+   .nephandi-skin dresses it for the Fallen. Purple (the creator's step and
+   priority ink) turns to oxblood, gold dots to blood. */
+.vampire-skin {
+  --bg-card: #171113; --bg-raised: #21171a; --bg-surface: #120d0f; --bg-hover: #2a1c20; --bg-deep: #0f0a0b;
+  --border-bright: #4a2c31; --border-dim: #2c1b1f; --border-input: #6a3c43;
+  --gold-bright: #dcbc6e; --gold-mid: #b8954a; --gold-dim: #7d6332; --gold-faint: #33241a; --gold-text-muted: #b39a63;
+  --text-bright: #f0e6d2; --text-mid: #d9ccb4; --text-dim: #ab9c88; --text-faint: #9a8a76;
+  --purple-bright: #e0838c; --purple-mid: #c4535c; --purple-dim: #8f2f37; --purple-faint: #3a1418;
+  --dot-fill: #c4353f; --dot-empty: #1c1214; --dot-border: #7a4a4f;
+  --vp-blood: #c4353f; --vp-blood-edge: #e0838c; --vp-oxblood: #7a0f16;
+}
+html[data-theme="light"] .vampire-skin {
+  --bg-card: #f5ece4; --bg-raised: #ecdcd2; --bg-surface: #f0e4da; --bg-hover: #e6d2c8; --bg-deep: #efe2d8;
+  --border-bright: #b98f88; --border-dim: #dcc4bc; --border-input: #9a6c66;
+  --gold-bright: #6b1018; --gold-mid: #7a1a22; --gold-dim: #a8676b; --gold-faint: #f3dcd6; --gold-text-muted: #7a3a36;
+  --text-bright: #1d0f0f; --text-mid: #2e1a19; --text-dim: #5a3a36; --text-faint: #6e4c47;
+  --purple-bright: #7a0f16; --purple-mid: #8c1c24; --purple-dim: #a8474e; --purple-faint: #f6e0e0;
+  --dot-fill: #9b1b24; --dot-empty: #f3e6e0; --dot-border: #9a6c66;
+  --vp-blood: #9b1b24; --vp-blood-edge: #7a0f16; --vp-oxblood: #7a0f16;
+}
+.vampire-skin .creator-content, .vampire-skin .creator-sidebar { border-top: 3px solid var(--clan-accent, var(--vp-oxblood)); }
+.vampire-skin .dot.filled { border-color: var(--vp-blood-edge); box-shadow: 0 0 6px rgba(196, 53, 63, .45); }
+.vampire-skin .dot:hover { border-color: var(--vp-blood-edge); background: var(--purple-faint); }
+.vampire-skin .dot.filled:hover { background: var(--vp-blood-edge); }
+.vampire-skin .ornate-divider { color: var(--gold-mid); }
+/* Vampire steps in the creator (js/vampire-creator.js) */
+.vc-row-ctl { display: flex; align-items: center; gap: .4rem; }
+.vc-dots .dot:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
+.vc-sec-hint { font-family: var(--font-ui); font-size: .8rem; font-weight: 400; color: var(--text-dim); text-transform: none; letter-spacing: 0; margin-left: .4rem; }
+.vc-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.5rem; }
+.vc-grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 1.5rem; }
+.vc-list .vc-disc + .vc-disc { border-top: 1px solid var(--border-dim); }
+.vc-disc .vp-magic-edit, .vc-disc .vp-elder { margin: .3rem 0 .7rem 1rem; }
+.vc-clan-badge { background: var(--purple-faint); }
+.vc-group-title { font-family: var(--font-ui); font-weight: 600; color: var(--gold-mid); margin: 1rem 0 .5rem; }
+.vc-clan-grid { margin-bottom: .5rem; }
+.vc-clan-card { text-align: left; font: inherit; color: inherit; cursor: pointer; border-left: 3px solid var(--clan-accent, var(--border-dim)); }
+.vc-clan-card.selected { border-color: var(--gold-bright); border-left-color: var(--clan-accent, var(--gold-bright)); background: var(--gold-faint); box-shadow: 0 0 0 1px var(--gold-bright); }
+.vc-clan-note, .vc-lead { font-size: .92rem; color: var(--text-mid); margin: 0 0 .7rem; }
+.vc-morality { max-width: 28rem; }
+.vc-none { color: var(--text-faint); font-style: italic; }
+.vc-fb-lines { padding: .2rem 0 .4rem; }
+@media (max-width: 700px) {
+  .vc-grid2, .vc-grid3 { grid-template-columns: minmax(0, 1fr); }
+}
 .vp-theme .vp-sheet { border-top: 4px solid var(--clan-accent, var(--vp-oxblood)); box-shadow: 0 0 0 1px rgba(0, 0, 0, .2), 0 12px 32px rgba(40, 0, 6, .35); }
 .vp-theme .vp-band-h { display: flex; align-items: center; gap: .8rem; }
 .vp-theme .vp-band-h::before, .vp-theme .vp-band-h::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--clan-accent, var(--vp-oxblood))); }

@@ -29,6 +29,15 @@ ok(c.sections.abilities.above3 === 1 && c.sections.abilities.freebies === 2 * (3
 v.disciplines = { celerity: 1, potence: 2, presence: 0, dominate: 1 };
 c = R.creation(v);
 ok(c.sections.disciplines.freebies === 7, 'three Clan Discipline dots are free; an out-of-clan dot costs 7');
+{ // Ranked in the creator (builder standard, phase 2): the ranking decides, not the dots
+  const ranked = R.creation({ ...v, priorities: { attributes: ['mental', 'social', 'physical'] } }).sections.attributes.groups;
+  ok(ranked.mental.free === 7 && ranked.physical.free === 3 && ranked.physical.over === 4, `a ranking puts Mental first even with fewer dots (Physical over by ${ranked.physical.over})`);
+  const bad = R.creation({ ...v, priorities: { attributes: ['mental', 'mental', 'physical'] } }).sections.attributes.groups;
+  ok(bad.physical.free === 7, 'a malformed ranking falls back to the best order');
+  const clean = S.sanitize({ ...v, priorities: { attributes: ['social', 'mental', 'physical'], abilities: ['knowledge', 'talent', 'skill'], junk: 1 } });
+  ok(JSON.stringify(clean.priorities) === JSON.stringify({ attributes: ['social', 'mental', 'physical'], abilities: ['knowledge', 'talent', 'skill'] }), 'the server keeps a valid ranking');
+  ok(!S.sanitize({ ...v, priorities: { attributes: ['x', 'y', 'z'] } }).priorities, 'and drops a bad one');
+}
 ok(R.creation({ ...v, clan: 'caitiff', disciplines: { dominate: 2, auspex: 1 } }).sections.disciplines.freebies === 0, 'a Caitiff’s three dots can be any Disciplines');
 v.backgrounds = { generation: 3, herd: 3 };
 ok(R.generation(v) === 10 && R.blood(v).max === 13 && R.blood(v).perTurn === 1, 'Generation 3 makes a 10th-generation vampire with 13 blood');

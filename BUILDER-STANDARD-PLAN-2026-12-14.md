@@ -27,16 +27,22 @@ so Werewolf, Changeling and Wraith can plug in later without a layout of their o
 
 ## Phases (one PR each, off main)
 
-1. **Saving as you go in the creator** (Mage, Mortal, Sorcerer, the Fallen).
+1. **Saving as you go in the creator** (Mage, Mortal, Sorcerer, the Fallen). Merged as #134.
    - The Save Draft button goes. The bar shows the draft's state instead: Saves once named,
      Unsaved changes, Saving…, ✓ Draft saved, or Not saved · Retry. Finalize takes that place once
      everything is done.
    - Leaving saves a named draft on the way out, without asking. A nameless new character still asks.
-2. **Vampire creation in the creator frame.**
+2. **Vampire creation in the creator frame.** As built: `js/vampire-creator.js` follows the Sorcerer's
+   pattern (the creator calls in for the kind's steps, freebies and what's missing) rather than a
+   general adapter object; Werewolf and the rest can follow it the same way.
    - The creator gets a kind adapter: steps, the default character, renderers, freebies, what's missing,
      saving and finalizing.
-   - Vampire supplies its steps: Concept, Attributes, Abilities, Advantages, Finishing Touches (freebies,
-     Merits and Flaws, Humanity and Willpower), plus Experience for NPCs.
+   - Vampire supplies its steps: Concept & Clan, Attributes, Abilities, Advantages, Finishing Touches
+     (freebies, Merits and Flaws, Humanity and Willpower).
+   - An NPC's experience is spent after Finalize, on the vampire page, until phase 3 moves it into the
+     shared advancement flow.
+   - New Character asks Guided or Free Build for a vampire as for any kind; vampire Free Build stays on
+     the vampire page until phase 3.
    - It uses the creator's sidebar, step headers, bottom bar, freebie box, drag-to-rank priorities and
      finalize dialog, with the vampire theme as a skin.
 3. **The vampire sheet, Free Build and spending experience.**
