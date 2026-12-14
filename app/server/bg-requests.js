@@ -12,6 +12,7 @@
 const db    = require('./db');
 const S     = require('./setting');
 const BgWeb = require('../public/js/bg-web');
+const Kinds = require('../public/js/kinds');
 
 const parse = (s, d) => { try { return JSON.parse(s || ''); } catch { return d; } };
 const str = (v, n) => String(v ?? '').slice(0, n);
@@ -430,7 +431,7 @@ function syncPlaceholders(charId) {
   const sid = chron.setting_id, bgs = parse(ch.backgrounds, {});
   const row = db.prepare('SELECT synced FROM character_bg_sync WHERE character_id = ? AND setting_id = ?').get(ch.id, sid);
   const prev = row ? parse(row.synced, {}) : {}, used = reserved(ch.id, sid), now = {};
-  const mage = !['mortal'].includes(ch.character_type || '');
+  const mage = Kinds.type(ch.character_type).webLine === 'mage';
   let made = 0;
   db.transaction(() => {
     for (const [bg, v] of Object.entries(bgs)) {

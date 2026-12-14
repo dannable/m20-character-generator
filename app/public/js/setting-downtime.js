@@ -2,6 +2,8 @@
 // Background ties, downtime actions, PC projects and reveal stages. Shared by
 // the server (validation, turn simulation) and the browser (forms, labels).
 (function (root) {
+  // The kind registry: a global in the browser, a module on the server
+  const Kinds = root.Kinds || (typeof require === 'function' ? require('./kinds.js') : null);
   // Backgrounds that point at someone or something in the setting
   const TIE_BACKGROUNDS = {
     allies: 'Allies', backup: 'Backup', contacts: 'Contacts', cult: 'Cult', fame: 'Fame', influence: 'Influence',
@@ -66,7 +68,7 @@
     for (const [col, group] of [['talents', 'Talents'], ['skills', 'Skills'], ['knowledges', 'Knowledges']]) {
       for (const [k, v] of Object.entries(obj(ch[col]))) if (Number(v) > 0) out.push({ key: 'abil.' + k, label: titleize(k), group, value: Number(v) });
     }
-    if (ch.character_type !== 'mortal' && ch.character_type !== 'sorcerer' && (ch.arete || 0) > 0) out.push({ key: 'arete', label: 'Arete', group: 'Magick', value: Number(ch.arete) });
+    if (Kinds.has(ch.character_type, 'arete') && (ch.arete || 0) > 0) out.push({ key: 'arete', label: 'Arete', group: 'Magick', value: Number(ch.arete) });
     for (const [k, v] of Object.entries(obj(ch.spheres))) if (Number(v) > 0) out.push({ key: 'sphere.' + k, label: titleize(k), group: 'Magick', value: Number(v) });
     for (const [k, v] of Object.entries(obj(ch.backgrounds))) if (Number(v) > 0) out.push({ key: 'bg.' + k, label: TIE_BACKGROUNDS[k] || titleize(k), group: 'Backgrounds', value: Number(v) });
     return out;

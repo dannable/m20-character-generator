@@ -97,7 +97,7 @@ const SessionUI = {
     if (!rows.length) return '<p class="chronicle-empty-state">No characters have joined this chronicle yet.</p>';
     return `<div class="session-roster">${rows.map(r => {
       const wp = Math.max(0, (r.willpower || 0) - (r.willpower_spent || 0));
-      const mage = r.character_type !== 'mortal' && r.character_type !== 'sorcerer';
+      const mage = Kinds.has(r.character_type, 'quintessence');
       return `<div class="session-roster-row">
         <div class="session-roster-name">${escHtml(r.name)}${r.owner_username ? `<span class="chronicle-member-owner"> ${escHtml(r.owner_username)}</span>` : ''}</div>
         <div class="session-stat" title="Willpower (current / permanent)">WP <b>${wp}</b>/${r.willpower || 0}</div>

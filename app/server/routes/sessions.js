@@ -5,6 +5,7 @@ const db      = require('../db');
 const ST = require('../storytellers');
 const router  = express.Router();
 const Dice    = require('../dice');
+const Kinds   = require('../../public/js/kinds');
 const Events  = require('../session-events');
 const Bot     = require('../discord-bot');
 const SettingRules = require('../setting');
@@ -357,7 +358,7 @@ function traitsFor(ch) {
   [['talents', 'Talents'], ['skills', 'Skills'], ['knowledges', 'Knowledges']].forEach(([col, group]) => {
     Object.entries(jsonObj(ch[col])).forEach(([k, v]) => { if (Number(v) > 0) out.push({ key: 'abil.' + k, label: titleize(k), group, value: Number(v) }); });
   });
-  if (ch.character_type !== 'mortal' && ch.character_type !== 'sorcerer' && (ch.arete || 0) > 0) out.push({ key: 'arete', label: 'Arete', group: 'Magick', value: ch.arete });
+  if (Kinds.has(ch.character_type, 'arete') && (ch.arete || 0) > 0) out.push({ key: 'arete', label: 'Arete', group: 'Magick', value: ch.arete });
   Object.entries(jsonObj(ch.spheres)).forEach(([k, v]) => { if (Number(v) > 0) out.push({ key: 'sphere.' + k, label: titleize(k), group: 'Magick', value: Number(v) }); });
   if ((ch.willpower || 0) > 0) out.push({ key: 'willpower', label: 'Willpower', group: 'Other', value: ch.willpower });
   return out;
