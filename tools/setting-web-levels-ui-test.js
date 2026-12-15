@@ -14,6 +14,15 @@ const PORT = 24000 + Math.floor(Math.random() * 1000);
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'setting-levels-'));
 let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 'FAIL', m); };
 
+// The setting's tab bar sticks to the top and can cover a node that is "in view": centre it first.
+// Centred, a double-click's first click also moves the map (the panel opens), as it can for a person.
+// The layout varies between runs and may leave a node past the map's edge: press Fit, as a person would.
+const node = async (p, act, sel) => {
+  const out = await p.$eval(sel, e => { const r = e.getBoundingClientRect(), m = document.getElementById('web-svg').getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2; return x < m.left + 5 || x > m.right - 5 || y < m.top + 5 || y > m.bottom - 5; });
+  if (out) { await p.click('#web-fit'); await p.waitForTimeout(500); }
+  await p.$eval(sel, e => e.scrollIntoView({ block: 'center' })); await p[act](sel);
+};
+
 (async () => {
   const srv = spawn('node', ['server/index.js'], { cwd: root, env: { ...process.env, PORT, DATA_DIR: dataDir,
     SESSION_SECRET: 'test-secret-for-levels', ADMIN_USERNAME: 'st', ADMIN_EMAIL: 'st@example.test', ADMIN_PASSWORD: 'pw-levels' }, stdio: 'pipe' });
@@ -69,7 +78,7 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
     await p.shot('city');
 
     // ── Into the Camarilla by double-click ──
-    await p.dblclick(`[data-node="${C(cam)}"] .web-card`); await p.waitForTimeout(500);
+    await node(p, 'dblclick', `[data-node="${C(cam)}"] .web-card`); await p.waitForTimeout(500);
     ok(await scope(p) === C(cam), 'double-clicking the card goes inside');
     ks = await keys(p);
     ok([C(tremere), C(ventrue), N(ilse), 'place:' + chantry.id].every(k => ks.includes(k)) && !ks.includes(N(prince)), "inside: the clans, Ilse and the Chantry; the Prince is not");
@@ -83,19 +92,19 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
     await p.shot('inside-camarilla');
 
     // ── Deeper, then out by the trail ──
-    await p.dblclick(`[data-node="${C(tremere)}"] .web-card`); await p.waitForTimeout(500);
+    await node(p, 'dblclick', `[data-node="${C(tremere)}"] .web-card`); await p.waitForTimeout(500);
     ok(await scope(p) === C(tremere) && (await keys(p)).includes(C(house)) && (await keys(p)).includes(N(deep)), 'inside Tremere: House Goratrix and its seeker Magda, at the same level as its card');
     ok((await p.$$eval('#web-crumbs li', xs => xs.length)) === 3, 'the trail is three deep');
     await p.click('#web-crumbs [data-go-scope=""]:not(.web-crumb-up)'); await p.waitForTimeout(500);
     ok(await scope(p) === '', 'the trail goes straight back to the city');
 
     // ── A ghost takes you to it; Esc comes back out ──
-    await p.click(`[data-node="${C(cam)}"] .web-card`); await p.waitForTimeout(200);
+    await node(p, 'click', `[data-node="${C(cam)}"] .web-card`); await p.waitForTimeout(200);
     await p.click('#web-panel [data-go-scope]'); await p.waitForTimeout(500);
     ok(await scope(p) === C(cam), '"Go inside" in the panel goes in');
-    await p.click(`[data-node="G:${N(okafor)}"] .web-card`); await p.waitForTimeout(600);
+    await node(p, 'click', `[data-node="G:${N(okafor)}"] .web-card`); await p.waitForTimeout(600);
     ok(await scope(p) === '' && await panelH(p) === 'Teodor Okafor', 'clicking the ghost goes out to the Baron and selects him');
-    await p.dblclick(`[data-node="${C(cam)}"] .web-card`); await p.waitForTimeout(500);
+    await node(p, 'dblclick', `[data-node="${C(cam)}"] .web-card`); await p.waitForTimeout(500);
     await p.keyboard.press('Escape'); await p.waitForTimeout(500);
     ok(await scope(p) === '' && await panelH(p) === 'Camarilla', 'Esc steps out, back to the Camarilla card');
 
@@ -129,12 +138,12 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
     // ── Shows on: move the Prince inside by hand, and back ──
     await p.click('#web-crumbs .web-crumb-up'); await p.waitForTimeout(500);
     ok(!(await keys(p)).includes('cast:' + holt.id), 'Sheriff Holt is not on the city map');
-    await p.click(`[data-node="${N(prince)}"] .web-card`); await p.waitForTimeout(200);
+    await node(p, 'click', `[data-node="${N(prince)}"] .web-card`); await p.waitForTimeout(200);
     await p.selectOption('#web-shows-on', C(cam)); await p.waitForTimeout(800);
     ok(!(await keys(p)).includes(N(prince)), 'the Prince moved inside leaves the city map');
-    await p.dblclick(`[data-node="${C(cam)}"] .web-card`); await p.waitForTimeout(600);
+    await node(p, 'dblclick', `[data-node="${C(cam)}"] .web-card`); await p.waitForTimeout(600);
     ok((await keys(p)).includes(N(prince)), 'and is on the Camarilla\'s map');
-    await p.click(`[data-node="${N(prince)}"] .web-card`); await p.waitForTimeout(200);
+    await node(p, 'click', `[data-node="${N(prince)}"] .web-card`); await p.waitForTimeout(200);
     await p.selectOption('#web-shows-on', 'auto'); await p.waitForTimeout(800);
     ok(!(await keys(p)).includes(N(prince)), '"with its faction" puts him back outside');
 

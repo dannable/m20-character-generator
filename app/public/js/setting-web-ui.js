@@ -538,10 +538,14 @@ Object.assign(SettingUI, {
     };
     svg.addEventListener('pointerup', end);
     svg.addEventListener('pointercancel', end);
+    // Capturing the pointer sends later events to the map itself, so keep each press's own target
+    let pressed = null, first = null;
+    svg.addEventListener('pointerdown', e => { pressed = e.target; }, true);
+    svg.addEventListener('mousedown', e => { if (e.detail < 2) first = pressed; });
     svg.addEventListener('dblclick', e => {
-      // The pointer was captured on press, so the event's target is the map
-      // itself: look up what is actually under the pointer
-      const under = document.elementFromPoint(e.clientX, e.clientY), hit = under && svg.contains(under) ? under : e.target;
+      // What the first press was on. The first click selects it and opens the
+      // panel, which can move the map out from under the pointer.
+      const hit = first || e.target;
       const node = hit.closest('[data-node]');
       if (this._webRO) { if (node && !node.dataset.ghost && this._webInsideOf(node.dataset.node)) this._webGo(node.dataset.node); return; }
       const grip = hit.closest('[data-resize]');
