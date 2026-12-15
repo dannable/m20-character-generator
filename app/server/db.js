@@ -1706,4 +1706,7 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_character_links_char ON character_links(character_id, setting_id);
 `);
 
+// Vampires' experience moved into the shared log (builder standard, phase 3)
+require('./vampire').migrateLedger(db);
+
 module.exports = db;

@@ -34,6 +34,7 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
         return { s: r.status, b: await r.json().catch(() => ({})) };
       }, [m, u, b]);
       const shot = async n => { if (shots) { fs.mkdirSync(shots, { recursive: true }); await page.screenshot({ path: path.join(shots, `${label}-${n}.png`), fullPage: true }); } };
+      const view = async (n, sel) => { if (!shots) return; for (const t of ['dark', 'light']) { await page.evaluate(([t, sel]) => { App.applyTheme(t); const e = sel && document.querySelector(sel); if (e) e.scrollIntoView({ block: 'start' }); else scrollTo(0, 0); }, [t, sel]); await page.waitForTimeout(350); await page.screenshot({ path: path.join(shots, `${label}-${n}-${t}.png`) }); } await page.evaluate(() => App.applyTheme('dark')); };
       const saved = () => page.waitForFunction(() => document.querySelector('#vp-saved')?.textContent === 'Saved', null, { timeout: 8000 });
       const dot = (p, n) => page.click(`[data-dot="${p}"][data-val="${n}"]`);
       // The creator's dots: centred first, clear of the phone's bottom bar
@@ -126,69 +127,110 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       await page.waitForSelector('.fin-overlay');
       ok(/Freebie Points Summary/.test(await page.textContent('.fin-overlay')) && /Willpower/.test(await page.textContent('.fin-overlay')), `${label}: the Finalize dialog lists the freebies`);
       await page.click('.fin-confirm-btn');
-      await page.waitForSelector('.vp-sheet', { state: 'visible' });
+      // The sheet page every character has, in the vampire skin
+      await page.waitForSelector('#page-sheet.active .char-sheet.vampire-skin', { state: 'visible' });
+      const sheetText = async () => (await page.textContent('.char-sheet')).replace(/\s+/g, ' ');
+      let sheet = await sheetText();
+      ok(/Helena/.test(sheet) && /Tremere/.test(sheet) && /11th/.test(sheet) && !/Spheres|Arete|Paradox|Rotes/.test(sheet), `${label}: the shared sheet, with a vampire’s header and nothing of a mage’s`);
+      ok((await page.$$eval('.char-sheet .sheet-band-title', e => e.map(x => x.textContent.trim().split('✎')[0].trim()))).slice(0, 4).join() === 'Attributes,Abilities,Disciplines,Advantages', `${label}: the Mage sheet’s bands, Disciplines where Spheres are`);
+      ok(/Back to Chronicle/.test(await page.textContent('#sheet-toolbar-left')) && await page.isVisible('#sheet-adv-btn') && await page.isVisible('.sheet-edit-btn'), `${label}: the shared toolbar: Advancement, Edit, and back to the chronicle`);
 
-      // Experience, on the vampire page: an ancilla; Thaumaturgy 3 costs 10
-      await page.click('#vp-edit');
-      await page.waitForSelector('.vp-steps', { state: 'visible' });
-      await page.click('.vp-step[data-step="experience"]');
+      // Advancement: an ancilla; Thaumaturgy 3 costs 10
+      await page.click('#sheet-adv-btn');
+      await page.waitForSelector('#page-advancement.vampire-skin #adv-vamp-age', { state: 'visible' });
       await page.click('.vp-age:has(input[value="ancilla"])');
-      ok(+(await page.inputValue('[data-xp]')) > 75, `${label}: an ancilla gets experience to spend`);
-      await page.click('.vp-step[data-step="advantages"]');
-      await dot('disciplines.thaumaturgy', 3);
-      const m3 = (await page.textContent('#vp-meter')).replace(/\s+/g, ' ');
-      ok(/Experience\s*10 of \d+/.test(m3) && /Freebies\s*3 of 16/.test(m3), `${label}: after creation, a third Clan Discipline dot costs 10 XP and no freebies`);
-      await saved();
+      await page.waitForFunction(() => +document.querySelector('.adv-xp-num')?.textContent > 75);
+      ok(true, `${label}: choosing Ancilla gives experience to spend`);
+      const raise = key => page.click(`.adv-raise-btn[data-key="${key}"]`);
+      const before = +(await page.textContent('.adv-xp-num'));
+      await raise('disciplines.thaumaturgy');
+      await page.waitForSelector('.adv-log-spend');
+      ok(before - +(await page.textContent('.adv-xp-num')) === 10 && /Thaumaturgy/.test(await page.textContent('#adv-log-list')), `${label}: a third Clan Discipline dot costs 10, and is in the history`);
+      ok(!/Thaumaturgy Clan/.test(await page.textContent('#adv-log-list')), `${label}: the history names the trait alone`);
+      await raise('virtues.courage'); await page.waitForFunction(() => document.querySelectorAll('.adv-log-spend').length === 2);
+      await page.click('.adv-log-spend .adv-undo-btn'); await page.waitForFunction(() => document.querySelectorAll('.adv-log-spend').length === 1);
+      ok(await page.isVisible('#btn-finalize-xp') && !(await page.$('#btn-submit-xp')), `${label}: an undo works, and the Storyteller finalizes their own NPC’s experience`);
+      await page.selectOption('.adv-vamp-learn[aria-label="Learn a path"]', 'paths.thaumaturgy.elemental-mastery');
+      await page.waitForFunction(() => /Elemental Mastery/.test(document.querySelector('#adv-log-list')?.textContent || ''));
       await shot('4-experience');
+      if (label === 'mobile') ok(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 1, `${label}: Advancement fits a phone`);
+      await page.click('#btn-adv-back');
+      await page.waitForSelector('#page-sheet.active .char-sheet', { state: 'visible' });
 
-      // The sheet
-      await page.click('.vp-step[data-step="details"]');
-      await page.fill('[data-text="haven"]', 'The chantry on Wacker Drive');
-      await page.click('#vp-finish');
-      await page.waitForSelector('.vp-sheet', { state: 'visible' });
-      const sheet = await page.textContent('.vp-sheet');
-      ok(/Helena/.test(sheet) && /Tremere/.test(sheet) && /11th Generation/.test(sheet) && /Ancilla/.test(sheet), `${label}: the sheet's header`);
-      ok(/Thaumaturgy/.test(sheet) && /Path of Blood/.test(sheet) && /Bind the Accusing Tongue/.test(sheet), `${label}: Disciplines with the primary path and ritual`);
-      ok(/Humanity/.test(sheet) && /Blood Pool/.test(sheet) && /Clan weakness/.test(sheet) && /Occult lore/.test(sheet), `${label}: Humanity, blood, weakness and specialties`);
-      await shot('5-sheet');
+      // Free Edit saves as you go
+      await page.click('.sheet-edit-btn');
+      await page.waitForSelector('#page-free-edit.active.vampire-skin #fv-haven', { state: 'visible' });
+      const feSaved = async () => { await page.waitForTimeout(150); await page.waitForFunction(() => /^✓ Saved$/.test(document.querySelector('#fe-save-status')?.textContent.trim() || ''), null, { timeout: 8000 }); };
+      await page.fill('#fv-haven', 'The chantry on Wacker Drive');
+      await feSaved();
+      ok((await api('GET', `/api/characters/${id}`)).b.vampire.haven === 'The chantry on Wacker Drive', `${label}: an edit saves by itself`);
+      ok(!(await page.$('#fb-xp-meter')) && await page.$eval('#fe-disciplines [data-vdot="disciplines.thaumaturgy"]', e => e.querySelectorAll('.dot.filled').length) === 3, `${label}: the Discipline raised with experience is there`);
+      await page.click('#fe-save-btn');
+      await page.waitForSelector('#page-sheet.active .char-sheet', { state: 'visible' });
+      await page.waitForFunction(() => /Wacker Drive/.test(document.querySelector('.char-sheet')?.textContent || ''));
+      sheet = await sheetText();
+      ok(/Thaumaturgy/.test(sheet) && /Path of Blood/.test(sheet) && /Bind the Accusing Tongue/.test(sheet) && /Elemental Mastery/.test(sheet), `${label}: Disciplines with the primary path, the new path and the ritual`);
+      ok(/Humanity/.test(sheet) && /Blood Pool/.test(sheet) && /Clan Weakness/.test(sheet) && /Occult lore/.test(sheet) && /Ancilla/.test(sheet), `${label}: Humanity, blood, weakness, age and specialties`);
+      await shot('5-sheet'); await view('v-sheet'); await view('v-advantages', '.vs-discs');
       const saved1 = (await api('GET', `/api/characters/${id}`)).b;
       ok(saved1.vampire.disciplines.thaumaturgy === 3 && saved1.vampire.snapshot.disciplines.thaumaturgy === 2 && saved1.intelligence === 4 && saved1.chronicle_id === chron.id,
         `${label}: saved, with its creation snapshot, mirrored, in the chronicle`);
-      await page.click('.vp-sheet [data-codex="discipline:thaumaturgy"]');
+      await page.click('.char-sheet [data-codex="discipline:thaumaturgy"]');
       await page.waitForSelector('#codex-panel .codex-entry-title', { state: 'visible' });
       ok(/Thaumaturgy/.test(await page.textContent('#codex-panel .codex-entry-title')), `${label}: a Discipline opens its encyclopedia entry`);
       await page.evaluate(() => CodexPanel.close());
+      // Health and Willpower are tracked on the sheet, like a mage's
+      await page.click('#page-sheet .wp-spent-box[data-idx="0"]'); await page.waitForTimeout(500);
+      ok((await api('GET', `/api/characters/${id}`)).b.willpower_spent === 1, `${label}: spent Willpower is tracked on the sheet`);
+      // A reload stays on it
+      await page.reload(); await page.waitForSelector('#page-sheet.active .char-sheet.vampire-skin', { state: 'visible' });
+      ok(/Helena/.test(await sheetText()), `${label}: its address opens the same sheet`);
 
-      // Back to the chronicle; it opens again as a vampire
-      await page.click('#vp-back');
+      // Back to the chronicle; it opens again, editable
+      await page.click('.sheet-back-btn');
       await page.waitForSelector('#chronicle-npc-list', { state: 'visible' });
       await page.click(`#chronicle-npc-list [data-char-id="${id}"]`);
-      await page.waitForSelector('.vp-sheet', { state: 'visible' });
-      ok(/Helena/.test(await page.textContent('.vp-name')) && /Path of Blood/.test(await page.textContent('.vp-sheet')), `${label}: the chronicle opens it with its traits`);
+      await page.waitForSelector('#page-sheet.active .char-sheet.vampire-skin', { state: 'visible' });
+      ok(/Path of Blood/.test(await sheetText()) && await page.isVisible('.sheet-edit-btn'), `${label}: the chronicle opens the same sheet`);
+      await page.click('#sheet-more-btn');
+      ok(await page.isVisible('[data-sheet-act="npc-copy"]') && await page.isVisible('[data-sheet-act="npc-template"]'), `${label}: copy to a chronicle and save as a template are in the menu`);
+      await page.keyboard.press('Escape');
+      const md = await page.evaluate(() => Obsidian._charMd(Sheet.char, null));
+      ok(/clan: "Tremere"/.test(md) && /Thaumaturgy ●●●/.test(md) && !/Arete|undefined/.test(md), `${label}: the Obsidian note is a vampire’s`);
 
-      // Free Build: Generation set outright, no budgets
+      // Free Build: Generation set outright, no budgets, on the Free Edit page
       await page.goto(base + '/npcs');
       await page.click('#npc-lib-new'); await page.click('[data-npc-start="vampire"]');
       await page.fill('#vp-new-name', 'Old Man'); await page.selectOption('#vp-new-clan', 'nosferatu');
       await page.check('input[name="vp-mode"][value="free"]');
       await page.click('#modal-confirm');
-      await page.waitForSelector('[data-gen]', { state: 'visible' });
-      ok(!(await page.$('.vp-steps')) && await page.isVisible('[data-dot="disciplines.obfuscate"]') && await page.isVisible('[data-dot="willpower"]'), `${label}: Free Build shows every section on one page`);
-      ok(await page.$eval('[data-dot="attrs.appearance"]', b => b.disabled), `${label}: a Nosferatu's Appearance can't be raised`);
+      await page.waitForSelector('#page-free-edit.active.vampire-skin [data-gen]', { state: 'visible' });
+      const feDot = async (path, n) => { const sel = `#free-edit-content [data-vdot="${path}"] .dot[data-val="${n}"]`; await page.$eval(sel, e => e.scrollIntoView({ block: 'center' })); await page.click(sel); await page.waitForTimeout(120); };
+      ok(await page.isVisible('#fe-jump') && /Against V20 creation/.test(await page.textContent('#fb-xp-meter')), `${label}: Free Build is Free Edit, with its section list and a running count`);
+      ok(await page.$eval('[data-vdot="attrs.appearance"]', b => b.classList.contains('readonly')), `${label}: a Nosferatu's Appearance can't be raised`);
       await page.selectOption('[data-gen]', '6');
-      ok((await page.$$('[data-dot="attrs.strength"]')).length === 7, `${label}: 6th Generation lets traits reach 7`);
-      await dot('disciplines.obfuscate', 7);
+      ok((await page.$$('[data-vdot="attrs.strength"] .dot')).length === 7, `${label}: 6th Generation lets traits reach 7`);
+      await feDot('disciplines.obfuscate', 7);
       await page.waitForSelector('[data-elder="obfuscate"]');
       await page.check('[data-elder="obfuscate"] >> nth=0');
-      await saved();
-      await shot('6-free');
+      await feSaved();
+      await shot('6-free'); await view('v-free', '#fe-disciplines');
       if (label === 'mobile') {
         const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-        ok(wide <= 1, `${label}: the editor fits a phone (overflow ${wide}px)`);
+        ok(wide <= 1, `${label}: Free Edit fits a phone (overflow ${wide}px)`);
       }
-      await page.click('#vp-done');
-      await page.waitForSelector('.vp-sheet', { state: 'visible' });
-      ok(/6th Generation/.test(await page.textContent('.vp-sub')) && /Blood Pool\s*30/.test((await page.textContent('.vp-sheet')).replace(/\s+/g, ' ')), `${label}: a 6th-generation sheet with 30 blood`);
+      // A jump lands below everything that sticks
+      await page.click('.fe-jump-link[data-target="fe-merits"], .fe-jump-link:has-text("Merits")'); await page.waitForTimeout(900);
+      const gap = await page.evaluate(() => { const t = document.querySelector('.fe-jump-link.active')?.dataset.target, s = document.getElementById(t).getBoundingClientRect(); const e = document.elementFromPoint(s.x + s.width / 2, s.y + 12); return { t, in: !!e?.closest('#' + t) }; });
+      ok(gap.in && /merit|mf/i.test(gap.t), `${label}: jumping to a section shows its heading`);
+      // Undo changes: back to how the page opened
+      await page.click('#fe-undo-btn'); await feSaved();
+      ok((await page.$$('[data-vdot="attrs.strength"] .dot')).length === 5, `${label}: Undo changes puts it back`);
+      await page.selectOption('[data-gen]', '6'); await feDot('disciplines.obfuscate', 7); await feSaved();
+      await page.click('#fe-save-btn');
+      await page.waitForSelector('#page-sheet.active .char-sheet', { state: 'visible' });
+      ok(/6th/.test(await sheetText()) && /Blood Pool\s*30/.test(await sheetText()), `${label}: a 6th-generation sheet with 30 blood`);
+      ok(/Back to NPCs/.test(await page.textContent('#sheet-toolbar-left')), `${label}: a library NPC goes back to the library`);
       if (label === 'mobile') {
         const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
         ok(wide <= 1, `${label}: the sheet fits a phone (overflow ${wide}px)`);

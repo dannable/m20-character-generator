@@ -9747,8 +9747,10 @@ button.ct-for-card { cursor: pointer; }
     box-shadow: 0 -6px 20px rgba(0,0,0,0.45);
   }
   .fe-toolbar-left, .fe-toolbar-right { display: contents; }
+  .fe-toolbar:has(.cr-save-status) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .fe-toolbar .cr-save-status { display: flex; align-items: center; justify-content: center; gap: 0.3em; white-space: normal; text-align: center; }
   .fe-toolbar-title, #fe-back-btn { display: none; }
-  .fe-toolbar button { min-width: 0; min-height: 44px; padding: 0.35rem 0.4rem; font-size: 0.72rem; white-space: normal; line-height: 1.15; }
+  .fe-toolbar button { justify-content: center; text-align: center; min-width: 0; min-height: 44px; padding: 0.35rem 0.4rem; font-size: 0.72rem; white-space: normal; line-height: 1.15; }
   #free-edit-content { padding-bottom: calc(1.5rem + 64px + env(safe-area-inset-bottom, 0px)); }
 }
 
@@ -10172,7 +10174,7 @@ html[data-theme="light"] .creator-content.has-emblem .creator-emblem::before { o
 }
 .sheet-freebuild strong { color: var(--gold-bright); }
 @media (max-width: 600px) {
-  .fb-xp-meter { position: static; }
+  .fb-xp-meter, #page-free-edit .fb-xp-meter { position: static; }
 }
 
 /* ─── Build mode picker (after choosing what the character is) ─────────────── */
@@ -11576,6 +11578,8 @@ html[data-theme="light"] .health-box.dmg-bashing { color: #2e5a8a; border-color:
 /* ── Free Edit: section jump list ── */
 /* The toolbar was sticky at top:0, under the sticky app header; park it below */
 @media (min-width: 601px) { #page-free-edit .fe-toolbar { top: var(--fe-head-h, 0px); } }
+/* The running price parks below the toolbar, which holds the save state and Done */
+@media (min-width: 601px) { #page-free-edit .fb-xp-meter { top: calc(var(--fe-stick-top, 72px) + var(--fe-strip-h, 0px) + 0.5rem); } }
 .fe-jump {
   position: sticky; top: var(--fe-stick-top, 0px); z-index: 19;
   margin: -0.5rem 0 1rem;
@@ -11600,7 +11604,7 @@ html[data-theme="light"] .health-box.dmg-bashing { color: #2e5a8a; border-color:
 .fe-jump-link:hover { color: var(--text-bright); border-color: var(--gold-dim); }
 .fe-jump-link:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .fe-jump-link.active { color: var(--gold-bright); border-color: var(--gold-mid); background: var(--gold-faint); }
-.fe-jump-target { scroll-margin-top: calc(var(--fe-stick-top, 0px) + 3.75rem); }
+.fe-jump-target { scroll-margin-top: calc(var(--fe-stick-top, 0px) + var(--fe-strip-h, 0px) + var(--fe-meter-h, 0px) + 1.25rem); }
 .fe-jump-target:focus { outline: none; }
 @media (pointer: coarse) { .fe-jump-link { min-height: 44px; } }
 
@@ -11628,7 +11632,6 @@ html[data-theme="light"] .health-box.dmg-bashing { color: #2e5a8a; border-color:
   }
   .fe-jump-link:hover { background: var(--bg-hover); }
   .fe-jump-link.active { border-left-color: var(--gold-mid); background: var(--gold-faint); }
-  .fe-jump-target { scroll-margin-top: calc(var(--fe-stick-top, 0px) + 1rem); }
 }
 @media (max-width: 600px) {
   .fe-jump { margin: -0.75rem -0.25rem 0.9rem; padding: 0.35rem 0.25rem; }
@@ -13247,12 +13250,10 @@ html.codex-overlay body { overflow: hidden; }
   .npc-list-row > input:nth-child(3) { grid-row: 2; grid-column: 1 / -1; }
 }
 
-/* ─── V20 vampires (vampire-ui.js; NPC-VAMPIRE-PLAN-2026-12-14, phase 4) ─── */
+/* ─── V20 vampires (vampire-ui.js, vampire-sheet.js) ─── */
 .npc-start-grid:has(.npc-start-card:nth-child(3)) { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
-.vp-page { max-width: 1240px; }
-.vp-saved { font-family: var(--font-ui); font-size: .8rem; color: var(--text-dim); min-width: 4.5em; text-align: right; }
 /* Dots */
-.vp-dots, .vp-dots-view { display: inline-flex; gap: 3px; flex-wrap: wrap; align-items: center; }
+.vp-dots { display: inline-flex; gap: 3px; flex-wrap: wrap; align-items: center; }
 .vp-dot { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--gold-dim); background: transparent; padding: 0; flex: none; }
 .vp-dot.on { background: var(--gold-mid); border-color: var(--gold-mid); }
 button.vp-dot { cursor: pointer; position: relative; }
@@ -13260,62 +13261,25 @@ button.vp-dot::after { content: ''; position: absolute; inset: -7px -3px; }   /*
 button.vp-dot:hover { border-color: var(--gold-bright); }
 button.vp-dot:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
 button.vp-dot:disabled { opacity: .35; cursor: not-allowed; }
-.vp-dots-view .vp-dot { width: 11px; height: 11px; }
 /* Traits */
-.vp-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem 1.4rem; }
-.vp-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.vp-col h4, .vp-sec h4 { font-family: var(--font-label); font-weight: 600; font-size: .92rem; color: var(--gold-bright); margin: .2rem 0 .45rem; display: flex; justify-content: space-between; gap: .5rem; }
 .vp-trait { display: flex; align-items: center; justify-content: space-between; gap: .6rem; min-height: 30px; padding: 1px 0; border-bottom: 1px dotted var(--border-dim); }
 .vp-trait-name { color: var(--text-mid); font-size: .95rem; min-width: 0; }
-.vp-trait > .vp-dots, .vp-trait > .vp-dots-view { flex: none; flex-wrap: nowrap; }
+.vp-trait > .vp-dots { flex: none; flex-wrap: nowrap; }
 .vp-trait > .vp-dots.long { flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; }
-.vp-spec, .vp-tag { font-size: .78rem; color: var(--text-dim); }
-.vp-tag { font-family: var(--font-ui); border: 1px solid var(--border-bright); border-radius: 999px; padding: 0 .4rem; margin-left: .3rem; }
-.vp-alloc { font-family: var(--font-ui); font-weight: 400; font-size: .8rem; color: var(--text-dim); }
-.vp-spec-in { margin: .2rem 0 .4rem; padding: .3rem .5rem; font-size: .88rem; }
 .vp-none { color: var(--text-faint); font-size: .9rem; margin: 0; }
 .vp-small { font-size: .84rem; color: var(--text-dim); line-height: 1.45; margin: .25rem 0; }
 .vp-link { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-decoration: underline dotted var(--gold-dim); text-underline-offset: 3px; }
 .vp-link:hover, .vp-link:focus-visible { color: var(--gold-bright); }
 /* The sheet */
-.vp-sheet { background: var(--bg-card); border: 1px solid var(--border-bright); border-top: 3px solid var(--crimson-deep); border-radius: var(--radius-md); padding: 1.2rem 1.4rem 1rem; }
-.vp-sheet-head { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
-.vp-name { font-family: var(--font-heading); color: var(--gold-bright); margin: 0; font-size: 1.7rem; }
-.vp-sub { margin: .2rem 0 0; color: var(--text-mid); }
-.vp-id { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: .3rem 1.2rem; margin: .9rem 0 .4rem; }
-.vp-id-row { display: flex; gap: .5rem; }
-.vp-id-row dt { font-family: var(--font-label); font-weight: 600; color: var(--text-dim); min-width: 5.5em; flex: none; }
-.vp-id-row dd { margin: 0; color: var(--text-bright); }
-.vp-band { border-top: 1px solid var(--border-dim); padding-top: .7rem; margin-top: .8rem; }
-.vp-band-h { font-family: var(--font-heading); font-size: 1.05rem; color: var(--gold-mid); text-align: center; margin: 0 0 .5rem; }
-.vp-band-split { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: .8rem 1.4rem; }
 .vp-powers { list-style: none; margin: .1rem 0 .5rem; padding: 0 0 0 .4rem; font-size: .86rem; color: var(--text-dim); }
 .vp-powers li { padding: 1px 0; }
 .vp-power-lvl { display: inline-block; min-width: 1.1em; color: var(--gold-dim); font-family: var(--font-ui); }
 .vp-magic { margin: 0 0 .5rem .4rem; }
-.vp-path .vp-trait-name { font-size: .88rem; }
 .vp-big { font-family: var(--font-heading); font-size: 1.8rem; color: var(--text-bright); margin: 0; }
-.vp-health { list-style: none; margin: 0; padding: 0; font-size: .86rem; color: var(--text-mid); columns: 2; }
-.vp-health li::before { content: '☐ '; color: var(--text-dim); }
-.vp-list { margin: 0; padding-left: 1rem; }
-.vp-cost { font-family: var(--font-ui); font-size: .78rem; color: var(--text-dim); }
 .vp-prose { white-space: pre-wrap; line-height: 1.5; color: var(--text-mid); margin: 0; }
-.vp-xp-note { text-align: right; }
 /* The editor */
-.vp-editor-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 1.2rem; align-items: start; }
-.vp-editor-main { min-width: 0; }
-.vp-mode-row { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; margin-bottom: .6rem; }
 .vp-mode { font-family: var(--font-ui); font-size: .82rem; letter-spacing: .06em; text-transform: uppercase; color: var(--purple-bright); }
-.vp-steps { display: flex; gap: .3rem; overflow-x: auto; margin-bottom: .8rem; padding-bottom: .2rem; scrollbar-width: thin; }
-.vp-step { flex: none; font: inherit; font-family: var(--font-ui); font-size: .84rem; background: var(--bg-card); color: var(--text-dim); border: 1px solid var(--border-bright); border-radius: 999px; padding: .4rem .8rem; cursor: pointer; min-height: 36px; }
-.vp-step.active { color: var(--bg-void); background: var(--gold-mid); border-color: var(--gold-mid); }
-.vp-step-n { font-weight: 700; }
-.vp-editor { display: flex; flex-direction: column; gap: .8rem; }
-.vp-step-nav { display: flex; justify-content: space-between; gap: .6rem; margin-top: 1rem; }
-.vp-clan-note { margin: 0 0 .6rem; line-height: 1.5; color: var(--text-mid); font-size: .92rem; }
-.vp-gen { margin: .35rem 0 0; color: var(--text-bright); }
 .vp-add { margin-top: .5rem; max-width: 360px; }
-.vp-disc-edit + .vp-disc-edit { margin-top: .3rem; }
 .vp-elder { display: flex; flex-direction: column; gap: .2rem; margin: .3rem 0 .4rem .6rem; }
 .vp-magic-edit { margin: .3rem 0 .6rem .6rem; padding-left: .6rem; border-left: 2px solid var(--border-bright); }
 .vp-rituals, .vp-mf { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .4rem; }
@@ -13326,61 +13290,17 @@ button.vp-dot:disabled { opacity: .35; cursor: not-allowed; }
 .vp-age.on { border-color: var(--gold-mid); background: var(--bg-raised); }
 .vp-age input { position: absolute; opacity: 0; pointer-events: none; }
 .vp-age:focus-within { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
-.vp-xp-field { max-width: 220px; }
-/* The points panel */
-.vp-meter { position: sticky; top: calc(var(--nav-h) + 1rem); background: var(--bg-card); border: 1px solid var(--border-bright); border-radius: var(--radius-md); padding: .8rem .9rem; font-size: .9rem; }
-.vp-meter-h { font-family: var(--font-label); font-weight: 600; font-size: .95rem; color: var(--gold-bright); margin: 0 0 .5rem; }
-.vp-meter-row, .vp-meter-total, .vp-meter-facts { display: flex; justify-content: space-between; gap: .5rem; padding: 2px 0; color: var(--text-mid); }
-.vp-meter-row.over { color: var(--gold-bright); }
-.vp-fb { font-family: var(--font-ui); font-size: .78rem; color: var(--purple-bright); }
-.vp-meter-total { border-top: 1px solid var(--border-dim); margin-top: .4rem; padding-top: .4rem; font-weight: 600; color: var(--text-bright); }
-.vp-meter-total.over { color: var(--crimson); }
-.vp-meter-facts { border-top: 1px solid var(--border-dim); margin-top: .5rem; padding-top: .4rem; font-size: .84rem; color: var(--text-dim); flex-wrap: wrap; }
-@media (max-width: 900px) {
-  .vp-editor-wrap { grid-template-columns: minmax(0, 1fr); }
-  .vp-meter { position: sticky; top: var(--nav-h); z-index: 5; order: -1; padding: .5rem .7rem; }
-  .vp-meter .vp-meter-row { display: none; }
-  .vp-meter .vp-meter-h, .vp-meter > .vp-small { display: none; }
-  .vp-meter .vp-meter-total { border: 0; margin: 0; padding: 0; }
-  .vp-meter { display: flex; flex-wrap: wrap; gap: .2rem 1rem; }
-  .vp-meter .vp-meter-facts { border: 0; margin: 0; padding: 0; gap: 1rem; }
-}
 @media (max-width: 640px) {
-  .vp-cols { grid-template-columns: 1fr; gap: 0; }
-  .vp-cols-2 { grid-template-columns: 1fr; }
-  .vp-sheet { padding: 1rem .9rem; }
   .vp-dots { gap: 6px; }
   button.vp-dot { width: 20px; height: 20px; }
   button.vp-dot::after { inset: -10px -3px; }
   .vp-trait { min-height: 40px; }
-  .vp-col h4 { margin-top: .8rem; }
 }
 
-/* ─── The vampire theme (phase 5): oxblood, black and tarnished gold, with a
-   clan accent (--clan-accent, set by vampire-ui.js) on stripes and rules only,
-   never on text. Scoped to the vampire page so the site's chrome is unchanged. */
-.vp-theme {
-  --bg-card: #171113; --bg-raised: #21171a; --bg-surface: #120d0f; --bg-hover: #2a1c20;
-  --border-bright: #4a2c31; --border-dim: #2c1b1f; --border-input: #6a3c43;
-  --gold-bright: #dcbc6e; --gold-mid: #b8954a; --gold-dim: #7d6332; --gold-text-muted: #b39a63;
-  --text-bright: #f0e6d2; --text-mid: #d9ccb4; --text-dim: #ab9c88; --text-faint: #9a8a76;
-  --purple-bright: #e0838c;
-  --vp-blood: #c4353f; --vp-blood-edge: #e0838c; --vp-oxblood: #7a0f16;
-  background: radial-gradient(120% 50% at 50% 0%, rgba(122, 15, 22, .22), transparent 70%);
-  border-radius: var(--radius-md); padding: .8rem .8rem 1.2rem;
-}
-html[data-theme="light"] .vp-theme {
-  --bg-card: #f5ece4; --bg-raised: #ecdcd2; --bg-surface: #f0e4da; --bg-hover: #e6d2c8;
-  --border-bright: #b98f88; --border-dim: #dcc4bc; --border-input: #9a6c66;
-  --gold-bright: #6b1018; --gold-mid: #7a1a22; --gold-dim: #a8676b; --gold-text-muted: #7a3a36;
-  --text-bright: #1d0f0f; --text-mid: #2e1a19; --text-dim: #5a3a36; --text-faint: #6e4c47;
-  --purple-bright: #7a0f16;
-  --vp-blood: #9b1b24; --vp-blood-edge: #7a0f16; --vp-oxblood: #7a0f16;
-  background: radial-gradient(120% 50% at 50% 0%, rgba(122, 15, 22, .08), transparent 70%);
-}
-/* The vampire skin on the creator (builder standard, phase 2): the same
-   palette as the vampire page, over the Mage creator's own layout, the way
-   .nephandi-skin dresses it for the Fallen. Purple (the creator's step and
+/* The vampire skin: oxblood, black and tarnished gold over the pages' own
+   layout (the creator, and since phase 3 the Sheet, Advancement and Free Edit
+   pages), the way .nephandi-skin dresses them for the Fallen. The Clan's accent
+   (--clan-accent) is on stripes and rules only, never on text. Purple (the creator's step and
    priority ink) turns to oxblood, gold dots to blood. */
 .vampire-skin {
   --bg-card: #171113; --bg-raised: #21171a; --bg-surface: #120d0f; --bg-hover: #2a1c20; --bg-deep: #0f0a0b;
@@ -13392,6 +13312,7 @@ html[data-theme="light"] .vp-theme {
   --vp-blood: #c4353f; --vp-blood-edge: #e0838c; --vp-oxblood: #7a0f16;
 }
 html[data-theme="light"] .vampire-skin {
+  --sheet-header-wash: rgba(122, 15, 22, .08);
   --bg-card: #f5ece4; --bg-raised: #ecdcd2; --bg-surface: #f0e4da; --bg-hover: #e6d2c8; --bg-deep: #efe2d8;
   --border-bright: #b98f88; --border-dim: #dcc4bc; --border-input: #9a6c66;
   --gold-bright: #6b1018; --gold-mid: #7a1a22; --gold-dim: #a8676b; --gold-faint: #f3dcd6; --gold-text-muted: #7a3a36;
@@ -13425,17 +13346,26 @@ html[data-theme="light"] .vampire-skin {
 @media (max-width: 700px) {
   .vc-grid2, .vc-grid3 { grid-template-columns: minmax(0, 1fr); }
 }
-.vp-theme .vp-sheet { border-top: 4px solid var(--clan-accent, var(--vp-oxblood)); box-shadow: 0 0 0 1px rgba(0, 0, 0, .2), 0 12px 32px rgba(40, 0, 6, .35); }
-.vp-theme .vp-band-h { display: flex; align-items: center; gap: .8rem; }
-.vp-theme .vp-band-h::before, .vp-theme .vp-band-h::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--clan-accent, var(--vp-oxblood))); }
-.vp-theme .vp-band-h::after { background: linear-gradient(90deg, var(--clan-accent, var(--vp-oxblood)), transparent); }
-.vp-theme .vp-dot.on { background: var(--vp-blood); border-color: var(--vp-blood-edge); }
-.vp-theme button.vp-dot:hover { border-color: var(--vp-blood-edge); }
-.vp-theme .vp-step.active { background: var(--vp-oxblood); color: #f5ece4; border-color: var(--clan-accent, var(--vp-oxblood)); }
-.vp-theme .vp-meter { border-top: 3px solid var(--clan-accent, var(--vp-oxblood)); }
-.vp-theme .npc-sec { border-color: var(--border-bright); }
-.vp-pending { margin: 0 0 .8rem; padding: .6rem .8rem; border: 1px solid var(--border-bright); border-left: 3px solid var(--gold-mid); border-radius: var(--radius-md); background: var(--bg-raised); color: var(--text-mid); }
-.vp-adv-note { margin: -.2rem 0 .8rem; }
-.vp-chip-ro { padding-right: .6rem; }
+/* ── The vampire skin on the Sheet, Advancement and Free Edit pages (builder
+   standard, phase 3; js/vampire-sheet.js): the pages' own layout, dressed. */
+.char-sheet.vampire-skin { border-top: 4px solid var(--clan-accent, var(--vp-oxblood)); }
+.vampire-skin .vp-dot.on { background: var(--dot-fill); border-color: var(--vp-blood-edge); }
+.vampire-skin .vp-dot { border-color: var(--dot-border); }
+#page-advancement.vampire-skin .adv-main-content, #page-free-edit.vampire-skin .fe-section { border-top-color: var(--clan-accent, var(--vp-oxblood)); }
+.vampire-skin .sheet-trait-name .vp-link { text-align: left; }
+.vs-discs .vs-disc { min-width: 0; }
+.vs-disc .vp-powers { margin-top: .2rem; }
+.core-stat-box .core-stat-label .vp-link { text-transform: inherit; letter-spacing: inherit; }
+.vs-bearing, .vs-blood .vp-small { text-align: center; }
+.vs-blood .vp-big { text-align: center; line-height: 1.2; }
+.vs-weakness { margin: .3rem 0 0; font-size: .9rem; line-height: 1.5; color: var(--text-mid); }
+.vs-story { display: grid; gap: .9rem; padding: .6rem .75rem .2rem; }
+.vs-story .sheet-group-title { text-align: left; }
+.vampire-skin .core-stats-group .sheet-trait-row { width: 100%; }
+.vampire-skin { --sheet-header-wash: rgba(74, 18, 26, .7); }
+.vs-story .vp-prose { font-size: .92rem; }
+.fv-disciplines { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 0 1.5rem; align-items: start; }
+.fv-disciplines .secondary-ability-adder { grid-column: 1 / -1; }
+.fv-story + .fv-story { margin-top: .75rem; }
 .char-type-card-vampire { border-top: 3px solid #7a0f16; }
 .char-type-card-vampire .char-type-card-icon { color: #c4353f; }

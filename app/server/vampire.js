@@ -5,7 +5,11 @@
 // Backgrounds, Virtues, Humanity and Willpower into the shared columns so dice
 // rolls and initiative read them like anyone else's.
 //
-// For now a vampire is an NPC (phase 5 opens them to players).
+// Experience (builder standard, phase 3) goes through the routes every kind
+// uses (/xp/award, /xp/spend, undo, submit, finalize, the Storyteller's
+// review): a log entry of trait_group 'vampire' names the trait by its
+// VampireRules key, and the server prices it. Editing is Free Edit, as for a
+// mage: in a chronicle a player's edit waits for the Storyteller.
 'use strict';
 const Kinds = require('../public/js/kinds.js');
 const V20 = require('../public/js/data-vampire.js');
@@ -91,7 +95,6 @@ function sanitize(v, { snapshot = false } = {}) {
   if (snapshot) return out;
   out.mode = v.mode === 'free' ? 'free' : 'guided';
   if (AGES.has(v.age)) out.age = v.age;
-  if (Number.isInteger(v.xp_granted)) out.xp_granted = Math.max(0, Math.min(5000, v.xp_granted));
   if (v.snapshot && typeof v.snapshot === 'object') {
     out.snapshot = sanitize(v.snapshot, { snapshot: true });
     Rules.pin(out);   // Willpower and Humanity stop following the Virtues
@@ -101,11 +104,6 @@ function sanitize(v, { snapshot = false } = {}) {
   return out;
 }
 
-// What a player's vampire may not change once creation is done (its
-// snapshot is taken): experience buys traits, not a new clan or Background.
-// V20 p. 124: Backgrounds aren't bought with experience.
-const LOCKED = ['clan', 'generation', 'backgrounds', 'merits', 'flaws', 'morality', 'primary', 'mode', 'snapshot'];
-
 function parsedVampire(row) {
   if (!row || !row.vampire) return null;
   if (typeof row.vampire === 'object') return row.vampire;
@@ -114,11 +112,8 @@ function parsedVampire(row) {
 
 /**
  * Settle a write in place: its JSON is cleaned and its columns follow the
- * JSON. Rows of other types drop any vampire JSON. A player's vampire gets
- * its experience from the Storyteller (xp_earned), never from its own sheet;
- * once its creation is done the traits it spends experience on are all it
- * may change, and they must fit what it has earned. The chronicle's
- * Storytellers and admins (`privileged`) may change anything.
+ * JSON. Rows of other types drop any vampire JSON. A player's vampire keeps
+ * the snapshot taken when its creation ended, whatever the write says.
  * Returns an error string when the write is refused.
  */
 function normalizeCharacterVampire(c, existing, { isNpc, privileged = false } = {}) {
@@ -134,13 +129,9 @@ function normalizeCharacterVampire(c, existing, { isNpc, privileged = false } = 
   if (c.vampire === undefined && existing) return null;   // untouched by this write
   const v = sanitize(c.vampire);
   if (!npc) {
-    delete v.xp_granted; delete v.age;   // a player's experience is earned (xp_earned), not set on the sheet
+    delete v.age;   // the age bands are for the Storyteller's older vampires
     const old = parsedVampire(existing);
-    if (old && old.snapshot && !privileged) {
-      for (const k of LOCKED) { if (old[k] === undefined) delete v[k]; else v[k] = JSON.parse(JSON.stringify(old[k])); }
-      const cost = Rules.xpSince(v).total, have = Number(existing.xp_earned) || 0;
-      if (cost > have) return `That costs ${cost} experience in all, and ${existing.name || 'this character'} has earned ${have}`;
-    }
+    if (old && old.snapshot && !privileged) { v.snapshot = JSON.parse(JSON.stringify(old.snapshot)); Rules.pin(v); }
   }
   c.vampire = v;
   Object.assign(c, Rules.columns(v));
@@ -159,4 +150,90 @@ function admissionError(type, { isNpc, rules, privileged }) {
   return 'This chronicle doesn’t allow vampire player characters. Its Storyteller can turn on “Allow vampire player characters” in the chronicle’s rules.';
 }
 
-module.exports = { TYPE, LOCKED, sanitize, normalizeCharacterVampire, admissionError };
+// What an edit changes that the shared columns don't show the Storyteller
+// (Attributes, Abilities, Backgrounds, Nature and the rest are compared there)
+function describeChanges(a, b) {
+  a = a || {}; b = b || {};
+  const out = [], name = (list, id) => (V20[list] || []).find(x => x.id === id)?.name || id || '';
+  const text = (field, label, x, y) => { x = x || ''; y = y || ''; if (String(x) !== String(y)) out.push({ field: 'vampire.' + field, label, before: String(x), after: String(y), type: 'text' }); };
+  const rate = (field, label, x, y) => { x = Number(x) || 0; y = Number(y) || 0; if (x !== y) out.push({ field: 'vampire.' + field, label, before: x, after: y, type: 'trait' }); };
+  const both = (x, y) => new Set([...Object.keys(x || {}), ...Object.keys(y || {})]);
+  text('clan', 'Clan', name('CLANS', a.clan), name('CLANS', b.clan));
+  text('sect', 'Sect', name('SECTS', a.sect), name('SECTS', b.sect));
+  text('sire', 'Sire', a.sire, b.sire);
+  rate('generation', 'Generation', Rules.generation(a), Rules.generation(b));
+  for (const d of both(a.disciplines, b.disciplines)) rate('disciplines.' + d, `Discipline: ${name('DISCIPLINES', d)}`, a.disciplines?.[d], b.disciplines?.[d]);
+  for (const k of both(a.virtues, b.virtues)) rate('virtues.' + k, `Virtue: ${k.replace(/_/g, '-').replace(/^\w/, c => c.toUpperCase())}`, a.virtues?.[k], b.virtues?.[k]);
+  text('morality', 'Humanity or Path', a.morality && Rules.morality(a).name, b.morality && Rules.morality(b).name);
+  rate('morality_rating', Rules.morality(b).name, Rules.current(a, 'morality'), Rules.current(b, 'morality'));
+  const magic = id => V20.BLOOD_MAGIC.find(x => x.id === id);
+  for (const d of both(a.primary, b.primary)) { const n = id => magic(d)?.paths.find(x => x.id === id)?.name || id; text('primary.' + d, `${magic(d)?.name || d}: primary path`, n(a.primary?.[d]), n(b.primary?.[d])); }
+  const rated = v => Object.fromEntries((v.paths || []).map(p => [`${magic(p.discipline)?.name || p.discipline}: ${magic(p.discipline)?.paths.find(x => x.id === p.id)?.name || p.id}`, p.rating]));
+  const pa = rated(a), pb = rated(b); for (const k of both(pa, pb)) rate('paths', k, pa[k], pb[k]);
+  // Lists: what was added and what was taken away
+  const list = (field, label, x, y) => {
+    const added = y.filter(i => !x.includes(i)), gone = x.filter(i => !y.includes(i));
+    for (const i of added) text(field, label, '', i);
+    for (const i of gone) text(field, label, i, '');
+  };
+  const mf = ids => (ids || []).map(i => MF.get(i)?.name || i), rit = v => (v.rituals || []).map(r => magic(r.discipline)?.rituals.find(x => x.id === r.id)?.name || r.id);
+  list('merits', 'Merit', mf(a.merits), mf(b.merits)); list('flaws', 'Flaw', mf(a.flaws), mf(b.flaws));
+  list('rituals', 'Ritual', rit(a), rit(b));
+  list('elder', 'Elder power', Object.values(a.elder || {}).flat(), Object.values(b.elder || {}).flat());
+  for (const [k, label] of [['image', 'Image'], ['roleplaying', 'Roleplaying notes'], ['history', 'History'], ['haven', 'Haven'], ['equipment', 'Equipment']]) text(k, label, a[k], b[k]);
+  return out;
+}
+
+// ── Experience ───────────────────────────────────────────────────────────────
+const XP_GROUP = 'vampire';
+const COLS_JSON = new Set(['talents', 'skills', 'knowledges', 'backgrounds', 'virtues', 'specialties']);
+function writeTraits(db, id, v) {
+  const up = { vampire: JSON.stringify(v) };
+  for (const [k, x] of Object.entries(Rules.columns(v))) up[k] = COLS_JSON.has(k) ? JSON.stringify(x) : x;
+  const cols = Object.keys(up);
+  db.prepare(`UPDATE characters SET ${cols.map(c => `${c} = ?`).join(', ')}, updated_at = CURRENT_TIMESTAMP WHERE id = ?`).run(...cols.map(c => up[c]), id);
+}
+// What a spend would do: { error } or { vampire }, priced here, not by the client
+function spend(row, body) {
+  const v = sanitize(parsedVampire(row));
+  const d = Rules.nextDot(v, body.trait_key);
+  if (!d) return { error: 'Unknown trait' };
+  if (d.atMax) return { error: 'That trait is as high as this vampire’s blood allows' };
+  if (body.from !== d.from || body.to !== d.to || body.cost !== d.cost) return { error: 'The sheet has changed since this page opened: reload and try again' };
+  // Creation is over: its numbers are kept, and Willpower and Humanity stop following the Virtues
+  if (!v.snapshot) { const s = sanitize(v, { snapshot: true }); v.snapshot = s; Rules.pin(v); }
+  return { vampire: Rules.setTrait(v, body.trait_key, d.to) };
+}
+// Taking one back. A player undoes their latest raise of a trait first (the
+// earlier dot was cheaper); a Storyteller rejecting one lowers it a dot.
+function unspend(row, entry, { reject = false } = {}) {
+  const v = sanitize(parsedVampire(row)), cur = Rules.current(v, entry.trait_key);
+  if (!reject && cur !== entry.to) return { error: 'That trait has changed since: undo its latest raise first' };
+  return { vampire: Rules.setTrait(v, entry.trait_key, Math.max(0, Math.min(cur, reject ? cur - 1 : entry.from))) };
+}
+
+// Once, for vampires made before the log: what they had raised since creation
+// was counted from the snapshot, and an NPC's experience sat on its own sheet.
+function migrateLedger(db) {
+  db.exec('CREATE TABLE IF NOT EXISTS app_meta (key TEXT PRIMARY KEY, value TEXT)');
+  if (db.prepare(`SELECT 1 FROM app_meta WHERE key = 'vampire_xp_log'`).get()) return 0;
+  let n = 0;
+  db.transaction(() => {
+    for (const row of db.prepare(`SELECT id, vampire, xp_earned, xp_log FROM characters WHERE character_type = 'vampire' AND is_draft = 0`).all()) {
+      const v = parsedVampire(row); if (!v) continue;
+      let log = []; try { log = JSON.parse(row.xp_log || '[]'); } catch { /* none */ }
+      if (!Array.isArray(log) || log.some(e => e && e.type === 'spend')) continue;
+      const spent = Rules.xpSince(v).total, had = Number(row.xp_earned) || 0, earned = Math.max(had, Number(v.xp_granted) || 0, spent);
+      if (!spent && earned === had) continue;
+      const date = new Date().toISOString();
+      if (earned > had) log.push({ type: 'award', amount: earned - had, note: 'From the old vampire page', date });
+      if (spent) log.push({ type: 'spend', trait_group: XP_GROUP, trait_col: null, trait_key: 'earlier', trait_label: 'Raised on the old vampire page', from: 0, to: 0, cost: spent, date, submitted: true, approved: true, finalized: true });
+      db.prepare('UPDATE characters SET xp_earned = ?, xp_log = ? WHERE id = ?').run(earned, JSON.stringify(log), row.id);
+      n++;
+    }
+    db.prepare(`INSERT INTO app_meta (key, value) VALUES ('vampire_xp_log', '1')`).run();
+  })();
+  return n;
+}
+
+module.exports = { TYPE, XP_GROUP, sanitize, normalizeCharacterVampire, admissionError, describeChanges, spend, unspend, writeTraits, migrateLedger };

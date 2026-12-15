@@ -12,13 +12,14 @@
        backgrounds: { herd: 2 }, virtues: { conscience: 3, self_control: 2, courage: 4 },
        morality: 'humanity' | a Path id, morality_rating, willpower,
        merits: [id], flaws: [id], mode: 'guided' | 'free',
-       age, xp_granted, snapshot: { …the traits when creation ended } }
+       age, snapshot: { …the traits when creation ended } }
 
    creation(v) prices a build the way V20 creation does (pp. 82–86): the free
    dots of each step, in the priority order ranked in the creator
    (v.priorities; failing that, the best order is found), then freebie
-   points. xpSince(v) prices what was raised after creation at the experience
-   costs (p. 124), for an older vampire built as a neonate plus experience.
+   points. nextDot(v, key) prices the next dot of one trait at the experience
+   costs (p. 124): the Advancement page and the server both use it, and what is
+   spent is in the character's experience log, as for every kind.
    ═══════════════════════════════════════════════════════════════════════════ */
 (function (root, factory) {
   if (typeof module !== 'undefined' && module.exports) module.exports = factory(require('./data-vampire.js'));
@@ -194,6 +195,63 @@
     fix(v.snapshot); fix(v, v.snapshot);
     return v;
   }
+  // ── One dot of experience (the Advancement page, and the server behind it) ──
+  // A trait is named by a key: attrs.strength, abilities.brawl,
+  // disciplines.potence, paths.thaumaturgy.path-of-blood, virtues.courage,
+  // morality, willpower. Returns { key, from, to, cost, max, atMax }, or null
+  // when there is no such trait to raise on this vampire.
+  function current(v, key) {
+    const p = String(key || '').split('.'), d = derived(v);
+    if (p[0] === 'willpower' && p.length === 1) return Number.isInteger(v.willpower) ? v.willpower : d.willpower;
+    if (p[0] === 'morality' && p.length === 1) return Number.isInteger(v.morality_rating) ? v.morality_rating : d.morality;
+    if (p[0] === 'paths') return n(((v.paths || []).find(x => x.discipline === p[1] && x.id === p[2]) || {}).rating);
+    return n((v[p[0]] || {})[p[1]]);
+  }
+  function nextDot(v, key) {
+    const p = String(key || '').split('.'), kind = p[0], id = p[1];
+    if (p.length !== (kind === 'paths' ? 3 : kind === 'willpower' || kind === 'morality' ? 1 : 2)) return null;
+    const top = Math.max(5, blood(v).maxTrait), cur = current(v, key);
+    let max, k, fresh = null;
+    if (kind === 'attrs') {
+      if (ATTR_LIST.indexOf(id) < 0 || (id === 'appearance' && noAppearance(v))) return null;
+      max = top; k = 4;
+    } else if (kind === 'abilities') {
+      if (!abilityCat(id)) return null;
+      max = top; k = 2; fresh = 3;
+    } else if (kind === 'disciplines') {
+      if (!(V().DISCIPLINES || []).some(x => x.id === id)) return null;
+      max = top; k = discMult(v, id); fresh = 10;
+    } else if (kind === 'paths') {
+      const bm = (V().BLOOD_MAGIC || []).find(x => x.id === id);
+      if (!bm || !bm.paths.some(x => x.id === p[2]) || (v.primary || {})[id] === p[2] || !n((v.disciplines || {})[id])) return null;
+      max = 5; k = 4; fresh = 7;
+    } else if (kind === 'virtues') {
+      if (morality(v).virtues.indexOf(id) < 0) return null;
+      max = 5; k = 2;
+    } else if (kind === 'morality') { max = 10; k = 2; }
+    else if (kind === 'willpower') { max = 10; k = 1; }
+    else return null;
+    const atMax = cur >= max;
+    return { key, from: cur, to: cur + 1, max, atMax, cost: atMax ? null : raise(cur, cur + 1, k, fresh) };
+  }
+  // Sets a trait by the same key; 0 takes away what was learned with experience
+  function setTrait(v, key, val) {
+    const p = String(key).split('.');
+    if (p[0] === 'willpower') v.willpower = val;
+    else if (p[0] === 'morality') v.morality_rating = val;
+    else if (p[0] === 'paths') {
+      v.paths = (v.paths || []).slice();
+      const i = v.paths.findIndex(x => x.discipline === p[1] && x.id === p[2]);
+      if (val <= 0) { if (i >= 0) v.paths.splice(i, 1); }
+      else if (i >= 0) v.paths[i] = Object.assign({}, v.paths[i], { rating: val });
+      else v.paths.push({ discipline: p[1], id: p[2], rating: val });
+    } else {
+      const o = v[p[0]] = Object.assign({}, v[p[0]]);
+      if (val <= 0 && (p[0] === 'abilities' || (p[0] === 'disciplines' && clanDisciplines(v).indexOf(p[1]) < 0))) delete o[p[1]];
+      else o[p[1]] = val;
+    }
+    return v;
+  }
   function xpSince(v) { return v && v.snapshot ? xpBetween(v.snapshot, v, v) : { total: 0, rows: [] }; }
 
   // The age bands V20 suggests for older characters (p. 79)
@@ -238,6 +296,6 @@
     ATTRS, ATTR_LIST, CATS, BLOOD_MAGIC, NO_APPEARANCE,
     clan, isCaitiff, noAppearance, clanDisciplines, inClan, abilityCat, merit,
     generation, generationRow, blood, morality, virtueStart, derived,
-    creation, xpBetween, xpSince, pin, ages, ageOf, columns, blank,
+    creation, xpBetween, xpSince, nextDot, setTrait, current, pin, ages, ageOf, columns, blank,
   };
 });

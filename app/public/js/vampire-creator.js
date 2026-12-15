@@ -66,19 +66,10 @@ const VampireCreator = {
     v.mode = 'guided';
     delete v.step;
   },
-  // VampireUI's controls read VampireUI.v and VampireUI.char
-  _bindVampireUI(cr) {
-    VampireUI.v = cr.char.vampire;
-    VampireUI.char = cr.char;
-  },
   creation(cr) { this.sync(cr.char); return this.R().creation(cr.char.vampire); },
 
-  // Still being created step by step: the creator's, not the vampire page's
-  inCreator(char) {
-    let v = char.vampire;
-    if (typeof v === 'string') { try { v = JSON.parse(v); } catch { v = null; } }
-    return !!char.is_draft && (!v || v.mode !== 'free');
-  },
+  // Still being created: the creator's
+  inCreator(char) { return !!char.is_draft; },
 
   // ── Freebies (the sidebar box, the Finalize summary) ──────────────────────
   freebies(cr) { const f = this.creation(cr).freebies; return { pool: f.available, spent: f.spent, left: f.left }; },
@@ -136,11 +127,6 @@ const VampireCreator = {
     this.R().pin(v);
     return () => { cr.char.vampire = before; };   // undo, if the server refuses
   },
-  afterFinalize(char) {
-    if (typeof char.vampire === 'string') { try { char.vampire = JSON.parse(char.vampire); } catch { /* VampireUI reloads */ } }
-    VampireUI.open(char.id, { char, chronicleId: char.is_npc ? (char.chronicle_id || null) : null });
-  },
-
   // ── Markup helpers, in the Creator's own classes ──────────────────────────
   // Dots as the Mage creator draws them; data-vdot is the path in char.vampire
   dots(path, val, label, { max = 5, min = 0, locked = false, cls = '' } = {}) {
@@ -308,26 +294,43 @@ const VampireCreator = {
       </div>`;
   },
 
-  // ── Step IV · Advantages ──────────────────────────────────────────────────
-  renderAdvantages(cr) {
-    const c = cr.char, v = c.vampire, R = this.R(), C = V20.CREATION, F = C.freebie_points.costs_per_dot;
-    const s = this.creation(cr).sections, max = this.maxDots(v);
-    // Disciplines
-    const clanD = R.clanDisciplines(v);
+  // ── Shared with Free Edit (js/vampire-sheet.js) ────────────────────────────
+  // row(name, dotsHTML, { tip, extra }): the page's own row markup
+  disciplineRowsHTML(v, row) {
+    const R = this.R(), max = this.maxDots(v), clanD = R.clanDisciplines(v);
+    VampireUI.v = v;   // the blood magic controls read it
     const order = [...clanD, ...Object.keys(v.disciplines || {}).filter(d => !clanD.includes(d))];
-    const discRows = order.map(id => {
+    return order.map(id => {
       const d = VampireUI.find('DISCIPLINES', id); if (!d) return '';
       const r = v.disciplines?.[id] || 0;
       const elder = (d.levels || []).filter(l => l.level >= 6 && l.level <= r);
       return `<div class="vc-disc">
-        ${this.row(`${escHtml(d.name)}${R.inClan(v, id) ? ' <span class="secondary-badge vc-clan-badge">Clan</span>' : ''}`, this.dots('disciplines.' + id, r, d.name, { max }),
+        ${row(`${escHtml(d.name)}${R.inClan(v, id) ? ' <span class="secondary-badge vc-clan-badge">Clan</span>' : ''}`, this.dots('disciplines.' + id, r, d.name, { max }),
           { tip: d.summary || '', extra: clanD.includes(id) ? '' : `<button type="button" class="btn-remove-secondary" data-drop-disc="${id}" title="Remove ${escHtml(d.name)}" aria-label="Remove ${escHtml(d.name)}">×</button>` })}
         ${elder.length ? `<div class="vp-elder"><span class="vp-small">Elder powers (one per dot above 5):</span>${elder.map(l => `<label class="setting-check"><input type="checkbox" data-elder="${id}" value="${escHtml(l.name)}"${(v.elder?.[id] || []).includes(l.name) ? ' checked' : ''}> ${l.level} · ${escHtml(l.name)}</label>`).join('')}</div>` : ''}
         ${R.BLOOD_MAGIC.includes(id) && r > 0 ? VampireUI.magicEditHTML(id, r) : ''}
       </div>`;
     }).join('');
-    const others = V20.DISCIPLINES.filter(d => !order.includes(d.id));
-    const discAdd = `<div class="secondary-ability-adder"><select class="secondary-ability-select" data-add-disc aria-label="Add a Discipline"><option value="">+ Add a Discipline (${F.discipline} freebie points a dot)…</option>${others.map(d => `<option value="${d.id}">${escHtml(d.name)}</option>`).join('')}</select></div>`;
+  },
+  disciplineAddHTML(v, price = '') {
+    const clanD = this.R().clanDisciplines(v);
+    const others = V20.DISCIPLINES.filter(d => !clanD.includes(d.id) && (v.disciplines || {})[d.id] === undefined);
+    return `<div class="secondary-ability-adder"><select class="secondary-ability-select" data-add-disc aria-label="Add a Discipline"><option value="">+ Add a Discipline${price}…</option>${others.map(d => `<option value="${d.id}">${escHtml(d.name)}</option>`).join('')}</select></div>`;
+  },
+  meritPickerHTML(v, kind) {
+    const list = V20.MERITS_FLAWS.filter(x => x.kind === kind), chosen = v[kind + 's'] || [];
+    const cats = [...new Set(list.map(x => x.category))];
+    return `<div class="vp-mf">${chosen.map(id => { const x = list.find(y => y.id === id); return x ? `<span class="vp-chip" title="${escHtml(x.summary || '')}">${escHtml(x.name)} (${x.cost}) <button type="button" data-drop-mf="${kind}:${id}" aria-label="Remove ${escHtml(x.name)}">✕</button></span>` : ''; }).join('') || '<span class="vc-none">None yet.</span>'}</div>
+      <div class="secondary-ability-adder"><select class="secondary-ability-select" data-add-mf="${kind}" aria-label="Add a ${kind}"><option value="">+ ${kind === 'merit' ? 'Merit' : 'Flaw'}…</option>${cats.map(cat => `<optgroup label="${escHtml(cat)}">${list.filter(x => x.category === cat && !chosen.includes(x.id)).map(x => `<option value="${x.id}">${escHtml(x.name)} (${x.cost})</option>`).join('')}</optgroup>`).join('')}</select></div>`;
+  },
+
+  // ── Step IV · Advantages ──────────────────────────────────────────────────
+  renderAdvantages(cr) {
+    const c = cr.char, v = c.vampire, R = this.R(), C = V20.CREATION, F = C.freebie_points.costs_per_dot;
+    const s = this.creation(cr).sections, max = this.maxDots(v);
+    // Disciplines
+    const discRows = this.disciplineRowsHTML(v, (name, dotsHTML, o) => this.row(name, dotsHTML, o));
+    const discAdd = this.disciplineAddHTML(v, ` (${F.discipline} freebie points a dot)`);
     const discFree = Math.min(3, s.disciplines.inClan);
     // Backgrounds
     const bgRows = V20.BACKGROUNDS.map(b => this.row(escHtml(b.name), this.dots('backgrounds.' + b.id, v.backgrounds?.[b.id] || 0, b.name), { tip: b.summary || '' })).join('');
@@ -373,12 +376,6 @@ const VampireCreator = {
     const lines = this.breakdownLines(cr);
     const summary = `<div class="vc-fb-lines">${lines.length ? lines.map(l => `<div class="fin-row"><span class="fin-row-label">${escHtml(l.label)}</span><span class="fin-row-cost${l.cost < 0 ? ' fin-bonus' : ''}">${l.cost < 0 ? `+${-l.cost}` : `−${l.cost}`}</span></div>`).join('')
       : '<div class="fin-row fin-row-empty">No freebie points spent yet.</div>'}</div>`;
-    const pick = kind => {
-      const list = V20.MERITS_FLAWS.filter(x => x.kind === kind), chosen = v[kind + 's'] || [];
-      const cats = [...new Set(list.map(x => x.category))];
-      return `<div class="vp-mf">${chosen.map(id => { const x = list.find(y => y.id === id); return x ? `<span class="vp-chip" title="${escHtml(x.summary || '')}">${escHtml(x.name)} (${x.cost}) <button type="button" data-drop-mf="${kind}:${id}" aria-label="Remove ${escHtml(x.name)}">✕</button></span>` : ''; }).join('') || '<span class="vc-none">None yet.</span>'}</div>
-        <div class="secondary-ability-adder"><select class="secondary-ability-select" data-add-mf="${kind}" aria-label="Add a ${kind}"><option value="">+ ${kind === 'merit' ? 'Merit' : 'Flaw'}…</option>${cats.map(cat => `<optgroup label="${escHtml(cat)}">${list.filter(x => x.category === cat && !chosen.includes(x.id)).map(x => `<option value="${x.id}">${escHtml(x.name)} (${x.cost})</option>`).join('')}</optgroup>`).join('')}</select></div>`;
-    };
     const text = (k, label, rows = 3) => `<div class="form-group"><label for="vc-${k}">${label}</label><textarea id="vc-${k}" data-vtext="${k}" rows="${rows}" maxlength="4000">${escHtml(v[k] || '')}</textarea></div>`;
     return `
       ${cr.stepHeader('Finishing Touches',
@@ -392,8 +389,8 @@ const VampireCreator = {
           ${this.row(escHtml(m.name), this.dots('morality_rating', mor, m.name, { max: 10, min: d.morality }))}
           ${this.row('Willpower', this.dots('willpower', wp, 'Willpower', { max: 10, min: Math.max(1, d.willpower) }))}
         </div>` })}
-      ${cr._fbDetails({ title: 'Merits', costId: 'vc-cost-merits', hint: `cost freebie points · <span class="page-ref">V20 pp. 479–496</span>`, open: (v.merits || []).length > 0, body: pick('merit') })}
-      ${cr._fbDetails({ title: 'Flaws', costId: 'vc-cost-flaws', hint: `give up to 7 points back${s.merits.flaws > s.merits.flawBonus ? ` (${s.merits.flawBonus} count)` : ''}`, open: (v.flaws || []).length > 0, body: pick('flaw') })}
+      ${cr._fbDetails({ title: 'Merits', costId: 'vc-cost-merits', hint: `cost freebie points · <span class="page-ref">V20 pp. 479–496</span>`, open: (v.merits || []).length > 0, body: this.meritPickerHTML(v, 'merit') })}
+      ${cr._fbDetails({ title: 'Flaws', costId: 'vc-cost-flaws', hint: `give up to 7 points back${s.merits.flaws > s.merits.flawBonus ? ` (${s.merits.flawBonus} count)` : ''}`, open: (v.flaws || []).length > 0, body: this.meritPickerHTML(v, 'flaw') })}
       <div class="summary-section" style="margin-top:1.5rem">
         <div class="summary-section-title">Description &amp; Notes</div>
         ${text('image', 'Image')}${text('roleplaying', 'Roleplaying notes')}${text('history', 'History')}${text('haven', 'Haven', 2)}${text('equipment', 'Equipment', 2)}
@@ -404,51 +401,61 @@ const VampireCreator = {
   // ── Listeners ─────────────────────────────────────────────────────────────
   attach(cr, content) {
     const c = cr.char;
-    this._bindVampireUI(cr);
-    const rerender = () => { cr.renderStep({ scroll: false }); cr.updateFreebieDisplay(); };
-    // Dots
+    this.bindTraits(content, c, soft => { if (!soft) cr.renderStep({ scroll: false }); cr.updateFreebieDisplay(); });
+    content.addEventListener('click', e => {
+      const clanCard = e.target.closest('[data-vclan]');
+      if (clanCard) { this.setClan(c.vampire, clanCard.dataset.vclan); cr.renderStep({ scroll: false }); cr.updateFreebieDisplay(); return; }
+      const nd = e.target.closest('[data-vnd]');
+      if (nd) { const k = nd.dataset.vnd; c.vampire[k] = c.vampire[k] === nd.dataset.id ? '' : nd.dataset.id; cr.renderStep({ scroll: false }); cr.updateFreebieDisplay(); }
+    });
+    content.addEventListener('input', e => {
+      const el = e.target;
+      if (el.id === 'f-name') c.name = el.value;
+      else if (el.id === 'f-player') c.player = el.value;
+      else if (el.id === 'f-chronicle') c.chronicle = el.value;
+    });
+  },
+  // Every trait control on a vampire page (the creator, Free Edit): dots, text,
+  // specialties, selects, and VampireUI's blood magic, Merits and Flaws.
+  // onChange(soft): soft when only the totals need drawing again.
+  bindTraits(content, c, onChange) {
+    VampireUI.v = c.vampire;   // VampireUI's controls read these two
+    VampireUI.char = c;
+    const rootId = content.id;
     const clickDot = dot => {
       const wrap = dot.closest('[data-vdot]'); if (!wrap || wrap.classList.contains('readonly')) return;
       const path = wrap.dataset.vdot, min = +wrap.dataset.min || 0, want = +dot.dataset.val;
-      const cur = VampireUI.getPath(path) || 0;
+      const cur = wrap.querySelectorAll('.dot.filled').length;
       VampireUI.setPath(path, Math.max(min, want === cur ? want - 1 : want));
-      rerender();
-      content.ownerDocument.querySelector(`#step-content [data-vdot="${CSS.escape(path)}"] .dot[data-val="${Math.max(1, Math.min(want, +wrap.dataset.max))}"]`)?.focus({ preventScroll: true });
+      onChange(false);
+      document.querySelector(`#${rootId} [data-vdot="${CSS.escape(path)}"] .dot[data-val="${Math.max(1, Math.min(want, +wrap.dataset.max))}"]`)?.focus({ preventScroll: true });
     };
-    content.addEventListener('click', e => {
-      const dot = e.target.closest('[data-vdot] .dot'); if (dot) { clickDot(dot); return; }
-      const clanCard = e.target.closest('[data-vclan]');
-      if (clanCard) { this.setClan(c.vampire, clanCard.dataset.vclan); rerender(); return; }
-      const nd = e.target.closest('[data-vnd]');
-      if (nd) { const k = nd.dataset.vnd; c.vampire[k] = c.vampire[k] === nd.dataset.id ? '' : nd.dataset.id; rerender(); return; }
-    });
+    content.addEventListener('click', e => { const dot = e.target.closest('[data-vdot] .dot'); if (dot) clickDot(dot); });
     content.addEventListener('keydown', e => {
       const dot = e.target.closest('[data-vdot] .dot');
       if (dot && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); clickDot(dot); }
     });
-    // Name, player, chronicle, the vampire's own text fields, specialties
     content.addEventListener('input', e => {
       const el = e.target, v = c.vampire;
-      if (el.id === 'f-name') c.name = el.value;
-      else if (el.id === 'f-player') c.player = el.value;
-      else if (el.id === 'f-chronicle') c.chronicle = el.value;
-      else if (el.dataset.vtext) v[el.dataset.vtext] = el.value;
+      if (el.dataset.vtext) v[el.dataset.vtext] = el.value;
       else if (el.dataset.vspec) { v.specialties = v.specialties || {}; if (el.value.trim()) v.specialties[el.dataset.vspec] = el.value; else delete v.specialties[el.dataset.vspec]; }
     });
     content.addEventListener('change', e => {
       const el = e.target, v = c.vampire;
       if (!el.dataset.vselect) return;
-      if (el.dataset.vselect === 'morality') {
+      if (el.dataset.vselect === 'clan') this.setClan(v, el.value);
+      else if (el.dataset.vselect === 'morality') {
         v.morality = el.value;
         const m = this.R().morality(v);
         for (const x of m.virtues) if (v.virtues[x] === undefined) v.virtues[x] = this.R().virtueStart(x);
         for (const x of Object.keys(v.virtues)) if (!m.virtues.includes(x)) delete v.virtues[x];
         delete v.morality_rating;
       } else v[el.dataset.vselect] = el.value;
-      rerender();
+      const id = el.id;
+      onChange(false);
+      if (id) document.getElementById(id)?.focus({ preventScroll: true });
     });
-    // Disciplines, blood magic, elder powers, Merits and Flaws: VampireUI's controls
-    VampireUI.bindControls(content, ({ rerender: re = true } = {}) => { if (re) rerender(); else cr.updateFreebieDisplay(); });
+    VampireUI.bindControls(content, ({ rerender = true } = {}) => onChange(!rerender));
   },
   // A new clan: its Disciplines show, and Appearance follows it
   setClan(v, id) {

@@ -3,6 +3,7 @@ const db      = require('../db');
 const ST      = require('../storytellers');
 const { sanitizeChronicleRules: sanitizePrismRules } = require('../prism');
 const Sorc = require('../sorcerer');
+const Vamp = require('../vampire');
 const PrismXp = require('../prism');
 const { sanitizeSorcererRules } = Sorc;
 const { sanitizeNephandiRules } = require('../nephandi');
@@ -359,6 +360,7 @@ router.get('/:id/members/:charId', (req, res) => {
         parsed[f] = ARRAY_FIELDS.has(f) ? [] : {};
       }
     });
+    parsed.edit_direct = true;   // its Storyteller (or an admin) is asking
     res.json(parsed);
   } catch (err) { console.error(err); res.status(500).json({ error: 'Internal server error' }); }
 });
@@ -403,7 +405,9 @@ router.post('/:id/members/:charId/xp/review', (req, res) => {
         'perception','intelligence','wits','arete','willpower']);
       const { trait_group, trait_col, trait_key, from: fromVal } = entry;
 
-      if (PrismXp.XP_GROUPS.has(trait_group)) {
+      if (trait_group === Vamp.XP_GROUP) {
+        Vamp.writeTraits(db, char.id, Vamp.unspend(char, entry, { reject: true }).vampire);
+      } else if (PrismXp.XP_GROUPS.has(trait_group)) {
         PrismXp.writeXpUpdates(db, char.id, PrismXp.applyXpSpend(char, entry, -1));
       } else if (Sorc.XP_GROUPS.has(trait_group)) {
         const up = Sorc.applyXpSpend(char, entry, -1);
@@ -495,17 +499,7 @@ router.post('/:id/pending-edits/:editId/review', (req, res) => {
     const now  = new Date().toISOString();
 
     if (action === 'approve') {
-      const EDITABLE = new Set([
-        'name','player','concept','chronicle','affiliation','tradition','faction','essence','nature','demeanor',
-        'strength','dexterity','stamina','charisma','manipulation','appearance','perception','intelligence','wits',
-        'arete','willpower','quintessence','paradox','paradigm','practice','affinity_sphere','affinity_sphere_2',
-        'talents','skills','knowledges','backgrounds','spheres','instruments','specialties',
-        'merits','flaws','merit_labels','resonance','rotes','customArchetypes','custom_ability_names',
-        'freebie_spent','attr_priority','ability_priority','description','notes',
-        'character_type','virtues','humanity','numina',
-        'numina_style','numina_secondary','casting_attribute','affinity_path','rituals','artifacts',
-        'focus_mode','tenets','paradigm_preset','practice_ratings','practice_specialties',
-      ]);
+      const EDITABLE = require('./characters').EDITABLE_FIELDS;   // the same fields an edit may propose
       const snapshot = JSON.parse(edit.char_snapshot);
       const allowed  = Object.keys(snapshot).filter(k => EDITABLE.has(k));
       const vals     = Object.fromEntries(allowed.map(k => [k, snapshot[k]]));

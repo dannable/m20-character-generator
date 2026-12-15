@@ -87,7 +87,7 @@ fs.writeFileSync(path.join(dataDir, 'book-text.json'), JSON.stringify({ version:
     await p.waitForSelector('.codex-entry-title');
     ok(/Forces/.test(await p.textContent('.codex-entry-title')) && (await p.$$('.codex-levels li')).length === 5, 'a deep link opens the entry, with its five ranks');
     await p.click('.codex-entry-tags .codex-tag');
-    await p.waitForFunction(() => !document.querySelector('.codex-entry-title'));
+    await p.waitForFunction(() => !document.querySelector('.codex-entry-title') && /Sphere/.test(document.querySelector('.codex-active')?.textContent || ''), null, { timeout: 8000 }).catch(() => {});
     ok(/Sphere/.test(await p.textContent('.codex-active')), 'clicking an entry tag searches for it');
 
     // A plain account: no book text

@@ -175,7 +175,8 @@ async function buildVampirePDF(c) {
   const notes = [['Image', v.image], ['Roleplaying notes', v.roleplaying], ['History', v.history], ['Haven', v.haven], ['Equipment', v.equipment]].filter(r => r[1]);
   if (notes.length) { band('Notes'); for (const [k, s] of notes) para(k, s); }
   // Experience
-  const xp = Rules.xpSince(v).total, earned = Number(c.xp_earned) || 0;
+  const log = Array.isArray(c.xp_log) ? c.xp_log : (() => { try { return JSON.parse(c.xp_log || '[]') || []; } catch { return []; } })();
+  const xp = log.filter(e => e.type === 'spend').reduce((s, e) => s + (e.cost || 0), 0), earned = Number(c.xp_earned) || 0;
   if (!c.is_npc || xp) { need(20); y -= 4; text(c.is_npc ? `Experience since creation: ${xp}` : `Experience: ${earned} earned, ${xp} spent, ${earned - xp} unspent`, M, y, { f: fI, size: 9, color: DIM }); y -= 14; }
 
   // Footer on every page
