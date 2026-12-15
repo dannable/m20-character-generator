@@ -32,7 +32,8 @@
   //            Focus), numina, virtues, humanity
   // npcOnly    made only as an NPC, never offered in New Character
   // rules      false: the Mage creation rules engine leaves it alone
-  // editor     built in its own editor (not the Creator or Free Edit)
+  // editor     its sheet and Free Build are its own page (not the Sheet or Free
+  //            Edit); guided creation is the Creator's, like every kind with steps
   const TYPES = {
     awakened: {
       label: 'Awakened', article: 'an Awakened mage', hint: 'Spheres, Arete, Resonance',
@@ -60,7 +61,7 @@
     // js/vampire-rules.js, js/vampire-ui.js). NPCs only until phase 5.
     vampire: {
       label: 'Vampire', article: 'a Vampire', hint: 'Clan, Disciplines, blood and the Beast',
-      steps: null, ref: 'V20 pp. 79–86', webLine: 'vampire',
+      steps: 'STEPS_VAMPIRE', ref: 'V20 pp. 79–86', webLine: 'vampire',
       traits: ['blood', 'disciplines'], rules: false, editor: 'vampire',
     },
   };

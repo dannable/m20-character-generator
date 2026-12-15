@@ -1,9 +1,10 @@
 // End-to-end UI test for V20 vampire NPCs (NPC-VAMPIRE-PLAN-2026-12-14,
-// phase 4): the NPC builder offers a vampire; guided creation walks the V20
-// steps with the free dots and freebies counted (best priority found), saves
-// as it goes, takes experience for an older vampire, and ends on a sheet with
-// Disciplines, blood magic, Humanity, blood pool and clan weakness. Free Build
-// sets Generation outright. Opens again from the chronicle. Desktop and phone.
+// phase 4; builder standard phase 2): the NPC builder offers a vampire; guided
+// creation is the Mage creator's frame (sidebar steps, ranked priorities, the
+// freebie box, saving as you go, Finalize), then the vampire page takes
+// experience for an older vampire and shows a sheet with Disciplines, blood
+// magic, Humanity, blood pool and clan weakness. Free Build sets Generation
+// outright. Opens again from the chronicle. Desktop and phone.
 // Usage: node tools/vampire-ui-test.js [app dir] [screenshot dir]
 const { chromium } = require('playwright');
 const { spawn } = require('child_process'); const path = require('path'); const fs = require('fs'); const os = require('os');
@@ -35,6 +36,14 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       const shot = async n => { if (shots) { fs.mkdirSync(shots, { recursive: true }); await page.screenshot({ path: path.join(shots, `${label}-${n}.png`), fullPage: true }); } };
       const saved = () => page.waitForFunction(() => document.querySelector('#vp-saved')?.textContent === 'Saved', null, { timeout: 8000 });
       const dot = (p, n) => page.click(`[data-dot="${p}"][data-val="${n}"]`);
+      // The creator's dots: centred first, clear of the phone's bottom bar
+      const cdot = async (p, n) => {
+        const sel = `#step-content [data-vdot="${p}"] .dot[data-val="${n}"]`;
+        await page.$eval(sel, e => e.scrollIntoView({ block: 'center' }));
+        await page.click(sel); await page.waitForTimeout(120);
+      };
+      const next = async () => { await page.evaluate(() => { Creator._missingFor = Creator.step; Creator.nextStep(); }); await page.waitForTimeout(300); };
+      const fb = () => page.evaluate(() => +document.getElementById('freebie-display').textContent);
       await page.goto(base + '/');
       await api('POST', '/api/auth/login', { username: 'st', password: 'pw-setting-test' });
       const chron = (await api('POST', '/api/chronicles', { name: `Chicago ${label}` })).b;
@@ -47,62 +56,84 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       await page.waitForSelector('#vp-new-clan', { state: 'visible' });
       await page.fill('#vp-new-name', 'Helena');
       await page.selectOption('#vp-new-clan', 'tremere');
+      const made = page.waitForResponse(r => r.url().endsWith('/api/characters') && r.request().method() === 'POST', { timeout: 8000 });
       await page.click('#modal-confirm');
-      await page.waitForSelector('.vp-steps', { state: 'visible' });
-      const id = +new URL(page.url()).pathname.split('/').pop();
-      ok(/^\/c\/\d+$/.test(new URL(page.url()).pathname), `${label}: guided creation opens at the vampire's address (${new URL(page.url()).pathname})`);
-      ok((await page.$$('.vp-step')).length === 7 && /Concept/.test(await page.textContent('.vp-step.active')), `${label}: seven V20 steps, on Concept`);
-      ok(/Thaumaturgy/.test(await page.textContent('.vp-clan-note')), `${label}: the clan's Disciplines are named`);
-      await page.fill('[data-text="concept"]', 'Regent of the chantry');
-      await page.selectOption('[data-select="sect"]', 'camarilla');
-      await page.selectOption('[data-select="nature"]', 'architect');
+      await page.waitForSelector('#page-creator.active');
+      ok(await page.$eval('#page-creator', e => e.classList.contains('vampire-skin')), `${label}: guided creation is the creator, in the vampire skin`);
+      const steps = await page.$$eval('#step-list .step-label', e => e.map(x => x.textContent.trim()));
+      ok(steps.join('|') === 'Concept & Clan|Attributes|Abilities|Advantages|Finishing Touches', `${label}: five V20 steps in the sidebar (${steps.join(', ')})`);
+      ok(await page.textContent('#step-content .step-title') === 'Step I · Concept & Clan', `${label}: the Mage creator's step header`);
+      ok(await page.inputValue('#f-name') === 'Helena' && await page.$eval('[data-vclan="tremere"]', e => e.classList.contains('selected')), `${label}: the name and clan from the dialog`);
+      const draft0 = await (await made).json();
+      const id = draft0.id;
+      ok(id && draft0.is_draft === 1 && draft0.is_npc === 1 && draft0.character_type === 'vampire', `${label}: the named NPC saved itself as a draft`);
+      ok(/Thaumaturgy/.test(await page.textContent('.vc-clan-note')), `${label}: the clan's Disciplines are named`);
+      await page.fill('#vc-concept', 'Regent of the chantry');
+      await page.selectOption('#vc-sect', 'camarilla');
+      await page.click('[data-vnd="nature"][data-id="architect"]'); await page.waitForTimeout(150);
+      await page.click('[data-vnd="demeanor"][data-id="autocrat"]'); await page.waitForTimeout(150);
       await shot('1-concept');
 
-      // Attributes: mental gets the most, and so is primary
-      await page.click('.vp-step-nav .btn-primary');
-      await page.waitForSelector('[data-dot="attrs.intelligence"]');
-      for (const [a, n] of [['intelligence', 4], ['wits', 3], ['perception', 3], ['charisma', 3], ['manipulation', 3], ['appearance', 2], ['dexterity', 2], ['stamina', 2]]) await dot('attrs.' + a, n);
-      const alloc = await page.$$eval('.vp-alloc', e => e.map(x => x.textContent));
-      ok(alloc.join('|') === '2/3|5/5|7/7', `${label}: the most-spent group counts as primary (${alloc.join(' ')})`);
-      ok(await page.isVisible('[data-spec="intelligence"]'), `${label}: a specialty at 4 dots`);
-      await page.fill('[data-spec="intelligence"]', 'Occult lore');
+      // Attributes: Mental ranked primary
+      await next();
+      ok(await page.textContent('#step-content .step-title') === 'Step II · Attributes', `${label}: Next goes to step II`);
+      await page.evaluate(() => Creator._swapPriority('attr_priority', 'Mental', 'Physical'));
+      for (const [a, n] of [['intelligence', 4], ['wits', 3], ['perception', 3], ['charisma', 3], ['manipulation', 3], ['appearance', 2], ['strength', 2], ['dexterity', 2], ['stamina', 2]]) await cdot('attrs.' + a, n);
+      const groups = await page.$$eval('#step-content .mortal-attr-group', e => e.map(x => x.querySelector('.mortal-attr-group-header').textContent.replace(/\s+/g, ' ').trim()));
+      ok(/Mental 0/.test(groups[2]) && /Social 0/.test(groups[1]) && /Physical 0/.test(groups[0]), `${label}: Mental ranked primary takes 7, Social 5, Physical 3 (${groups.join(' | ')})`);
+      ok(await page.isVisible('[data-vspec="intelligence"]'), `${label}: a specialty at 4 dots`);
+      await page.fill('[data-vspec="intelligence"]', 'Occult lore');
       await shot('2-attributes');
 
       // Abilities, then Advantages: Thaumaturgy with a primary path and a ritual
-      await page.click('.vp-step-nav .btn-primary');
-      for (const [a, n] of [['occult', 3], ['academics', 3], ['investigation', 2], ['awareness', 3], ['alertness', 2], ['subterfuge', 2], ['etiquette', 2]]) await dot('abilities.' + a, n);
-      ok(await page.$eval('[data-dot="abilities.occult"][data-val="4"]', b => !!b) && (await page.$$('[data-dot="abilities.occult"]')).length === 5, `${label}: Abilities run to 5 dots`);
-      await page.click('.vp-step-nav .btn-primary');
-      await dot('disciplines.thaumaturgy', 2);
-      await dot('disciplines.auspex', 1);
+      await next();
+      // Knowledges, Talents, Skills: where her dots go
+      await page.evaluate(() => { Creator._swapPriority('ability_priority', 'Knowledges', 'Talents'); Creator._swapPriority('ability_priority', 'Skills', 'Talents'); });
+      for (const [a, n] of [['occult', 3], ['academics', 3], ['investigation', 2], ['law', 2], ['science', 1], ['politics', 2], ['awareness', 3], ['alertness', 2], ['subterfuge', 2], ['empathy', 2], ['etiquette', 2], ['stealth', 2], ['drive', 1]]) await cdot('abilities.' + a, n);
+      ok((await page.$$('[data-vdot="abilities.occult"] .dot')).length === 5, `${label}: Abilities run to 5 dots`);
+      await next();
+      await cdot('disciplines.thaumaturgy', 2);
+      await cdot('disciplines.auspex', 1);
       await page.selectOption('[data-primary="thaumaturgy"]', 'path-of-blood');
       await page.waitForSelector('[data-add-rit="thaumaturgy"]');
       await page.selectOption('[data-add-rit="thaumaturgy"]', 'bind-the-accusing-tongue');
       await page.waitForSelector('.vp-rituals .vp-chip');
-      await dot('backgrounds.generation', 2); await dot('backgrounds.resources', 3);
-      await dot('virtues.conscience', 3); await dot('virtues.self_control', 4); await dot('virtues.courage', 3);
-      const meter = await page.textContent('#vp-meter');
-      ok(/11th Generation/.test(meter) && /Blood 12/.test(meter), `${label}: Generation 2 makes her 11th generation with 12 blood (${meter.match(/\d+th Generation/)?.[0]})`);
-      ok(/Freebies\s*0 of 15/.test(meter.replace(/\s+/g, ' ')), `${label}: nothing over the free dots yet`);
+      await cdot('backgrounds.generation', 2); await cdot('backgrounds.resources', 3);
+      await cdot('virtues.conscience', 3); await cdot('virtues.self_control', 4); await cdot('virtues.courage', 3);
+      ok(/now 11th/.test(await page.textContent('#step-content')), `${label}: Generation 2 makes her 11th generation`);
+      ok(await fb() === 15, `${label}: nothing over the free dots yet (15 left)`);
+      ok(await page.$eval('#step-list .step-item[data-step="3"]', e => !e.classList.contains('step-incomplete')), `${label}: the Advantages step is complete`);
       await shot('3-advantages');
       if (label === 'mobile') {
         const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
         ok(wide <= 1, `${label}: guided creation fits a phone (overflow ${wide}px)`);
       }
 
-      // Freebies: a Merit and a Flaw, a fifth Willpower
-      await page.click('.vp-step-nav .btn-primary');
-      await page.selectOption('[data-add-mf="merit"]', 'acute-sense');
-      await page.selectOption('[data-add-mf="flaw"]', 'deep-sleeper');
-      await dot('willpower', 5);
-      const m2 = (await page.textContent('#vp-meter')).replace(/\s+/g, ' ');
-      ok(/Freebies\s*3 of 16/.test(m2), `${label}: a Merit costs, a Flaw gives back, Willpower over Courage costs (${m2.match(/Freebies\s*[^A-Z]*/)?.[0]})`);
+      // Finishing Touches: a Merit and a Flaw, a fifth Willpower
+      await next();
+      await page.evaluate(() => document.querySelectorAll('#step-content details.fb-details').forEach(d => { d.open = true; }));
+      await page.selectOption('[data-add-mf="merit"]', 'acute-sense'); await page.waitForTimeout(150);
+      await page.evaluate(() => document.querySelectorAll('#step-content details.fb-details').forEach(d => { d.open = true; }));
+      await page.selectOption('[data-add-mf="flaw"]', 'deep-sleeper'); await page.waitForTimeout(150);
+      await cdot('willpower', 5);
+      ok(await fb() === 13 && /16/.test(await page.textContent('#fb-bank')), `${label}: a Merit costs, a Flaw gives back, Willpower over Courage costs (13 of 16 left)`);
+      await page.waitForFunction(() => /Draft saved/.test(document.getElementById('cr-save-status')?.textContent || ''), null, { timeout: 8000 });
+      const mid = (await api('GET', `/api/characters/${id}`)).b;
+      ok(mid.vampire.willpower === 5 && mid.vampire.priorities?.attributes?.[0] === 'mental', `${label}: it saved as it went, with the ranking`);
 
-      // Experience: an ancilla; creation done; Thaumaturgy 3 costs 10
-      await page.click('.vp-step-nav .btn-primary');
+      // Finalize: the Mage creator's dialog
+      await page.click('#btn-next');
+      await page.waitForSelector('.fin-overlay');
+      ok(/Freebie Points Summary/.test(await page.textContent('.fin-overlay')) && /Willpower/.test(await page.textContent('.fin-overlay')), `${label}: the Finalize dialog lists the freebies`);
+      await page.click('.fin-confirm-btn');
+      await page.waitForSelector('.vp-sheet', { state: 'visible' });
+
+      // Experience, on the vampire page: an ancilla; Thaumaturgy 3 costs 10
+      await page.click('#vp-edit');
+      await page.waitForSelector('.vp-steps', { state: 'visible' });
+      await page.click('.vp-step[data-step="experience"]');
       await page.click('.vp-age:has(input[value="ancilla"])');
       ok(+(await page.inputValue('[data-xp]')) > 75, `${label}: an ancilla gets experience to spend`);
-      await page.click('#vp-snap');
       await page.click('.vp-step[data-step="advantages"]');
       await dot('disciplines.thaumaturgy', 3);
       const m3 = (await page.textContent('#vp-meter')).replace(/\s+/g, ' ');
@@ -110,7 +141,7 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       await saved();
       await shot('4-experience');
 
-      // Finish: the sheet
+      // The sheet
       await page.click('.vp-step[data-step="details"]');
       await page.fill('[data-text="haven"]', 'The chantry on Wacker Drive');
       await page.click('#vp-finish');

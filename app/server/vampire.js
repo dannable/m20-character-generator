@@ -82,6 +82,12 @@ function sanitize(v, { snapshot = false } = {}) {
   }
   for (const id of Array.isArray(v.merits) ? v.merits : []) if (MF.get(id)?.kind === 'merit' && !out.merits.includes(id)) out.merits.push(id);
   for (const id of Array.isArray(v.flaws) ? v.flaws : []) if (MF.get(id)?.kind === 'flaw' && !out.flaws.includes(id)) out.flaws.push(id);
+  // The creator's ranking of Attribute and Ability groups (VampireRules.creation)
+  const rank = (list, ids) => Array.isArray(list) && list.length === ids.length && ids.every(k => list.includes(k)) ? list.slice() : null;
+  if (v.priorities && typeof v.priorities === 'object') {
+    const a = rank(v.priorities.attributes, ['physical', 'social', 'mental']), b = rank(v.priorities.abilities, ['talent', 'skill', 'knowledge']);
+    if (a || b) out.priorities = { ...(a ? { attributes: a } : {}), ...(b ? { abilities: b } : {}) };
+  }
   if (snapshot) return out;
   out.mode = v.mode === 'free' ? 'free' : 'guided';
   if (AGES.has(v.age)) out.age = v.age;

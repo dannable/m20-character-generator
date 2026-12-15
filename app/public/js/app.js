@@ -2270,7 +2270,10 @@ const App = {
     this.currentCharId = id;
     try {
       const char = await API.get(id);
-      if (char.character_type === 'vampire') { VampireUI.open(id, { char, edit: true }); return; }
+      if (char.character_type === 'vampire') {
+        if (VampireCreator.inCreator(char)) { await this.openVampireCreator(char); return; }
+        VampireUI.open(id, { char, edit: true }); return;
+      }
       if (char.character_type === 'statblock') { NpcUI.open(id, { char, edit: true }); return; }
       // Always load chronicle rules if in a chronicle
       if (char.chronicle_id) {
@@ -2293,6 +2296,20 @@ const App = {
     } catch (err) {
       toast('Failed to load character', 'error');
     }
+  },
+
+  // A vampire draft built step by step: in the creator, with its chronicle's rules
+  async openVampireCreator(char) {
+    try { await VampireUI.data(); } catch (e) { toast(e.message, 'error'); return; }
+    if (char.chronicle_id && !char.is_npc) {
+      try {
+        const cr = await fetch(`/api/chronicles/${char.chronicle_id}`);
+        if (cr.ok) { const chron = await cr.json(); char._chronicleRules = chron.rules || {}; char.linked_chronicle_name = chron.name; }
+      } catch {}
+    }
+    this.currentCharId = char.id;
+    Creator.loadCharacter(char);
+    this.showPage('creator');
   },
 
   // Step 0: who the character is for (on their own, or joining a chronicle
@@ -2377,12 +2394,6 @@ const App = {
       card.onclick = () => {
         const t = card.dataset.charType;
         if (!Kinds.isPath(t)) return;
-        // A vampire is built in its own editor, which asks how
-        if (Kinds.path(t).editor === 'vampire') {
-          VampireUI.start({ player: true, joinCode: this._newFor?.code || null, chronicleName: this._newFor?.chron.name || '',
-            noFree: this._newFor?.chron.rules?.allowFreeBuild === false });
-          return;
-        }
         // The Fallen path is gated behind a one-time acknowledgement of the
         // book's own content warnings. That comes first: no point asking how
         // to build something they may decide not to build at all.
@@ -2397,9 +2408,18 @@ const App = {
 
   // 'nephandi' is a creation path, not a character_type: a Nephandus is an
   // 'awakened' character whose affiliation is 'Nephandi'. See server/nephandi.js.
-  newCharacterOfType(charType) {
+  async newCharacterOfType(charType, opts = {}) {
     this.currentCharId = null;
     const p = Kinds.path(charType) || Kinds.path(Kinds.DEFAULT_TYPE);
+    if (p.type === 'vampire') {
+      try { await VampireUI.data(); } catch (e) { toast(e.message, 'error'); return; }
+      Creator.init({ charType: 'vampire', ...opts });
+      if (this._newFor && !opts.npc) Creator.joinAtStart(this._newFor);
+      this.showPage('creator');
+      // Named in a dialog that said Create: saved now, as a draft
+      if (opts.name) Creator._serverSave({ force: true });
+      return;
+    }
     Creator.init({ charType: p.type, ...p.seed });
     if (this._newFor) Creator.joinAtStart(this._newFor);
     this.showPage('creator');
@@ -2417,7 +2437,7 @@ const App = {
       <div class="build-mode-grid">
         <button type="button" class="build-mode-card selected" data-build-mode="guided">
           <div class="build-mode-name">Guided</div>
-          <div class="build-mode-rules">The seven-step creator</div>
+          <div class="build-mode-rules">The ${['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'][(Creator[Kinds.type(Kinds.path(kind)?.type)?.steps] || []).length - 1] || 'step-by-step'}-step creator</div>
           <div class="build-mode-desc">Point pools, trait caps and freebie points, step by step, the way the book lays it out. Your Chronicle's rules apply.</div>
         </button>
         <button type="button" class="build-mode-card" data-build-mode="free">
@@ -2431,11 +2451,11 @@ const App = {
           <label class="form-label">Character name</label>
           <input type="text" id="fbuild-name" class="form-input" maxlength="80" placeholder="Who are they?" />
         </div>
-        <label class="chron-toggle-label" style="margin-top:0.6rem">
+        <label class="chron-toggle-label" style="margin-top:0.6rem"${Kinds.path(kind)?.type === 'vampire' ? ' hidden' : ''}>
           <input type="checkbox" id="fbuild-freebies" checked />
           Spend the usual 15 freebie points first
         </label>
-        <p class="form-hint" style="margin-top:0.4rem">
+        <p class="form-hint" style="margin-top:0.4rem"${Kinds.path(kind)?.type === 'vampire' ? ' hidden' : ''}>
           On: the 15 points — plus anything your Flaws bring in, less what your Merits cost — go to
           whichever dots they buy the most experience for, and the XP total is what is left to pay.
           Off: every dot is priced in XP from the first.
@@ -2453,7 +2473,12 @@ const App = {
       };
     });
     $('#modal-confirm').onclick = () => {
-      if (mode === 'free') this.startFreeBuild(kind);
+      if (mode === 'free' && Kinds.path(kind)?.type === 'vampire') {
+        // Free Build for a vampire is still the vampire page's own editor (phase 3 moves it)
+        const name = ($('#fbuild-name')?.value || '').trim();
+        if (!name) { toast('Give them a name first.', 'error'); return; }
+        VampireUI.startFree({ name, player: true, joinCode: this._newFor?.code || null });
+      } else if (mode === 'free') this.startFreeBuild(kind);
       else { this.closeModal(); this.newCharacterOfType(kind); }
     };
   },
@@ -8661,6 +8686,21 @@ const Creator = {
     { id: 'finishing',   label: 'Finishing Touches',     renderer: 'renderStep5Sorcerer' },
   ],
 
+  // V20 vampires (js/vampire-creator.js), on the Sorcerer's pattern
+  STEPS_VAMPIRE: [
+    { id: 'concept',    label: 'Concept & Clan',    renderer: 'renderStep0Vampire' },
+    { id: 'attributes', label: 'Attributes',        renderer: 'renderStep1Vampire' },
+    { id: 'abilities',  label: 'Abilities',         renderer: 'renderStep2Vampire' },
+    { id: 'advantages', label: 'Advantages',        renderer: 'renderStep3Vampire' },
+    { id: 'finishing',  label: 'Finishing Touches', renderer: 'renderStep4Vampire' },
+  ],
+  renderStep0Vampire() { return VampireCreator.renderConcept(this); },
+  renderStep1Vampire() { return VampireCreator.renderAttributes(this); },
+  renderStep2Vampire() { return VampireCreator.renderAbilities(this); },
+  renderStep3Vampire() { return VampireCreator.renderAdvantages(this); },
+  renderStep4Vampire() { return VampireCreator.renderFinishing(this); },
+  _isVampire() { return this.charType === 'vampire'; },
+
   _roman(n) { return ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][n - 1] || String(n); },
 
   // Active step list for the current charType. Use everywhere instead of STEPS_*.
@@ -8676,6 +8716,7 @@ const Creator = {
   _isNephandi()     { return this.char?.affiliation === 'Nephandi'; },
 
   defaultChar(charType = 'awakened') {
+    if (charType === 'vampire') return VampireCreator.defaultChar();
     const base = {
       name: '', player: '', chronicle: '', concept: '',
       gender: '', pronouns: '', motivation: '', description: '',
@@ -8750,6 +8791,15 @@ const Creator = {
       this.char.nephandi_prior_faction = '';
       this.char.pact_rating = 0;
     }
+    if (this.charType === 'vampire') {
+      if (opts.name) this.char.name = opts.name;
+      if (opts.clan) VampireCreator.setClan(this.char.vampire, opts.clan);
+      // A Storyteller's NPC: in a chronicle, or in their own library
+      if (opts.npc) {
+        this.char.is_npc = 1;
+        if (opts.npc.chronicleId) { this.char.npc_chronicle_id = opts.npc.chronicleId; this.char.linked_chronicle_name = opts.npc.chronicleName || ''; }
+      }
+    }
     this.editId = null;
     this._renderSidebarSteps();
     this.renderStep();
@@ -8771,7 +8821,7 @@ const Creator = {
     c._chronicleRules = chron.rules || {};
     c._worldRules = chron.world_rules || null;
     this._lockedBaselines = null;
-    PrismUI.applyChronicleMode(c, this);
+    if (this.charType !== 'vampire') PrismUI.applyChronicleMode(c, this);
     if (this.charType === 'sorcerer') SorcererUI.applyChronicleRules(c, this);
     this.renderStep();
     this.updateSidebar();
@@ -8784,7 +8834,12 @@ const Creator = {
   // overrides the palette custom properties for its subtree only — no global
   // token is touched, so every other page keeps the house style.
   _applySkin() {
-    document.getElementById('page-creator')?.classList.toggle('nephandi-skin', this._isNephandi());
+    const page = document.getElementById('page-creator');
+    page?.classList.toggle('nephandi-skin', this._isNephandi());
+    // A vampire wears the vampire theme, with its clan's accent on the rules
+    page?.classList.toggle('vampire-skin', this._isVampire());
+    if (this._isVampire()) page?.style.setProperty('--clan-accent', VampireUI.accent(this.char?.vampire?.clan));
+    else page?.style.removeProperty('--clan-accent');
     // In a chronicle: what it doesn't allow isn't offered (style.css hides it)
     document.getElementById('page-creator')?.classList.toggle('chron-strict', !!this.char?._chronicleRules);
   },
@@ -8819,6 +8874,19 @@ const Creator = {
     this.step = 0;
     this.charType = this._charTypeOf(char.character_type);
     this._lockedBaselines = null;
+    if (this.charType === 'vampire') {
+      this.char = VampireCreator.fromSaved(char);
+      this.editId = char.id || null;
+      this._legacyPoolSnapshot = null;
+      this._renderSidebarSteps();
+      this.renderStep();
+      this.updateSidebar();
+      this.updateFreebieDisplay();
+      this._baseline = this._snap();
+      this._checkRestore();
+      this._renderAlerts();
+      return;
+    }
     this.char = {
       ...this.defaultChar(this.charType),
       ...char,
@@ -9038,6 +9106,7 @@ const Creator = {
     const c = this.char;
     const issues = [];
     if (this.charType === 'sorcerer') return SorcererUI.stepIssues(this, step);
+    if (this.charType === 'vampire') return VampireCreator.stepIssues(this, step);
     // ── Mortal flow validation (5 steps) ──────────────────────────────────
     if (this.charType === 'mortal') {
       if (step === 0) {
@@ -9373,7 +9442,7 @@ const Creator = {
     const keep = {};
     Object.keys(this.char).forEach(k => { if (k[0] === '_' && k !== '_join_code') keep[k] = this.char[k]; });
     this.char = { ...this.defaultChar(this.charType), ...r.char, ...keep };
-    PrismUI.ensure(this.char);
+    if (!this._isVampire()) PrismUI.ensure(this.char);
     this._lockedBaselines = null;
     this.step = Math.max(0, Math.min(r.step || 0, this._steps().length - 1));
     if (this.step === this._steps().length - 1) this._lockBaselines();
@@ -9496,6 +9565,7 @@ const Creator = {
   calcFreebieBreakdown() {
     const c = this.char;
     if (this.charType === 'sorcerer') return SorcererUI.breakdownLines(this);
+    if (this.charType === 'vampire') return VampireCreator.breakdownLines(this);
     const lines = [];
     const attrCost = this.calcAttrFreebies();
     if (attrCost)  lines.push({ label: 'Attributes',   cost: attrCost });
@@ -9548,6 +9618,7 @@ const Creator = {
   },
 
   calcFreebies() {
+    if (this.charType === 'vampire') return { total: VampireCreator.freebies(this).spent };
     if (this.charType === 'sorcerer') return { total: SorcererUI.calcFreebies(this) };
     if (this.charType === 'mortal') {
       return { total: this.calcMortalFreebies() };
@@ -9570,8 +9641,8 @@ const Creator = {
   },
 
   updateFreebieDisplay() {
-    // Mortal / Sorcerer flow: simpler — pool stays fixed at 21, no chronicle Arete bonus.
-    if (this._mortalLike()) {
+    // Mortal / Sorcerer / Vampire flow: simpler — the pool is the kind's own, no chronicle Arete bonus.
+    if (this._mortalLike() || this._isVampire()) {
       const total     = this.calcFreebies().total;
       const remaining = this.freebiesPool() - total;
       const el = $('#freebie-display');
@@ -9671,6 +9742,8 @@ const Creator = {
   //   .areteBonus — bonus arete dots (reduces calcFreebies arete cost)
   _lockBaselines() {
     const c = this.char;
+    // A vampire's creation is priced by js/vampire-rules.js from its allotments
+    if (this._isVampire()) { this._lockedBaselines = {}; return; }
     // ── Mortal flow ─────────────────────────────────────────────────────
     // Snapshot allocation baselines so that any over-allocation in steps II/III/IV
     // already shows up as "freebies spent" in step V, and any further raises in
@@ -10037,7 +10110,7 @@ const Creator = {
   async _serverSave(opts = {}) {
     clearTimeout(this._srvTimer);
     if (this._saving) { this._saveAgain = true; return this._saving; }
-    if (!this.isDirty() || this._finalizing || !this._canServerSave()) return true;
+    if ((!this.isDirty() && !opts.force) || this._finalizing || !this._canServerSave()) return true;
     const session = this._session;
     this._saveState = 'saving'; this._renderSaveStatus();
     this._saving = this.saveDraft({ auto: true, leaving: !!opts.leaving });
@@ -10155,6 +10228,8 @@ const Creator = {
     // rather than the live trait values.
     if (!this._lockedBaselines) this._lockBaselines();
     this.char.creation_baselines = this._lockedBaselines;
+    // A vampire keeps creation's numbers (its snapshot) from here on
+    const undoVampire = this._isVampire() ? VampireCreator.beforeFinalize(this) : null;
     try {
       let char;
       // Include join_code when explicitly set (empty string = unlink)
@@ -10163,14 +10238,19 @@ const Creator = {
         : this.char;
       if (this.editId) {
         char = await API.update(this.editId, payload);
-        toast(char.pending_edit_queued ? 'Changes submitted — awaiting Storyteller approval.' : 'Character updated.');
+        toast(char.pending_edit_queued ? 'Changes submitted — awaiting Storyteller approval.'
+          : this._isVampire() ? (char.is_npc ? 'NPC created.' : 'Character created. The Embrace is complete.') : 'Character updated.');
       } else {
         char = await API.create(payload);
-        toast('Character created. The Awakening is complete.');
+        toast(this._isVampire() ? 'Character created. The Embrace is complete.' : 'Character created. The Awakening is complete.');
         Worlds.noteJoined(char);
       }
       this._markClean();
       App.currentCharId = char.id;
+      if (this._isVampire()) {
+        VampireCreator.afterFinalize(char);
+        return { ok: true };
+      }
       Sheet.sharedToken = null;
       Sheet.render(char);
       Sheet.renderToolbar('owner');
@@ -10182,6 +10262,7 @@ const Creator = {
     } catch (err) {
       this.char.is_draft = 1;
       this._finalizing = false;
+      undoVampire?.();
       if (RulesUI.onRejected(err, this)) return { handled: true };
       const error = this._serverError(err, 'The server refused to finalize this character.');
       if (!opts.quiet) toast(`Not finalized: ${error}`, 'error');
@@ -12713,11 +12794,109 @@ const Creator = {
   },
 
   /* ─── Event Listeners ──────────────────────────────────────── */
+  // Drag-and-drop (or tap, or select) priority sorters: every builder's
+  // Attribute and Ability ranking
+  _attachPrioritySorters(content) {
+    // Priority drag-and-drop sorters (steps 1 & 2)
+    // Chips are draggable; tier labels are static drop targets
+    $$('.priority-sorter', content).forEach(sorter => {
+      const field = sorter.dataset.field;
+      let dragCat = null; // category name being dragged
+
+      sorter.addEventListener('dragstart', e => {
+        const chip = e.target.closest('.priority-chip');
+        if (!chip) return;
+        dragCat = chip.dataset.cat;
+        e.dataTransfer.effectAllowed = 'move';
+        requestAnimationFrame(() => chip.classList.add('dragging'));
+      });
+
+      sorter.addEventListener('dragend', () => {
+        $$('.priority-chip', sorter).forEach(el => el.classList.remove('dragging'));
+        $$('.priority-dropzone', sorter).forEach(el => el.classList.remove('drag-over'));
+        dragCat = null;
+      });
+
+      sorter.addEventListener('dragover', e => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        const zone = e.target.closest('.priority-dropzone');
+        if (!zone) return;
+        $$('.priority-dropzone', sorter).forEach(el => el.classList.remove('drag-over'));
+        // Only highlight if dropping onto a different zone
+        const zoneCat = zone.querySelector('.priority-chip')?.dataset.cat;
+        if (zoneCat !== dragCat) zone.classList.add('drag-over');
+      });
+
+      sorter.addEventListener('dragleave', e => {
+        const zone = e.target.closest('.priority-dropzone');
+        if (zone && !zone.contains(e.relatedTarget)) zone.classList.remove('drag-over');
+      });
+
+      sorter.addEventListener('drop', e => {
+        e.preventDefault();
+        const zone = e.target.closest('.priority-dropzone');
+        if (!zone || !dragCat) return;
+        $$('.priority-dropzone', sorter).forEach(el => el.classList.remove('drag-over'));
+        const dropCat = zone.querySelector('.priority-chip')?.dataset.cat;
+        if (!dropCat || dropCat === dragCat) return;
+        this._swapPriority(field, dragCat, dropCat);
+      });
+
+      // Tap model: arm a chip, then tap another chip or a tier label to swap.
+      // Works for mouse and keyboard too; it never interferes with a drag
+      // because dragstart fires before any click would.
+      const catAt = tier => this.char[field][tier];
+      const setArmed = chip => {
+        $$('.priority-chip', sorter).forEach(el => el.classList.toggle('armed', el === chip));
+        sorter.classList.toggle('has-armed', !!chip);
+        $$('.priority-tier-label', sorter).forEach(lbl => {
+          lbl.classList.toggle('tap-target', !!chip && catAt(+lbl.dataset.tier) !== chip.dataset.cat);
+        });
+      };
+      sorter.addEventListener('click', e => {
+        if (e.target.closest('.priority-select')) return;       // the <select> handles itself
+        const armed = sorter.querySelector('.priority-chip.armed');
+        const chip  = e.target.closest('.priority-chip');
+        const label = e.target.closest('.priority-tier-label');
+        if (chip) {
+          if (!armed || armed === chip) { setArmed(armed === chip ? null : chip); return; }
+          this._swapPriority(field, armed.dataset.cat, chip.dataset.cat, { scroll: false });
+          return;
+        }
+        if (label && armed) {
+          const target = catAt(+label.dataset.tier);
+          if (target === armed.dataset.cat) { setArmed(null); return; }
+          this._swapPriority(field, armed.dataset.cat, target, { scroll: false });
+        }
+      });
+      sorter.addEventListener('keydown', e => {
+        const chip = e.target.closest('.priority-chip');
+        if (!chip) return;
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); chip.click(); }
+        if (e.key === 'Escape') setArmed(null);
+      });
+      // <select> fallback (coarse pointers): pick a tier for this category.
+      $$('.priority-select', sorter).forEach(sel => {
+        sel.addEventListener('change', () => {
+          const target = catAt(+sel.value);
+          if (!this._swapPriority(field, sel.dataset.cat, target, { scroll: false })) sel.value = String(this.char[field].indexOf(sel.dataset.cat));
+        });
+      });
+    });
+
+  },
+
   attachStepListeners() {
     const content = $('#step-content');
     const c = this.char;
 
     this._attachListSearch(content);
+    if (this._isVampire()) {
+      this._attachPrioritySorters(content);
+      VampireCreator.attach(this, content);
+      return;
+    }
     // Mortal-flow listeners (no-op when the matching DOM isn't in the current step)
     this._attachMortalListeners(content);
     if (this.charType === 'sorcerer') { SorcererUI.attachStep0(content, this); SorcererUI.attachBackgrounds(content, this); SorcererUI.attachNumina(content, this); }
@@ -13258,93 +13437,7 @@ const Creator = {
       });
     });
 
-    // Priority drag-and-drop sorters (steps 1 & 2)
-    // Chips are draggable; tier labels are static drop targets
-    $$('.priority-sorter', content).forEach(sorter => {
-      const field = sorter.dataset.field;
-      let dragCat = null; // category name being dragged
-
-      sorter.addEventListener('dragstart', e => {
-        const chip = e.target.closest('.priority-chip');
-        if (!chip) return;
-        dragCat = chip.dataset.cat;
-        e.dataTransfer.effectAllowed = 'move';
-        requestAnimationFrame(() => chip.classList.add('dragging'));
-      });
-
-      sorter.addEventListener('dragend', () => {
-        $$('.priority-chip', sorter).forEach(el => el.classList.remove('dragging'));
-        $$('.priority-dropzone', sorter).forEach(el => el.classList.remove('drag-over'));
-        dragCat = null;
-      });
-
-      sorter.addEventListener('dragover', e => {
-        e.preventDefault();
-        e.dataTransfer.dropEffect = 'move';
-        const zone = e.target.closest('.priority-dropzone');
-        if (!zone) return;
-        $$('.priority-dropzone', sorter).forEach(el => el.classList.remove('drag-over'));
-        // Only highlight if dropping onto a different zone
-        const zoneCat = zone.querySelector('.priority-chip')?.dataset.cat;
-        if (zoneCat !== dragCat) zone.classList.add('drag-over');
-      });
-
-      sorter.addEventListener('dragleave', e => {
-        const zone = e.target.closest('.priority-dropzone');
-        if (zone && !zone.contains(e.relatedTarget)) zone.classList.remove('drag-over');
-      });
-
-      sorter.addEventListener('drop', e => {
-        e.preventDefault();
-        const zone = e.target.closest('.priority-dropzone');
-        if (!zone || !dragCat) return;
-        $$('.priority-dropzone', sorter).forEach(el => el.classList.remove('drag-over'));
-        const dropCat = zone.querySelector('.priority-chip')?.dataset.cat;
-        if (!dropCat || dropCat === dragCat) return;
-        this._swapPriority(field, dragCat, dropCat);
-      });
-
-      // Tap model: arm a chip, then tap another chip or a tier label to swap.
-      // Works for mouse and keyboard too; it never interferes with a drag
-      // because dragstart fires before any click would.
-      const catAt = tier => c[field][tier];
-      const setArmed = chip => {
-        $$('.priority-chip', sorter).forEach(el => el.classList.toggle('armed', el === chip));
-        sorter.classList.toggle('has-armed', !!chip);
-        $$('.priority-tier-label', sorter).forEach(lbl => {
-          lbl.classList.toggle('tap-target', !!chip && catAt(+lbl.dataset.tier) !== chip.dataset.cat);
-        });
-      };
-      sorter.addEventListener('click', e => {
-        if (e.target.closest('.priority-select')) return;       // the <select> handles itself
-        const armed = sorter.querySelector('.priority-chip.armed');
-        const chip  = e.target.closest('.priority-chip');
-        const label = e.target.closest('.priority-tier-label');
-        if (chip) {
-          if (!armed || armed === chip) { setArmed(armed === chip ? null : chip); return; }
-          this._swapPriority(field, armed.dataset.cat, chip.dataset.cat, { scroll: false });
-          return;
-        }
-        if (label && armed) {
-          const target = catAt(+label.dataset.tier);
-          if (target === armed.dataset.cat) { setArmed(null); return; }
-          this._swapPriority(field, armed.dataset.cat, target, { scroll: false });
-        }
-      });
-      sorter.addEventListener('keydown', e => {
-        const chip = e.target.closest('.priority-chip');
-        if (!chip) return;
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); chip.click(); }
-        if (e.key === 'Escape') setArmed(null);
-      });
-      // <select> fallback (coarse pointers): pick a tier for this category.
-      $$('.priority-select', sorter).forEach(sel => {
-        sel.addEventListener('change', () => {
-          const target = catAt(+sel.value);
-          if (!this._swapPriority(field, sel.dataset.cat, target, { scroll: false })) sel.value = String(c[field].indexOf(sel.dataset.cat));
-        });
-      });
-    });
+    this._attachPrioritySorters(content);
 
     // Attribute dots (step 1)
     $$('.attr-block', content).forEach(block => {
@@ -14694,6 +14787,7 @@ const Creator = {
   },
 
   freebiesPool() {
+    if (this._isVampire()) return VampireCreator.freebies(this).pool;
     if (this._mortalLike()) {
       return this.char._chronicleRules?.freebiePoints ?? this._mortalCreation().freebiePoints;
     }

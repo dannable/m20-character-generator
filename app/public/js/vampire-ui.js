@@ -77,8 +77,16 @@ const VampireUI = {
       </fieldset>`, async () => {
       const name = $('#vp-new-name').value.trim();
       if (!name) { toast('Give them a name first.', 'error'); return; }
+      const mode = $('#modal-body input[name="vp-mode"]:checked').value;
+      // Guided: the creator, like every kind built step by step
+      if (mode === 'guided') {
+        App.closeModal();
+        App.newCharacterOfType('vampire', { name, clan: $('#vp-new-clan').value,
+          ...(pc ? {} : { npc: { chronicleId: ctx.chronicleId || null, chronicleName: ctx.chronicleName || '' } }) });
+        return;
+      }
       const v = this.R().blank($('#vp-new-clan').value);
-      v.mode = $('#modal-body input[name="vp-mode"]:checked').value;
+      v.mode = mode;
       if (v.mode === 'guided') v.step = 'concept';
       const btn = $('#modal-confirm'); btn.disabled = true;
       try {
@@ -97,6 +105,21 @@ const VampireUI = {
     setTimeout(() => $('#vp-new-name')?.focus(), 50);
   },
 
+  // A player's Free Build (asked in the build-mode dialog, like every kind)
+  async startFree({ name, player = true, joinCode = null } = {}) {
+    try { await this.data(); } catch (e) { toast(e.message, 'error'); return; }
+    const v = this.R().blank('brujah'); v.mode = 'free';
+    const body = { name, character_type: 'vampire', is_draft: 1, vampire: v };
+    if (joinCode) body.join_code = joinCode;
+    const btn = $('#modal-confirm'); if (btn) btn.disabled = true;
+    try {
+      const ch = await API.create(body);
+      if (typeof ch.vampire === 'string') { try { ch.vampire = JSON.parse(ch.vampire); } catch { ch.vampire = v; } }
+      App.closeModal(); toast(`${name} created`);
+      this.open(ch.id, { edit: true, char: ch });
+    } catch (e) { toast(e.body?.error || e.message || 'Could not create the vampire', 'error'); if (btn) btn.disabled = false; }
+  },
+
   // ── Open ───────────────────────────────────────────────────────────────────
   async open(id, { edit = false, char = null, chronicleId = null, mayEdit = false } = {}) {
     let ch = char;
@@ -104,6 +127,9 @@ const VampireUI = {
     catch { toast('Could not load the vampire', 'error'); return; }
     if (typeof ch.vampire === 'string') { try { ch.vampire = JSON.parse(ch.vampire); } catch { ch.vampire = null; } }
     if (mayEdit) ch._may_edit = true;
+    if (edit && VampireCreator.inCreator(ch) && (!App.currentUser || ch.user_id === App.currentUser.id || App.currentUser.role === 'admin' || mayEdit)) {
+      App.openVampireCreator(ch); return;
+    }
     this.char = ch;
     this.v = JSON.parse(JSON.stringify(ch.vampire || this.R().blank('')));
     this.fromChronicle = chronicleId || (ch.is_npc && !ch.npc_template && ch.chronicle_id) || null;
@@ -162,7 +188,10 @@ const VampireUI = {
         ${this.editing ? this.editorHTML() : `<article class="vp-sheet" aria-label="Character sheet">${this.sheetHTML()}</article>`}
       </div>`;
     $('#vp-back').onclick = () => this.fromChronicle ? Chronicle.showDetail(this.fromChronicle) : pc ? App.showDashboard() : NpcUI.showLibrary();
-    $('#vp-edit') && ($('#vp-edit').onclick = () => { this.editing = true; this._dirty = false; this.render(); window.scrollTo(0, 0); });
+    $('#vp-edit') && ($('#vp-edit').onclick = () => {
+      if (VampireCreator.inCreator({ ...this.char, vampire: this.v })) { App.openVampireCreator({ ...this.char, vampire: this.v }); return; }
+      this.editing = true; this._dirty = false; this.render(); window.scrollTo(0, 0);
+    });
     $('#vp-done') && ($('#vp-done').onclick = async () => { if (await this.save()) { this.editing = false; this.render(); } });
     $('#vp-send') && ($('#vp-send').onclick = () => this.propose());
     $('#vp-cancel') && ($('#vp-cancel').onclick = () => { this.v = JSON.parse(JSON.stringify(this.char.vampire || {})); this.editing = false; this._dirty = false; this.render(); });
@@ -570,25 +599,35 @@ const VampireUI = {
     root.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
       const v = this.v;
+      if (b.dataset.step) { v.step = b.dataset.step; this.changed(); $('#vampire-content .vp-steps .active')?.scrollIntoView({ block: 'nearest', inline: 'center' }); window.scrollTo(0, 0); return; }
+      if (b.id === 'vp-finish') { if (this.creating()) this.finish(); else this.save().then(ok => { if (ok) { this.editing = false; this.render(); } }); return; }
+      if (b.id === 'vp-switch-mode') { v.mode = this.guided() ? 'free' : 'guided'; if (v.mode === 'guided') v.step = v.step || 'concept'; this.changed(); return; }
+      if (b.id === 'vp-snap') { const s = JSON.parse(JSON.stringify(v)); delete s.snapshot; v.snapshot = s; this.R().pin(v); this.changed(); return; }
+      if (b.id === 'vp-unsnap') { delete v.snapshot; this.changed(); return; }
+    });
+    root.addEventListener('input', e => { if (e.target.id === 'vp-name') this.queueSave(); });
+    this.bindControls(root, o => this.changed(o));
+  },
+  // The trait controls, shared with the creator (js/vampire-creator.js): they
+  // change this.v and call onChange({ rerender })
+  bindControls(root, onChange) {
+    root.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      const v = this.v;
       if (b.dataset.dot) {
         const cur = this.getPath(b.dataset.dot) || 0, want = +b.dataset.val, min = +b.dataset.min || 0;
         let val = want === cur ? want - 1 : want;
         val = Math.max(min, val);
         this.setPath(b.dataset.dot, val);
         // A Background of Generation moves the Generation, and with it the trait cap
-        this.changed();
-        $(`[data-dot="${CSS.escape(b.dataset.dot)}"][data-val="${Math.max(1, val)}"]`)?.focus();
+        onChange();
+        document.querySelector(`[data-dot="${CSS.escape(b.dataset.dot)}"][data-val="${Math.max(1, val)}"]`)?.focus();
         return;
       }
-      if (b.dataset.step) { v.step = b.dataset.step; this.changed(); $('#vampire-content .vp-steps .active')?.scrollIntoView({ block: 'nearest', inline: 'center' }); window.scrollTo(0, 0); return; }
-      if (b.id === 'vp-finish') { if (this.creating()) this.finish(); else this.save().then(ok => { if (ok) { this.editing = false; this.render(); } }); return; }
-      if (b.id === 'vp-switch-mode') { v.mode = this.guided() ? 'free' : 'guided'; if (v.mode === 'guided') v.step = v.step || 'concept'; this.changed(); return; }
-      if (b.id === 'vp-snap') { const s = JSON.parse(JSON.stringify(v)); delete s.snapshot; v.snapshot = s; this.R().pin(v); this.changed(); return; }
-      if (b.id === 'vp-unsnap') { delete v.snapshot; this.changed(); return; }
-      if (b.dataset.dropDisc) { delete v.disciplines[b.dataset.dropDisc]; this.changed(); return; }
-      if (b.dataset.dropPath !== undefined) { v.paths.splice(+b.dataset.dropPath, 1); this.changed(); return; }
-      if (b.dataset.dropRit) { const [d, id] = b.dataset.dropRit.split(':'); v.rituals = v.rituals.filter(r => !(r.discipline === d && r.id === id)); this.changed(); return; }
-      if (b.dataset.dropMf) { const [k, id] = b.dataset.dropMf.split(':'); v[k + 's'] = (v[k + 's'] || []).filter(x => x !== id); this.changed(); return; }
+      if (b.dataset.dropDisc) { delete v.disciplines[b.dataset.dropDisc]; onChange(); return; }
+      if (b.dataset.dropPath !== undefined) { v.paths.splice(+b.dataset.dropPath, 1); onChange(); return; }
+      if (b.dataset.dropRit) { const [d, id] = b.dataset.dropRit.split(':'); v.rituals = v.rituals.filter(r => !(r.discipline === d && r.id === id)); onChange(); return; }
+      if (b.dataset.dropMf) { const [k, id] = b.dataset.dropMf.split(':'); v[k + 's'] = (v[k + 's'] || []).filter(x => x !== id); onChange(); return; }
     });
     root.addEventListener('change', e => {
       const el = e.target, v = this.v;
@@ -605,32 +644,31 @@ const VampireUI = {
           for (const x of Object.keys(v.virtues)) if (!m.virtues.includes(x)) delete v.virtues[x];
           delete v.morality_rating;
         }
-        this.changed(); return;
+        onChange(); return;
       }
-      if (el.matches('[data-gen]')) { if (el.value) v.generation = +el.value; else delete v.generation; this.changed(); return; }
-      if (el.dataset.addDisc !== undefined && el.value) { v.disciplines[el.value] = 1; this.changed(); return; }
-      if (el.dataset.primary) { v.primary = v.primary || {}; if (el.value) v.primary[el.dataset.primary] = el.value; else delete v.primary[el.dataset.primary]; this.changed(); return; }
-      if (el.dataset.addPath && el.value) { (v.paths = v.paths || []).push({ discipline: el.dataset.addPath, id: el.value, rating: 1 }); this.changed(); return; }
-      if (el.dataset.addRit && el.value) { (v.rituals = v.rituals || []).push({ discipline: el.dataset.addRit, id: el.value }); this.changed(); return; }
-      if (el.dataset.addMf && el.value) { const k = el.dataset.addMf + 's'; (v[k] = v[k] || []).push(el.value); this.changed(); return; }
+      if (el.matches('[data-gen]')) { if (el.value) v.generation = +el.value; else delete v.generation; onChange(); return; }
+      if (el.dataset.addDisc !== undefined && el.value) { v.disciplines[el.value] = 1; onChange(); return; }
+      if (el.dataset.primary) { v.primary = v.primary || {}; if (el.value) v.primary[el.dataset.primary] = el.value; else delete v.primary[el.dataset.primary]; onChange(); return; }
+      if (el.dataset.addPath && el.value) { (v.paths = v.paths || []).push({ discipline: el.dataset.addPath, id: el.value, rating: 1 }); onChange(); return; }
+      if (el.dataset.addRit && el.value) { (v.rituals = v.rituals || []).push({ discipline: el.dataset.addRit, id: el.value }); onChange(); return; }
+      if (el.dataset.addMf && el.value) { const k = el.dataset.addMf + 's'; (v[k] = v[k] || []).push(el.value); onChange(); return; }
       if (el.dataset.elder) {
         const d = el.dataset.elder; v.elder = v.elder || {};
         const set = new Set(v.elder[d] || []); el.checked ? set.add(el.value) : set.delete(el.value);
-        v.elder[d] = [...set]; this.changed({ rerender: false }); return;
+        v.elder[d] = [...set]; onChange({ rerender: false }); return;
       }
       if (el.name === 'vp-age') {
         const a = this.R().ages().find(x => x.id === el.value);
         v.age = el.value;
         if (a) v.xp_granted = a.xp_max ? Math.round((a.xp_min + a.xp_max) / 2) : a.xp_min;
-        this.changed(); return;
+        onChange(); return;
       }
     });
     root.addEventListener('input', e => {
       const el = e.target, v = this.v;
-      if (el.dataset.text) { v[el.dataset.text] = el.value; this.changed({ rerender: false }); }
-      else if (el.dataset.spec) { v.specialties = v.specialties || {}; if (el.value.trim()) v.specialties[el.dataset.spec] = el.value; else delete v.specialties[el.dataset.spec]; this.changed({ rerender: false }); }
-      else if (el.dataset.xp !== undefined) { const n = parseInt(el.value, 10); if (Number.isInteger(n)) v.xp_granted = n; else delete v.xp_granted; this.changed({ rerender: false }); }
-      else if (el.id === 'vp-name') this.queueSave();
+      if (el.dataset.text) { v[el.dataset.text] = el.value; onChange({ rerender: false }); }
+      else if (el.dataset.spec) { v.specialties = v.specialties || {}; if (el.value.trim()) v.specialties[el.dataset.spec] = el.value; else delete v.specialties[el.dataset.spec]; onChange({ rerender: false }); }
+      else if (el.dataset.xp !== undefined) { const n = parseInt(el.value, 10); if (Number.isInteger(n)) v.xp_granted = n; else delete v.xp_granted; onChange({ rerender: false }); }
     });
   },
 };
