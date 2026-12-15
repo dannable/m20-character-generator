@@ -111,6 +111,9 @@ app.use('/api/custom', requireAuth, require('./routes/custom_content'));
 // Health check (no auth)
 app.get('/api/health', (req, res) => res.json({ status: 'ok', app: 'M20 Character Generator' }));
 
+// An unknown API address says so, instead of answering with the page below
+app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
+
 // SPA fallback
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, '..', 'public', 'index.html'));
