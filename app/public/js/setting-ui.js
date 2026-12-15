@@ -24,6 +24,10 @@ const SettingUI = {
     const box = document.querySelector('.modal-box');
     if (box) { box.classList.add('setting-modal'); if (width) box.style.maxWidth = width; }
   },
+  // A rules term that opens its encyclopedia entry (server/faction-rules.js).
+  // A span, not a button: several sit inside a <label>, where a button would
+  // become the thing the label names. CodexPanel answers the click and the keys.
+  _rule(id, text) { return `<span class="codex-link setting-rule" role="button" tabindex="0" data-codex="rule:${id}" title="${escHtml(text)}: open in the encyclopedia">${escHtml(text)}</span>`; },
   // A setting is never read-only: it outlives any one chronicle
   _ro() { return false; },
 
@@ -751,19 +755,19 @@ const SettingUI = {
           </div>
 
           <div class="setting-trackrow">
-            <div><div class="chronicle-info-label">Tier</div>${this._dotsInput('tier', f.tier, 1, 5)}
+            <div><div class="chronicle-info-label">${this._rule('tier', 'Tier')}</div>${this._dotsInput('tier', f.tier, 1, 5)}
               <small class="setting-hint" id="sf-tier-hint">${escHtml(SettingData.TIER.levels[f.tier - 1])}</small></div>
-            <div><div class="chronicle-info-label">Stability</div><span id="sf-stab-wrap">${this._dotsInput('stability', Math.min(f.stability, maxSt), 0, maxSt)}</span>
+            <div><div class="chronicle-info-label">${this._rule('stability', 'Stability')}</div><span id="sf-stab-wrap">${this._dotsInput('stability', Math.min(f.stability, maxSt), 0, maxSt)}</span>
               <small class="setting-hint">Cohesion. Max 4 + Tier.</small></div>
-            <div><div class="chronicle-info-label">Exposure</div>${this._dotsInput('exposure', f.exposure, 0, 10)}
+            <div><div class="chronicle-info-label">${this._rule('exposure', 'Exposure')}</div>${this._dotsInput('exposure', f.exposure, 0, 10)}
               <small class="setting-hint">${escHtml(SettingData.LINES[f.line]?.exposure || '')}</small></div>
-            <div><div class="chronicle-info-label">Standing with the PCs</div>
+            <div><div class="chronicle-info-label">${this._rule('standing-with-the-pcs', 'Standing with the PCs')}</div>
               <select class="form-input" id="sf-standing">${[3, 2, 1, 0, -1, -2, -3].map(n => `<option value="${n}"${n === f.pc_standing ? ' selected' : ''}>${this._signed(n)} ${SettingData.STANDING[n]}</option>`).join('')}</select></div>
           </div>
 
           <div class="setting-traits">
-            <div><div class="ornate-divider">— Assets —</div>${SettingData.ASSET_ORDER.map(a => traitRow('assets', a, A[a], 1)).join('')}</div>
-            <div><div class="ornate-divider">— Methods —</div>${SettingData.METHOD_ORDER.map(m => traitRow('methods', m, M[m], 0)).join('')}</div>
+            <div><div class="ornate-divider">— ${this._rule('assets', 'Assets')} —</div>${SettingData.ASSET_ORDER.map(a => traitRow('assets', a, A[a], 1)).join('')}</div>
+            <div><div class="ornate-divider">— ${this._rule('methods', 'Methods')} —</div>${SettingData.METHOD_ORDER.map(m => traitRow('methods', m, M[m], 0)).join('')}</div>
           </div>
           <div class="setting-pools" id="sf-pools"></div>
           <div class="setting-doc" id="sf-doc" hidden></div>
@@ -790,7 +794,7 @@ const SettingUI = {
         </div>
 
         <aside class="setting-editor-side">
-          ${v.id ? `<div class="setting-side-block"><div class="chronicle-info-label">Goals</div>
+          ${v.id ? `<div class="setting-side-block"><div class="chronicle-info-label">${this._rule('faction-goals', 'Goals')}</div>
             ${this._d.goals.filter(g => g.faction_id === v.id).map(g => `<button class="setting-side-goal" data-gid="${g.id}">${this._clock(g.progress, g.target, 22)}
               <span>${escHtml(g.title)}</span><span class="setting-kind">${g.status === 'active' ? g.progress + '/' + g.target : escHtml(this._statusLabel(g.status))}</span></button>`).join('') || '<p class="setting-hint">No goals yet.</p>'}
             ${ro ? '' : '<button class="btn-ghost btn-sm" id="sf-add-goal">+ Goal</button>'}</div>` : ''}
@@ -798,7 +802,7 @@ const SettingUI = {
           ${v.id ? `<div class="setting-side-block"><div class="chronicle-info-label">Cast (${members.length})</div>
             ${members.map(k => `<div class="setting-side-row"><span>${escHtml(k.name)}</span><span class="setting-kind">${escHtml(k.role)}${k.status !== 'active' ? ' · ' + escHtml(k.status) : ''}</span></div>`).join('') || '<p class="setting-hint">No one yet.</p>'}
             ${ro ? '' : '<button class="btn-ghost btn-sm" id="sf-add-cast">+ Add cast member</button>'}</div>
-          <div class="setting-side-block"><div class="chronicle-info-label">Relations</div>
+          <div class="setting-side-block"><div class="chronicle-info-label">${this._rule('relations', 'Relations')}</div>
             ${rels.map(r => { const o = this._faction(r.faction_a === v.id ? r.faction_b : r.faction_a);
               return `<div class="setting-side-row"><span>${escHtml(o?.name || '?')}</span><span class="${this._relClass(r.value)}">${this._signed(r.value)} ${SettingData.RELATION[r.value]}</span></div>`; }).join('') || '<p class="setting-hint">None set. Use the Relations tab.</p>'}</div>` : ''}
           ${tpl ? `<div class="setting-side-block">${this._refDetails(`Sourcebook: ${tpl.name}`, this._templateRefHTML(tpl, true))}</div>`
@@ -810,7 +814,7 @@ const SettingUI = {
   _renderPools() {
     const f = this._view.draft, el = $('#sf-pools'); if (!el) return;
     const pools = this._topPools(f);
-    el.innerHTML = pools.length ? `<span class="chronicle-info-label">Best pools</span> ${pools.map(p => `<span class="setting-pool">${escHtml(this._poolText(p))}</span>`).join('')}`
+    el.innerHTML = pools.length ? `<span class="chronicle-info-label">${this._rule('dice-pool', 'Best pools')}</span> ${pools.map(p => `<span class="setting-pool">${escHtml(this._poolText(p))}</span>`).join('')}`
       : '<span class="setting-hint">Give the faction at least one Method to see its dice pools.</span>';
   },
 
@@ -823,14 +827,14 @@ const SettingUI = {
   },
   _assetDocHTML(k) {
     const a = SettingData.ASSETS[k];
-    return `<h4>${a.label}</h4><p>${escHtml(a.short)}</p>
+    return `<h4>${this._rule(k, a.label)}</h4><p>${escHtml(a.short)}</p>
       <ol class="setting-levels">${a.levels.map(l => `<li>${escHtml(l)}</li>`).join('')}</ol>
       <dl class="setting-lines">${Object.entries(a.lines).map(([l, t]) => `<dt>${this._lineLabel(l)}</dt><dd>${escHtml(t)}</dd>`).join('')}</dl>
       <p class="setting-hint">${escHtml(a.tables)}</p>`;
   },
   _methodDocHTML(k) {
     const m = SettingData.METHODS[k];
-    return `<h4>${m.label}</h4><p>${escHtml(m.short)}</p><p>${escHtml(m.notes)}</p>
+    return `<h4>${this._rule(k, m.label)}</h4><p>${escHtml(m.short)}</p><p>${escHtml(m.notes)}</p>
       <p class="setting-hint">Signature for: ${escHtml(m.signature)}</p>`;
   },
 
@@ -1114,16 +1118,20 @@ const SettingUI = {
   // ── Reference tab ──────────────────────────────────────────────────────────
   _referenceHTML() {
     const T = SettingData.TIER;
+    const more = [['faction-rules', 'Overview'], ['stability', 'Stability'], ['exposure', 'Exposure'], ['standing-with-the-pcs', 'Standing with the PCs'], ['relations', 'Relations'],
+      ['faction-goals', 'Goals'], ['goal-scope', 'Scope'], ['dice-pool', 'Dice pool'], ['difficulty', 'Difficulty'], ['allies', 'Allied factions'], ['consequences', 'Consequences'],
+      ['places', 'Places and holdings'], ['turns', 'Turns'], ['downtime-actions', 'Downtime actions']];
     return `<div class="setting-reference">
+      <p class="setting-rule-more"><span class="chronicle-info-label">In the encyclopedia</span> ${more.map(([id, t]) => this._rule(id, t)).join(' ')}</p>
       <p>A faction rolls <strong>Asset + Method</strong> (plus up to two dice from NPCs assigned to the goal) against difficulty 6.
         The Asset is what it brings to bear; the Method is how it goes about it. <em>The Camarilla leans on City Hall</em> is Influence + Politics.
         <em>The Camarilla has a journalist disappeared</em> is Might + Stealth.</p>
-      <h3>Tier</h3><p>${escHtml(T.summary)}</p>
+      <h3>${this._rule('tier', 'Tier')}</h3><p>${escHtml(T.summary)}</p>
       <ol class="setting-levels">${T.levels.map(l => `<li>${escHtml(l)}</li>`).join('')}</ol>
       <ul>${T.effects.map(e => `<li>${escHtml(e)}</li>`).join('')}</ul>
-      <h3>Assets (1–5): what the faction has</h3><p class="setting-hint">${escHtml(SettingData.ASSET_NOTE)}</p>
+      <h3>${this._rule('assets', 'Assets')} (1–5): what the faction has</h3><p class="setting-hint">${escHtml(SettingData.ASSET_NOTE)}</p>
       ${SettingData.ASSET_ORDER.map(a => `<div class="setting-doc">${this._assetDocHTML(a)}</div>`).join('')}
-      <h3>Methods (0–5): how the faction acts</h3>
+      <h3>${this._rule('methods', 'Methods')} (0–5): how the faction acts</h3>
       <ol class="setting-levels setting-levels-zero">${SettingData.METHOD_LEVELS.map(l => `<li>${escHtml(l)}</li>`).join('')}</ol>
       ${SettingData.METHOD_ORDER.map(m => `<div class="setting-doc">${this._methodDocHTML(m)}</div>`).join('')}
     </div>`;

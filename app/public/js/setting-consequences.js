@@ -129,7 +129,7 @@ Object.assign(SettingUI, {
     const shown = all.filter(x => (!fl.table || x.table === fl.table) && (!fl.line || x.line === fl.line));
     const nOff = o.disabled.length;
     return `<div class="setting-tables">
-      <p>When a roll botches, fails, succeeds wildly or finishes a goal, the turn draws a <strong>consequence</strong> from these tables.
+      <p>When a roll botches, fails, succeeds wildly or finishes a goal, the turn draws a <strong>${this._rule('consequences', 'consequence')}</strong> from these tables.
         Crossing Exposure 4, 7 or 10, or Stability falling to 0, draws one too. Each entry is a story prompt plus effects the turn applies
         unless you ignore them. In review you can draw again, choose another entry or write your own.</p>
       <div class="setting-tables-options">

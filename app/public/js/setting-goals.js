@@ -161,16 +161,16 @@ Object.assign(SettingUI, {
           <div class="setting-form-grid">
             <label>Title<input class="form-input" id="sg-title" maxlength="120" value="${escHtml(g.title)}" placeholder="Secure the Primogen seat"></label>
             <label>Faction${sel('sg-faction', this._d.factions.map(x => [x.id, x.name]), g.faction_id)}</label>
-            <label>Kind${sel('sg-kind', Object.entries(SettingEngine.KINDS).map(([k, x]) => [k, x.label]), g.kind)}
+            <label><span>${this._rule(g.kind === 'standard' ? 'faction-goals' : g.kind.replace('_', '-'), 'Kind')}</span>${sel('sg-kind', Object.entries(SettingEngine.KINDS).map(([k, x]) => [k, x.label]), g.kind)}
               <small class="setting-hint">${escHtml(kind.note)}</small></label>
-            <label>Scope${sel('sg-scope', SettingEngine.SCOPE_ORDER.map(k => [k, `${SettingEngine.SCOPES[k].label} (${SettingEngine.SCOPES[k].target}, ${SettingEngine.SCOPES[k].span})`]), g.scope)}</label>
-            <label>Asset${sel('sg-asset', SettingData.ASSET_ORDER.map(a => [a, `${SettingData.ASSETS[a].label} ${f ? f.assets[a] : ''}`]), g.asset)}</label>
-            <label>Method${sel('sg-method', SettingData.METHOD_ORDER.map(m => [m, `${SettingData.METHODS[m].label} ${f ? f.methods[m] : ''}`]), g.method)}</label>
+            <label><span>${this._rule('goal-scope', 'Scope')}</span>${sel('sg-scope', SettingEngine.SCOPE_ORDER.map(k => [k, `${SettingEngine.SCOPES[k].label} (${SettingEngine.SCOPES[k].target}, ${SettingEngine.SCOPES[k].span})`]), g.scope)}</label>
+            <label><span>${this._rule('assets', 'Asset')}</span>${sel('sg-asset', SettingData.ASSET_ORDER.map(a => [a, `${SettingData.ASSETS[a].label} ${f ? f.assets[a] : ''}`]), g.asset)}</label>
+            <label><span>${this._rule('methods', 'Method')}</span>${sel('sg-method', SettingData.METHOD_ORDER.map(m => [m, `${SettingData.METHODS[m].label} ${f ? f.methods[m] : ''}`]), g.method)}</label>
             <label>Against (optional)${sel('sg-against', [['', '— No one in particular —'], ...others.map(x => [x.id, x.name])], g.target_faction_id)}</label>
             <label>Place${kind.needsPlace ? '' : ' (optional)'}${sel('sg-place', [['', (this._d.places || []).length ? '— None —' : '— No places yet (Places tab) —'],
               ...(this._d.places || []).map(x => [x.id, `${x.name}${x.controller_id ? ' (' + (this._faction(x.controller_id)?.name || '?') + ')' : ' (unheld)'}`])], g.target_place_id)}
               <small class="setting-hint">${kind.needsPlace ? 'The place to take. Whoever holds it is the opposition.' : 'Where it happens. A Triumph or a place consequence can turn on it.'}</small></label>
-            <label>Difficulty adjustment${sel('sg-dmod', [-3, -2, -1, 0, 1, 2, 3].map(n => [n, n === 0 ? 'None' : (n > 0 ? '+' : '−') + Math.abs(n)]), g.difficulty_mod)}</label>
+            <label><span>${this._rule('difficulty', 'Difficulty adjustment')}</span>${sel('sg-dmod', [-3, -2, -1, 0, 1, 2, 3].map(n => [n, n === 0 ? 'None' : (n > 0 ? '+' : '−') + Math.abs(n)]), g.difficulty_mod)}</label>
           </div>
           <div class="setting-pool-preview" id="sg-pool"></div>
 
@@ -182,19 +182,19 @@ Object.assign(SettingUI, {
             <div><div class="chronicle-info-label">Rolls every</div>
               <span><input type="number" class="form-input setting-num" id="sg-cadence" min="1" max="365" value="${g.cadence_days}"> days</span>
               <small class="setting-hint">${g.next_roll && g.status === 'active' ? `Next roll ${escHtml(this._shortDate(g.next_roll))}.` : 'The first roll comes one interval after today.'}${g.method === 'force' ? ' Force is fast: try half the usual interval.' : ''}</small></div>
-            <div><div class="chronicle-info-label">Deadline (optional)</div>
+            <div><div class="chronicle-info-label">${this._rule('deadline', 'Deadline')} (optional)</div>
               <input type="date" class="form-input" id="sg-deadline" value="${escHtml(g.deadline)}">
               <small class="setting-hint">Missing it fails the goal and costs 1 Stability.</small></div>
             ${v.id ? `<div><div class="chronicle-info-label">Status</div>${sel('sg-status', SettingEngine.STATUSES.map(s => [s, this._statusLabel(s)]), g.status)}</div>` : ''}
           </div>
-          <label class="setting-check"><input type="checkbox" id="sg-aon"${g.all_or_nothing ? ' checked' : ''}> All or nothing: a botch wipes every success and ends the goal (M20 p. 389). For rituals, assassinations, anything that can't be half-done.</label>
+          <label class="setting-check"><input type="checkbox" id="sg-aon"${g.all_or_nothing ? ' checked' : ''}> <span>${this._rule('all-or-nothing', 'All or nothing')}: a botch wipes every success and ends the goal (M20 p. 389). For rituals, assassinations, anything that can't be half-done.</span></label>
 
-          <div class="ornate-divider">— Help —</div>
+          <div class="ornate-divider">— ${this._rule('leverage', 'Help')} —</div>
           <div class="setting-form-grid">
             ${lev.map((l, i) => `<label>NPC lending a hand ${i + 1}
               <span class="setting-lev">${sel(`sg-lev${i}`, castOpts, l.cast_id)}${sel(`sg-levb${i}`, [[1, '+1 die'], [2, '+2: their role fits']], l.bonus)}</span></label>`).join('')}
           </div>
-          ${others.length ? `<div class="setting-block">Allies rolling with them <small class="setting-hint">M20 teamwork: each rolls its own pool and the successes add, but one botch ruins the shared roll. Up to ${SettingEngine.MAX_PARTICIPANTS}.</small>
+          ${others.length ? `<div class="setting-block">${this._rule('allies', 'Allies rolling with them')} <small class="setting-hint">M20 teamwork: each rolls its own pool and the successes add, but one botch ruins the shared roll. Up to ${SettingEngine.MAX_PARTICIPANTS}.</small>
             <div class="setting-allies">${others.map(x => `<label class="setting-check"><input type="checkbox" class="sg-ally" value="${x.id}"${g.participants.includes(x.id) ? ' checked' : ''}> ${escHtml(x.name)}</label>`).join('')}</div></div>` : ''}
 
           <label class="setting-block">What they're doing <small class="setting-hint">Storyteller only.</small><textarea class="form-input" id="sg-desc" rows="3">${escHtml(g.description)}</textarea></label>

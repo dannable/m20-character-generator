@@ -32,6 +32,21 @@ ok(list.every(e => !('_rel' in e) && !('_tpl' in e)), 'no build scaffolding leak
 const rote = list.find(e => e.type === 'rote' && e.sphere_req?.length);
 ok(rote && rote.related.some(id => id.startsWith('sphere:')), 'rotes link to their Spheres');
 
+// The faction rules (server/faction-rules.js): every rated thing has its entry,
+// its numbers are the turn engine's, and its links lead somewhere
+const E = require(path.join(root, 'public/js/setting-engine.js'));
+const rules = list.filter(e => e.type === 'rule');
+const ruleIds = ['tier', 'stability', 'exposure', 'standing-with-the-pcs', 'relations', ...E.ASSETS, ...E.METHODS, ...Object.keys(E.KINDS).filter(k => k !== 'standard').map(k => k.replace('_', '-')),
+  'goal-scope', 'dice-pool', 'difficulty', 'consequences', 'botch', 'complication', 'windfall', 'triumph', 'setback', 'schism', 'places', 'turns', 'downtime-actions'];
+ok(ruleIds.every(k => byId.has('rule:' + k)), `every faction track, Asset, Method, goal kind and consequence has an entry (missing: ${ruleIds.filter(k => !byId.has('rule:' + k)).join(', ') || 'none'})`);
+ok([...E.ASSETS, 'tier'].every(k => byId.get('rule:' + k).levels.length === 5) && E.METHODS.every(k => byId.get('rule:' + k).levels.length === 6), 'Assets and Tier say what each dot means, Methods from 0 to 5');
+ok(rules.every(e => e.summary && e.text && e.related.length), 'each has a summary, an explanation and related entries');
+const FR = require(path.join(root, 'server/faction-rules.js')).entries();
+ok(FR.every(e => byId.has('rule:' + e.key) && e.rel.every(id => byId.has(id))), 'every related link leads to an entry');
+const setUi = fs.readdirSync(path.join(root, 'public/js')).filter(f => f.startsWith('setting-')).map(f => fs.readFileSync(path.join(root, 'public/js', f), 'utf8')).join('\n');
+const linked = [...setUi.matchAll(/_rule\('([a-z-]+)'/g)].map(m => m[1]);
+ok(linked.length > 20 && linked.every(k => byId.has('rule:' + k)), `the setting screens link only to entries that exist (${linked.length} links)`);
+
 // Fake book text for one entry (a placeholder, not book text)
 fs.writeFileSync(path.join(tmp, 'book-text.json'), JSON.stringify({ version: 1, entries: { 'background:avatar': { book: 'M20', page: 303, text: 'PLACEHOLDER TEXT FOR THE TEST.\n\nSecond paragraph.' },
   'merit:lucky': { book: 'BoS', page: 71, text: 'Lucky (3 pt. Merit)\n\nPLACEHOLDER BODY.' } } }));
