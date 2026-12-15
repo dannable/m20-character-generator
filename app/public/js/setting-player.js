@@ -221,7 +221,7 @@ const SettingPlayer = {
     return `
       <section class="sp-section"><div class="sp-section-head"><h3>This turn</h3>
         ${ro || per === 0 || pending.length >= per ? '' : '<button class="btn-primary btn-sm" id="sp-add-action">+ Downtime action</button>'}</div>
-        <p class="setting-hint">${per === 0 ? 'Downtime actions are closed for now.' : `You can submit ${per} action${per === 1 ? '' : 's'} before the Storyteller next moves time forward.`}
+        <p class="setting-hint">${per === 0 ? 'Downtime actions are closed for now.' : `You can submit ${per} action${per === 1 ? '' : 's'} before the Storyteller next moves time forward.`} ${SettingUI._rule('downtime-actions', 'How downtime actions work')}
           ${d.turn_waiting ? ' The Storyteller is resolving a turn right now.' : ''}</p>
         ${pending.map(a => `<div class="sp-action" data-action="${a.id}">
           <div><strong>${escHtml(D.ACTIONS[a.kind].label)}</strong>${this._actionTarget(a) ? `: ${escHtml(this._actionTarget(a))}` : ''}

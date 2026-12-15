@@ -28,7 +28,7 @@ Object.assign(SettingUI, {
     return `
       <div class="setting-toolbar">${all.length ? chips : ''}
         <input type="search" class="form-input setting-search" id="sp-q" placeholder="Search places" value="${escHtml(F.q)}">
-        ${ro ? '' : '<span class="setting-toolbar-actions"><button class="btn-primary btn-sm" id="btn-place-new">+ Place</button></span>'}
+        ${ro ? '' : `<span class="setting-toolbar-actions">${this._rule('places', 'How places work')} <button class="btn-primary btn-sm" id="btn-place-new">+ Place</button></span>`}
       </div>
       ${rows.length ? order.map(k => `
         <div class="setting-place-group">

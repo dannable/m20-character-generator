@@ -79,6 +79,13 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       await page.click('.setting-dots[data-name="assets.might"] .dot[data-v="4"]');
       await page.click('.setting-trait-label[data-doc="assets:mystique"]');
       ok(!(await page.$eval('#sf-doc', e => e.hidden)), `${label}: Asset documentation opens`);
+      // A rules term opens its encyclopedia entry beside the editor, which keeps its edits
+      await page.click('.setting-trackrow [data-codex="rule:exposure"]');
+      await page.waitForFunction(() => /Exposure/.test(document.querySelector('.codex-panel .codex-entry-title')?.textContent || ''));
+      ok(/Masquerade/.test(await page.textContent('#codex-panel-body')), `${label}: Exposure opens its rules entry`);
+      await shot('3b-rule-entry');
+      await page.click('#codex-panel-close');
+      ok(!!(await page.$('.setting-editor')), `${label}: the editor is still open`);
       await page.fill('#sf-notes', 'The regent is hiding something.');
       await page.click('#sf-save'); await page.waitForTimeout(500);
       const t2 = (await api('GET', `/api/chronicles/${cid}/setting`)).b.factions.find(f => f.id === trem.id);

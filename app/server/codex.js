@@ -18,6 +18,8 @@ const path = require('path');
 const vm = require('vm');
 const crypto = require('crypto');
 
+const FactionRules = require('./faction-rules');
+
 const PUBLIC = path.join(__dirname, '..', 'public');
 
 // Books the references point at. `file` is the name of its text in
@@ -63,6 +65,7 @@ const TYPES = {
   archetype:   { label: 'Archetype', plural: 'Archetypes', group: 'Character' },
   essence:     { label: 'Essence', plural: 'Essences', group: 'Character' },
   faction:     { label: 'Faction', plural: 'Factions', group: 'Factions' },
+  rule:        { label: 'Faction rule', plural: 'Faction rules', group: 'Factions' },
   paradigm:    { label: 'Paradigm', plural: 'Paradigms', group: 'Magick' },
   practice:    { label: 'Practice', plural: 'Practices', group: 'Magick' },
   instrument:  { label: 'Instrument', plural: 'Instruments', group: 'Magick' },
@@ -281,6 +284,8 @@ function build() {
   }
 
   addVampire(V20, add, out, lvl, facIds);
+  // ── How the setting's factions are rated and act (server/faction-rules.js) ──
+  for (const e of FactionRules.entries()) add(e);
 
   // ── Related: explicit links, then same-type neighbours sharing a tag ──
   const byId = new Map(out.map(e => [e.id, e]));

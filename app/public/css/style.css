@@ -10357,7 +10357,7 @@ html[data-theme="light"] .mf-badge-investment { color: #f6f0fb; background: #4a1
 .setting-form-grid label, .setting-block { display: flex; flex-direction: column; gap: .25rem; font-size: .82rem; color: var(--text-dim); }
 .setting-block { margin: .7rem 0; }
 .setting-trackrow { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .8rem; margin-bottom: .6rem; }
-.setting-traits { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.5rem; }
+.setting-traits { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: 0 1.5rem; }
 .setting-trait { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .2rem 0; }
 .setting-trait-label { background: none; border: 0; border-bottom: 1px dotted var(--text-faint); color: var(--text-mid); font: inherit; cursor: help; padding: 0; }
 .setting-trait-label:hover { color: var(--gold-bright); }
@@ -12610,7 +12610,8 @@ html[data-theme="light"] .health-box.dmg-bashing { color: #2e5a8a; border-color:
 .codex-type-rote, .codex-type-sphere { border-color: var(--purple-dim); color: var(--purple-bright); }
 .codex-type-merit { border-color: var(--success); color: var(--success); }
 .codex-type-flaw { border-color: var(--crimson); color: var(--crimson); }
-.codex-type-faction { border-color: var(--gold-dim); color: var(--gold-bright); }
+/* same family as a faction */
+.codex-type-rule, .codex-type-faction { border-color: var(--gold-dim); color: var(--gold-bright); }
 .codex-line, .codex-group { font-size: .78rem; color: var(--text-dim); }
 .codex-group::before { content: '· '; }
 .codex-pager { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-top: .8rem; color: var(--text-dim); font-size: .9rem; }
@@ -12660,6 +12661,10 @@ html[data-theme="light"] .health-box.dmg-bashing { color: #2e5a8a; border-color:
 .codex-link { cursor: help; border-radius: 2px; }
 .codex-link:hover { text-decoration: underline dotted var(--gold-dim); text-underline-offset: 3px; color: var(--gold-bright); }
 .codex-link:focus-visible { outline: 2px solid var(--gold-mid); outline-offset: 2px; }
+/* A faction rules term in the setting's screens: always marked, since nothing else there is a link */
+.setting-rule { text-decoration: underline dotted var(--gold-dim); text-underline-offset: 3px; }
+.setting-form-grid label > span:has(> .setting-rule) { align-self: flex-start; }
+.setting-rule-more { display: flex; flex-wrap: wrap; gap: .4rem .9rem; align-items: baseline; }
 html.codex-docked body { padding-right: var(--codex-w, 440px); }
 html.codex-docked .toast-container { right: calc(var(--codex-w, 440px) + 1rem); }
 html.codex-resizing, html.codex-resizing * { cursor: col-resize !important; user-select: none !important; }
