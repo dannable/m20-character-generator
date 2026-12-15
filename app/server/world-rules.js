@@ -31,7 +31,9 @@ function stat(c, ...names) {
   const hit = (c.stats || []).find(([k]) => want.includes(String(k).trim().toLowerCase()));
   return hit ? String(hit[1]).trim() : '';
 }
-const intOf = (s, d) => { const m = String(s || '').match(/\d+/); return m ? Math.max(1, Math.min(10, +m[0])) : d; };
+const intOf = (s, d, max = 10) => { const m = String(s || '').match(/\d+/); return m ? Math.max(1, Math.min(max, +m[0])) : d; };
+const Wonders = require('./wonders');
+const WonderRules = require('../public/js/wonder-rules.js');
 const describe = c => c.summary || String(c.body || '').split(/\n\s*\n/)[0].replace(/[#*_`>]/g, '').trim().slice(0, 600);
 const ruleId = pid => 'w_' + pid.replace(/[^a-z0-9]+/gi, '_').toLowerCase();
 
@@ -60,7 +62,7 @@ function itemOf(type, c, id, base) {
       repeatable: /^(yes|true|repeatable)$/i.test(stat(c, 'Repeatable')) };
   }
   if (type === 'background') return { id, name, description, max: intOf(stat(c, 'Maximum', 'Max', 'Max dots'), 5) };
-  if (type === 'wonder') return { id, name, description, level: intOf(stat(c, 'Background cost', 'Rating', 'Level', 'Cost'), 1) };
+  if (type === 'wonder') return { id, name, description, level: intOf(stat(c, 'Background cost', 'Rating', 'Level', 'Cost'), 1, WonderRules.LIMITS.maxPoints), design: WonderRules.fromStats(c.stats) };
   return { id, name, description, spheres: spheresOf(stat(c, 'Spheres', 'Sphere')), source: stat(c, 'Source') };
 }
 
@@ -115,7 +117,7 @@ function asCustomContent(wid) {
     merits_flaws: [...r.merit.added.map(m => ({ ...m, kind: 'merit' })), ...r.flaw.added.map(f => ({ ...f, kind: 'flaw' }))],
     rotes: r.rote.added.map(x => ({ id: x.id, name: x.name, description: x.description, spheres: JSON.stringify(x.spheres), source: x.source || r.world.name })),
     backgrounds: r.background.added.map(b => ({ id: b.id, name: b.name, description: b.description, max_dots: b.max })),
-    wonders: r.wonder.added.map(x => ({ id: x.id, name: x.name, description: x.description, level: x.level })),
+    wonders: r.wonder.added.map(x => ({ id: x.id, name: x.name, description: x.description, level: x.level, design: x.design })),
   };
 }
 
@@ -134,7 +136,7 @@ function importChronicle(wid, cid, authorId) {
   for (const m of q('chronicle_custom_merits_flaws')) push(m.kind === 'flaw' ? 'flaw' : 'merit', null, { title: m.name, summary: m.description, stats: [['Cost', m.cost], ['Category', m.category], ...(m.repeatable ? [['Repeatable', 'Yes']] : [])] });
   for (const r of q('chronicle_custom_rotes')) push('rote', null, { title: r.name, summary: r.description, stats: [['Spheres', spheresText(parse(r.spheres))], ['Source', r.source]] });
   for (const b of q('chronicle_custom_backgrounds')) push('background', null, { title: b.name, summary: b.description, stats: [['Maximum', b.max_dots]] });
-  for (const w of q('chronicle_custom_wonders')) push('wonder', null, { title: w.name, summary: w.description, stats: [['Background cost', w.level]] });
+  for (const w of q('chronicle_custom_wonders')) push('wonder', null, { title: w.name, summary: w.description, stats: Wonders.stats(w) });
 
   const base = C.entries();
   // A chronicle's house rules are Mage rules: a name shared with another line's entry (V20's Lucky) means the M20 one, listed first

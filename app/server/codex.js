@@ -19,6 +19,7 @@ const vm = require('vm');
 const crypto = require('crypto');
 
 const FactionRules = require('./faction-rules');
+const WonderCodex = require('./wonder-codex');
 
 const PUBLIC = path.join(__dirname, '..', 'public');
 
@@ -73,6 +74,7 @@ const TYPES = {
   specialty:   { label: 'Practice specialty', plural: 'Practice specialties', group: 'Magick' },
   rote:        { label: 'Rote', plural: 'Rotes', group: 'Magick' },
   wonder:      { label: 'Wonder', plural: 'Wonders', group: 'Magick' },
+  crafting:    { label: 'Wonder rule', plural: 'Wonder rules', group: 'Magick' },
   numina:      { label: 'Numina', plural: 'Numina', group: 'Sorcery' },
   path:        { label: 'Path', plural: 'Paths', group: 'Sorcery' },
   phenomenon:  { label: 'Psychic Phenomenon', plural: 'Psychic Phenomena', group: 'Sorcery' },
@@ -286,6 +288,8 @@ function build() {
   addVampire(V20, add, out, lvl, facIds);
   // ── How the setting's factions are rated and act (server/faction-rules.js) ──
   for (const e of FactionRules.entries()) add(e);
+  // ── How Wonders are priced and made (server/wonder-codex.js) ──
+  for (const e of WonderCodex.entries()) add(e);
 
   // ── Related: explicit links, then same-type neighbours sharing a tag ──
   const byId = new Map(out.map(e => [e.id, e]));

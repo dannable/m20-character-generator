@@ -621,9 +621,7 @@ function _normalizeCustomWonder(item, sourceLabel) {
     source_book: sourceLabel,
     source_page: '',
     background_cost: String(item.level || 1),
-    arete: '',
-    quintessence: '',
-    gnosis: '',
+    ...WonderRules.catalogue(item.design),
     description: item.description || '',
     _custom: true,
     _customSource: sourceLabel,
@@ -4036,6 +4034,7 @@ const Grimoire = {
       if (w.type && w.type !== 'Unknown') meta.push(escHtml(w.type));
       if (wonderStatText(w.arete))        meta.push(`Arete ${escHtml(wonderStatText(w.arete))}`);
       if (wonderStatText(w.quintessence)) meta.push(`Q ${escHtml(wonderStatText(w.quintessence))}`);
+      if (isCustom && w.design) meta.push(escHtml(WonderDesigner.meta(w.design)));
       const metaStr = meta.join(' · ');
       const actions = isCustom && opts.editable
         ? `<div class="gmf-item-actions">
@@ -4055,6 +4054,7 @@ const Grimoire = {
         </summary>
         <div class="bg-item-body">
           ${w.description ? `<div class="bg-item-desc">${escHtml(w.description).replace(/\n/g, '<br>')}${w.truncated ? '…' : ''}</div>` : ''}
+          ${isCustom ? WonderDesigner.detailsHTML(w.design) : ''}
         </div>
       </details>`;
     };
@@ -4117,7 +4117,7 @@ const Grimoire = {
             value="${escHtml(this.state.wonderSearch || '')}" autocomplete="off" />
           ${!isGuest ? `
           <div class="gmf-top-actions">
-            <button class="btn-secondary btn-sm" id="gwonder-new-btn">＋ Add Custom Wonder</button>
+            <button class="btn-secondary btn-sm" id="gwonder-new-btn">＋ Design a Wonder</button>
           </div>` : ''}
         </div>
         <div id="gwonder-form-top" class="gmf-form" style="display:none"></div>
@@ -4135,12 +4135,11 @@ const Grimoire = {
     tc.querySelector('#gwonder-new-btn')?.addEventListener('click', () => {
       const fd = tc.querySelector('#gwonder-form-top');
       if (!fd) return;
-      fd.innerHTML = this._wonderFormHTML();
-      fd.style.display = '';
-      fd.querySelector('.gmf-f-name')?.focus();
-      this._attachWonderFormListeners(fd, tc);
+      this._wonderForm(fd);
     });
 
+    // This runs again on every search keystroke: one listener at a time
+    this._wonderClicks?.abort(); this._wonderClicks = new AbortController();
     tc.addEventListener('click', async e => {
       const editBtn = e.target.closest('.wonder-edit-btn');
       const delBtn  = e.target.closest('.wonder-del-btn');
@@ -4151,10 +4150,7 @@ const Grimoire = {
         if (!item) return;
         const fd   = tc.querySelector(`#${wonderFormId}`);
         if (!fd) return;
-        fd.innerHTML = this._wonderFormHTML(item);
-        fd.style.display = '';
-        fd.querySelector('.gmf-f-name')?.focus();
-        this._attachWonderFormListeners(fd, tc, id);
+        this._wonderForm(fd, item);
         fd.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
 
@@ -4172,60 +4168,22 @@ const Grimoire = {
           toast(`"${item.name}" deleted.`);
         } catch { toast('Failed to delete.', 'error'); }
       }
-    });
+    }, { signal: this._wonderClicks.signal });
   },
 
-  _wonderFormHTML(item = null) {
-    const isEdit = !!item;
-    const level = Math.min(Math.max(parseInt(item?.level) || 1, 1), 10);
-    return `<div class="gmf-form-inner" data-id="${item?.id ?? ''}">
-      <div class="gmf-form-title">${isEdit ? 'Edit Custom Wonder' : 'New Custom Wonder'}</div>
-      <div class="gmf-form-row">
-        <div class="gmf-form-field">
-          <label>Name</label>
-          <input type="text" class="form-input gmf-f-name" value="${escHtml(item?.name || '')}" placeholder="Wonder name…" maxlength="80" />
-        </div>
-        <div class="gmf-form-field gmf-field-cost">
-          <label>Background Cost (1–10)</label>
-          <input type="number" class="form-input gwonder-f-level" value="${level}" min="1" max="10" />
-        </div>
-      </div>
-      <div class="gmf-form-field">
-        <label>Description (optional)</label>
-        <textarea class="form-input gmf-f-desc" rows="3" maxlength="1000" placeholder="What does this wonder do?">${escHtml(item?.description || '')}</textarea>
-      </div>
-      <div class="gmf-form-actions">
-        <button class="btn-primary btn-sm gmf-save-btn">${isEdit ? 'Save Changes' : 'Create Wonder'}</button>
-        <button class="btn-ghost btn-sm gmf-cancel-btn">Cancel</button>
-      </div>
-    </div>`;
-  },
-
-  _attachWonderFormListeners(fd, tc, editId = null) {
-    fd.querySelector('.gmf-cancel-btn')?.addEventListener('click', () => {
-      fd.style.display = 'none';
-      fd.innerHTML = '';
-    });
-    fd.querySelector('.gmf-save-btn')?.addEventListener('click', async () => {
-      const name  = fd.querySelector('.gmf-f-name')?.value?.trim() || '';
-      const desc  = fd.querySelector('.gmf-f-desc')?.value?.trim() || '';
-      const level = parseInt(fd.querySelector('.gwonder-f-level')?.value) || 1;
-      if (!name) { toast('Name is required.', 'error'); return; }
-      try {
-        const url    = editId ? `/api/custom/wonders/${editId}` : '/api/custom/wonders';
-        const method = editId ? 'PUT' : 'POST';
-        const r = await fetch(url, {
-          method, headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name, description: desc, level }),
-        });
-        const data = await r.json();
-        if (!r.ok) throw new Error(data.error || 'Failed');
+  _wonderForm(fd, item = null) {
+    // One form at a time: opening one closes the other
+    $$('#gwonder-form, #gwonder-form-top').forEach(x => { if (x !== fd) { x.style.display = 'none'; x.innerHTML = ''; } });
+    fd.style.display = '';
+    WonderDesigner.mount(fd, { item, title: item ? `Edit ${item.name}` : 'Design a Wonder', saveLabel: item ? 'Save changes' : 'Create Wonder',
+      onCancel: () => { fd.style.display = 'none'; },
+      onSave: async payload => {
+        await WonderDesigner.save(item ? `/api/custom/wonders/${item.id}` : '/api/custom/wonders', item ? 'PUT' : 'POST', payload);
         _invalidateUserCustomWonders();
         await _loadUserCustomWonders();
         this._renderWondersContent();
-        toast(editId ? `"${name}" updated.` : `"${name}" created.`);
-      } catch (err) { toast(err.message || 'Failed to save.', 'error'); }
-    });
+        toast(item ? `"${payload.name}" updated.` : `"${payload.name}" created.`);
+      } });
   },
 
   renderFilters() {
@@ -5353,9 +5311,10 @@ const Chronicle = {
       <div class="chron-cc-item" data-type="wonder" data-id="${x.id}">
         <div class="chron-cc-item-main">
           <span class="chron-cc-item-name">${escHtml(x.name)}</span>
-          <span class="chron-cc-item-cost">Level ${x.level}</span>
+          <span class="chron-cc-item-cost">${x.level} ${x.level === 1 ? 'point' : 'points'}${x.design ? ` · ${escHtml(WonderDesigner.meta(x.design))}` : ''}</span>
         </div>
         ${x.description ? `<div class="chron-cc-item-desc">${escHtml(x.description)}</div>` : ''}
+        ${WonderDesigner.detailsHTML(x.design)}
         <div class="chron-cc-item-actions">
           <button class="btn-ghost btn-sm chron-cc-edit-btn" data-type="wonder" data-id="${x.id}">Edit</button>
           <button class="btn-ghost btn-sm chron-cc-del-btn delete" data-type="wonder" data-id="${x.id}">Delete</button>
@@ -6218,21 +6177,6 @@ const Chronicle = {
         </div>
       </div>`;
 
-    const _wonderFormHTML = (item = null) => `
-      <div class="chron-cc-form-inner">
-        <div class="chron-cc-form-row">
-          <input class="form-input chron-cc-f-name" placeholder="Name *" value="${item ? escHtml(item.name) : ''}" maxlength="60" />
-          <input type="number" class="form-input chron-cc-f-level" placeholder="Level" value="${item ? item.level : 1}" min="1" max="10" style="width:90px" />
-        </div>
-        <div class="chron-cc-form-row">
-          <textarea class="form-input chron-cc-f-desc" placeholder="Description (optional)" rows="3" maxlength="1000">${item ? escHtml(item.description) : ''}</textarea>
-        </div>
-        <div class="chron-cc-form-actions">
-          <button class="btn-primary btn-sm chron-cc-f-save">Save</button>
-          <button class="btn-ghost btn-sm chron-cc-f-cancel">Cancel</button>
-        </div>
-      </div>`;
-
     // Helper: collect sphere values from a rote form
     const _collectSpheres = form => {
       const sp = {};
@@ -6272,6 +6216,18 @@ const Chronicle = {
       formEl.querySelector('.chron-cc-f-cancel').addEventListener('click', () => {
         formEl.style.display = 'none'; formEl.innerHTML = '';
       });
+    };
+
+    const _wonderForm = (item = null) => {
+      const fd = $('#chron-cc-wonders-form');
+      if (!fd) return;
+      fd.style.display = '';
+      WonderDesigner.mount(fd, { item, title: item ? `Edit ${item.name}` : 'Design a Wonder',
+        onCancel: () => { fd.style.display = 'none'; },
+        onSave: async payload => {
+          await WonderDesigner.save(`/api/chronicles/${c.id}/custom/wonders${item ? `/${item.id}` : ''}`, item ? 'PUT' : 'POST', payload);
+          _invalidateChronicleCustom(); _reload();
+        } });
     };
 
     // ── Add buttons ──────────────────────────────────────────────────────────
@@ -6334,21 +6290,7 @@ const Chronicle = {
             });
           });
         } else if (type === 'wonder') {
-          _showForm('chron-cc-wonders', _wonderFormHTML(), formEl => {
-            formEl.querySelector('.chron-cc-f-save').addEventListener('click', async () => {
-              const name = formEl.querySelector('.chron-cc-f-name').value.trim();
-              if (!name) { toast('Name is required.', 'error'); return; }
-              try {
-                const r = await fetch(`/api/chronicles/${c.id}/custom/wonders`, {
-                  method: 'POST', headers: {'Content-Type':'application/json'},
-                  body: JSON.stringify({ name, level: parseInt(formEl.querySelector('.chron-cc-f-level').value)||1,
-                    description: formEl.querySelector('.chron-cc-f-desc').value.trim() }),
-                });
-                if (!r.ok) throw new Error((await r.json()).error || 'Failed');
-                _invalidateChronicleCustom(); _reload();
-              } catch (e) { toast(e.message || 'Failed to save.', 'error'); }
-            });
-          });
+          _wonderForm();
         }
       });
     });
@@ -6417,21 +6359,7 @@ const Chronicle = {
           });
         } else if (type === 'wonder') {
           const item = (cc.wonders||[]).find(x => x.id === id); if (!item) return;
-          _showForm('chron-cc-wonders', _wonderFormHTML(item), formEl => {
-            formEl.querySelector('.chron-cc-f-save').addEventListener('click', async () => {
-              const name = formEl.querySelector('.chron-cc-f-name').value.trim();
-              if (!name) { toast('Name is required.', 'error'); return; }
-              try {
-                const r = await fetch(`/api/chronicles/${c.id}/custom/wonders/${id}`, {
-                  method: 'PUT', headers: {'Content-Type':'application/json'},
-                  body: JSON.stringify({ name, level: parseInt(formEl.querySelector('.chron-cc-f-level').value)||1,
-                    description: formEl.querySelector('.chron-cc-f-desc').value.trim() }),
-                });
-                if (!r.ok) throw new Error((await r.json()).error || 'Failed');
-                _invalidateChronicleCustom(); _reload();
-              } catch (e) { toast(e.message || 'Failed to save.', 'error'); }
-            });
-          });
+          _wonderForm(item);
         }
       });
     });

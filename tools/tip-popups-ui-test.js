@@ -57,6 +57,8 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
         await p.hover(tip); await p.waitForTimeout(150);
         ok(await p.$eval(tip, t => getComputedStyle(t, '::after').display === 'block' && !t.title && !t.closest('[title]')), `${label}: hovering shows the summary, with no second (native) tooltip`);
         ok(await p.$eval(tip, t => t.classList.contains('has-entry') && /full entry/.test(getComputedStyle(t, '::after').content)), `${label}: it says a click opens the full entry`);
+        const under = await p.$$eval('.attr-row .attr-name .info-tip', ts => { const i = ts.findIndex(t => t.matches(':hover')), z = t => +getComputedStyle(t).zIndex || 0; return i >= 0 && ts.every((t, j) => j === i || z(t) < z(ts[i])); });
+        ok(under, `${label}: the open summary covers the other "?" badges`);
         await p.shot('1-hover');
         const name = await p.$eval(tip, t => CodexPanel._ownText(t.parentElement));
         await p.click(tip);

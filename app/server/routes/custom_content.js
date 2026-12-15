@@ -1,5 +1,6 @@
 const express = require('express');
 const db      = require('../db');
+const Wonders = require('../wonders');
 const router  = express.Router();
 
 // No guest access
@@ -154,25 +155,18 @@ router.delete('/backgrounds/:id', (req, res) => {
 });
 
 // ── Custom Wonders ────────────────────────────────────────────────────────────
-// Same limits as a chronicle's own (routes/chronicles.js)
-const wonderFields = body => {
-  const { name, description, level } = body || {};
-  if (typeof name !== 'string' || !name.trim()) return null;
-  return [name.trim().slice(0, 80), String(description || '').slice(0, 1000), Math.min(Math.max(parseInt(level) || 1, 1), 10)];
-};
-
 // GET /api/custom/wonders
 router.get('/wonders', (req, res) => {
   const items = db.prepare(`SELECT * FROM custom_wonders WHERE user_id = ? ORDER BY level, name`).all(req.session.userId);
-  res.json({ items });
+  res.json({ items: items.map(Wonders.out) });
 });
 
 // POST /api/custom/wonders
 router.post('/wonders', (req, res) => {
-  const f = wonderFields(req.body);
+  const f = Wonders.fields(req.body);
   if (!f) return res.status(400).json({ error: 'Name is required' });
-  const result = db.prepare(`INSERT INTO custom_wonders (user_id, name, description, level) VALUES (?, ?, ?, ?)`).run(req.session.userId, ...f);
-  res.status(201).json({ item: db.prepare(`SELECT * FROM custom_wonders WHERE id = ?`).get(result.lastInsertRowid) });
+  const result = db.prepare(`INSERT INTO custom_wonders (user_id, name, description, level, design) VALUES (?, ?, ?, ?, ?)`).run(req.session.userId, ...f);
+  res.status(201).json({ item: Wonders.out(db.prepare(`SELECT * FROM custom_wonders WHERE id = ?`).get(result.lastInsertRowid)) });
 });
 
 // PUT /api/custom/wonders/:id
@@ -180,10 +174,10 @@ router.put('/wonders/:id', (req, res) => {
   const id  = parseInt(req.params.id);
   const row = db.prepare(`SELECT id FROM custom_wonders WHERE id = ? AND user_id = ?`).get(id, req.session.userId);
   if (!row) return res.status(404).json({ error: 'Not found' });
-  const f = wonderFields(req.body);
+  const f = Wonders.fields(req.body);
   if (!f) return res.status(400).json({ error: 'Name is required' });
-  db.prepare(`UPDATE custom_wonders SET name=?, description=?, level=? WHERE id=?`).run(...f, id);
-  res.json({ item: db.prepare(`SELECT * FROM custom_wonders WHERE id = ?`).get(id) });
+  db.prepare(`UPDATE custom_wonders SET name=?, description=?, level=?, design=? WHERE id=?`).run(...f, id);
+  res.json({ item: Wonders.out(db.prepare(`SELECT * FROM custom_wonders WHERE id = ?`).get(id)) });
 });
 
 // DELETE /api/custom/wonders/:id

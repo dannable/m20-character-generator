@@ -172,10 +172,10 @@ const Wiki = {
     merit: 'Cost and Category (Physical, Social, Mental or Supernatural) are what the creator uses for characters in this world.',
     flaw: 'Cost and Category (Physical, Social, Mental or Supernatural) are what the creator uses for characters in this world.',
     background: 'Maximum is the most dots a character in this world can have.',
-    wonder: 'Background cost is what the wonder costs characters in this world.',
+    wonder: 'Background cost is what the Wonder costs characters in this world, in points. The designer works it out, and fills in these lines.',
     rote: 'Spheres, e.g. “Forces 2, Prime 1”, decide who in this world can cast it.',
   },
-  _ruleHint(type) { const h = this.RULE_HINT[type]; return h ? `<p class="form-hint wiki-rule-hint" id="wiki-rule-hint">${escHtml(h)}</p>` : ''; },
+  _ruleHint(type) { const h = this.RULE_HINT[type]; return h ? `<p class="form-hint wiki-rule-hint" id="wiki-rule-hint">${escHtml(h)}</p>${type === 'wonder' ? '<button type="button" class="btn-secondary btn-sm" id="wiki-design">Open the Wonder designer</button><div id="wiki-designer" class="gmf-form" hidden></div>' : ''}` : ''; },
 
   // mode: 'page' (e = entry or null for new) | 'approve' (proposal detail)
   // draft: a new page started from elsewhere (the timeline): { type, title, summary, when, subject }
@@ -253,6 +253,21 @@ const Wiki = {
       if (!rows.every(r => !$('[data-f="stat-v"]', r).value.trim() || r.dataset.preset)) return;
       box.innerHTML = '';
       (this.RULE_STATS[t] || []).forEach(s => { add('#wiki-stats', statRow(s)); box.lastElementChild.dataset.preset = '1'; });
+    });
+    // The designer reads a Wonder's lines, and writes them back
+    el.addEventListener('click', ev => {
+      if (!ev.target.closest('#wiki-design')) return;
+      const box = $('#wiki-designer', el), btn = $('#wiki-design', el);
+      const rows = () => $$('#wiki-stats .wiki-row', el).map(r => [$('[data-f="stat-k"]', r).value, $('[data-f="stat-v"]', r).value]);
+      const shut = () => { box.hidden = true; btn.hidden = false; btn.focus(); };
+      box.hidden = false; btn.hidden = true;
+      WonderDesigner.mount(box, { naming: false, title: 'Design a Wonder', saveLabel: 'Fill in the lines', item: { design: WonderRules.fromStats(rows()) || { type: 'talisman' } },
+        onCancel: shut,
+        onSave: ({ design, level }) => {
+          const own = rows().filter(([k, v]) => v.trim() && !WonderRules.STAT_KEYS.includes(k.trim().toLowerCase()));
+          $('#wiki-stats', el).innerHTML = [...(design ? WonderRules.toStats(design) : [['Background cost', String(level)]]), ...own].map(statRow).join('');
+          box.innerHTML = ''; shut();
+        } });
     });
     $('#wiki-add-lvl', el).addEventListener('click', () => add('#wiki-levels', lvlRow()));
     el.addEventListener('click', ev => { const d = ev.target.closest('[data-row-del]'); if (d) d.closest('.wiki-row').remove(); });
