@@ -3193,6 +3193,8 @@ details[open] > .fb-details-summary::before { transform: rotate(90deg); }
 }
 
 .info-tip:hover::after { display: block; }
+/* Every badge is its own layer, so the ones further down would paint over an open summary */
+.info-tip:hover, .info-tip.open { z-index: calc(var(--z-sticky) + 1); }
 
 /* In the narrow 3-column attribute/ability grids, open the tooltip below the
    badge (anchored to the right edge) so it isn't squeezed by the column width. */
