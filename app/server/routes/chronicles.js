@@ -4,6 +4,7 @@ const ST      = require('../storytellers');
 const { sanitizeChronicleRules: sanitizePrismRules } = require('../prism');
 const Sorc = require('../sorcerer');
 const Vamp = require('../vampire');
+const Wonders = require('../wonders');
 const PrismXp = require('../prism');
 const { sanitizeSorcererRules } = Sorc;
 const { sanitizeNephandiRules } = require('../nephandi');
@@ -135,7 +136,7 @@ router.get('/custom/member-content', (req, res) => {
       merits_flaws: db.prepare(`SELECT * FROM chronicle_custom_merits_flaws WHERE chronicle_id = ? ORDER BY kind, name`).all(chr.id),
       rotes:        db.prepare(`SELECT * FROM chronicle_custom_rotes       WHERE chronicle_id = ? ORDER BY name`).all(chr.id),
       backgrounds:  db.prepare(`SELECT * FROM chronicle_custom_backgrounds WHERE chronicle_id = ? ORDER BY name`).all(chr.id),
-      wonders:      db.prepare(`SELECT * FROM chronicle_custom_wonders      WHERE chronicle_id = ? ORDER BY name`).all(chr.id),
+      wonders:      db.prepare(`SELECT * FROM chronicle_custom_wonders      WHERE chronicle_id = ? ORDER BY name`).all(chr.id).map(Wonders.out),
     }); }
 
     res.json({ chronicles: result });
@@ -180,7 +181,7 @@ router.get('/:id', (req, res) => {
       merits_flaws: db.prepare(`SELECT * FROM chronicle_custom_merits_flaws WHERE chronicle_id = ? ORDER BY kind, name`).all(id),
       rotes:        db.prepare(`SELECT * FROM chronicle_custom_rotes       WHERE chronicle_id = ? ORDER BY name`).all(id),
       backgrounds:  db.prepare(`SELECT * FROM chronicle_custom_backgrounds WHERE chronicle_id = ? ORDER BY name`).all(id),
-      wonders:      db.prepare(`SELECT * FROM chronicle_custom_wonders      WHERE chronicle_id = ? ORDER BY name`).all(id),
+      wonders:      db.prepare(`SELECT * FROM chronicle_custom_wonders      WHERE chronicle_id = ? ORDER BY name`).all(id).map(Wonders.out),
     };
 
     const st = chronicle.setting_id ? db.prepare('SELECT * FROM settings WHERE id = ?').get(chronicle.setting_id) : null;
@@ -880,29 +881,24 @@ router.delete('/:id/custom/backgrounds/:itemId', requireChronST, (req, res) => {
 // ── Wonders ───────────────────────────────────────────────────────────────────
 router.get('/:id/custom/wonders', requireChronST, (req, res) => {
   const items = db.prepare(`SELECT * FROM chronicle_custom_wonders WHERE chronicle_id = ? ORDER BY level, name`).all(req._chronicleId);
-  res.json({ items });
+  res.json({ items: items.map(Wonders.out) });
 });
 
 router.post('/:id/custom/wonders', requireChronST, (req, res) => {
-  const { name, description, level } = req.body;
-  if (!name?.trim()) return res.status(400).json({ error: 'Name is required' });
-  const lvl = Math.min(Math.max(parseInt(level)||1,1),10);
-  const result = db.prepare(
-    `INSERT INTO chronicle_custom_wonders (chronicle_id, name, description, level) VALUES (?,?,?,?)`
-  ).run(req._chronicleId, name.trim(), (description||'').slice(0,1000), lvl);
-  res.status(201).json({ item: db.prepare(`SELECT * FROM chronicle_custom_wonders WHERE id = ?`).get(result.lastInsertRowid) });
+  const f = Wonders.fields(req.body);
+  if (!f) return res.status(400).json({ error: 'Name is required' });
+  const result = db.prepare(`INSERT INTO chronicle_custom_wonders (chronicle_id, name, description, level, design) VALUES (?,?,?,?,?)`).run(req._chronicleId, ...f);
+  res.status(201).json({ item: Wonders.out(db.prepare(`SELECT * FROM chronicle_custom_wonders WHERE id = ?`).get(result.lastInsertRowid)) });
 });
 
 router.put('/:id/custom/wonders/:itemId', requireChronST, (req, res) => {
   const itemId = parseInt(req.params.itemId);
   const row = db.prepare(`SELECT id FROM chronicle_custom_wonders WHERE id = ? AND chronicle_id = ?`).get(itemId, req._chronicleId);
   if (!row) return res.status(404).json({ error: 'Not found' });
-  const { name, description, level } = req.body;
-  if (!name?.trim()) return res.status(400).json({ error: 'Name is required' });
-  const lvl = Math.min(Math.max(parseInt(level)||1,1),10);
-  db.prepare(`UPDATE chronicle_custom_wonders SET name=?,description=?,level=? WHERE id=?`)
-    .run(name.trim(), (description||'').slice(0,1000), lvl, itemId);
-  res.json({ item: db.prepare(`SELECT * FROM chronicle_custom_wonders WHERE id = ?`).get(itemId) });
+  const f = Wonders.fields(req.body);
+  if (!f) return res.status(400).json({ error: 'Name is required' });
+  db.prepare(`UPDATE chronicle_custom_wonders SET name=?,description=?,level=?,design=? WHERE id=?`).run(...f, itemId);
+  res.json({ item: Wonders.out(db.prepare(`SELECT * FROM chronicle_custom_wonders WHERE id = ?`).get(itemId)) });
 });
 
 router.delete('/:id/custom/wonders/:itemId', requireChronST, (req, res) => {

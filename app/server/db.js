@@ -1706,6 +1706,9 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_character_links_char ON character_links(character_id, setting_id);
 `);
 
+// A Wonder made with the designer keeps its design (server/wonders.js)
+for (const t of ['custom_wonders', 'chronicle_custom_wonders']) { try { db.exec(`ALTER TABLE ${t} ADD COLUMN design TEXT`); } catch {} }
+
 // Vampires' experience moved into the shared log (builder standard, phase 3)
 require('./vampire').migrateLedger(db);
 

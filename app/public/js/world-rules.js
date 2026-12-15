@@ -23,7 +23,7 @@ const WorldRules = {
       description: a.description || '', repeatable: !!a.repeatable, custom: true, _world: true, _source: from };
     if (kind === 'background') return { id: a.id, name: a.name, description: a.description || '', max: a.max || 5, doubleCost: false, custom: true, _world: true };
     if (kind === 'wonder') return { name: a.name, source_book: from, source_page: '', background_cost: String(a.level || 1),
-      arete: '', quintessence: '', gnosis: '', description: a.description || '', _custom: true, _customSource: from };
+      ...WonderRules.catalogue(a.design), description: a.description || '', _custom: true, _customSource: from };
     return { ...a };
   },
 

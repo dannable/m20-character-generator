@@ -32,6 +32,7 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
     const a = await user('maker');
     await grimoire(a);
     await a.click('#gwonder-new-btn');
+    await a.selectOption('#gwonder-form-top [data-wd="type"]', '');   // no particular kind: just a name, a price and a description
     await a.fill('#gwonder-form-top .gmf-f-name', 'Brass Compass'); await a.fill('#gwonder-form-top .gwonder-f-level', '4');
     await a.fill('#gwonder-form-top .gmf-f-desc', 'Points at what you lost.');
     await a.click('#gwonder-form-top .gmf-save-btn');
