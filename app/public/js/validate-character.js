@@ -209,6 +209,8 @@
       const fs = factionSpecialty(c);
       if (fs && num(ratings[fs.base]) > 0 && specs[fs.base] !== fs.id) out.errors.push({ code: 'faction_specialty', field: `practice_specialties.${fs.base}`, step: 4, message: `${fs.faction} characters must take ${fs.name}` });
     }
+    const rp = PRISM.rotePoints(c, r);
+    if (rp.left < 0) out.warnings.push({ code: 'rote_points', field: 'rotes', step: 6, message: `Rotes cost ${rp.used} points and you have ${rp.total}` });
     PRISM.REMOVED_SECONDARY_ABILITIES.forEach(id => {
       if (obj(c.skills)[id] !== undefined || obj(c.talents)[id] !== undefined) out.errors.push({ code: 'removed_ability', field: id, step: 2, message: `${ABILITY_NAME[id] || id} is replaced by a Practice in Prism mode` });
     });

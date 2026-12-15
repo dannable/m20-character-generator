@@ -7322,73 +7322,16 @@ ${isVampire ? '' : `<div class="sheet-field">
 
   rotesSection(char) {
     const ro = !!this.sharedToken;
-    const rotes = Array.isArray(char.rotes) ? char.rotes : [];
-    const charSpheres = char.spheres || {};
-    const hasSpheres = Object.values(charSpheres).some(v => v > 0);
-
-    const roteListHTML = rotes.length === 0
-      ? '<div class="sheet-no-rotes">No rotes known.</div>'
-      : rotes.map(r => `
-          <div class="sheet-rote-row" data-rote-id="${r.id}">
-            <div class="sheet-rote-main">
-              <span class="sheet-rote-name">${escHtml(r.name)}</span>
-              ${!ro ? `<button class="rote-remove-btn" data-rote-id="${r.id}" title="Remove rote">✕</button>` : ''}
-            </div>
-            ${r.spheres_raw ? `<div class="sheet-rote-spheres">${escHtml(r.spheres_raw)}</div>` : ''}
-          </div>`).join('');
-
-    // Build chapter options for the picker — will be populated lazily
-    const chapOptions = (Grimoire.state.chapters || [])
-      .map(c => `<option value="${c.replace(/"/g,'&quot;')}">${c}</option>`).join('');
-
     return `
       <div class="sheet-band sheet-rotes-band" id="sheet-rotes-band">
         <div class="sheet-band-title">Rotes</div>
         <div class="sheet-rotes-body">
           <div class="sheet-rotes-col">
-          <div id="sheet-rotes-list">${roteListHTML}</div>
-          ${!ro ? `
-          <div id="sheet-rotes-picker">
-            <button class="btn-ghost sheet-add-rote-btn" id="btn-add-rote">＋ Add Rote</button>
-            <div class="sheet-rote-search-panel" id="rote-search-panel" style="display:none">
-              <div class="sheet-rote-search-row">
-                <input type="search" class="sheet-rote-search-input" id="rote-search-input"
-                  placeholder="Search rotes…" autocomplete="off" />
-                <select class="sheet-rote-select" id="rote-search-chapter">
-                  <option value="">All Chapters</option>
-                  ${chapOptions}
-                </select>
-                ${hasSpheres ? `
-                <label class="sheet-rote-castable-label">
-                  <input type="checkbox" id="rote-castable-only" checked />
-                  Castable
-                </label>` : ''}
-                <button class="sheet-rote-search-close" id="rote-search-close" title="Close">✕</button>
-              </div>
-              <div class="sheet-rote-results" id="rote-search-results">
-                <div class="sheet-rote-results-empty">Type to search for rotes…</div>
-              </div>
-            </div>
-          </div>` : ''}
+            <div id="sheet-rotes-list">${RotesUI.listHTML(char, ro)}</div>
+            ${!ro ? RotesUI.pickerHTML(char) : ''}
           </div>
         </div>
       </div>`;
-  },
-
-  addRote(id, name, spheresRaw) {
-    if (!Array.isArray(this.char.rotes)) this.char.rotes = [];
-    if (this.char.rotes.find(r => r.id === id)) return;
-    this.char.rotes.push({ id, name, spheres_raw: spheresRaw });
-    this.renderSheetRotes();
-    this.saveRotes();
-  },
-
-  removeRote(id) {
-    if (!Array.isArray(this.char.rotes)) return;
-    // Rote ids are numbers for Grimoire rotes and strings ('custom-N', 'chron-N-M') for custom ones
-    this.char.rotes = this.char.rotes.filter(r => String(r.id) !== String(id));
-    this.renderSheetRotes();
-    this.saveRotes();
   },
 
   saveRotes() {
@@ -7398,31 +7341,6 @@ ${isVampire ? '' : `<div class="sheet-field">
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ rotes: this.char.rotes }),
     }).catch(() => {});
-  },
-
-  renderSheetRotes() {
-    const el = $('#sheet-rotes-list');
-    if (!el) return;
-    const ro = !!this.sharedToken;
-    const rotes = Array.isArray(this.char.rotes) ? this.char.rotes : [];
-    if (rotes.length === 0) {
-      el.innerHTML = '<div class="sheet-no-rotes">No rotes known.</div>';
-    } else {
-      el.innerHTML = rotes.map(r => `
-        <div class="sheet-rote-row" data-rote-id="${r.id}">
-          <div class="sheet-rote-main">
-            <span class="sheet-rote-name">${escHtml(r.name)}</span>
-            ${!ro ? `<button class="rote-remove-btn" data-rote-id="${r.id}" title="Remove rote">✕</button>` : ''}
-          </div>
-          ${r.spheres_raw ? `<div class="sheet-rote-spheres">${escHtml(r.spheres_raw)}</div>` : ''}
-        </div>`).join('');
-    }
-    // Re-attach remove button listeners
-    $$('.rote-remove-btn', el).forEach(btn => {
-      btn.addEventListener('click', e => {
-        this.removeRote(btn.dataset.roteId);
-      });
-    });
   },
 
   attrRow(name, val = 1, specialties = {}) {
@@ -8083,58 +8001,8 @@ ${isVampire ? '' : `<div class="sheet-field">
       sheetResList?.querySelector('.sheet-resonance-item:last-child .sheet-res-name-input')?.focus();
     });
 
-    // ── Rote picker ───────────────────────────────────────────────────────────────
-    // Initial remove-button listeners (for rotes already on the list at render time)
-    $$('.rote-remove-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        this.removeRote(btn.dataset.roteId);
-      });
-    });
-
-    const rotePanel   = $('#rote-search-panel');
-    const addRoteBtn  = $('#btn-add-rote');
-    const roteInput   = $('#rote-search-input');
-    const roteChapter = $('#rote-search-chapter');
-    const roteCastable = $('#rote-castable-only');
-    const roteResults  = $('#rote-search-results');
-    const roteClose   = $('#rote-search-close');
-
-    if (addRoteBtn && rotePanel) {
-      addRoteBtn.addEventListener('click', () => {
-        const isOpen = rotePanel.style.display !== 'none';
-        rotePanel.style.display = isOpen ? 'none' : '';
-        if (!isOpen) {
-          roteInput?.focus();
-          // Load chapters into dropdown if not yet loaded
-          if (Grimoire.state.chapters.length > 0 && roteChapter && roteChapter.options.length <= 1) {
-            Grimoire.state.chapters.forEach(c => {
-              const opt = document.createElement('option');
-              opt.value = c; opt.textContent = c;
-              roteChapter.appendChild(opt);
-            });
-          }
-          this._fetchRotePickerResults();
-        }
-      });
-    }
-
-    if (roteClose) {
-      roteClose.addEventListener('click', () => {
-        if (rotePanel) rotePanel.style.display = 'none';
-      });
-    }
-
-    const debouncedRoteSearch = debounce(() => this._fetchRotePickerResults(), 300);
-
-    if (roteInput) {
-      roteInput.addEventListener('input', debouncedRoteSearch);
-    }
-    if (roteChapter) {
-      roteChapter.addEventListener('change', () => this._fetchRotePickerResults());
-    }
-    if (roteCastable) {
-      roteCastable.addEventListener('change', () => this._fetchRotePickerResults());
-    }
+    // ── Rotes (js/rotes-ui.js) ──
+    if (!this.sharedToken) RotesUI.attach($('#sheet-rotes-band'), this.char, () => this.saveRotes());
 
     // ── Description: bio inputs + freeform textarea ─────────────────────────
     $$('.sheet-bio-input').forEach(inp => {
@@ -8465,97 +8333,6 @@ ${isVampire ? '' : `<div class="sheet-field">
         body: JSON.stringify({ gear: this.char.gear || [] }),
       });
     } catch { /* silent */ }
-  },
-
-  // User + chronicle custom rotes shaped like /api/rotes rows (id, name, spheres_raw,
-  // spheres_parsed, source) so the sheet picker and canCast() can treat them alike.
-  _customRotesForPicker() {
-    const shape = (r, id, badge) => {
-      let sp = {};
-      try { sp = typeof r.spheres === 'string' ? JSON.parse(r.spheres || '{}') : (r.spheres || {}); } catch { sp = {}; }
-      const entries = Object.entries(sp).filter(([, v]) => v > 0);
-      const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
-      return {
-        id, name: r.name || 'Custom rote',
-        spheres_raw: entries.map(([k, v]) => `${cap(k)} ${v}`).join(', '),
-        spheres_parsed: entries.map(([k, v]) => ({ required: true, alternatives: [{ sphere: k, min: v }] })),
-        source: r.source || '', page: null, _customBadge: badge,
-      };
-    };
-    const out = _getUserCustomRotes().map(r => shape(r, `custom-${r.id}`, 'Custom'));
-    _getChronicleCustom().forEach(ch => (ch.rotes || []).forEach(r => out.push(shape(r, `chron-${ch.id}-${r.id}`, `Chronicle · ${ch.name}`))));
-    return out;
-  },
-
-  async _fetchRotePickerResults() {
-    const roteInput    = $('#rote-search-input');
-    const roteChapter  = $('#rote-search-chapter');
-    const roteCastable = $('#rote-castable-only');
-    const roteResults  = $('#rote-search-results');
-    if (!roteResults) return;
-
-    const search   = roteInput?.value?.trim() || '';
-    const chapter  = roteChapter?.value || '';
-    const castOnly = roteCastable?.checked ?? false;
-    const charSpheres = this.char?.spheres || {};
-
-    const params = { limit: 40, page: 1 };
-    if (search)  params.search = search;
-    if (chapter) params.chapter = chapter;
-
-    try {
-      const r = await fetch('/api/rotes?' + new URLSearchParams(params));
-      if (!r.ok) throw new Error();
-      const data = await r.json();
-      let rotes = data.rotes || [];
-
-      // The player's own custom rotes and any chronicle-shared rotes sit at the top
-      // of the results (they are not in /api/rotes). Hidden when a Grimoire chapter is selected.
-      if (!chapter) {
-        await Promise.all([_loadUserCustomRotes(), _loadChronicleCustom()]).catch(() => {});
-        const q = search.toLowerCase();
-        const customs = this._customRotesForPicker().filter(rt => !q || rt.name.toLowerCase().includes(q) || (rt.spheres_raw || '').toLowerCase().includes(q));
-        rotes = [...customs, ...rotes];
-      }
-
-      if (castOnly) {
-        rotes = rotes.filter(rt => canCast(rt, charSpheres));
-      }
-
-      rotes = rotes.slice(0, 20);
-
-      if (!rotes.length) {
-        roteResults.innerHTML = '<div class="sheet-rote-results-empty">No rotes found.</div>';
-        return;
-      }
-
-      const knownIds = new Set((this.char.rotes || []).map(r => String(r.id)));
-      roteResults.innerHTML = rotes.map(rt => {
-        const known = knownIds.has(String(rt.id));
-        return `<div class="sheet-rote-result-item${known ? ' already-known' : ''}"
-          data-rote-id="${rt.id}" data-rote-name="${(rt.name||'').replace(/"/g,'&quot;')}"
-          data-rote-spheres="${(rt.spheres_raw||'').replace(/"/g,'&quot;')}">
-          <span class="sheet-rote-result-name">${escHtml(rt.name)}${rt._customBadge ? ` <span class="mf-custom-badge">${escHtml(rt._customBadge)}</span>` : ''}</span>
-          <span class="sheet-rote-result-spheres">${escHtml(rt.spheres_raw || '')}</span>
-          <span class="sheet-rote-result-source">${rt.source ? escHtml(rt.source) : ''}${rt.page ? ` · Grimoire p.${rt.page}` : ''}</span>
-        </div>`;
-      }).join('');
-
-      // Attach click listeners
-      $$('.sheet-rote-result-item:not(.already-known)', roteResults).forEach(item => {
-        item.addEventListener('click', () => {
-          const rawId   = item.dataset.roteId;
-          const id      = /^\d+$/.test(rawId) ? parseInt(rawId) : rawId;
-          const name    = item.dataset.roteName;
-          const spheres = item.dataset.roteSpheres;
-          this.addRote(id, name, spheres);
-          // Re-render results to mark as known
-          this._fetchRotePickerResults();
-        });
-      });
-    } catch {
-      roteResults.innerHTML = '<div class="sheet-rote-results-empty">Error loading rotes.</div>';
-    }
   },
 
   editCharacter() {
@@ -9185,6 +8962,8 @@ const Creator = {
     } else if (step === 6) {
       // Advisory only — isCharacterComplete() skips the Finishing step, so this
       // surfaces in the sidebar without blocking finalisation.
+      const rp = PrismUI.isPrism(c) ? PRISM.rotePoints(c, PrismUI.rules(c)) : null;
+      if (rp && rp.left < 0) issues.push(`Rotes cost ${rp.used} points and you have ${rp.total}`);
       const bad = this.pactSpendIllegal?.();
       if (bad) issues.push(`${bad.over} pact point${bad.over !== 1 ? 's' : ''} spent on Arete or Spheres`);
     }
@@ -11614,6 +11393,8 @@ const Creator = {
       <div id="fb-spheres" class="fb-group">${sphereSection}</div>
     </details>
 
+    ${RotesUI.builderHTML(c)}
+
     ${this._renderPactSection()}
 
     <!-- ── Merits ── -->
@@ -12857,6 +12638,7 @@ const Creator = {
     // Prism of Focus listeners (Step 0 mode picker, Step 4 focus section; no-op elsewhere)
     PrismUI.attachStep0(content, this);
     PrismUI.attachStep4(content, this);
+    RotesUI.attachBuilder(content, this);
 
     this.updateEmblem();
     if (!content._emblemBound) {
@@ -17616,7 +17398,7 @@ const Advancement = {
           <div class="adv-log-main">
             <span class="adv-log-date">${d}</span>
             <span class="adv-log-desc">${escHtml(e.trait_label || e.trait_key)}
-              ${e.trait_group === 'tenet' ? '' : `<span class="adv-log-arrow">${e.from}→${e.to}</span>`}
+              ${e.trait_group === 'tenet' || e.trait_group === 'rote_points' ? '' : `<span class="adv-log-arrow">${e.from}→${e.to}</span>`}
               <strong class="adv-log-cost">${e.cost ? `−${e.cost}` : 'free'}</strong>
             </span>
           </div>
@@ -17928,7 +17710,7 @@ const Advancement = {
       const data = await r.json();
       this.char.xp_log = data.xp_log;
       if (data.vampire) this.char.vampire = data.vampire; else this._applyTraitUpdate(group, col || null, key, toVal, dataset);
-      toast(group === 'tenet' ? `${label.replace(/<[^>]+>/g,'')} (${cost ? `−${cost} XP` : 'free'}).` : `${label.replace(/<[^>]+>/g,'')} raised to ${toVal} (${cost ? `−${cost} XP` : 'free'}).${group === 'arete' && PrismUI.isPrism(this.char) && toVal <= 5 ? ' You have a free Practice dot to place.' : ''}`);
+      toast(group === 'tenet' || group === 'rote_points' ? `${label.replace(/<[^>]+>/g,'')} (${cost ? `−${cost} XP` : 'free'}).` : `${label.replace(/<[^>]+>/g,'')} raised to ${toVal} (${cost ? `−${cost} XP` : 'free'}).${group === 'arete' && PrismUI.isPrism(this.char) && toVal <= 5 ? ' You have a free Practice dot to place.' : ''}`);
       this._render();
     } catch { toast('Failed to spend XP.', 'error'); }
   },

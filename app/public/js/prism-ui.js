@@ -26,6 +26,9 @@ const PrismUI = {
   isPrism(c) { return this.mode(c) === 'prism'; },
   rules(c) { return (c?._chronicleRules?.prism && typeof c._chronicleRules.prism === 'object') ? c._chronicleRules.prism : {}; },
 
+  /** A word that opens its entry in the encyclopedia. */
+  term(id, text) { return `<span class="codex-link setting-rule" role="button" tabindex="0" data-codex="focus:${id}" title="${escHtml(text)}: open in the encyclopedia">${escHtml(text)}</span>`; },
+
   /* ── state helpers ───────────────────────────────────────────────────────── */
   ensure(c) {
     if (!c.tenets || typeof c.tenets !== 'object' || Array.isArray(c.tenets)) c.tenets = {};
@@ -83,6 +86,8 @@ const PrismUI = {
         if (preset) { c.tenets = { ...preset.tenets }; c.paradigm_preset = preset.id; }
       }
     } else {
+      // Rote points are a Prism cost, so their freebies come back
+      if (c.freebie_spent?.[PRISM.ROTE_FREEBIE_KEY]) { c.freebie_spent = { ...c.freebie_spent }; delete c.freebie_spent[PRISM.ROTE_FREEBIE_KEY]; }
       // Prism → Core: leave the Prism columns in place; make sure the legacy
       // fields hold something readable so Core Step 4 is not blank.
       const names = Object.entries(c.practice_ratings)
@@ -218,13 +223,14 @@ const PrismUI = {
         </select>
         ${activePreset ? `<div class="prism-preset-desc">${escHtml(activePreset.desc)} <span class="page-ref">PoF p. ${activePreset.page}</span></div>` : ''}
         <div class="prism-tenet-list">${tenetRows}</div>
-        <div class="prism-arete-note">${areteNote}</div>
+        <div class="prism-arete-note">${areteNote} ${this.term('tenets', 'How Tenets work')}.</div>
       </div>
 
       <div class="form-group" style="margin-bottom:1.5rem">
         <label>Practices <span class="ref">PoF p. 31</span>
           <span class="info-tip" data-tip="Practices are rated 0 to 5. One free dot per dot of Arete, at creation and when Arete rises later; extra dots cost 1 freebie each. Each dot needs 2 dots across the practice's Associated Abilities. Tenets make a practice Associated (−1 difficulty) or Limited (+1). If your tenets disagree, the side with more of them wins; an even split is neutral.">?</span>
         </label>
+        <div class="prism-arete-note">${this.term('practice-ratings', 'How Practice ratings work')} · ${this.term('associated-and-limited', 'Associated and Limited')} · ${this.term('specialized-practices', 'Specialized')} · ${this.term('corrupted-practices', 'Corrupted')}</div>
         <div class="prism-budget${extra > 0 ? ' over' : ''}" id="prism-budget">
           <span><strong>${spent}</strong> dot${spent === 1 ? '' : 's'} placed</span>
           <span>·</span>
@@ -483,6 +489,7 @@ Object.assign(PrismUI, {
       </div>`;
     }).join('');
 
+    const points = PRISM.rotePoints(c, this.rules(c));
     return `<div class="adv-section" id="adv-prism">
       <h3 class="adv-section-title">Practices <span class="adv-sec-tag">Prism of Focus</span></h3>
       ${owed ? `<p class="adv-info-note prism-free-dots"><strong>${owed} free Practice dot${owed === 1 ? '' : 's'}</strong> to place, from raising your Arete.</p>` : ''}
@@ -491,6 +498,12 @@ Object.assign(PrismUI, {
       <h3 class="adv-section-title" style="margin-top:1rem">Tenets</h3>
       <p class="adv-info-note">Adding a tenet to an empty category is free. Replacing or removing a tenet costs XP equal to your current number of tenets (${count}). ${cap >= 10 ? `With ${count} tenets, nothing limits your Arete.` : `They cap Arete at ${cap} until you hold ${PRISM.COSTS.areteUncappedAtTenets}.`}</p>
       ${tenetRows}
+      <h3 class="adv-section-title" style="margin-top:1rem">Rotes</h3>
+      <div class="adv-trait-row prism-adv-rotes">
+        <span class="adv-trait-name">${this.term('rotes', 'Rote points')}: ${points.used} of ${points.total} used</span>
+        <span class="adv-cost${rem < 1 ? ' adv-unaffordable' : ''}">1 XP</span>
+        <button type="button" class="btn-ghost btn-sm prism-adv-rote-buy" ${rem < 1 ? 'disabled' : ''}>Buy ${PRISM.COSTS.rotes.pointsPerXp} points</button>
+      </div>
     </div>`;
   },
 
@@ -502,6 +515,10 @@ Object.assign(PrismUI, {
       const id = learn.value; if (!id) return; learn.value = '';
       const p = PRISM.practiceById(id);
       adv._spendXP({ group: 'practice', col: 'practice_ratings', key: id, label: p.name, from: '0', to: '1', cost: String(PRISM.freeDotsOwed(c.xp_log) > 0 ? 0 : PRISM.COSTS.practice.xpNew) });
+    });
+    root.querySelector('.prism-adv-rote-buy')?.addEventListener('click', () => {
+      const n = PRISM.rotePointBuys(c.xp_log);
+      adv._spendXP({ group: 'rote_points', col: '', key: 'rote_points', label: `${PRISM.COSTS.rotes.pointsPerXp} rote points`, from: String(n), to: String(n + 1), cost: '1' });
     });
     root.querySelectorAll('.prism-adv-tenet-select').forEach(sel => sel.addEventListener('change', () => {
       const btn = root.querySelector(`.prism-adv-tenet-apply[data-cat="${sel.dataset.cat}"]`);
@@ -530,7 +547,7 @@ Object.assign(PrismUI, {
     return (rules?.focusMode && rules.focusMode !== 'player_choice')
       || Array.isArray(p.allowedPractices) || Array.isArray(p.allowedSpecialties) || !!p.hideCorrupted
       || !!(p.allowedTenets && Object.keys(p.allowedTenets).length) || !!p.requireFactionSpecialty
-      || (p.bonusPracticeDots || 0) > 0 || p.enforceAbilityRequirement === false;
+      || (p.bonusPracticeDots || 0) > 0 || (p.rotePoints ?? PRISM.COSTS.rotes.creationPoints) !== PRISM.COSTS.rotes.creationPoints || p.enforceAbilityRequirement === false;
   },
 
   /* ── chronicle form card ─────────────────────────────────────────────────── */
@@ -571,6 +588,7 @@ Object.assign(PrismUI, {
             <label class="chron-toggle-label"><input type="checkbox" id="prism-st-faction-spec" ${p.requireFactionSpecialty ? 'checked' : ''}> Faction members must take their faction’s specialty</label>
             <label class="chron-toggle-label"><input type="checkbox" id="prism-st-hide-corrupted" ${p.hideCorrupted ? 'checked' : ''}> Hide corrupted practices</label>
             <label class="chron-toggle-label">Bonus practice dots <input type="number" id="prism-st-bonus-dots" class="form-input chron-rules-num" value="${p.bonusPracticeDots || 0}" min="0" max="10" style="width:4.5rem"></label>
+            <label class="chron-toggle-label">Starting rote points <input type="number" id="prism-st-rote-points" class="form-input chron-rules-num" value="${p.rotePoints ?? PRISM.COSTS.rotes.creationPoints}" min="0" max="30" style="width:4.5rem"></label>
           </div>
           <details class="prism-st-details"><summary>Allowed practices <span class="cw-note" id="prism-st-practice-count">${allowP ? allowP.size + ' of ' + PRISM.PRACTICES.length : 'all'}</span></summary>
             <div class="prism-st-grid-tools"><button type="button" class="btn-ghost btn-sm prism-st-all" data-target="prism-practice-cb" data-on="1">All</button><button type="button" class="btn-ghost btn-sm prism-st-all" data-target="prism-practice-cb" data-on="0">None</button></div>
@@ -635,6 +653,7 @@ Object.assign(PrismUI, {
       requireFactionSpecialty: !!card.querySelector('#prism-st-faction-spec')?.checked,
       enforceAbilityRequirement: card.querySelector('#prism-st-enforce')?.checked !== false,
       bonusPracticeDots:  parseInt(card.querySelector('#prism-st-bonus-dots')?.value, 10) || 0,
+      rotePoints:         Number.isInteger(parseInt(card.querySelector('#prism-st-rote-points')?.value, 10)) ? parseInt(card.querySelector('#prism-st-rote-points').value, 10) : PRISM.COSTS.rotes.creationPoints,
       allowedTenets:      Object.keys(allowedTenets).length ? allowedTenets : null,
     };
     return { focusMode, prism };
@@ -656,6 +675,7 @@ Object.assign(PrismUI, {
       });
       if (p.requireFactionSpecialty) lines.push(['Faction specialty', 'required for faction members']);
       if ((p.bonusPracticeDots || 0) > 0) lines.push(['Bonus practice dots', `+${p.bonusPracticeDots}`]);
+      if (Number.isInteger(p.rotePoints) && p.rotePoints !== PRISM.COSTS.rotes.creationPoints) lines.push(['Starting rote points', String(p.rotePoints)]);
       if (p.enforceAbilityRequirement === false) lines.push(['Ability requirement', 'warning only']);
     }
     return lines;

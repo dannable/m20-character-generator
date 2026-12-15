@@ -90,6 +90,14 @@ const srv = app.listen(0, async () => {
   ok(r.s === 400 && /free Practice dot/.test(r.b.error) && row(fr).arete === 4, 'the Arete cannot be undone from under it: ' + r.b.error);
   r = await j('DELETE', `/api/characters/${fr}/xp/1`); r = await j('DELETE', `/api/characters/${fr}/xp/0`);
   ok(r.s === 200 && row(fr).arete === 3 && JSON.parse(row(fr).practice_ratings).alchemy === 2, 'undone in order, both go back');
+  // ── rote points ──
+  const rt = mk({ xp: 2 }), buy = (from, cost = 1, extra = {}) => ({ trait_group: 'rote_points', trait_col: null, trait_key: 'rote_points', trait_label: '3 rote points', from, to: from + 1, cost, ...extra });
+  r = await j('POST', `/api/characters/${rt}/xp/spend`, buy(0, 0)); ok(r.s === 400, 'rote points are never free: ' + r.b.error);
+  r = await j('POST', `/api/characters/${rt}/xp/spend`, buy(0)); ok(r.s === 200 && r.b.xp_log.length === 1, 'three rote points for 1 XP');
+  r = await j('POST', `/api/characters/${rt}/xp/spend`, buy(0)); ok(r.s === 400 && /changed/.test(r.b.error), 'a stale page is refused: ' + r.b.error);
+  r = await j('POST', `/api/characters/${rt}/xp/spend`, buy(1)); ok(r.s === 200, 'and three more');
+  r = await j('DELETE', `/api/characters/${rt}/xp/1`); ok(r.s === 200 && r.b.xp_log.length === 1 && row(rt).practice_ratings === '{}', 'the purchase can be undone, and touches nothing else');
+  r = await j('POST', `/api/characters/${mk({ mode: 'core' })}/xp/spend`, buy(0)); ok(r.s === 400, 'not for a core-rules mage');
   // ── tenets ──
   const tn = mk({ preset: 'whatever' });
   const ten = (cat, from, to, cost) => ({ trait_group: 'tenet', trait_col: 'tenets', trait_key: cat, trait_label: 'T', from: 0, to: 1, cost, tenet_from: from, tenet: to });

@@ -3056,4 +3056,75 @@ PRISM.freeDotsOwed = xpLog => {
        - spends.filter(e => e.trait_group === 'practice' && e.cost === 0).length;
 };
 
+/* ── Rotes (p. 32) ──────────────────────────────────────────────────────────
+   A rote costs points equal to its Sphere dots, or half when it is learned from
+   a teacher or a book. It is tied to a Practice rated at least as high as its
+   highest Sphere, and rolls an Attribute + one of that Practice's Abilities
+   in place of Arete.
+   On a sheet a rote is { id, name, spheres_raw } plus, in Prism mode, any of
+   { practice, attribute, ability, taught, dots }. `dots` overrides our reading
+   of spheres_raw. Points bought with freebies are freebie_spent['Rote points'],
+   in freebies; points bought with XP are 'rote_points' spends in the XP log. */
+PRISM.ROTE_FREEBIE_KEY = 'Rote points';
+const ROTE_SPHERES = { correspondence: 'correspondence', data: 'correspondence', entropy: 'entropy', forces: 'forces', life: 'life', matter: 'matter', mind: 'mind',
+  prime: 'prime', 'primal utility': 'prime', spirit: 'spirit', 'dimensional science': 'spirit', time: 'time' };
+
+const ROTE_NAMES = Object.keys(ROTE_SPHERES).join('|');
+const ROTE_PART = new RegExp(`(${ROTE_NAMES})\\s*(\\d)|(\\d)(?:\\s*-\\s*\\d)?\\s*(${ROTE_NAMES})`, 'i');
+
+/** The Sphere dots a rote needs, from text such as "Forces 3 or Matter 2, Prime 2, optional Mind 1".
+ *  Optional Spheres are left out. Where there is a choice, one the character can cast wins, then the cheapest.
+ *  A capital OR before a list starts another whole recipe; before a single Sphere it is an ordinary "or". */
+PRISM.roteSpheres = (raw, spheres = {}) => {
+  const can = x => (parseInt((spheres || {})[x.sphere], 10) || 0) >= x.dots;
+  const sum = list => list.reduce((n, x) => n + x.dots, 0);
+  const best = (list, ok, cost) => list.slice().sort((a, b) => ok(b) - ok(a) || cost(a) - cost(b))[0];
+  const recipe = text => {
+    const needs = [];
+    // "possibly with 2 Forces added": whatever follows is a variation
+    for (const part of text.split(/\b(?:possibly|may substitute|can also|often with)\b/i)[0].replace(/\bor\s*,|,\s*or\b/gi, ' or ').split(/,|;|\band\b/i)) {
+      const choices = part.split(/\boptional\b/i)[0].split(/\bor\b/i).map(x => x.match(ROTE_PART)).filter(Boolean)
+        .map(m => ({ sphere: ROTE_SPHERES[(m[1] || m[4]).toLowerCase()], dots: +(m[2] || m[3]) }));
+      if (choices.length) needs.push(best(choices, can, x => x.dots));
+    }
+    return needs;
+  };
+  const recipes = String(raw || '').replace(/\bOR\b(?=[^,]*(?:\bOR\b|$))/g, 'or').split(/\bOR\b/).map(recipe).filter(r => r.length);
+  return recipes.length ? best(recipes, r => r.every(can), sum) : [];
+};
+PRISM.roteDots = (rote, spheres) => (parseInt(rote?.dots, 10) || 0) || PRISM.roteSpheres(rote?.spheres_raw, spheres).reduce((n, x) => n + x.dots, 0);
+PRISM.roteCost = (rote, spheres) => { const d = PRISM.roteDots(rote, spheres); return rote?.taught ? Math.ceil(d / 2) : d; };
+/** The Practice rating a rote needs: its highest Sphere. */
+PRISM.roteRank = (rote, spheres) => Math.max(0, ...PRISM.roteSpheres(rote?.spheres_raw, spheres).map(x => x.dots));
+
+/** Rote points: { total, used, left, start, freebies, xp }. @param rules the chronicle's rules.prism */
+PRISM.rotePoints = (char, rules = {}) => {
+  const c = char || {}, R = PRISM.COSTS.rotes;
+  const start = Number.isInteger(rules?.rotePoints) ? rules.rotePoints : R.creationPoints;
+  const freebies = Math.max(0, parseInt((c.freebie_spent || {})[PRISM.ROTE_FREEBIE_KEY], 10) || 0);
+  const xp = PRISM.rotePointBuys(c.xp_log);
+  const total = start + freebies * R.perFreebie + xp * R.pointsPerXp;
+  const used = (Array.isArray(c.rotes) ? c.rotes : []).reduce((n, r) => n + PRISM.roteCost(r, c.spheres), 0);
+  return { total, used, left: total - used, start, freebies, xp };
+};
+PRISM.rotePointBuys = xpLog => (Array.isArray(xpLog) ? xpLog : []).filter(e => e && e.type === 'spend' && e.trait_group === 'rote_points').length;
+
+/** What a rote rolls: { dice, attribute, ability } ratings, or null until both are chosen. */
+PRISM.rotePool = (char, rote) => {
+  if (!rote?.attribute || !rote?.ability) return null;
+  const n = v => parseInt(v, 10) || 0;
+  const attribute = n(char?.[rote.attribute]), ability = Math.max(...['talents', 'skills', 'knowledges'].map(k => n((char?.[k] || {})[rote.ability])));
+  return { dice: attribute + ability, attribute, ability };
+};
+
+/** Why a rote's Practice or Ability doesn't fit, in one line each. */
+PRISM.roteProblems = (char, rote) => {
+  const out = [], p = rote?.practice && PRISM.practiceById(rote.practice);
+  if (!p) return out;
+  const have = parseInt((char?.practice_ratings || {})[p.id], 10) || 0, need = PRISM.roteRank(rote, char?.spheres);
+  if (have < need) out.push(`Needs ${p.name} ${need} (have ${have})`);
+  if (rote.ability && !p.abilityIds.includes(rote.ability)) out.push(`That Ability isn’t associated with ${p.name}`);
+  return out;
+};
+
 if (typeof module !== 'undefined' && module.exports) module.exports = PRISM;
