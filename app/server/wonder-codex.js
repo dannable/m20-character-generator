@@ -58,10 +58,17 @@ function entries() {
     levels: [1, 2, 3, 4, 5].map(n => ({ label: '•'.repeat(n), text: `${W.BANDS[n][0]} to ${W.BANDS[n][1]} points.` })), rel: ['wonders', 'features-and-flaws', 'crafting'] });
   add('using', 'Using a Wonder', 'Owning', 149, { aka: ['Activating a Wonder', 'Wonder Paradox'],
     summary: 'Most Wonders roll Arete against difficulty 7, spend their own Quintessence, and can soak up Paradox until they break.',
-    text: paras('Roll the Wonder’s Arete, or whichever Arete its kind uses, against difficulty 7. Each point of its Quintessence is a charge, put back with Prime 3 or from a Periapt.',
+    text: paras('Roll the Wonder’s Arete, or whichever Arete its kind uses, against difficulty 7. Each point of its Quintessence is a charge.',
       'Before using it, its owner chooses who takes any Paradox: themselves, or the Wonder. It can hold as many points as its Quintessence rating. One more and it is destroyed. A Sleeper doesn’t get the choice: the Wonder takes it.',
       'Wonders often make the impossible look reasonable, so a vulgar Effect may pass for coincidence. One that can’t be put down or switched off may carry permanent Paradox.'),
-    rel: ['wonders', 'periapt', 'talisman', 'fetish'] });
+    levels: [{ label: 'Success', text: 'A coincidental Effect makes no Paradox. A vulgar one makes 1 point.' }, { label: 'Botch', text: 'Coincidental: 1 point for each dot of its highest Sphere. Vulgar: 1 more than that. Vulgar with Sleeper witnesses: twice that.' }],
+    rel: ['wonders', 'recharging', 'periapt', 'talisman', 'fetish'] });
+  add('recharging', 'Recharging a Wonder', 'Owning', 149, { aka: ['Wonder Quintessence', 'Recharging a Periapt'],
+    summary: 'Put Quintessence back with Prime 3, from a Periapt, or by leaving a Periapt beside a Node.',
+    text: paras('A mage with Prime 3 can move Quintessence into a Wonder from Tass, a Node or themselves. Prime 4 draws it out of objects, and Prime 5 out of living things. Without Prime, a Periapt or Matrix can supply it.',
+      'A Periapt also refills by itself within a few feet of a Node or a large store of Tass, at its dots in points a day.',
+      'Paradox in a Periapt takes up room. It fades by a point a month, or a point a week in a living one, and Prime 5 can undo it sooner. If the Periapt breaks first, its owner takes all of it at once.'),
+    rel: ['using', 'periapt', 'matrix', 'wonders'] });
   add('features-and-flaws', 'Features and flaws of Wonders', 'Owning', 157, { aka: ['Wonder features', 'Wonder flaws'],
     summary: 'Small blessings and curses that come with a Wonder, worth one to three points.',
     text: paras('A feature adds its points to the price. A flaw takes them off. They are there for the story more than for dice, and they belong to whoever holds the Wonder.',

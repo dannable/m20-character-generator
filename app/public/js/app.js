@@ -622,6 +622,7 @@ function _normalizeCustomWonder(item, sourceLabel) {
     source_page: '',
     background_cost: String(item.level || 1),
     ...WonderRules.catalogue(item.design),
+    design: item.design || null,
     description: item.description || '',
     _custom: true,
     _customSource: sourceLabel,
@@ -7106,6 +7107,8 @@ ${isVampire ? '' : `<div class="sheet-field">
 
       ${this.combatSection(char, ro)}
 
+      ${WondersUI.bandHTML(this, char)}
+
       ${this.gearSection(char, ro)}
 
       ${isVampire ? VampireSheet.sheetStoryHTML(char, editLink) : ''}
@@ -7252,7 +7255,9 @@ ${isVampire ? '' : `<div class="sheet-field">
   // ── Gear & Equipment band ────────────────────────────────────────────────────
   gearSection(char, ro) {
     const gear = Array.isArray(char.gear) ? char.gear : [];
-    if (ro && !gear.length) return '';
+    const plain = gear.filter(g => g && !g.wonder);   // Wonders have their own band (js/wonders-ui.js)
+    if (ro && !plain.length) return '';
+    const known = ro || VampireSheet.is(char) ? new Set() : new Set(getMergedWonders().map(w => w.name));
 
     const itemHTML = (g, idx) => {
       const name = escHtml(g.name || '');
@@ -7271,17 +7276,17 @@ ${isVampire ? '' : `<div class="sheet-field">
         </div>
         <textarea class="sheet-gear-desc-input${desc ? '' : ' is-blank'}" data-row="${idx}" data-key="description"
           rows="2" placeholder="Notes, stats, quantity…" maxlength="600" aria-label="Item notes">${desc}</textarea>
+        ${known.has(g.name) ? `<button type="button" class="sheet-gear-wonder" data-row="${idx}">Move to Wonders, to track and roll it</button>` : ''}
       </div>`;
     };
 
-    const addBtns = ro ? '' : `<button type="button" class="sheet-band-add sheet-gear-add" id="sheet-gear-add">＋ Add Item</button>
-      ${VampireSheet.is(char) ? '' : '<button type="button" class="sheet-band-add sheet-gear-add" id="sheet-gear-add-wonder">＋ Add Wonder…</button>'}`;
+    const addBtns = ro ? '' : `<button type="button" class="sheet-band-add sheet-gear-add" id="sheet-gear-add">＋ Add Item</button>`;
 
     return `
-      <div class="sheet-band sheet-gear-band${gear.length ? '' : ' sheet-optional sheet-band-collapsed'}">
+      <div class="sheet-band sheet-gear-band${plain.length ? '' : ' sheet-optional sheet-band-collapsed'}">
         ${this._bandTitle('Gear &amp; Equipment', addBtns)}
         <div class="sheet-gear-body">
-          <div class="sheet-gear-list" id="sheet-gear-list">${gear.map(itemHTML).join('')}</div>
+          <div class="sheet-gear-list" id="sheet-gear-list">${gear.map((g, i) => g && g.wonder ? '' : itemHTML(g, i)).join('')}</div>
         </div>
       </div>`;
   },
@@ -7783,6 +7788,18 @@ ${isVampire ? '' : `<div class="sheet-field">
     });
   },
 
+  // The wheel and its two numbers, after something else changed them
+  refreshQP() {
+    const q = this.char.quintessence || 0;
+    const p = this.char.paradox      || 0;
+    const qEl = $('#inp-q') || $('#sheet-q-val');
+    const pEl = $('#inp-p') || $('#sheet-p-val');
+    if (qEl) { if (qEl.tagName === 'INPUT') qEl.value = q; else qEl.textContent = q; }
+    if (pEl) { if (pEl.tagName === 'INPUT') pEl.value = p; else pEl.textContent = p; }
+    const wheel = $('#sheet-qp-wheel');
+    if (wheel) wheel.innerHTML = this._buildWheelSVG(q, p);
+  },
+
   // ── Sheet state persistence ───────────────────────────────────────────────────
   async saveSheetState() {
     if (!this.char?.id) return;
@@ -7859,16 +7876,7 @@ ${isVampire ? '' : `<div class="sheet-field">
     });
 
     // ── Quintessence / Paradox controls ──────────────────────────────────────
-    const updateQPDisplay = () => {
-      const q = this.char.quintessence || 0;
-      const p = this.char.paradox      || 0;
-      const qEl = $('#inp-q') || $('#sheet-q-val');
-      const pEl = $('#inp-p') || $('#sheet-p-val');
-      if (qEl) { if (qEl.tagName === 'INPUT') qEl.value = q; else qEl.textContent = q; }
-      if (pEl) { if (pEl.tagName === 'INPUT') pEl.value = p; else pEl.textContent = p; }
-      const wheel = $('#sheet-qp-wheel');
-      if (wheel) wheel.innerHTML = this._buildWheelSVG(q, p);
-    };
+    const updateQPDisplay = () => this.refreshQP();
 
     // Parse an expression ("6", "+3", "-2") and return the new value, or null if invalid.
     const parseExpr = (raw, current) => {
@@ -8002,6 +8010,7 @@ ${isVampire ? '' : `<div class="sheet-field">
     });
 
     // ── Rotes (js/rotes-ui.js) ──
+    WondersUI.attach(this);
     if (!this.sharedToken) RotesUI.attach($('#sheet-rotes-band'), this.char, () => this.saveRotes());
 
     // ── Description: bio inputs + freeform textarea ─────────────────────────
@@ -8120,7 +8129,6 @@ ${isVampire ? '' : `<div class="sheet-field">
       const inp = document.querySelector(`.sheet-gear-name-input[data-row="${last}"]`);
       inp?.focus();
     });
-    this._attachAddButton('#sheet-gear-add-wonder', () => this._openGearWonderPicker());
     const list = $('#sheet-gear-list');
     if (!list) return;
     this._autosize(list.querySelectorAll('textarea'));
@@ -8145,6 +8153,12 @@ ${isVampire ? '' : `<div class="sheet-field">
     }, true); // useCapture so blur bubbles up
 
     list.addEventListener('click', e => {
+      const toWonder = e.target.closest('.sheet-gear-wonder');
+      if (toWonder) {
+        const i = parseInt(toWonder.dataset.row), item = this.char.gear[i], entry = WondersUI.catalogue(item.name);
+        if (entry) { this.char.gear[i] = WondersUI.fromCatalogue(entry, item.description || ''); this.saveGear(); this._rerenderGear(); WondersUI.redraw(this); document.getElementById('sheet-wonders-band')?.scrollIntoView({ block: 'nearest' }); }
+        return;
+      }
       const rmBtn = e.target.closest('.sheet-gear-remove');
       if (!rmBtn) return;
       const idx = parseInt(rmBtn.dataset.row);
@@ -8180,85 +8194,6 @@ ${isVampire ? '' : `<div class="sheet-field">
         twin.textContent = ta.value;
         fit(ta);
       });
-    });
-  },
-
-  // ── Wonder-as-gear picker ─────────────────────────────────────────────────
-  // Opens the catalogue in the global modal; selecting a wonder appends it to
-  // char.gear (NOT char.wonders), so it doesn't consume the Wonder background.
-  async _openGearWonderPicker() {
-    await Promise.all([ensureWondersLoaded(), _loadUserCustomWonders(), _loadChronicleCustom()]);
-    $('#modal-title').textContent = 'Add Wonder to Gear';
-    $('#modal-body').innerHTML = `
-      <div class="gear-wonder-picker">
-        <input type="search" class="form-input gear-wonder-search" placeholder="Search wonders by name, description, or book…" autocomplete="off" />
-        <div class="gear-wonder-results-scroll">
-          <div class="gear-wonder-results"></div>
-        </div>
-        <p class="gear-wonder-hint">Adding here records the wonder as gear only — it does not spend Wonder-background dots.</p>
-      </div>`;
-    // Hide confirm button; relabel Cancel → Close.
-    const confirmBtn = $('#modal-confirm');
-    if (confirmBtn) confirmBtn.style.display = 'none';
-    const cancelBtn = document.querySelector('.modal-footer .btn-ghost');
-    if (cancelBtn) cancelBtn.textContent = 'Close';
-    $('#modal-overlay').style.display = 'flex';
-
-    const body      = $('#modal-body');
-    const searchInp = body.querySelector('.gear-wonder-search');
-    const listEl    = body.querySelector('.gear-wonder-results');
-
-    const renderList = () => {
-      const q   = (searchInp.value || '').toLowerCase().trim();
-      const all = getMergedWonders();
-      const filtered = all.filter(w => {
-        if (!q) return true;
-        return (w.name || '').toLowerCase().includes(q)
-            || (w.description || '').toLowerCase().includes(q)
-            || (w.source_book || '').toLowerCase().includes(q);
-      });
-      if (!filtered.length) {
-        listEl.innerHTML = '<div class="wonder-no-results">No wonders match your search.</div>';
-        return;
-      }
-      listEl.innerHTML = filtered.map(w => {
-        const cost = wonderStatText(w.background_cost) || '?';
-        const src  = w._custom ? (w._customSource || 'Custom') : (w.source_book || '');
-        const custBadge = w._custom ? `<span class="mf-custom-badge wonder-result-custom-badge">CUSTOM</span>` : '';
-        return `<div class="wonder-result-item${w._custom ? ' wonder-result-custom' : ''}" data-wonder-name="${escHtml(w.name)}">
-          <div class="wonder-result-main">
-            <span class="wonder-result-name">${escHtml(w.name)}${custBadge}</span>
-            <span class="wonder-result-src">${escHtml(src)}</span>
-          </div>
-          <span class="wonder-result-cost">${cost} pts</span>
-        </div>`;
-      }).join('');
-    };
-    renderList();
-    searchInp.addEventListener('input', renderList);
-    setTimeout(() => searchInp.focus(), 0);
-
-    listEl.addEventListener('click', e => {
-      const item = e.target.closest('.wonder-result-item[data-wonder-name]');
-      if (!item) return;
-      const name = item.dataset.wonderName;
-      const entry = getMergedWonders().find(w => w.name === name);
-      if (!entry) return;
-      // Build a description body that includes book/page/cost for built-ins, or just description for customs.
-      const descParts = [];
-      if (entry.description) descParts.push(entry.description);
-      const metaBits = [];
-      if (!entry._custom && entry.source_book) metaBits.push(`${entry.source_book}${entry.source_page ? ' p.' + entry.source_page : ''}`);
-      if (wonderStatText(entry.background_cost)) metaBits.push(`Cost ${wonderStatText(entry.background_cost)} pts`);
-      if (wonderStatText(entry.arete))           metaBits.push(`Arete ${wonderStatText(entry.arete)}`);
-      if (wonderStatText(entry.quintessence))    metaBits.push(`Quintessence ${wonderStatText(entry.quintessence)}`);
-      if (metaBits.length) descParts.unshift(metaBits.join(' · '));
-      if (!Array.isArray(this.char.gear)) this.char.gear = [];
-      this.char.gear.push({ name, description: descParts.join('\n\n') });
-      this._rerenderGear();
-      this.saveGear();
-      App.closeModal();
-      toast(`"${name}" added to gear.`);
     });
   },
 
@@ -8636,6 +8571,7 @@ const Creator = {
       wonders: Array.isArray(char.wonders) ? char.wonders.map(w => ({
         name: w.name || '',
         background_cost: w.background_cost !== undefined ? w.background_cost : null,
+        ...(w.custom ? { custom: w.custom } : {}),   // a designed Wonder's traits (js/wonders-ui.js)
       })) : [],
       attr_priority: Array.isArray(char.attr_priority) && char.attr_priority.length === 3
         ? char.attr_priority : ['Physical', 'Social', 'Mental'],
@@ -14887,7 +14823,8 @@ const Creator = {
         const entry = wData.find(wd => wd.name === name);
         const cost  = entry ? (wonderStatNum(entry.background_cost) || 0) : 0;
 
-        this.char.wonders = [...(this.char.wonders || []), { name, background_cost: cost }];
+        const custom = WondersUI.snapshot(entry);
+        this.char.wonders = [...(this.char.wonders || []), { name, background_cost: cost, ...(custom ? { custom } : {}) }];
         this._syncWonderBackground();
         if (this.step < 6) this._lockBaselines();
         this._refreshStep3BgCounter(content);

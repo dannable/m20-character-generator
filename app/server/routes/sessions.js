@@ -7,6 +7,8 @@ const router  = express.Router();
 const Dice    = require('../dice');
 const Kinds   = require('../../public/js/kinds');
 const Events  = require('../session-events');
+const Rolls   = require('../session-rolls');
+const { shapeRoll, activeSession } = Rolls;
 const Bot     = require('../discord-bot');
 const SettingRules = require('../setting');
 const Prep    = require('../session-prep');
@@ -372,10 +374,6 @@ function rollCharacters(chronicleId, userId = null) {
   }));
 }
 
-function shapeRoll(r) {
-  return { ...r, pool: jsonObj(r.pool), dice: (() => { try { return JSON.parse(r.dice); } catch { return []; } })(),
-           specialty: !!r.specialty, willpower: !!r.willpower, hidden: !!r.hidden, voided: !!r.voided, wp_spent: !!r.wp_spent };
-}
 function listRolls(sessionId, includeHidden) {
   const rows = db.prepare(`SELECT * FROM session_rolls WHERE session_id = ? ${includeHidden ? '' : 'AND hidden = 0'} ORDER BY id`).all(sessionId);
   return rows.map(shapeRoll);
@@ -390,7 +388,6 @@ function accessFor(req, res) {
   if (!mine) { res.status(403).json({ error: 'Forbidden' }); return null; }
   return { c, role: 'player' };
 }
-const activeSession = cid => db.prepare("SELECT * FROM chronicle_sessions WHERE chronicle_id = ? AND status = 'active'").get(cid);
 
 // ── GET /:id/session — the running session as this user may see it ──────────
 router.get('/:id/session', (req, res) => {
@@ -457,22 +454,9 @@ router.post('/:id/session/rolls', (req, res) => {
     const total = Math.max(0, items.reduce((n, i) => n + i.value, 0) + modifier + wound);
     const result = Dice.roll({ pool: total, difficulty, specialty, willpower: wantWp, threshold });
 
-    let id;
-    db.transaction(() => {
-      id = db.prepare(`INSERT INTO session_rolls
-        (session_id, chronicle_id, character_id, user_id, source, label, roller_name, pool, pool_size, difficulty,
-         specialty, willpower, threshold, hidden, dice, successes, ones, outcome, wp_spent)
-        VALUES (?, ?, ?, ?, 'web', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-        .run(s.id, a.c.id, ch ? ch.id : null, req.session.userId, label, rollerName,
-          JSON.stringify({ items, modifier, wound }), total, difficulty, specialty ? 1 : 0, wantWp ? 1 : 0, threshold,
-          hidden ? 1 : 0, JSON.stringify(result.dice), result.successes, result.ones, result.outcome,
-          wantWp && ch ? 1 : 0).lastInsertRowid;
-      if (wantWp && ch) db.prepare('UPDATE characters SET willpower_spent = willpower_spent + 1 WHERE id = ?').run(ch.id);
-    })();
-    const row = shapeRoll(db.prepare('SELECT * FROM session_rolls WHERE id = ?').get(id));
-    row.degree = result.degree;
-    Events.publish(a.c.id, 'roll', row, { stOnly: hidden });
-    Bot.postRoll(a.c.id, row, s);
+    const row = Rolls.record({ session: s, characterId: ch ? ch.id : null, userId: req.session.userId, label, rollerName,
+      pool: { items, modifier, wound }, result, hidden, wpSpent: wantWp && !!ch,
+      also: () => { if (wantWp && ch) db.prepare('UPDATE characters SET willpower_spent = willpower_spent + 1 WHERE id = ?').run(ch.id); } });
     res.status(201).json(row);
   } catch (err) { fail(res, err); }
 });
