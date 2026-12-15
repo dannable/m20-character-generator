@@ -32,8 +32,8 @@
   //            Focus), numina, virtues, humanity
   // npcOnly    made only as an NPC, never offered in New Character
   // rules      false: the Mage creation rules engine leaves it alone
-  // editor     its sheet and Free Build are its own page (not the Sheet or Free
-  //            Edit); guided creation is the Creator's, like every kind with steps
+  // editor     the NPC dialogs offer it on its own (VampireUI.start), not in
+  //            their list of full sheets
   const TYPES = {
     awakened: {
       label: 'Awakened', article: 'an Awakened mage', hint: 'Spheres, Arete, Resonance',
@@ -58,7 +58,7 @@
       traits: [], npcOnly: true, rules: false,
     },
     // A V20 vampire: its traits are in the `vampire` column (server/vampire.js,
-    // js/vampire-rules.js, js/vampire-ui.js). NPCs only until phase 5.
+    // js/vampire-rules.js) and its pages' own parts in js/vampire-sheet.js.
     vampire: {
       label: 'Vampire', article: 'a Vampire', hint: 'Clan, Disciplines, blood and the Beast',
       steps: 'STEPS_VAMPIRE', ref: 'V20 pp. 79–86', webLine: 'vampire',
@@ -97,7 +97,7 @@
   function npcOnly(t) { return !!TYPES[typeOf(t)].npcOnly; }
   // Whether the creation rules apply at all
   function ruled(t) { return TYPES[typeOf(t)].rules !== false; }
-  // Built in its own editor ('vampire'), or null for the Creator and Free Edit
+  // Offered on its own in the NPC dialogs ('vampire'), or null
   function editor(t) { return TYPES[typeOf(t)].editor || null; }
 
   function isPath(p) { return Object.prototype.hasOwnProperty.call(PATHS, p); }

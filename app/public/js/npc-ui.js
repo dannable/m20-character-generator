@@ -328,8 +328,7 @@ const NpcUI = {
   async open(id, { edit = false, char = null, chronicleId = null, mayEdit = false } = {}) {
     let ch = char;
     try { [ch] = await Promise.all([ch ? Promise.resolve(ch) : API.get(id), this.data()]); } catch { toast('Could not load the NPC', 'error'); return; }
-    if (ch.character_type === 'vampire') return VampireUI.open(id, { edit, char, chronicleId, mayEdit });
-    if (ch.character_type !== 'statblock') { App.viewCharacter(id); return; }
+    if (ch.character_type !== 'statblock') { if (edit) App.editCharacter(id); else App.viewCharacter(id); return; }
     if (typeof ch.statblock === 'string') { try { ch.statblock = JSON.parse(ch.statblock); } catch { ch.statblock = null; } }
     if (mayEdit) ch._may_edit = true;
     this.fromChronicle = chronicleId || (ch.is_npc && !ch.npc_template && ch.chronicle_id) || null;

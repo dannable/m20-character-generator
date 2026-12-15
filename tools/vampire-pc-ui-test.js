@@ -105,70 +105,93 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       await pl.page.click('#btn-next');
       await pl.page.waitForSelector('.fin-confirm-btn', { state: 'visible' });
       await pl.page.click('.fin-confirm-btn');
-      await pl.page.waitForSelector('.vp-sheet', { state: 'visible' });
+      const sheetUp = page => page.waitForSelector('#page-sheet.active .char-sheet.vampire-skin', { state: 'visible' });
+      await sheetUp(pl.page);
       const done = (await pl.page.api('GET', `/api/characters/${id}`)).b;
       ok(done.is_draft === 0 && done.vampire.snapshot?.disciplines?.presence === 2 && done.vampire.willpower === 4, `${label}: finished: the snapshot is taken, Willpower set`);
-      ok(/Experience: 0 earned, 0 spent/.test(await pl.page.textContent('.vp-sheet')), `${label}: the sheet counts experience`);
-      ok(!(await pl.page.$('#vp-award')), `${label}: a player in a chronicle doesn't award their own experience`);
+      ok(/0 earned · 0 spent/.test(await pl.page.textContent('.sheet-xp-tracker')), `${label}: the sheet’s XP strip counts experience`);
+      await pl.page.click('#sheet-adv-btn'); await pl.page.waitForSelector('#page-advancement.vampire-skin', { state: 'visible' });
+      ok(!(await pl.page.$('#btn-award-xp')) && !(await pl.page.$('#adv-vamp-age')), `${label}: a player in a chronicle doesn't award their own experience, or choose an age`);
+      await pl.page.click('#btn-adv-back'); await sheetUp(pl.page);
 
-      // The Storyteller grants experience from the vampire's page
+      // The Storyteller grants experience, as to anyone, and opens the sheet
+      const g = await st.page.api('POST', `/api/chronicles/${chron.id}/grant-xp`, { amount: 12, note: 'Session one', character_ids: [id] });
+      ok(g.s === 200, `${label}: the Storyteller grants 12 experience`);
       await st.page.evaluate(([cid, id]) => App.viewMemberCharacter(cid, id), [chron.id, id]);
-      await st.page.waitForSelector('#vp-award', { state: 'visible' });
-      await st.page.click('#vp-award');
-      await st.page.fill('#vp-award-n', '12');
-      await st.page.click('#modal-confirm');
-      await st.page.waitForFunction(() => /12 earned/.test(document.querySelector('.vp-sheet')?.textContent || ''));
-      ok(true, `${label}: the Storyteller grants 12 experience`);
+      await sheetUp(st.page);
+      ok(await st.page.isVisible('.st-xp-panel') && !(await st.page.$('#sheet-adv-btn')) && await st.page.isVisible('#sheet-st-edit'), `${label}: the Storyteller’s view: the XP panel, and Edit`);
 
-      // The player spends it: the editor is locked where it should be, and sends
-      await pl.page.reload(); await pl.page.waitForSelector('.vp-sheet', { state: 'visible' });
-      await pl.page.click('#vp-edit');
-      await pl.page.waitForSelector('#vp-send', { state: 'visible' });
-      ok(/Spending experience/.test(await pl.page.textContent('.vp-mode')) && !(await pl.page.$('.vp-steps')) && !(await pl.page.$('#vp-switch-mode')), `${label}: spending experience, on one page`);
-      ok(await pl.page.$eval('[data-select="clan"]', s => s.disabled) && await pl.page.$eval('[data-dot="backgrounds.resources"]', b => b.disabled) && !(await pl.page.$('[data-add-mf="merit"]')), `${label}: clan, Backgrounds and Merits are set`);
-      await dot(pl.page, 'disciplines.presence', 3);
-      const meter = (await pl.page.textContent('#vp-meter')).replace(/\s+/g, ' ');
-      ok(/Experience\s*10 of 12/.test(meter), `${label}: Presence 3 costs 10 (${meter.match(/Experience[^A-Z]*/)?.[0]})`);
-      await dot(pl.page, 'virtues.courage', 5);
-      ok(/Experience\s*18 of 12/.test((await pl.page.textContent('#vp-meter')).replace(/\s+/g, ' ')), `${label}: Courage 5 costs 8 more, and Willpower doesn't follow it`);
-      await pl.page.click('#vp-send');
-      await pl.page.waitForTimeout(400);
-      ok(await pl.page.isVisible('#vp-send'), `${label}: more than earned isn't sent`);
-      await dot(pl.page, 'virtues.courage', 5);   // back down to 4
-      await pl.page.click('#vp-send');
-      await pl.page.waitForSelector('.vp-pending', { state: 'visible' });
-      await shot(pl.page, '3-sent');
-      ok(/waiting for approval/.test(await pl.page.textContent('.vp-pending')) && await pl.page.$eval('#vp-edit', b => b.disabled), `${label}: sent to the Storyteller, and waiting`);
-      const pe = await st.page.api('GET', `/api/chronicles/${chron.id}/pending-edits`);
-      ok(pe.s !== 200 || JSON.stringify(pe.b).includes(String(id)), `${label}: the Storyteller has it to review`);
+      // The player spends it on the Advancement page, and submits it
+      await pl.page.reload(); await sheetUp(pl.page);
+      await pl.page.click('#sheet-adv-btn'); await pl.page.waitForSelector('.adv-raise-btn[data-key="disciplines.presence"]');
+      await pl.page.click('.adv-raise-btn[data-key="disciplines.presence"]');
+      await pl.page.waitForFunction(() => document.querySelector('.adv-xp-num')?.textContent === '2');
+      ok(true, `${label}: Presence 3 costs 10 of 12`);
+      ok(await pl.page.$eval('.adv-raise-btn[data-key="virtues.courage"]', b => b.disabled), `${label}: Courage 5 (8) is more than is left`);
+      await shot(pl.page, '3-advancement');
+      await pl.page.click('#btn-submit-xp'); await pl.page.click('#modal-confirm');
+      await pl.page.waitForSelector('.adv-submitted-mark');
+      await st.page.evaluate(([cid, id]) => App.viewMemberCharacter(cid, id), [chron.id, id]);
+      await st.page.waitForSelector('.st-xp-approve-btn', { state: 'visible' });
+      await st.page.click('.st-xp-approve-btn');
+      await st.page.waitForFunction(() => !document.querySelector('.st-xp-approve-btn'));
+      ok((await st.page.api('GET', `/api/chronicles/${chron.id}/members/${id}`)).b.xp_log.some(e => e.type === 'spend' && e.approved), `${label}: the Storyteller approves it from the sheet`);
 
-      // Stand-alone: Free Build allowed, own experience, PDF
+      // An edit is sent, not saved
+      await pl.page.click('#btn-adv-back'); await sheetUp(pl.page);
+      await pl.page.click('.sheet-edit-btn');
+      await pl.page.waitForSelector('#page-free-edit.active #fv-clan', { state: 'visible' });
+      ok(/Submit for Approval/.test(await pl.page.textContent('#fe-save-btn')) && !(await pl.page.$('#fe-save-status')), `${label}: in a chronicle an edit is sent for approval`);
+      await pl.page.fill('#fv-sire', 'Katherine'); await pl.page.waitForTimeout(1300);
+      ok(!(await pl.page.api('GET', `/api/characters/${id}`)).b.vampire.sire, `${label}: nothing is saved until it is sent`);
+      await pl.page.click('#fe-save-btn');
+      await pl.page.waitForSelector('.sheet-pending-edit-notice', { state: 'visible' });
+      ok(await pl.page.$eval('.sheet-edit-btn', b => b.disabled), `${label}: sent to the Storyteller, and waiting`);
+      await st.page.evaluate(([cid, id]) => App.viewMemberCharacter(cid, id), [chron.id, id]);
+      await st.page.click('.st-pe-approve-btn'); await st.page.waitForFunction(() => /Katherine/.test(document.querySelector('.char-sheet')?.textContent || ''));
+      ok(true, `${label}: approved, it is on the sheet`);
+      // The Storyteller's own edit saves as they go
+      await st.page.click('#sheet-st-edit'); await st.page.waitForSelector('#page-free-edit.active #fv-haven', { state: 'visible' });
+      await st.page.fill('#fv-haven', 'A loft'); await st.page.click('#fe-save-btn');
+      await sheetUp(st.page); await st.page.waitForFunction(() => /A loft/.test(document.querySelector('.char-sheet')?.textContent || ''));
+      ok(await st.page.isVisible('.st-xp-panel'), `${label}: the Storyteller’s edit saves, and returns to their view`);
+
+      // Stand-alone: Free Build like any kind, own experience, PDF, sharing
       await pl.page.evaluate(() => App.startNewCharacter());
       await pl.page.click('#ct-standalone');
       await pl.page.click('.char-type-card[data-char-type="vampire"]');
       await pl.page.click('.build-mode-card[data-build-mode="free"]');
       await pl.page.fill('#fbuild-name', 'Solo');
       await pl.page.click('#modal-confirm');
-      await pl.page.waitForSelector('#vp-finish', { state: 'visible' });
-      await pl.page.selectOption('[data-select="clan"]', 'gangrel'); await pl.page.waitForTimeout(200);
-      await dot(pl.page, 'disciplines.protean', 3);
-      await pl.page.click('#vp-finish'); await pl.page.click('#modal-confirm');
-      await pl.page.waitForSelector('#vp-award', { state: 'visible' });
-      await pl.page.click('#vp-award'); await pl.page.fill('#vp-award-n', '5'); await pl.page.click('#modal-confirm');
-      await pl.page.waitForFunction(() => /5 earned/.test(document.querySelector('.vp-sheet')?.textContent || ''));
-      await pl.page.click('#vp-edit');
-      await dot(pl.page, 'attrs.strength', 2);
-      await pl.page.waitForFunction(() => document.querySelector('#vp-saved')?.textContent === 'Saved', null, { timeout: 8000 });
-      await pl.page.click('#vp-done');
-      await pl.page.waitForSelector('.vp-sheet', { state: 'visible' });
-      ok(/5 earned, 4 spent, 1 to spend/.test(await pl.page.textContent('.vp-sheet')), `${label}: stand-alone, it saves directly against its own experience`);
-      const [dl] = await Promise.all([pl.page.waitForEvent('download'), pl.page.click('#vp-pdf')]);
+      await pl.page.waitForSelector('#page-free-edit.active.vampire-skin #fv-clan', { state: 'visible' });
+      await pl.page.selectOption('#fv-clan', 'gangrel'); await pl.page.waitForTimeout(200);
+      const pdot = async (path, n) => { const sel = `#free-edit-content [data-vdot="${path}"] .dot[data-val="${n}"]`; await pl.page.$eval(sel, e => e.scrollIntoView({ block: 'center' })); await pl.page.click(sel); await pl.page.waitForTimeout(120); };
+      await pdot('disciplines.protean', 3);
+      ok((await pl.page.$$('#free-edit-content [data-vdot="disciplines.protean"] .dot.filled')).length === 3, `${label}: Free Build sets a Discipline`);
+      await pl.page.click('#fe-save-btn');
+      await sheetUp(pl.page);
+      await pl.page.waitForFunction(() => /Protean/.test(document.querySelector('.char-sheet')?.textContent || ''));
+      const soloId = await pl.page.evaluate(() => Sheet.char.id);
+      await pl.page.click('#sheet-adv-btn'); await pl.page.click('#btn-award-xp');
+      await pl.page.fill('#award-xp-amount', '5'); await pl.page.click('#modal-confirm');
+      await pl.page.waitForFunction(() => document.querySelector('.adv-xp-num')?.textContent === '5');
+      await pl.page.click('.adv-raise-btn[data-key="attrs.strength"]');
+      await pl.page.waitForFunction(() => document.querySelector('.adv-xp-num')?.textContent === '1');
+      await pl.page.click('#btn-adv-back'); await sheetUp(pl.page);
+      ok(/5 earned · 4 spent/.test(await pl.page.textContent('.sheet-xp-tracker')), `${label}: stand-alone, it spends its own experience`);
+      await pl.page.click('#sheet-more-btn');
+      const [dl] = await Promise.all([pl.page.waitForEvent('download'), pl.page.click('[data-sheet-act="pdf"]')]);
       ok(/Solo - V20 Character Sheet\.pdf/.test(dl.suggestedFilename()), `${label}: a V20 PDF (${dl.suggestedFilename()})`);
       await shot(pl.page, '4-standalone');
       if (label === 'mobile') {
         const wide = await pl.page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
         ok(wide <= 1, `${label}: the sheet fits a phone (overflow ${wide}px)`);
       }
+      const { token } = (await pl.page.api('POST', `/api/share/${soloId}`)).b;
+      const guest = await ctxFor(label + ' guest', viewport);
+      await guest.page.goto(`${base}/s/${token}`); await sheetUp(guest.page);
+      ok(/Protean/.test(await guest.page.textContent('.char-sheet')) && !(await guest.page.$('.sheet-edit-link')), `${label}: a share link shows the vampire sheet, read only`);
+      await guest.ctx.close();
       // The dashboard shows it as a vampire
       await pl.page.evaluate(() => App.showDashboard());
       await pl.page.waitForSelector('.dash-compact-tile', { state: 'visible' });

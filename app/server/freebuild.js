@@ -23,10 +23,12 @@ function isFreeBuild(c) {
  * freebie flag is meaningless and is put back to its default rather than left
  * carrying a stale value from a mode the character is no longer in.
  */
-function normalizeCharacterFreeBuild(c) {
+function normalizeCharacterFreeBuild(c, existing) {
   if (!c || typeof c !== 'object') return c;
   if (c.build_mode === undefined && c.build_freebies === undefined) return c;  // untouched by this write
 
+  if (c.build_mode === undefined && existing) c.build_mode = existing.build_mode;   // only the other field changed
+  if (c.build_freebies === undefined && existing) c.build_freebies = existing.build_freebies;
   if (c.build_mode !== 'free') {
     c.build_mode = '';
     c.build_freebies = 1;

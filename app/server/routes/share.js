@@ -10,7 +10,7 @@ function requireAuth(req, res, next) {
 
 const JSON_FIELDS = ['talents','skills','knowledges','backgrounds','spheres',
   'instruments','freebie_spent','attr_priority','ability_priority','merits','flaws','specialties',
-  'customArchetypes','custom_ability_names','wonders','gear','weapons'];
+  'customArchetypes','custom_ability_names','wonders','gear','weapons','vampire'];
 const ARRAY_JSON_FIELDS = new Set(['instruments','wonders','gear','weapons']);
 
 function parseCharacter(row) {

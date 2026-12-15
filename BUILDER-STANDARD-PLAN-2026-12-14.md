@@ -32,7 +32,7 @@ so Werewolf, Changeling and Wraith can plug in later without a layout of their o
      Unsaved changes, Saving…, ✓ Draft saved, or Not saved · Retry. Finalize takes that place once
      everything is done.
    - Leaving saves a named draft on the way out, without asking. A nameless new character still asks.
-2. **Vampire creation in the creator frame.** As built: `js/vampire-creator.js` follows the Sorcerer's
+2. **Vampire creation in the creator frame.** Merged as #135. As built: `js/vampire-creator.js` follows the Sorcerer's
    pattern (the creator calls in for the kind's steps, freebies and what's missing) rather than a
    general adapter object; Werewolf and the rest can follow it the same way.
    - The creator gets a kind adapter: steps, the default character, renderers, freebies, what's missing,
@@ -51,3 +51,15 @@ so Werewolf, Changeling and Wraith can plug in later without a layout of their o
    - Free Build moves onto the Free Build page, which saves itself the same way, except changes that
      need the Storyteller's approval: those are sent explicitly.
    - The one-page vampire editor retires.
+
+   As built: `js/vampire-sheet.js` supplies a vampire's parts of the Sheet, Advancement and Free Edit
+   pages, and `js/vampire-ui.js` keeps only the V20 catalogue and shared controls.
+   - A vampire's experience is in the same log as everyone's (award, raise, undo, submit, finalize, the
+     Storyteller's review), priced on the server at V20 p. 124 costs. Vampires made before the log are
+     moved into it once, at start-up.
+   - An NPC's age is chosen in Advancement, and brings its experience up to what V20 suggests.
+   - Free Edit saves itself for every kind when nobody has to approve the change (a stand-alone
+     character, a Storyteller's NPC, a Storyteller editing a sheet in their chronicle). "Undo changes"
+     puts back how the page opened. A player in a chronicle still submits.
+   - NPC sheets of every kind go back to their chronicle or the library, and can be copied to a
+     chronicle or saved as a template from the sheet's menu.

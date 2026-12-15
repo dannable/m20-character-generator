@@ -826,7 +826,6 @@ const App = {
   async openAdvancement(charId) {
     try {
       const char = await API.get(charId);
-      if (char.character_type === 'vampire') { VampireUI.open(charId, { char, edit: true }); return; }
       Sheet.render(char, []);
       Sheet.renderToolbar('owner');
       this.showPage('sheet');
@@ -2038,6 +2037,7 @@ const App = {
   showPage(id) {
     // Leaving the creator with unsaved changes asks first (Creator.guardLeave).
     if (id !== 'creator' && id !== 'auth' && Creator.guardLeave(() => this.showPage(id))) return;
+    if (id !== 'free-edit') FreeEdit.flush();   // it saves itself; nothing is left behind
     if (id === 'auth' || !this.currentUser) this.restoreAuth();
     if (id !== 'auth' && !this.currentUser) {
       $$('.page').forEach(p => p.classList.remove('active'));
@@ -2063,7 +2063,6 @@ const App = {
       if (id === 'free-edit' && FreeEdit.char?.id) state.charId = FreeEdit.char.id;
       if (id === 'advancement' && Advancement.char?.id) state.charId = Advancement.char.id;
       if (id === 'npc' && NpcUI.char?.id) state.charId = NpcUI.char.id;
-      if (id === 'vampire' && VampireUI.char?.id) state.charId = VampireUI.char.id;
       // Each page has its own URL (router.js); views inside #page-chronicle
       // rename this entry with Router.set() once they know what they show.
       const path = Router.pathFor(state) ?? location.pathname + location.search;
@@ -2228,13 +2227,13 @@ const App = {
 
   async viewCharacter(id) {
     this.currentCharId = id;
+    await FreeEdit.flush();   // an edit still being saved shows on the sheet
     try {
       const [char, stNotes] = await Promise.all([
         API.get(id),
         fetch(`/api/characters/${id}/storyteller-notes`).then(r => r.ok ? r.json() : []).catch(() => []),
       ]);
       if (char.character_type === 'statblock') { NpcUI.open(id, { char }); return; }   // an NPC stat block
-      if (char.character_type === 'vampire') { VampireUI.open(id, { char }); return; }   // a V20 vampire
       Sheet.sharedToken = null;
       Sheet.render(char, stNotes);
       Sheet.renderToolbar('owner');
@@ -2248,6 +2247,7 @@ const App = {
   },
 
   async viewMemberCharacter(chronicleId, charId) {
+    await FreeEdit.flush();
     try {
       const [charRes, editsRes] = await Promise.all([
         fetch(`/api/chronicles/${chronicleId}/members/${charId}`),
@@ -2258,8 +2258,16 @@ const App = {
       const allEdits = (editsRes?.ok) ? await editsRes.json() : [];
       const pendingEdits = allEdits.filter(e => e.character_id === charId);
       if (char.character_type === 'statblock') { NpcUI.open(charId, { char, chronicleId, mayEdit: true }); return; }
-      if (char.character_type === 'vampire') { VampireUI.open(charId, { char, chronicleId, mayEdit: true }); return; }
       Sheet.sharedToken = null;
+      // The Storyteller's own NPC: theirs to edit, spend for and play, like any sheet of theirs
+      if (char.is_npc && char.user_id === this.currentUser?.id) {
+        this.currentCharId = charId;
+        Sheet.render(char);
+        Sheet.renderToolbar('owner');
+        this.showPage('sheet');
+        return;
+      }
+      if (char.is_npc) this.currentCharId = charId;
       Sheet.render(char, [], { mode: 'storyteller', chronicleId, pendingEdits });
       Sheet.renderToolbar('storyteller', { chronicleId });
       this.showPage('sheet');
@@ -2268,11 +2276,11 @@ const App = {
 
   async editCharacter(id) {
     this.currentCharId = id;
+    await FreeEdit.flush();
     try {
       const char = await API.get(id);
       if (char.character_type === 'vampire') {
         if (VampireCreator.inCreator(char)) { await this.openVampireCreator(char); return; }
-        VampireUI.open(id, { char, edit: true }); return;
       }
       if (char.character_type === 'statblock') { NpcUI.open(id, { char, edit: true }); return; }
       // Always load chronicle rules if in a chronicle
@@ -2443,7 +2451,7 @@ const App = {
         <button type="button" class="build-mode-card" data-build-mode="free">
           <div class="build-mode-name">Free Build</div>
           <div class="build-mode-rules">No budgets, no caps</div>
-          <div class="build-mode-desc">Set anything to anything, in one unrestricted editor. The sheet is priced in experience as you go, so you always know what it is worth.</div>
+          <div class="build-mode-desc">Set anything to anything, in one unrestricted editor. ${Kinds.path(kind)?.type === 'vampire' ? 'The sheet is counted against V20 creation as you go' : 'The sheet is priced in experience as you go'}, so you always know what it is worth.</div>
         </button>
       </div>
       <div id="build-mode-free-opts" hidden>
@@ -2473,12 +2481,7 @@ const App = {
       };
     });
     $('#modal-confirm').onclick = () => {
-      if (mode === 'free' && Kinds.path(kind)?.type === 'vampire') {
-        // Free Build for a vampire is still the vampire page's own editor (phase 3 moves it)
-        const name = ($('#fbuild-name')?.value || '').trim();
-        if (!name) { toast('Give them a name first.', 'error'); return; }
-        VampireUI.startFree({ name, player: true, joinCode: this._newFor?.code || null });
-      } else if (mode === 'free') this.startFreeBuild(kind);
+      if (mode === 'free') this.startFreeBuild(kind);
       else { this.closeModal(); this.newCharacterOfType(kind); }
     };
   },
@@ -2533,7 +2536,9 @@ const App = {
     if (!name) { toast('Give them a name first.', 'error'); return; }
 
     const path = Kinds.path(kind) || Kinds.path(Kinds.DEFAULT_TYPE);
+    if (path.type === 'vampire') { try { await VampireUI.data(); } catch (e) { toast(e.message, 'error'); return; } }
     const char = Creator.defaultChar(path.type);
+    if (char.vampire) char.vampire.mode = 'free';
     char.name = name;
     Object.assign(char, path.seed);
     char.build_mode = 'free';
@@ -6564,7 +6569,10 @@ const Sheet = {
       `<button class="btn-ghost sheet-back-btn" onclick="${onclick}" aria-label="${label}"><span aria-hidden="true">←</span> <span class="sheet-back-text">${label}</span><span class="sheet-back-short" aria-hidden="true">${short}</span></button>`;
 
     if (mode === 'owner') {
-      left.innerHTML = back('App.showRoster()', 'Back to Roster');
+      const npc = !!Sheet.char?.is_npc;
+      left.innerHTML = !npc ? back('App.showRoster()', 'Back to Roster')
+        : Sheet.char.chronicle_id ? back(`Chronicle.showDetail(${Number(Sheet.char.chronicle_id)})`, 'Back to Chronicle')
+        : back('NpcUI.showLibrary()', 'Back to NPCs');
       const isGuest = App.currentUser?.role === 'guest';
       const hasPendingEdit = !!Sheet.char?.pending_edit;
       const xp = this._xpRemaining(Sheet.char);
@@ -6577,13 +6585,16 @@ const Sheet = {
         ${overflow(
           (isGuest ? '' : menuItem('share', 'Share', ' sheet-menu-narrow-only'))
             + menuItem('pdf', 'Download PDF sheet') + menuItem('obsidian', 'Export to Obsidian') + menuItem('print', 'Print')
+            + (npc && !isGuest ? menuItem('npc-copy', 'Copy to a chronicle…') + (Sheet.char.npc_template ? '' : menuItem('npc-template', 'Save as a template')) : '')
             + (isGuest || !Sheet.char?.id ? '' : menuItem('give', 'Give to another player…')),
           menuItem('delete', 'Delete character', ' sheet-menu-danger'))}
       `;
     } else if (mode === 'storyteller') {
       left.innerHTML = back(`Chronicle.showDetail(${Number(opts.chronicleId) || 0})`, 'Back to Chronicle');
-      right.innerHTML = overflow(
-        menuItem('pdf', 'Download PDF sheet') + menuItem('obsidian', 'Export to Obsidian') + menuItem('print', 'Print'));
+      // Storytellers may change a sheet in their chronicle, and spend for its NPCs
+      right.innerHTML = (Sheet.char?.is_npc ? `<button class="btn-primary sheet-adv-btn" id="sheet-adv-btn" onclick="Advancement.show(Sheet.char)">Advancement</button>` : '')
+        + (Sheet.char?.edit_direct && !Sheet.char.is_draft ? `<button class="btn-secondary sheet-edit-btn" id="sheet-st-edit" onclick="Sheet.stEdit(${Number(opts.chronicleId) || 0})">Edit</button>` : '')
+        + overflow(menuItem('pdf', 'Download PDF sheet') + menuItem('obsidian', 'Export to Obsidian') + menuItem('print', 'Print'));
     } else if (mode === 'shared') {
       const { likeCount = 0, userLiked = false } = opts;
       left.innerHTML = App.currentUser
@@ -6659,6 +6670,8 @@ const Sheet = {
       else if (act === 'print') window.print();
       else if (act === 'share') this.shareSheet();
       else if (act === 'delete') this.deleteCharacter();
+      else if (act === 'npc-copy') NpcUI.copyToChronicle(this.char.id, this.char.name);
+      else if (act === 'npc-template') NpcUI.saveAsTemplate(this.char.id);
       else if (act === 'give') Transfers.giveCharacter(this.char);
     });
   },
@@ -6759,6 +6772,8 @@ const Sheet = {
 
   render(char, stNotes = [], opts = {}) {
     this.char = char;
+    const isVampire = VampireSheet.is(char);
+    if (!VampireSheet.ready(char, () => { if (this.char === char) this.render(char, stNotes, opts); })) { $('#sheet-content').innerHTML = ''; return; }
     // Ensure rotes is always an array
     if (!Array.isArray(this.char.rotes)) this.char.rotes = [];
     const content = $('#sheet-content');
@@ -6913,7 +6928,7 @@ const Sheet = {
     // against, so the sheet says so outright and gives the price instead. The
     // figure is derived from the sheet every time it is drawn, so it cannot go
     // stale the way a stored total would.
-    const freeBuildHTML = (char.build_mode === 'free' && typeof BuildXP !== 'undefined') ? (() => {
+    const freeBuildHTML = (char.build_mode === 'free' && !isVampire && typeof BuildXP !== 'undefined') ? (() => {
       const r = BuildXP.compute(char, { freebies: char.build_freebies !== 0 });
       const bits = r.lines.map(l => `${escHtml(l.label)} ${l.xp}`).join(' · ');
       return `<div class="sheet-freebuild">
@@ -6924,7 +6939,7 @@ const Sheet = {
     })() : '';
 
     content.innerHTML = `
-    <div class="char-sheet${isFallenSheet ? ' nephandi-skin' : ''}">
+    <div class="char-sheet${isFallenSheet ? ' nephandi-skin' : ''}${isVampire ? ' vampire-skin' : ''}"${isVampire ? ` data-clan="${escHtml(char.vampire.clan || '')}" style="--clan-accent:${VampireUI.accent(char.vampire.clan)}"` : ''}>
       ${pendingEditNotice}
       ${ro ? '' : '<div id="session-join-banner"></div>'}
       ${ro || char.is_npc ? '' : '<div id="setting-player-banner"></div>'}
@@ -6951,7 +6966,7 @@ const Sheet = {
           <span class="sheet-field-label">Type</span>
           <span class="sheet-field-value">Mortal Hunter</span>
         </div>
-        ` : char.character_type === 'sorcerer' ? SorcererUI.sheetHeaderHTML(char) : `
+        ` : char.character_type === 'sorcerer' ? SorcererUI.sheetHeaderHTML(char) : isVampire ? VampireSheet.sheetHeaderHTML(char) : `
         <div class="sheet-field">
           <span class="sheet-field-label">Affiliation</span>
           <span class="sheet-field-value">${escHtml(char.tradition || char.affiliation || '—')}</span>
@@ -6974,16 +6989,17 @@ const Sheet = {
           <span class="sheet-field-value">${escHtml(String(char.pact_rating))}</span>
           <span class="sheet-field-sub">${escHtml(typeof FALLEN !== 'undefined' ? (FALLEN.pactLevel(char.pact_rating)?.name || '') : '')}</span>
         </div>` : ''}`}
-        <div class="sheet-field">
+${isVampire ? '' : `<div class="sheet-field">
           <span class="sheet-field-label">Nature / Demeanor</span>
           <span class="sheet-field-value">${escHtml(char.nature || '—')} / ${escHtml(char.demeanor || '—')}</span>
-        </div>
+        </div>`}
       </div>
 
       <!-- Band 1: ATTRIBUTES -->
       <div class="sheet-band">
         <div class="sheet-band-title">Attributes</div>
         <div class="sheet-cols-3">
+          ${isVampire ? VampireSheet.sheetAttributesHTML(char) : `
           <div class="sheet-group">
             <div class="sheet-group-title">Physical</div>
             ${this.attrRow('Strength',    char.strength,    specialties)}
@@ -7001,7 +7017,7 @@ const Sheet = {
             ${this.attrRow('Perception',  char.perception,  specialties)}
             ${this.attrRow('Intelligence',char.intelligence,specialties)}
             ${this.attrRow('Wits',        char.wits,        specialties)}
-          </div>
+          </div>`}
         </div>
       </div>
 
@@ -7009,6 +7025,7 @@ const Sheet = {
       <div class="sheet-band">
         <div class="sheet-band-title">Abilities</div>
         <div class="sheet-cols-3">
+          ${isVampire ? VampireSheet.sheetAbilitiesHTML(char) : `
           <div class="sheet-group">
             <div class="sheet-group-title">Talents</div>
             ${allTalents}
@@ -7020,11 +7037,11 @@ const Sheet = {
           <div class="sheet-group">
             <div class="sheet-group-title">Knowledges</div>
             ${allKnow}
-          </div>
+          </div>`}
         </div>
       </div>
 
-      ${char.character_type === 'sorcerer' ? SorcererUI.sheetNuminaBandHTML(char, ro, editLink) : char.character_type === 'mortal' ? `
+      ${char.character_type === 'sorcerer' ? SorcererUI.sheetNuminaBandHTML(char, ro, editLink) : isVampire ? VampireSheet.sheetDisciplinesHTML(char, editLink) : char.character_type === 'mortal' ? `
       <!-- Band 3 (Mortal): VIRTUES & HUMANITY -->
       <div class="sheet-band">
         <div class="sheet-band-title">Virtues &amp; Humanity</div>
@@ -7110,6 +7127,7 @@ const Sheet = {
         </div>
       </div>`}
 
+      ${isVampire ? VampireSheet.sheetAdvantagesHTML(char, { editLink }) : `
       <!-- Band 4: ADVANTAGES -->
       <div class="sheet-band">
         <div class="sheet-band-title">Advantages</div>
@@ -7154,13 +7172,15 @@ const Sheet = {
             </div>`}
           </div>
         </div>
-      </div>
+      </div>`}
 
-      ${(char.character_type === 'mortal' || char.character_type === 'sorcerer') ? '' : this.rotesSection(char)}
+      ${(char.character_type === 'mortal' || char.character_type === 'sorcerer' || isVampire) ? '' : this.rotesSection(char)}
 
       ${this.combatSection(char, ro)}
 
       ${this.gearSection(char, ro)}
+
+      ${isVampire ? VampireSheet.sheetStoryHTML(char, editLink) : ''}
 
       ${this.descriptionSection(char, ro)}
 
@@ -7327,7 +7347,7 @@ const Sheet = {
     };
 
     const addBtns = ro ? '' : `<button type="button" class="sheet-band-add sheet-gear-add" id="sheet-gear-add">＋ Add Item</button>
-      <button type="button" class="sheet-band-add sheet-gear-add" id="sheet-gear-add-wonder">＋ Add Wonder…</button>`;
+      ${VampireSheet.is(char) ? '' : '<button type="button" class="sheet-band-add sheet-gear-add" id="sheet-gear-add-wonder">＋ Add Wonder…</button>'}`;
 
     return `
       <div class="sheet-band sheet-gear-band${gear.length ? '' : ' sheet-optional sheet-band-collapsed'}">
@@ -7788,12 +7808,15 @@ const Sheet = {
       aggravated: 'Aggravated — heals 1 level per week, magical aid required (M20 p.406)',
     };
     const ro = !!this.sharedToken;
+    const vamp = VampireSheet.is(char);
+    if (vamp) Object.assign(healTip, { bashing: 'Bashing: heals with 1 blood point a level', lethal: 'Lethal: heals with 1 blood point a level', aggravated: 'Aggravated: 5 blood points and a night’s rest a level' });
+    const tip = (k, t) => vamp ? healTip[k] : t;
     return `<div class="sheet-section sheet-health-section">
       <div class="sheet-section-title">Health</div>
       ${ro ? '' : `<div class="health-dmg-selector">
-        <button class="dmg-type-btn active" data-dmg="bashing"    title="Bashing damage heals 1 level per 15 minutes (M20 p.406)">/ Bashing</button>
-        <button class="dmg-type-btn"        data-dmg="lethal"     title="Lethal damage heals 1 level per day (M20 p.406)">✕ Lethal</button>
-        <button class="dmg-type-btn"        data-dmg="aggravated" title="Aggravated damage heals 1 level per week, magical aid required (M20 p.406)">✳ Aggravated</button>
+        <button class="dmg-type-btn active" data-dmg="bashing"    title="${tip('bashing', 'Bashing damage heals 1 level per 15 minutes (M20 p.406)')}">/ Bashing</button>
+        <button class="dmg-type-btn"        data-dmg="lethal"     title="${tip('lethal', 'Lethal damage heals 1 level per day (M20 p.406)')}">✕ Lethal</button>
+        <button class="dmg-type-btn"        data-dmg="aggravated" title="${tip('aggravated', 'Aggravated damage heals 1 level per week, magical aid required (M20 p.406)')}">✳ Aggravated</button>
         <button class="dmg-type-btn heal-mode-btn" data-dmg="heal" title="Heal: click a filled box to remove one level of that damage type">♥ Heal</button>
       </div>`}
       <div class="health-track">
@@ -8609,6 +8632,13 @@ const Sheet = {
 
   editCharacter() {
     if (this.char) App.editCharacter(this.char.id);
+  },
+
+  // The Storyteller edits a player's sheet (or another's NPC) in their chronicle
+  async stEdit(chronicleId) {
+    const char = this.char; if (!char) return;
+    try { const r = await fetch(`/api/chronicles/${chronicleId}`); if (r.ok) char._chronicleRules = (await r.json()).rules || {}; } catch { /* the sheet still opens */ }
+    FreeEdit.open(char, { back: () => App.viewMemberCharacter(chronicleId, char.id) });
   },
 
   deleteCharacter() {
@@ -10247,10 +10277,6 @@ const Creator = {
       }
       this._markClean();
       App.currentCharId = char.id;
-      if (this._isVampire()) {
-        VampireCreator.afterFinalize(char);
-        return { ok: true };
-      }
       Sheet.sharedToken = null;
       Sheet.render(char);
       Sheet.renderToolbar('owner');
@@ -15599,8 +15625,11 @@ const FreeEdit = {
   char: null,       // deep-copy being edited
   _chronicleId: null,
 
-  // Entry point — pass already-fetched char object
-  open(char) {
+  // Entry point — pass already-fetched char object. opts.back: where leaving
+  // goes (the character's sheet, unless it was opened from a chronicle's view)
+  open(char, opts = {}) {
+    if (!VampireSheet.ready(char, () => this.open(char, opts))) return;
+    this._back = opts.back || (() => App.viewCharacter(char.id));
     this.char = JSON.parse(JSON.stringify(char));
     if (!this.char.specialties) this.char.specialties = {};
     if (this.char.character_type === 'sorcerer') SorcererUI.ensure(this.char);
@@ -15613,10 +15642,103 @@ const FreeEdit = {
       }
     }
     this._chronicleId = char.chronicle_id || null;
+    // Nobody has to approve it: it saves itself as you go, like the creator.
+    // A player's character in a chronicle is sent to the Storyteller instead.
+    this._direct = char.edit_direct ?? !char.chronicle_id;
+    clearTimeout(this._saveT); this._saving = null; this._state = ''; this._saveError = '';
     App.showPage('free-edit');
+    VampireSheet.skin($('#page-free-edit'), this.char);
     this._renderToolbar();
     this._render();
+    this._base = this._copy();    // what the server has
+    this._opened = this._copy();  // how it was when this page opened (Undo changes)
+    this._watch();
+    this._status();
   },
+
+  /* ── Saving as you go ──────────────────────────────────────────────────
+     Every click or keystroke may change the sheet (some through a dialog), so
+     a moment after each the sheet is compared with what was last saved, and
+     only the fields that differ are sent. */
+  SAVE_DELAY: 900,
+  _copy() { return JSON.parse(JSON.stringify(this.char)); },
+  _changed(from = this._base) {
+    if (!this.char || !from) return [];
+    return Object.keys(this.char).filter(k => k[0] !== '_' && k !== 'edit_direct' && JSON.stringify(this.char[k]) !== JSON.stringify(from[k]));
+  },
+  _watch() {
+    if (this._watching) return;
+    this._watching = true;
+    const check = () => setTimeout(() => {
+      if (!this._direct || !$('#page-free-edit')?.classList.contains('active')) return;
+      if (this._changed().length) { clearTimeout(this._saveT); this._saveT = setTimeout(() => this._autosave(), this.SAVE_DELAY); }
+      this._status();
+    }, 40);
+    for (const ev of ['input', 'change', 'click', 'keyup']) document.addEventListener(ev, check);
+    window.addEventListener('pagehide', () => { if (this._direct && this._changed().length) this._autosave({ keepalive: true }); });
+  },
+  // One save at a time; changes made while one is out go in the next
+  async _autosave({ keepalive = false } = {}) {
+    clearTimeout(this._saveT);
+    if (this._saving && !keepalive) await this._saving;
+    const char = this.char, keys = this._changed();
+    if (!this._direct || !char || !keys.length) return true;
+    if (!String(char.name || '').trim()) { this._state = 'name'; this._status(); return false; }
+    const sent = JSON.parse(JSON.stringify(Object.fromEntries(keys.map(k => [k, char[k]]))));
+    this._state = 'saving'; this._status();
+    const run = (async () => {
+      try {
+        const r = await fetch(`/api/characters/${char.id}/edit-request`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive,
+          body: JSON.stringify({ proposed: { name: char.name, ...sent } }),
+        });
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(data.error || 'the server refused it');
+        if (!data.applied) throw new Error('it needs your Storyteller’s approval: reopen this page to send it');
+        if (this.char === char) { Object.assign(this._base, sent); this._state = 'saved'; this._saveError = ''; }
+        return true;
+      } catch (e) {
+        if (this.char === char) { this._state = 'error'; this._saveError = e.message || 'the server can’t be reached'; }
+        return false;
+      }
+    })();
+    this._saving = run;
+    const ok = await run;
+    if (this._saving === run) this._saving = null;
+    if (this.char === char) this._status();
+    return ok;
+  },
+  // Save anything left; the promise is true when nothing is unsaved
+  async flush() {
+    clearTimeout(this._saveT);
+    if (!this.char || !this._direct) return true;
+    if (this._saving) await this._saving;
+    if (!this._changed().length) return true;
+    const ok = await this._autosave();
+    if (!ok && !$('#page-free-edit')?.classList.contains('active')) toast(`${this.char.name || 'The character'}: the last changes were not saved${this._saveError ? ` (${this._saveError})` : ''}.`, 'error');
+    return ok;
+  },
+  _status() {
+    const el = $('#fe-save-status'); if (!el) return;
+    const dirty = this._changed().length > 0;
+    let html = '<span aria-hidden="true">✓</span> Saved', cls = '';
+    if (dirty && !String(this.char.name || '').trim()) html = 'Saves once named';
+    else if (this._state === 'saving') html = 'Saving…';
+    else if (this._state === 'error' && dirty) { cls = ' cr-save-err'; html = `<button type="button" class="btn-ghost btn-sm cr-save-retry" title="${escHtml(this._saveError)}">Not saved · Retry</button>`; }
+    else if (dirty) html = 'Unsaved changes';
+    const undo = $('#fe-undo-btn'); if (undo) undo.disabled = !this._changed(this._opened).length;
+    if (el._html === html) return;
+    el._html = html; el.className = 'cr-save-status' + cls; el.innerHTML = html;
+    el.querySelector('.cr-save-retry')?.addEventListener('click', async () => { if (!await this._autosave()) toast(`Not saved: ${this._saveError}`, 'error'); });
+  },
+  // Back to how the sheet was when this page opened
+  _undoAll() {
+    for (const k of this._changed(this._opened)) this.char[k] = this._opened[k] === undefined ? '' : JSON.parse(JSON.stringify(this._opened[k]));
+    this._rerender();
+    this._autosave();
+    toast('Back to how it was when you opened it.');
+  },
+  _rerender() { const y = window.scrollY; this._render(); window.scrollTo(0, y); },
 
   // ── Helpers ────────────────────────────────────────────────────────────────
   _dots(val, max, field, subkey) {
@@ -15711,19 +15833,21 @@ const FreeEdit = {
   _renderToolbar() {
     const tb = $('#free-edit-toolbar');
     if (!tb) return;
-    const isChronicle = !!this._chronicleId;
-    const saveLabel = isChronicle ? '📨 Submit for Approval' : '✓ Save Changes';
+    const isChronicle = !this._direct;
+    const saveLabel = isChronicle ? '📨 Submit for Approval' : 'Done';
     tb.innerHTML = `
       <div class="fe-toolbar-left">
         <button class="btn-ghost" id="fe-back-btn">← Back to Sheet</button>
         <span class="fe-toolbar-title">${escHtml(this.char.name || 'Character')}</span>
       </div>
       <div class="fe-toolbar-right">
-        <button class="btn-ghost" id="fe-cancel-btn">Cancel</button>
+        ${isChronicle ? '<button class="btn-ghost" id="fe-cancel-btn">Cancel</button>' : `<span class="cr-save-status" id="fe-save-status" role="status"></span>
+        <button class="btn-ghost" id="fe-undo-btn" disabled title="Back to how the sheet was when you opened this page">Undo changes</button>`}
         <button class="btn-primary" id="fe-save-btn">${saveLabel}</button>
       </div>`;
-    $('#fe-back-btn').addEventListener('click', () => this._cancel());
-    $('#fe-cancel-btn').addEventListener('click', () => this._cancel());
+    $('#fe-back-btn').addEventListener('click', () => this._direct ? this._save() : this._cancel());
+    $('#fe-cancel-btn')?.addEventListener('click', () => this._cancel());
+    $('#fe-undo-btn')?.addEventListener('click', () => this._undoAll());
     $('#fe-save-btn').addEventListener('click', () => this._save());
   },
 
@@ -15736,6 +15860,7 @@ const FreeEdit = {
   _isFreeBuild() { return this.char?.build_mode === 'free'; },
 
   _xpMeterHTML() {
+    if (VampireSheet.is(this.char)) return this.char.vampire.mode === 'free' ? VampireSheet.meterHTML(this.char) : '';
     if (!this._isFreeBuild() || typeof BuildXP === 'undefined') return '';
     const r = BuildXP.compute(this.char, { freebies: this.char.build_freebies !== 0 });
     const fb = r.freebies;
@@ -15786,7 +15911,7 @@ const FreeEdit = {
     // drops the old listeners with the old markup.
     const el = old.cloneNode(false);
     old.replaceWith(el);
-    const isChronicle = !!this._chronicleId;
+    const isChronicle = !this._direct;   // changes wait for the Storyteller
 
     // Specialty suggestion lookup maps (id -> string[]).
     const attrSpecMap = {};
@@ -15901,6 +16026,7 @@ const FreeEdit = {
       ${chronMemberHTML}
     </div>
 
+    ${VampireSheet.is(c) ? VampireSheet.freeEditHTML(this) : `
     <!-- Identity -->
     <div class="fe-section">
       <div class="fe-section-title">Identity</div>
@@ -16088,7 +16214,7 @@ const FreeEdit = {
         <label>Notes</label>
         ${this._textarea('notes', c.notes, 3)}
       </div>
-    </div>
+    </div>`}
 
     ${isChronicle ? `
     <!-- Reason for changes -->
@@ -16100,12 +16226,13 @@ const FreeEdit = {
 
     <!-- Bottom actions -->
     <div class="fe-actions">
-      <button class="btn-ghost" id="fe-cancel-btn-bottom">Cancel</button>
+      ${isChronicle ? '<button class="btn-ghost" id="fe-cancel-btn-bottom">Cancel</button>' : ''}
       <button class="btn-primary" id="fe-save-btn-bottom">
-        ${isChronicle ? '📨 Submit for Storyteller Approval' : '✓ Save Changes'}
+        ${isChronicle ? '📨 Submit for Storyteller Approval' : 'Done'}
       </button>
     </div>`;
 
+    if (VampireSheet.is(c)) VampireSheet.attachFreeEdit(this, el);
     this._attachListeners();
     this._buildJumpNav();
   },
@@ -16174,6 +16301,17 @@ const FreeEdit = {
     const tbH = tbSticky ? Math.round(tb.getBoundingClientRect().height) : 0;
     page.style.setProperty('--fe-head-h', headH + 'px');
     page.style.setProperty('--fe-stick-top', (headH + tbH) + 'px');
+    // Below them, when it is a strip, the jump list; then Free Build's running price
+    page.style.setProperty('--fe-strip-h', this._stripHeight() + 'px');
+    const meter = $('#fb-xp-meter');
+    const sticky = meter && getComputedStyle(meter).position === 'sticky';
+    page.style.setProperty('--fe-meter-h', (sticky ? Math.round(meter.getBoundingClientRect().height) : 0) + 'px');
+  },
+  _stripHeight() {
+    const nav = $('#fe-jump');
+    if (!nav || getComputedStyle(nav).position !== 'sticky') return 0;
+    const r = nav.getBoundingClientRect();
+    return r.width > r.height * 3 ? Math.round(r.height) : 0;
   },
 
   _setJumpActive(id) {
@@ -16200,10 +16338,9 @@ const FreeEdit = {
     if (this._jumpLock && Date.now() < this._jumpLock) return;
     const secs = [...document.querySelectorAll('#free-edit-content > .fe-section')];
     if (!secs.length) return;
-    const nav = $('#fe-jump');
-    const stripH = nav && getComputedStyle(nav).position === 'sticky' && nav.getBoundingClientRect().width > nav.getBoundingClientRect().height * 3
-      ? nav.getBoundingClientRect().height : 0;
-    const line = (parseInt(getComputedStyle($('#page-free-edit')).getPropertyValue('--fe-stick-top'), 10) || 0) + stripH + 24;
+    this._layoutSticky();   // the price grows and shrinks as the sheet does
+    const px = k => parseInt($('#page-free-edit').style.getPropertyValue(k), 10) || 0;
+    const line = px('--fe-stick-top') + px('--fe-strip-h') + px('--fe-meter-h') + 36;
     let cur = secs[0].id;
     for (const s of secs) { if (s.getBoundingClientRect().top <= line) cur = s.id; else break; }
     // At the very bottom the last short sections can never reach the line
@@ -16634,22 +16771,34 @@ const FreeEdit = {
   },
 
   // ── Navigation ─────────────────────────────────────────────────────────────
-  _cancel() {
-    App.viewCharacter(App.currentCharId);
-  },
+  _cancel() { this._back(); },
 
   // ── Save / Submit ──────────────────────────────────────────────────────────
   async _save() {
+    if (this._direct) {   // it has been saving itself: make sure of the last change, then leave
+      if (await this.flush()) this._back();
+      else toast(this._state === 'name' ? 'Give them a name first.' : `Not saved: ${this._saveError}`, 'error');
+      return;
+    }
     const saveBtn  = $('#fe-save-btn');
     const saveBtn2 = $('#fe-save-btn-bottom');
     [saveBtn, saveBtn2].forEach(b => { if (b) b.disabled = true; });
 
+    // Only what changed is sent, so approving it later doesn't undo anything
+    // that happened on the sheet meanwhile
+    const keys = this._changed();
+    if (!keys.length) {
+      toast('Nothing has changed yet.', 'error');
+      [saveBtn, saveBtn2].forEach(b => { if (b) b.disabled = false; });
+      return;
+    }
+    const proposed = { name: this.char.name, ...Object.fromEntries(keys.map(k => [k, this.char[k]])) };
     const reason = ($('#fe-reason')?.value || '').trim();
     try {
       const res = await fetch(`/api/characters/${this.char.id}/edit-request`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ proposed: this.char, reason }),
+        body: JSON.stringify({ proposed, reason }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Save failed');
@@ -16659,7 +16808,7 @@ const FreeEdit = {
       } else {
         toast('Changes submitted — awaiting Storyteller approval.');
       }
-      App.viewCharacter(App.currentCharId);
+      this._back();
     } catch (err) {
       toast(err.message || 'Save failed', 'error');
       [saveBtn, saveBtn2].forEach(b => { if (b) b.disabled = false; });
@@ -16792,6 +16941,7 @@ const Obsidian = {
 
   // ── Character markdown ───────────────────────────────────────────────────
   _charMd(char, shareUrl) {
+    if (VampireSheet.is(char)) return VampireSheet.markdown(char, shareUrl, { dots: (v, max = 5) => this._dots(v, max), cell: t => this._cell(t) });
     const d   = (v, max = 5) => this._dots(v, max);
     const e   = (s) => this._cell(s);
     const aff = char.affiliation || '';
@@ -17390,7 +17540,9 @@ const Advancement = {
   char: null,
 
   show(char) {
+    if (!VampireSheet.ready(char, () => this.show(char))) return;
     this.char = JSON.parse(JSON.stringify(char)); // deep copy
+    VampireSheet.skin($('#page-advancement'), char);
     if (this._bgFor !== char.id) { this._bgShown = new Set(); this._bgFor = char.id; }
     App.showPage('advancement');
     this._render();
@@ -17406,6 +17558,8 @@ const Advancement = {
     });
   },
 
+  // The spender answers to nobody: on their own, or a Storyteller with their NPC
+  _ownsXp() { return !this.char.chronicle_id || (!!this.char.is_npc && !!this.char.edit_direct); },
   _xpEarned()    { return this.char.xp_earned || 0; },
   _xpSpent()     {
     const log = Array.isArray(this.char.xp_log) ? this.char.xp_log : [];
@@ -17456,7 +17610,7 @@ const Advancement = {
             ${this._logEntriesHTML(char)}
           </div>
           <div class="adv-panel-footer">
-            ${char.chronicle_id
+            ${!this._ownsXp()
               ? `<button class="btn-primary adv-finalize-btn" id="btn-submit-xp"
                    ${this._hasUnsubmittedSpends() ? '' : 'disabled'}>Submit to Storyteller</button>`
               : `<button class="btn-primary adv-finalize-btn" id="btn-finalize-xp"
@@ -17476,11 +17630,12 @@ const Advancement = {
               <span class="adv-xp-num${remaining < 0 ? ' adv-xp-negative' : ''}">${remaining}</span>
               <span class="adv-xp-label">XP Remaining</span>
             </div>
-            ${char.chronicle_id
+            ${!this._ownsXp()
               ? `<span class="adv-chronicle-xp-note">XP awarded by Storyteller</span>`
               : `<button class="btn-primary" id="btn-award-xp">+ Award XP</button>`}
           </div>
 
+          ${VampireSheet.is(char) ? VampireSheet.advSectionsHTML(this, char, remaining) : `
           ${this._attrSection(char, remaining)}
           ${this._abilSection(char, remaining)}
 
@@ -17492,7 +17647,7 @@ const Advancement = {
 
           ${char.character_type === 'sorcerer' ? SorcererUI.advNuminaSection(this, char, remaining) : this._sphereSection(char, remaining)}
           ${PrismUI.advSection(this, char, remaining)}
-          ${this._otherSection(char, remaining)}
+          ${this._otherSection(char, remaining)}`}
         </div>
 
       </div>`;
@@ -17558,8 +17713,8 @@ const Advancement = {
   },
 
   // ── Row builder ─────────────────────────────────────────────────────────────
-  _advRow(traitGroup, traitCol, traitKey, traitLabel, currentVal, maxVal, xpRemaining, isAffinitySphere = false, blockReason = '') {
-    const cost    = xpCost(traitGroup, currentVal, isAffinitySphere);
+  _advRow(traitGroup, traitCol, traitKey, traitLabel, currentVal, maxVal, xpRemaining, isAffinitySphere = false, blockReason = '', opts = {}) {
+    const cost    = 'cost' in opts ? opts.cost : xpCost(traitGroup, currentVal, isAffinitySphere);
     const atMax   = currentVal >= maxVal;
     const canAfford = !atMax && cost != null && xpRemaining >= cost && !blockReason;
 
@@ -17577,7 +17732,7 @@ const Advancement = {
     const btn = (atMax || cost == null) ? '' :
       `<button class="btn-ghost btn-sm adv-raise-btn"
         data-group="${traitGroup}" data-col="${traitCol || ''}"
-        data-key="${escHtml(traitKey)}" data-label="${escHtml(traitLabel.replace(/<[^>]+>/g,''))}"
+        data-key="${escHtml(traitKey)}" data-label="${escHtml(opts.plain || traitLabel.replace(/<[^>]+>/g,''))}"
         data-from="${currentVal}" data-to="${currentVal + 1}" data-cost="${cost}"
         ${canAfford ? '' : 'disabled'}>Raise</button>`;
 
@@ -17757,8 +17912,11 @@ const Advancement = {
       });
     });
 
-    if (this.char.character_type === 'sorcerer') SorcererUI.attachAdvancement(this);
-    PrismUI.attachAdvancement(this);
+    if (VampireSheet.is(this.char)) VampireSheet.attachAdvancement(this);
+    else {
+      if (this.char.character_type === 'sorcerer') SorcererUI.attachAdvancement(this);
+      PrismUI.attachAdvancement(this);
+    }
     this._attachRaiseBtns();
   },
 
@@ -17841,7 +17999,7 @@ const Advancement = {
       }
       const data = await r.json();
       this.char.xp_log = data.xp_log;
-      this._applyTraitUpdate(group, col || null, key, toVal, dataset);
+      if (data.vampire) this.char.vampire = data.vampire; else this._applyTraitUpdate(group, col || null, key, toVal, dataset);
       toast(group === 'tenet' ? `${label.replace(/<[^>]+>/g,'')} (${cost ? `−${cost} XP` : 'free'}).` : `${label.replace(/<[^>]+>/g,'')} raised to ${toVal} (−${cost} XP).`);
       this._render();
     } catch { toast('Failed to spend XP.', 'error'); }
@@ -17856,6 +18014,7 @@ const Advancement = {
       }
       // Re-fetch fresh character so trait values are accurate after revert
       const char = await fetch(`/api/characters/${this.char.id}`).then(r => r.json());
+      VampireSheet.ready(char, () => {});
       this.char = char;
       toast('XP expenditure undone.');
       this._render();

@@ -51,7 +51,6 @@ const Router = {
       case 'encyclopedia': return '/encyclopedia';
       case 'npcs':       return '/npcs';
       case 'npc':        return id ? `/npc/${id}` : '/npcs';
-      case 'vampire':    return id ? `/c/${id}` : '/npcs';
       default:           return null;   // 'chronicle' views name themselves via set()
     }
   },

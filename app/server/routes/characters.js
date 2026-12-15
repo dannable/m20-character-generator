@@ -10,7 +10,8 @@ const { normalizeCharacterSorcerer } = Sorc;
 const { normalizeCharacterNephandi } = require('../nephandi');
 const { normalizeCharacterFreeBuild } = require('../freebuild');
 const { normalizeCharacterStatblock } = require('../statblock');
-const { normalizeCharacterVampire, admissionError: vampireAdmission } = require('../vampire');
+const Vamp = require('../vampire');
+const { normalizeCharacterVampire, admissionError: vampireAdmission } = Vamp;
 const chronRules = id => { try { return JSON.parse(db.prepare('SELECT rules FROM chronicles WHERE id = ?').get(id)?.rules || '{}') || {}; } catch { return {}; } };
 const Rules = require('../validate');
 const Kinds = require('../../public/js/kinds');
@@ -114,6 +115,16 @@ function isChronicleST(req, chronicleId) {
   return !!chron && ST.isST(chron, req.session.userId);
 }
 
+// Who may write to a character's sheet without the Storyteller's approval: its
+// owner while it is in no chronicle (or still a draft), the chronicle's
+// Storytellers, a world's approvers on its NPC sheets, and admins.
+function writesDirectly(req, row) {
+  return req.session.role === 'admin' || !row.chronicle_id || !!row.is_draft || isChronicleST(req, row.chronicle_id)
+    || (!!row.is_npc && ST.mayNpc(row, req.session.userId));
+}
+// Who may spend, undo and award an NPC's experience besides its owner
+const mayRun = (req, row) => req.session.role === 'admin' || row.user_id === req.session.userId || (!!row.is_npc && ST.mayNpc(row, req.session.userId));
+
 // Canonical string form of a column value so stored and proposed values can be
 // compared regardless of JSON key order or number/string typing.
 function stableStringify(v) {
@@ -201,6 +212,7 @@ function computeDiff(originalRow, proposed) {
       if (before !== after) diff.push({ field:`tenets.${cat.id}`, label:`Tenet: ${cat.name}`, before, after, type:'text' });
     });
   }
+  if (orig.character_type === Vamp.TYPE) diff.push(...Vamp.describeChanges(orig.vampire, proposed.vampire));
   return diff;
 }
 
@@ -273,18 +285,14 @@ router.get('/recent/all', (req, res) => {
 router.get('/attention-summary', (req, res) => {
   try {
     const rows = db.prepare(
-      `SELECT id, name, xp_earned, xp_log, chronicle_id, character_type, vampire, is_draft FROM characters WHERE user_id = ?`
+      `SELECT id, name, xp_earned, xp_log, chronicle_id, character_type, is_draft FROM characters WHERE user_id = ?`
     ).all(req.session.userId);
 
     const summary = rows.map(row => {
       let log = [];
       try { log = JSON.parse(row.xp_log || '[]'); } catch {}
-      let xpSpent   = log.filter(e => e.type === 'spend').reduce((s, e) => s + (e.cost || 0), 0);
-      // A vampire's experience is spent on its sheet: what it has raised since creation
-      if (row.character_type === 'vampire') {
-        if (row.is_draft) return { id: row.id, xp_remaining: 0 };
-        try { xpSpent = require('../../public/js/vampire-rules.js').xpSince(JSON.parse(row.vampire || '{}')).total; } catch { xpSpent = 0; }
-      }
+      if (row.character_type === 'vampire' && row.is_draft) return { id: row.id, xp_remaining: 0 };
+      const xpSpent = log.filter(e => e.type === 'spend').reduce((s, e) => s + (e.cost || 0), 0);
       const hasPending = log.some(e => e.type === 'spend' && !!e.submitted && !e.finalized);
       return {
         id:                   row.id,
@@ -371,6 +379,7 @@ router.get('/:id', (req, res) => {
     } else {
       parsed.pending_edit = null;
     }
+    parsed.edit_direct = writesDirectly(req, row);
     res.json(parsed);
   } catch (err) { console.error(err); res.status(500).json({ error: 'Internal server error' }); }
 });
@@ -452,7 +461,7 @@ router.post('/', (req, res) => {
     const joinedWorld = joinChronicleId ? Worlds.onCharacterJoined(joinChronicleId, data.user_id || req.session.userId) : null;
     const placed = bgPlaceholders(result.lastInsertRowid);
     const created = db.prepare('SELECT * FROM characters WHERE id = ?').get(result.lastInsertRowid);
-    res.status(201).json({ ...parseCharacter(created), _violations: { errors: check.errors, warnings: check.warnings }, ...(joinedWorld ? { _joined_world: joinedWorld } : {}), ...(placed ? { _bg_placeholders: placed } : {}) });
+    res.status(201).json({ ...parseCharacter(created), edit_direct: writesDirectly(req, created), _violations: { errors: check.errors, warnings: check.warnings }, ...(joinedWorld ? { _joined_world: joinedWorld } : {}), ...(placed ? { _bg_placeholders: placed } : {}) });
   } catch (err) { console.error(err); res.status(500).json({ error: 'Internal server error' }); }
 });
 
@@ -485,7 +494,7 @@ router.put('/:id', (req, res) => {
     normalizeCharacterFocus(rest, existing);
     normalizeCharacterSorcerer(rest, existing);
     normalizeCharacterNephandi(rest, existing);
-    normalizeCharacterFreeBuild(rest);
+    normalizeCharacterFreeBuild(rest, existing);
     const privileged = isAdmin || (!!existing.chronicle_id && isChronicleST(req, existing.chronicle_id));
     const newType = rest.character_type !== undefined ? rest.character_type : existing.character_type;
     const sbError = normalizeCharacterStatblock(rest, existing) || normalizeCharacterVampire(rest, existing, { privileged })
@@ -515,13 +524,12 @@ router.put('/:id', (req, res) => {
 
     // Owners of unlinked characters, drafts still in the creation wizard, the
     // chronicle's Storyteller and admins write directly (whitelisted columns only).
-    const direct = isAdmin || !existing.chronicle_id || !!existing.is_draft || isChronicleST(req, existing.chronicle_id)
-      || (!!existing.is_npc && ST.mayNpc(existing, req.session.userId));  // a world's approvers on its NPC sheets
+    const direct = writesDirectly(req, existing);
     if (direct) {
       applyDirect(pickFields(data, WRITABLE_FIELDS));
       const placed = bgPlaceholders(existing.id);
       const updated = db.prepare('SELECT * FROM characters WHERE id = ?').get(existing.id);
-      return res.json({ ...parseCharacter(updated), _violations: violations, ...(res.locals.joinedWorld ? { _joined_world: res.locals.joinedWorld } : {}), ...(placed ? { _bg_placeholders: placed } : {}) });
+      return res.json({ ...parseCharacter(updated), edit_direct: writesDirectly(req, updated), _violations: violations, ...(res.locals.joinedWorld ? { _joined_world: res.locals.joinedWorld } : {}), ...(placed ? { _bg_placeholders: placed } : {}) });
     }
 
     // Finalized chronicle-linked character owned by a player: in-play sheet state
@@ -610,8 +618,8 @@ router.post('/:id/edit-request', (req, res) => {
   try {
     const existing = db.prepare('SELECT * FROM characters WHERE id = ?').get(req.params.id);
     if (!existing) return res.status(404).json({ error: 'Character not found' });
-    const isAdmin = req.session.role === 'admin';
-    if (!isAdmin && existing.user_id !== req.session.userId) return res.status(403).json({ error: 'Access denied' });
+    const direct = writesDirectly(req, existing);
+    if (existing.user_id !== req.session.userId && !isChronicleST(req, existing.chronicle_id) && !mayRun(req, existing)) return res.status(403).json({ error: 'Access denied' });
     if (existing.is_draft) return res.status(400).json({ error: 'Use the creator wizard to edit draft characters' });
 
     const { proposed, reason } = req.body;
@@ -619,16 +627,16 @@ router.post('/:id/edit-request', (req, res) => {
     normalizeCharacterFocus(proposed, existing);
     normalizeCharacterSorcerer(proposed, existing);
     normalizeCharacterNephandi(proposed, existing);
-    normalizeCharacterFreeBuild(proposed);
-    const sbError = normalizeCharacterStatblock(proposed, existing) || normalizeCharacterVampire(proposed, existing);
+    normalizeCharacterFreeBuild(proposed, existing);
+    const sbError = normalizeCharacterStatblock(proposed, existing) || normalizeCharacterVampire(proposed, existing, { privileged: direct });
     if (sbError) return res.status(400).json({ error: sbError });
     const mergedProposed = { ...parseCharacter(existing), ...proposed };
     const check = Rules.check(mergedProposed, existing.chronicle_id, { creation: false });
     const rejected = Rules.gate(req, check, { characterName: existing.name, isDraft: false, canOverride: req.session.role === 'admin' || isChronicleST(req, existing.chronicle_id) });
     if (rejected) return res.status(400).json(rejected);
 
-    if (!existing.chronicle_id) {
-      // No chronicle — apply directly
+    if (direct) {
+      // Nobody else to ask — apply directly
       const data = serializeCharacter(proposed);
       // Only update editable fields
       const allowed = Object.keys(data).filter(k => EDITABLE_FIELDS.has(k));
@@ -648,7 +656,7 @@ router.post('/:id/edit-request', (req, res) => {
       return res.status(409).json({ error: 'A pending edit already exists for this character. Wait for Storyteller review.' });
     }
 
-    const diff = computeDiff(existing, proposed);
+    const diff = computeDiff(existing, mergedProposed);   // only what changed need be sent
     const snapshot = JSON.stringify(serializeCharacter(proposed));
 
     const result = db.prepare(
@@ -687,7 +695,7 @@ router.post('/:id/xp/award', (req, res) => {
     const char = db.prepare('SELECT * FROM characters WHERE id = ?').get(req.params.id);
     if (!char) return res.status(404).json({ error: 'Character not found' });
     const isAdmin = req.session.role === 'admin';
-    if (!isAdmin && char.user_id !== req.session.userId) return res.status(403).json({ error: 'Access denied' });
+    if (!mayRun(req, char)) return res.status(403).json({ error: 'Access denied' });
 
     // Chronicle characters: only the chronicle's ST (or admin) may award XP
     if (char.chronicle_id && !isAdmin) {
@@ -717,7 +725,7 @@ router.post('/:id/xp/spend', (req, res) => {
     const char = db.prepare('SELECT * FROM characters WHERE id = ?').get(req.params.id);
     if (!char) return res.status(404).json({ error: 'Character not found' });
     const isAdmin = req.session.role === 'admin';
-    if (!isAdmin && char.user_id !== req.session.userId) return res.status(403).json({ error: 'Access denied' });
+    if (!mayRun(req, char)) return res.status(403).json({ error: 'Access denied' });
 
     const { trait_group, trait_col, trait_key, trait_label, from: fromVal, to: toVal, cost } = req.body;
     if (!trait_group || !trait_key || typeof cost !== 'number' || typeof fromVal !== 'number' || typeof toVal !== 'number') {
@@ -728,6 +736,8 @@ router.post('/:id/xp/spend', (req, res) => {
     // Adding a tenet to an empty category is free; every other spend costs at least 1 XP
     if (cost < 1 && !(trait_group === 'tenet' && cost === 0)) return res.status(400).json({ error: 'Invalid cost' });
     if (cost < 0) return res.status(400).json({ error: 'Invalid cost' });
+    const isVampSpend = trait_group === Vamp.XP_GROUP;
+    if (isVampSpend !== (char.character_type === Vamp.TYPE)) return res.status(400).json({ error: 'Invalid trait group' });
     const isSorcSpend = Sorc.XP_GROUPS.has(trait_group);
     if (isPrismSpend) {
       let prismRules = {};
@@ -739,13 +749,13 @@ router.post('/:id/xp/spend', (req, res) => {
       if (err) return res.status(400).json({ error: err });
     }
     if (isSorcSpend) { const err = Sorc.validateXpSpend(char, req.body); if (err) return res.status(400).json({ error: err }); }
-    if (!isSorcSpend && !isPrismSpend && trait_col && !JSON_TRAIT_COLS.has(trait_col)) return res.status(400).json({ error: 'Invalid trait column' });
+    if (!isSorcSpend && !isPrismSpend && !isVampSpend && trait_col && !JSON_TRAIT_COLS.has(trait_col)) return res.status(400).json({ error: 'Invalid trait column' });
     // Ability columns: the key must be a known ability, one of the character's custom abilities,
     // or a chronicle custom ability — never an arbitrary string.
-    if (trait_col && ABILITY_COLS.has(trait_col) && !isKnownAbilityKey(char, trait_col, trait_key)) {
+    if (!isVampSpend && trait_col && ABILITY_COLS.has(trait_col) && !isKnownAbilityKey(char, trait_col, trait_key)) {
       return res.status(400).json({ error: 'Unknown ability' });
     }
-    if (!isSorcSpend && !isPrismSpend && !trait_col && trait_group !== 'resonance' && !SCALAR_TRAIT_COLS.has(trait_key)) {
+    if (!isSorcSpend && !isPrismSpend && !isVampSpend && !trait_col && trait_group !== 'resonance' && !SCALAR_TRAIT_COLS.has(trait_key)) {
       return res.status(400).json({ error: 'Invalid trait key' });
     }
 
@@ -760,7 +770,14 @@ router.post('/:id/xp/spend', (req, res) => {
       trait_group, trait_key, from: fromVal, to: toVal,
       ...(trait_group === 'tenet' ? { tenet_from: String(req.body.tenet_from || ''), tenet_to: String(req.body.tenet || ''), preset_before: char.paradigm_preset || '' } : {}),
     } : null;
-    if (isPrismSpend) {
+    let vampire = null;
+    if (isVampSpend) {
+      // Its traits are one JSON: approving an edit sent before this raise would take the raise away
+      if (db.prepare(`SELECT 1 FROM pending_edits WHERE character_id = ? AND status = 'pending'`).get(char.id)) return res.status(409).json({ error: 'An edit is waiting for your Storyteller. Spend experience once it has been reviewed.' });
+      const r = Vamp.spend(char, req.body);
+      if (r.error) return res.status(400).json({ error: r.error });
+      Vamp.writeTraits(db, char.id, vampire = r.vampire);
+    } else if (isPrismSpend) {
       PrismXp.writeXpUpdates(db, char.id, PrismXp.applyXpSpend(char, prismEntry, 1));
     } else if (isSorcSpend) {
       const entry = { trait_group, trait_key, from: fromVal, to: toVal, ritual: req.body.ritual, value: req.body.value };
@@ -786,7 +803,7 @@ router.post('/:id/xp/spend', (req, res) => {
 
     // Append spend to log
     xpLog.push({
-      type: 'spend', trait_group, trait_col: trait_col || null,
+      type: 'spend', trait_group, trait_col: isVampSpend ? null : trait_col || null,
       trait_key, trait_label: (trait_label || trait_key).replace(/<[^>]+>/g, ''),
       from: fromVal, to: toVal, cost, date: new Date().toISOString(),
       ...(isSorcSpend && trait_group === 'ritual' ? { ritual: { id: String(req.body.ritual.id || ''), path: String(req.body.ritual.path), name: String(req.body.ritual.name || '').slice(0, 80), level: parseInt(req.body.ritual.level, 10) || 1, notes: String(req.body.ritual.notes || '').slice(0, 2000) } } : {}),
@@ -794,7 +811,7 @@ router.post('/:id/xp/spend', (req, res) => {
       ...(isPrismSpend && trait_group === 'tenet' ? { tenet_from: prismEntry.tenet_from, tenet_to: prismEntry.tenet_to, preset_before: prismEntry.preset_before } : {}),
     });
     db.prepare(`UPDATE characters SET xp_log = ? WHERE id = ?`).run(JSON.stringify(xpLog), char.id);
-    res.json({ ok: true, xp_log: xpLog });
+    res.json({ ok: true, xp_log: xpLog, ...(vampire ? { vampire } : {}) });
   } catch (err) { console.error(err); res.status(500).json({ error: 'Internal server error' }); }
 });
 
@@ -804,7 +821,7 @@ router.delete('/:id/xp/:logIndex', (req, res) => {
     const char = db.prepare('SELECT * FROM characters WHERE id = ?').get(req.params.id);
     if (!char) return res.status(404).json({ error: 'Character not found' });
     const isAdmin = req.session.role === 'admin';
-    if (!isAdmin && char.user_id !== req.session.userId) return res.status(403).json({ error: 'Access denied' });
+    if (!mayRun(req, char)) return res.status(403).json({ error: 'Access denied' });
 
     const logIndex = parseInt(req.params.logIndex);
     const xpLog = JSON.parse(char.xp_log || '[]');
@@ -818,7 +835,11 @@ router.delete('/:id/xp/:logIndex', (req, res) => {
 
     // Revert trait to the pre-spend value stored in the log entry
     const { trait_group, trait_col, trait_key, from: fromVal } = entry;
-    if (PrismXp.XP_GROUPS.has(trait_group)) {
+    if (trait_group === Vamp.XP_GROUP) {
+      const r = Vamp.unspend(char, entry);
+      if (r.error) return res.status(400).json({ error: r.error });
+      Vamp.writeTraits(db, char.id, r.vampire);
+    } else if (PrismXp.XP_GROUPS.has(trait_group)) {
       PrismXp.writeXpUpdates(db, char.id, PrismXp.applyXpSpend(char, entry, -1));
     } else if (Sorc.XP_GROUPS.has(trait_group)) {
       const up = Sorc.applyXpSpend(char, entry, -1);
@@ -853,7 +874,7 @@ router.post('/:id/xp/finalize', (req, res) => {
     const char = db.prepare('SELECT * FROM characters WHERE id = ?').get(req.params.id);
     if (!char) return res.status(404).json({ error: 'Character not found' });
     const isAdmin = req.session.role === 'admin';
-    if (!isAdmin && char.user_id !== req.session.userId) return res.status(403).json({ error: 'Access denied' });
+    if (!mayRun(req, char)) return res.status(403).json({ error: 'Access denied' });
 
     const xpLog = JSON.parse(char.xp_log || '[]');
     let count = 0;
@@ -871,7 +892,7 @@ router.post('/:id/xp/submit', (req, res) => {
     const char = db.prepare('SELECT * FROM characters WHERE id = ?').get(req.params.id);
     if (!char) return res.status(404).json({ error: 'Character not found' });
     const isAdmin = req.session.role === 'admin';
-    if (!isAdmin && char.user_id !== req.session.userId) return res.status(403).json({ error: 'Access denied' });
+    if (!mayRun(req, char)) return res.status(403).json({ error: 'Access denied' });
 
     const xpLog = JSON.parse(char.xp_log || '[]');
     let count = 0;
@@ -889,3 +910,4 @@ router.post('/:id/xp/submit', (req, res) => {
 });
 
 module.exports = router;
+module.exports.EDITABLE_FIELDS = EDITABLE_FIELDS;   // what a Storyteller's approval may write (chronicles.js)
