@@ -191,7 +191,8 @@ const PrismUI = {
     const cap = PRISM.areteCap(c.tenets);
     const areteNote = (c.arete || 1) > cap
       ? `<span class="prism-warn">Arete ${c.arete} exceeds your ${nTenets} tenet${nTenets === 1 ? '' : 's'}; add a tenet or lower Arete.</span>`
-      : `Arete may not exceed your tenet count until Arete 6 (currently ${nTenets} tenet${nTenets === 1 ? '' : 's'} → max Arete ${Math.min(cap, 5)}).`;
+      : cap >= 10 ? `With ${nTenets} tenets, nothing limits your Arete.`
+      : `Arete may not exceed your tenet count until you hold ${PRISM.COSTS.areteUncappedAtTenets} (currently ${nTenets} tenet${nTenets === 1 ? '' : 's'} → max Arete ${cap}).`;
 
     // Practices
     const ratings = c.practice_ratings;
@@ -222,7 +223,7 @@ const PrismUI = {
 
       <div class="form-group" style="margin-bottom:1.5rem">
         <label>Practices <span class="ref">PoF p. 31</span>
-          <span class="info-tip" data-tip="Practices are rated 0 to 5. One free dot per dot of Arete; extra dots cost 1 freebie each. Each dot needs 2 dots across the practice's Associated Abilities. Tenets make a practice Associated (−1 difficulty) or Limited (+1).">?</span>
+          <span class="info-tip" data-tip="Practices are rated 0 to 5. One free dot per dot of Arete, at creation and when Arete rises later; extra dots cost 1 freebie each. Each dot needs 2 dots across the practice's Associated Abilities. Tenets make a practice Associated (−1 difficulty) or Limited (+1). If your tenets disagree, the side with more of them wins; an even split is neutral.">?</span>
         </label>
         <div class="prism-budget${extra > 0 ? ' over' : ''}" id="prism-budget">
           <span><strong>${spent}</strong> dot${spent === 1 ? '' : 's'} placed</span>
@@ -254,6 +255,9 @@ const PrismUI = {
     const badge = assoc === 'associated' ? '<span class="prism-badge assoc">Associated −1</span>'
                 : assoc === 'limited'    ? '<span class="prism-badge limited">Limited +1</span>'
                 : '<span class="prism-badge neutral">Neutral</span>';
+    // Say why, when the tenets disagree
+    const n = PRISM.associationTally(c.tenets, id);
+    const split = n.for && n.against && !(fs && fs.id === specId) ? `<div class="attr-desc prism-split">${n.for} of your tenets ${n.for === 1 ? 'favours' : 'favour'} it and ${n.against} ${n.against === 1 ? 'limits' : 'limit'} it.</div>` : '';
     const have = PRISM.associatedAbilityDots(c, id);
     const need = r * PRISM.COSTS.abilityDotsPerPracticeDot;
     const abilNames = p.abilityIds.map(aid => ALL_ABILITY_DEFS.find(a => a.id === aid)?.name || aid).join(', ');
@@ -277,7 +281,9 @@ const PrismUI = {
               <span class="${short ? 'prism-warn' : 'prism-ok'}">Associated Abilities: ${have} / ${need} dots${short ? (reqHard ? ' — short' : ' — short (allowed by chronicle)') : ''}</span>
               <span class="prism-abil-list">${escHtml(abilNames)}</span>
             </div>
-            <div class="attr-desc prism-benefit"><strong>Benefit:</strong> ${escHtml(spec?.benefit || p.benefit)} <strong>Penalty:</strong> ${escHtml(p.penalty)}</div>
+            ${split}
+            <div class="attr-desc prism-benefit"><strong>Benefit:</strong> ${escHtml(p.benefit)} <strong>Penalty:</strong> ${escHtml(p.penalty)}</div>
+            ${spec?.benefit ? `<div class="attr-desc prism-benefit"><strong>${escHtml(spec.name)} also:</strong> ${escHtml(spec.benefit)}</div>` : ''}
             <div class="attr-desc prism-benefit"><strong>Common instruments:</strong> ${escHtml((p.instruments || []).join(', '))}</div>
             ${specs.length ? `<div class="prism-spec-row">
               <select class="prism-spec-select" data-practice="${id}">
@@ -430,6 +436,7 @@ Object.assign(PrismUI, {
     this.ensure(c);
     const hard = this._advHard(c);
     const need2 = PRISM.COSTS.abilityDotsPerPracticeDot;
+    const owed = Math.max(0, PRISM.freeDotsOwed(c.xp_log));   // raising Arete gives a Practice dot
     const ids = Object.keys(c.practice_ratings).filter(id => (c.practice_ratings[id] || 0) > 0 && PRISM.practiceById(id))
       .sort((a, b) => PRISM.practiceById(a).name.localeCompare(PRISM.practiceById(b).name));
     const rows = ids.map(id => {
@@ -438,14 +445,14 @@ Object.assign(PrismUI, {
       const have = PRISM.associatedAbilityDots(c, id);
       const block = (hard && cur < 5 && have < (cur + 1) * need2) ? `Needs ${(cur + 1) * need2} Associated Ability dots (have ${have})` : '';
       const label = spec ? `${escHtml(spec.name)} <span class="prism-base">(${escHtml(p.name)})</span>` : escHtml(p.name);
-      return adv._advRow('practice', 'practice_ratings', id, label, cur, 5, rem, false, block);
+      return adv._advRow('practice', 'practice_ratings', id, label, cur, 5, rem, false, block, owed ? { cost: 0 } : {});
     }).join('');
     const learnable = this.allowedPractices(c).filter(p => !(c.practice_ratings[p.id] > 0));
-    const newCost = PRISM.COSTS.practice.xpNew;
+    const newCost = owed ? 0 : PRISM.COSTS.practice.xpNew;
     const learn = learnable.length ? `
       <div class="adv-trait-row adv-learn-row">
         <select class="prism-adv-learn" ${rem < newCost ? 'disabled' : ''}>
-          <option value="">＋ Learn a new Practice… (${newCost} XP)</option>
+          <option value="">＋ Learn a new Practice… (${owed ? 'free' : `${newCost} XP`})</option>
           ${learnable.map(p => {
             const have = PRISM.associatedAbilityDots(c, p.id);
             const short = hard && have < need2;
@@ -478,10 +485,11 @@ Object.assign(PrismUI, {
 
     return `<div class="adv-section" id="adv-prism">
       <h3 class="adv-section-title">Practices <span class="adv-sec-tag">Prism of Focus</span></h3>
-      <p class="adv-info-note">A new Practice costs ${newCost} XP; raising one costs its current rating. Each dot needs ${need2} dots in its Associated Abilities${hard ? '' : ' (not enforced for this character)'}.</p>
+      ${owed ? `<p class="adv-info-note prism-free-dots"><strong>${owed} free Practice dot${owed === 1 ? '' : 's'}</strong> to place, from raising your Arete.</p>` : ''}
+      <p class="adv-info-note">A new Practice costs ${PRISM.COSTS.practice.xpNew} XP; raising one costs its current rating. Each dot of Arete you raise, up to five, gives a free Practice dot. Each dot needs ${need2} dots in its Associated Abilities${hard ? '' : ' (not enforced for this character)'}.</p>
       ${rows || '<p class="adv-info-note">No Practices yet.</p>'}${learn}
       <h3 class="adv-section-title" style="margin-top:1rem">Tenets</h3>
-      <p class="adv-info-note">Adding a tenet to an empty category is free. Replacing or removing a tenet costs XP equal to your current number of tenets (${count}). Tenets cap Arete at ${cap} until you hold ${PRISM.COSTS.areteCapByTenetsUntil}.</p>
+      <p class="adv-info-note">Adding a tenet to an empty category is free. Replacing or removing a tenet costs XP equal to your current number of tenets (${count}). ${cap >= 10 ? `With ${count} tenets, nothing limits your Arete.` : `They cap Arete at ${cap} until you hold ${PRISM.COSTS.areteUncappedAtTenets}.`}</p>
       ${tenetRows}
     </div>`;
   },
@@ -493,7 +501,7 @@ Object.assign(PrismUI, {
     if (learn) learn.addEventListener('change', () => {
       const id = learn.value; if (!id) return; learn.value = '';
       const p = PRISM.practiceById(id);
-      adv._spendXP({ group: 'practice', col: 'practice_ratings', key: id, label: p.name, from: '0', to: '1', cost: String(PRISM.COSTS.practice.xpNew) });
+      adv._spendXP({ group: 'practice', col: 'practice_ratings', key: id, label: p.name, from: '0', to: '1', cost: String(PRISM.freeDotsOwed(c.xp_log) > 0 ? 0 : PRISM.COSTS.practice.xpNew) });
     });
     root.querySelectorAll('.prism-adv-tenet-select').forEach(sel => sel.addEventListener('change', () => {
       const btn = root.querySelector(`.prism-adv-tenet-apply[data-cat="${sel.dataset.cat}"]`);

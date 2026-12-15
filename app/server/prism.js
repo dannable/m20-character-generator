@@ -163,11 +163,28 @@ function sanitizeChronicleRules(rules) {
 }
 
 // ── XP spends on Prism traits (Phase 6) ──────────────────────────────────────
-// trait_group 'practice' → practice_ratings[key] from→to (col 'practice_ratings'); new = 3 XP, raise = current rating
+// trait_group 'practice' → practice_ratings[key] from→to (col 'practice_ratings'); new = 3 XP, raise = current rating,
+//                          or 0 XP for the free dot that comes with a raised Arete
 // trait_group 'tenet'    → tenets[category] = body.tenet ('' removes); free when the category is empty,
 //                          otherwise the current number of tenets (replace or remove). from/to are 0/1 placeholders.
 const XP_GROUPS = new Set(['practice', 'tenet']);
 const REQUIRED_TENET_CATEGORIES = new Set(PRISM.TENET_CATEGORIES.filter(c => c.required).map(c => c.id));
+
+function xpLogOf(charRow) { try { return JSON.parse(charRow.xp_log || '[]'); } catch { return []; } }
+
+/** Raising Arete on a Prism character: the number of Tenets caps it. Returns an error string or null. */
+function validateAreteSpend(charRow, to) {
+  if (charRow.focus_mode !== 'prism') return null;
+  const cap = PRISM.areteCap(cleanTenets(charRow.tenets));
+  return to > cap ? `Arete ${to} needs more tenets (cap ${cap})` : null;
+}
+
+/** Undoing `entry` must not leave a free Practice dot that nothing paid for. Returns an error string or null. */
+function validateUndo(charRow, entry) {
+  if (charRow.focus_mode !== 'prism' || entry.trait_group !== 'arete' || entry.to > 5) return null;
+  const log = xpLogOf(charRow), at = log.findIndex(e => JSON.stringify(e) === JSON.stringify(entry));
+  return PRISM.freeDotsOwed(log.filter((_, i) => i !== at)) < 0 ? 'Undo the free Practice dot this Arete gave you first' : null;
+}
 
 function practiceXpCost(current) { return current === 0 ? PRISM.COSTS.practice.xpNew : current; }
 function tenetXpCost(tenets, category) {
@@ -193,7 +210,8 @@ function validateXpSpend(charRow, body, rules = {}, bypass = false) {
     if (to !== cur + 1) return 'Can only raise one dot at a time';
     if (to > 5) return 'Rating cannot exceed 5';
     if (cur === 0 && !bypass && Array.isArray(rules.allowedPractices) && !rules.allowedPractices.includes(trait_key)) return 'That Practice is not allowed in this chronicle';
-    if (cost !== practiceXpCost(cur)) return `Wrong cost (should be ${practiceXpCost(cur)})`;
+    if (cost === 0) { if (PRISM.freeDotsOwed(xpLogOf(charRow)) < 1) return 'No free Practice dot to place; each dot of Arete you raise gives one'; }
+    else if (cost !== practiceXpCost(cur)) return `Wrong cost (should be ${practiceXpCost(cur)})`;
     if (!bypass && rules.enforceAbilityRequirement !== false) {
       const have = { talents: asObj(charRow.talents), skills: asObj(charRow.skills), knowledges: asObj(charRow.knowledges) };
       if (PRISM.maxPracticeRating(have, trait_key) < to) return `Not enough Associated Abilities for ${PRISM.practiceById(trait_key).name} ${to} (needs ${to * PRISM.COSTS.abilityDotsPerPracticeDot} dots)`;
@@ -268,5 +286,5 @@ module.exports = {
   PRISM, FOCUS_MODES, CHRONICLE_FOCUS_MODES,
   cleanTenets, cleanPracticeRatings, cleanPracticeSpecialties,
   projectFocus, normalizeCharacterFocus, sanitizeChronicleRules,
-  XP_GROUPS, validateXpSpend, applyXpSpend, writeXpUpdates, practiceXpCost, tenetXpCost,
+  XP_GROUPS, validateXpSpend, validateAreteSpend, validateUndo, applyXpSpend, writeXpUpdates, practiceXpCost, tenetXpCost,
 };

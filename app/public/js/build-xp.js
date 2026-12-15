@@ -55,8 +55,8 @@
 
   /* ── Freebie costs (M20 p. 331) ───────────────────────────────────────────
      Only the traits freebies can actually buy appear here. A step with no
-     entry can only be paid for in XP, which is the honest answer for Resonance,
-     Numina and rated Practices — none of them are on the freebie table. */
+     entry can only be paid for in XP, which is the honest answer for Resonance
+     and Numina — neither is on the freebie table. */
   var FREEBIE = {
     attribute: 5,
     ability: 2, abilityNew: 3,
@@ -64,6 +64,7 @@
     sphere: 7,
     arete: 4,
     willpower: 1,
+    practice: 1,          // Prism of Focus p. 10
   };
   var FREEBIE_POINTS = 15;
   var FREEBIE_ARETE_DOTS = 3;     // freebies may raise Arete by at most three
@@ -135,7 +136,11 @@
     });
 
     var practices = dict(c.practice_ratings);
-    Object.keys(practices).forEach(function (k) { run('practice', 'practice_ratings', k, 0, num(practices[k]), false, null); });
+    var before = out.length;
+    Object.keys(practices).forEach(function (k) { run('practice', 'practice_ratings', k, 0, num(practices[k]), false, 'practice'); });
+    // Each dot of Arete up to five brings a Practice dot free; the dearest go first, so the figure is the least it could cost
+    var dear = out.splice(before).sort(function (a, b) { return b.xp - a.xp || b.from - a.from; });
+    out.push.apply(out, dear.slice(Math.min(5, Math.max(0, num(c.arete)))));
 
     return out;
   }

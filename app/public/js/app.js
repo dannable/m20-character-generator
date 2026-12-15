@@ -17654,7 +17654,7 @@ const Advancement = {
     const costLabel = atMax
       ? `<span class="adv-at-max">Max</span>`
       : cost == null ? ''
-      : `<span class="adv-cost${canAfford ? '' : ' adv-unaffordable'}">${cost} XP</span>`;
+      : `<span class="adv-cost${canAfford ? '' : ' adv-unaffordable'}">${cost === 0 ? 'Free' : `${cost} XP`}</span>`;
     const blockNote = (!atMax && blockReason) ? `<span class="adv-block-note">${escHtml(blockReason)}</span>` : '';
 
     const btn = (atMax || cost == null) ? '' :
@@ -17764,7 +17764,7 @@ const Advancement = {
 
   _otherSection(char, rem) {
     const noArete  = char.character_type === 'sorcerer' || char.character_type === 'mortal';
-    const areteMax = PrismUI.isPrism(char) ? Math.max(char.arete || 1, PRISM.areteCap(char.tenets)) : 10;   // Prism: tenet count caps Arete until 6 tenets
+    const areteMax = PrismUI.isPrism(char) ? Math.max(char.arete || 1, PRISM.areteCap(char.tenets)) : 10;   // Prism: tenet count caps Arete until 5 tenets
     const areteNote = (PrismUI.isPrism(char) && areteMax < 10 && (char.arete || 1) >= areteMax) ? `<p class="adv-info-note">Arete is capped at ${areteMax} by the number of tenets (${PrismUI.tenetCount(char)}); more tenets lift the cap.</p>` : '';
     const areteRow = noArete ? '' : this._advRow('arete', null, 'arete', 'Arete', char.arete || 1, areteMax, rem) + areteNote;
     const wpRow    = this._advRow('willpower', null, 'willpower', 'Willpower', char.willpower || 5, 10, rem);
@@ -17928,7 +17928,7 @@ const Advancement = {
       const data = await r.json();
       this.char.xp_log = data.xp_log;
       if (data.vampire) this.char.vampire = data.vampire; else this._applyTraitUpdate(group, col || null, key, toVal, dataset);
-      toast(group === 'tenet' ? `${label.replace(/<[^>]+>/g,'')} (${cost ? `−${cost} XP` : 'free'}).` : `${label.replace(/<[^>]+>/g,'')} raised to ${toVal} (−${cost} XP).`);
+      toast(group === 'tenet' ? `${label.replace(/<[^>]+>/g,'')} (${cost ? `−${cost} XP` : 'free'}).` : `${label.replace(/<[^>]+>/g,'')} raised to ${toVal} (${cost ? `−${cost} XP` : 'free'}).${group === 'arete' && PrismUI.isPrism(this.char) && toVal <= 5 ? ' You have a free Practice dot to place.' : ''}`);
       this._render();
     } catch { toast('Failed to spend XP.', 'error'); }
   },

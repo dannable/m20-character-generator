@@ -10007,6 +10007,7 @@ html[data-theme="light"] .creator-content.has-emblem .creator-emblem::before { o
 
 /* Prism Advancement */
 .adv-block-note { font-size: 0.75rem; color: var(--text-dim); font-style: italic; flex-basis: 100%; }
+.adv-dot-row:has(.adv-block-note) { flex-wrap: wrap; row-gap: 0.1rem; }   /* the note takes its own line, not the name's room */
 .prism-adv-tenet { row-gap: 0.35rem; }
 .prism-adv-tenet .adv-trait-name { flex: 0 0 7.5rem; }
 .prism-adv-tenet .adv-sec-tag { display: block; margin-left: 0; }
