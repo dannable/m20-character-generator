@@ -210,5 +210,111 @@
     return c ? { type: c.label, arete: s(c.arete), quintessence: s(c.holds), gnosis: s(c.gnosis) } : { arete: '', quintessence: '', gnosis: '' };
   }
 
-  return { STAT_KEYS, catalogue, SPHERES, SPHERE_NAMES, TYPES, ORDER, BANDS, ENERGY, LIMITS, sanitize, compute, warnings, lacks, sealing, spheresText, toStats, fromStats };
+  // ── Owned Wonders, as they are used in play (pp. 141–150) ──
+  // A character owns Wonders two ways: bought with the Background (char.wonders)
+  // or found, given or made (a char.gear item with a `wonder` mark). What changes
+  // in play is kept apart from both, in char.wonder_state[key]:
+  //   { q, p, uses, broken, notes, set: { type, arete, holds, uses } }
+  // `set` fills in what a book Wonder doesn't say. A design needs none.
+  const BATCH = 10, SITUATIONS = { coincidental: 'Coincidental', vulgar: 'Vulgar', witnessed: 'Vulgar, seen by Sleepers' };
+  const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+
+  function owned(char) {
+    const out = [], seen = {};
+    list(char && char.wonders).forEach((w, i) => {
+      if (!w || !w.name) return;
+      const n = seen[w.name] = (seen[w.name] || 0) + 1;
+      out.push({ key: `b:${w.name}${n > 1 ? `#${n}` : ''}`, from: 'background', index: i, name: w.name, entry: w, custom: w.custom || null });
+    });
+    list(char && char.gear).forEach((g, i) => { if (g && g.wonder && g.wonder.id) out.push({ key: `g:${g.wonder.id}`, from: 'gear', index: i, name: g.name || 'Wonder', entry: g, custom: g.wonder.custom || null }); });
+    return out;
+  }
+
+  // What it can do. `cat` is its catalogue entry (data/wonders.json, or a custom one).
+  const printed = v => typeof v === 'number' ? v : typeof v === 'string' && /^\d+$/.test(v.trim()) ? +v : null;
+  const printedText = v => v && typeof v === 'object' ? String(v.text != null ? v.text : `${v.min}–${v.max}`) : '';
+  const typeOf = label => { const l = String(label || '').toLowerCase(); return l === 'black book' ? 'grimoire' : ORDER.find(t => TYPES[t].label.toLowerCase() === l) || null; };
+  function traits(o, cat, state) {
+    const design = sanitize((o.custom && o.custom.design) || (!o.custom && cat && cat.design)), set = !design && state && state.set || {};
+    if (design) {
+      const c = compute(design), t = TYPES[c.type];
+      return { type: c.type, label: c.label, fixed: true, rolls: t.arete, pool: t.arete === 'gnosis' ? c.gnosis : c.arete || null, holds: c.holds, vessel: !!t.noEffects,
+        uses: t.batch ? BATCH : 0, rank: rank(c.effects) || c.dots, permanent: c.paradox, effects: design.effects, features: design.features, flaws: design.flaws, unsure: [] };
+    }
+    const c = cat || {}, type = set.type || typeOf(c.type), t = TYPES[type] || {}, unsure = [];
+    const pick = (k, label) => { if (set[k] != null) return set[k]; const n = printed(c[k === 'holds' ? 'quintessence' : k]); if (n == null) { const x = printedText(c[k === 'holds' ? 'quintessence' : k]); if (x) unsure.push(`${label} ${x}`); } return n; };
+    const arete = pick('arete', 'Arete'), gnosis = printed(c.gnosis);
+    const rolls = t.arete === 'gnosis' || (!type && gnosis) ? 'gnosis' : arete ? (t.arete === 'maker' ? 'maker' : 'own') : t.arete || null;
+    let holds = pick('holds', 'Quintessence');
+    if (set.arete != null) unsure.length = 0;   // five a point, once its Arete is settled
+    if (t.batch || rolls === 'gnosis') holds = holds || 0;
+    const cost = printed(c.background_cost), dots = cost ? Math.max(1, Math.min(5, Math.ceil(cost / 3))) : 1;
+    if (holds == null) holds = t.noEffects ? 5 * dots : rolls === 'own' && arete ? 5 * arete : 0;
+    return { type, label: type ? TYPES[type].label : c.type && c.type !== 'Unknown' ? c.type : 'Wonder', fixed: false, rolls, pool: rolls === 'gnosis' ? set.arete || gnosis : arete, holds, vessel: !!t.noEffects,
+      uses: set.uses != null ? set.uses : t.batch ? BATCH : 0, rank: dots, permanent: 0, effects: [], features: [], flaws: [], unsure };
+  }
+
+  // A new Wonder is full, clean and whole
+  function stateOf(t, raw) {
+    const s = raw && typeof raw === 'object' ? raw : {}, p = int(s.p, 0, t.holds, 0);
+    return { q: int(s.q, 0, t.vessel ? t.holds - p : t.holds, t.holds), p, uses: int(s.uses, 0, t.uses, t.uses), broken: !!s.broken, notes: typeof s.notes === 'string' ? s.notes : '', set: s.set && typeof s.set === 'object' ? s.set : {} };
+  }
+  const soaks = t => t.holds > 0 && !t.vessel && !t.uses;   // can take Paradox for its user
+
+  // Paradox from an Effect: none or one on a success, more on a botch
+  function paradoxOf(situation, outcome, sphereRank) {
+    if (outcome === 'botch') return { coincidental: sphereRank, vulgar: 1 + sphereRank, witnessed: 2 + 2 * sphereRank }[situation] || 0;
+    return outcome === 'success' && situation !== 'coincidental' ? 1 : 0;
+  }
+
+  // Why it can't be used now, or ''
+  function unusable(t, s, char) {
+    if (s.broken) return 'It is destroyed.';
+    if (t.uses && !s.uses) return 'None are left.';
+    if (t.rolls === 'user' && (!char || !isAwakened(char))) return 'Only an Awakened user can make it work.';
+    if (t.vessel || t.rolls === 'none') return '';
+    if (!t.rolls) return 'Nothing is known of what it rolls.';
+    return (t.rolls === 'user' ? char.arete : t.pool) ? '' : t.rolls === 'gnosis' ? 'Set its Gnosis first.' : 'Set its Arete first.';
+  }
+  const isAwakened = c => !c.character_type || c.character_type === 'awakened';
+
+  // After a roll. Returns the Wonder's new state, its user's wheel, and what happened.
+  function afterUse(t, state, char, { situation = 'coincidental', outcome, rank: r = 1, by = 'wonder', spend = 0 }) {
+    const s = { ...state }, mage = isAwakened(char), says = [];
+    let q = Number(char.quintessence) || 0, p = Number(char.paradox) || 0;
+    if (t.uses) { s.uses -= 1; says.push(s.uses ? `${s.uses} left.` : 'That was the last one.'); }
+    if (spend) { s.q -= spend; says.push(`It spent ${spend} Quintessence.`); }
+    const gain = paradoxOf(situation, outcome, r);
+    if (gain && soaks(t) && (by === 'wonder' || !mage)) {
+      s.p += gain;
+      if (s.p > t.holds) { s.p = t.holds; s.broken = true; says.push(`It took ${gain} Paradox, more than it can hold, and is destroyed.`); }
+      else says.push(`It took ${gain} Paradox.`);
+    } else if (gain && mage) { p = Math.min(20, p + gain); q = Math.min(q, 20 - p); says.push(`You took ${gain} Paradox.`); }
+    else if (gain) says.push(`It made ${gain} Paradox, which is its user’s problem.`);
+    return { state: s, quintessence: q, paradox: p, gain, says };
+  }
+
+  // Fit to store, whatever a browser sends
+  function cleanStates(raw) {
+    const out = {};
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+    for (const [k, v] of Object.entries(raw).slice(0, 80)) {
+      if (!/^[bg]:/.test(k) || k.length > 220 || !v || typeof v !== 'object') continue;
+      const s = {};
+      for (const f of ['q', 'p', 'uses']) if (v[f] != null) { const n = int(v[f], 0, 999, null); if (n != null) s[f] = n; }
+      if (v.broken) s.broken = true;
+      if (typeof v.notes === 'string' && v.notes.trim()) s.notes = v.notes.slice(0, 1000);
+      if (v.set && typeof v.set === 'object') {
+        const set = {};
+        if (typeof v.set.type === 'string' && has(TYPES, v.set.type)) set.type = v.set.type;
+        for (const [f, hi] of [['arete', 10], ['holds', 200], ['uses', 100]]) if (v.set[f] != null && v.set[f] !== '') { const n = int(v.set[f], 0, hi, null); if (n != null) set[f] = n; }
+        if (Object.keys(set).length) s.set = set;
+      }
+      out[k] = s;
+    }
+    return out;
+  }
+
+  return { SITUATIONS, owned, traits, stateOf, soaks, paradoxOf, unusable, isAwakened, afterUse, cleanStates,
+    STAT_KEYS, catalogue, SPHERES, SPHERE_NAMES, TYPES, ORDER, BANDS, ENERGY, LIMITS, sanitize, compute, warnings, lacks, sealing, spheresText, toStats, fromStats };
 });

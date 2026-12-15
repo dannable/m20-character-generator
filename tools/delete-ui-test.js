@@ -136,7 +136,7 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
     ok(await btnOff() && await p.evaluate(() => document.activeElement?.id) === 'modal-delete-name-input', 'setting page: the button starts off, and the name box has focus');
     await p.keyboard.type('Toron', { delay: 20 });
     ok(await btnOff() && /not a match/i.test(await p.textContent('#modal-delete-name-state')), 'part of the name: still off, and it says so');
-    await p.fill('#modal-delete-name-input', ''); await p.keyboard.type('  toronto ', { delay: 20 });
+    await p.fill('#modal-delete-name-input', ''); await p.keyboard.type('  toronto ', { delay: 20 }); await p.waitForTimeout(150);   // it is checked just after each key
     ok(!(await btnOff()) && /matches/i.test(await p.textContent('#modal-delete-name-state')), 'the name in lower case, with stray spaces, turns the button on');
     await p.keyboard.press('Enter'); await p.waitForTimeout(900);
     ok((await p.api('GET', `/api/living-settings/${city.id}`)).s === 404 && new URL(p.url()).pathname === '/', 'Enter deletes it and goes back to the main page');

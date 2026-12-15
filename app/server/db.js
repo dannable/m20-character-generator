@@ -1706,6 +1706,8 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_character_links_char ON character_links(character_id, setting_id);
 `);
 
+// What changes in play about a character's Wonders (js/wonder-rules.js)
+try { db.exec(`ALTER TABLE characters ADD COLUMN wonder_state TEXT DEFAULT '{}'`); } catch {}
 // A Wonder made with the designer keeps its design (server/wonders.js)
 for (const t of ['custom_wonders', 'chronicle_custom_wonders']) { try { db.exec(`ALTER TABLE ${t} ADD COLUMN design TEXT`); } catch {} }
 

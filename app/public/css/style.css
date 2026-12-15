@@ -7967,6 +7967,7 @@ details[open] .chron-rules-summary::before { transform: rotate(90deg); }
 }
 .wonder-results-list { display: flex; flex-direction: column; }
 .wonder-result-item {
+  width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: left;
   display: flex; align-items: center; justify-content: space-between;
   gap: 0.5rem;
   padding: 0.35rem 0.7rem;
@@ -13444,4 +13445,53 @@ html[data-theme="light"] .vampire-skin {
 @container (min-width: 720px) {
   .wd-body:not(.is-simple) { grid-template-columns: minmax(0, 1fr) 19rem; align-items: start; }
   .wd-side { position: sticky; top: calc(var(--nav-h) + 1rem); }
+}
+
+/* ── Wonders on the sheet (js/wonders-ui.js) ─────────────────── */
+.wcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: .75rem; padding: .7rem .8rem; align-items: start; }
+.wcard { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; min-width: 0; padding: .75rem .85rem; background: var(--bg-deep); border: 1px solid var(--border-dim); border-radius: var(--radius-sm); font-family: var(--font-ui); font-size: .92rem; line-height: 1.45; color: var(--text-mid); }
+.wcard p, .wcard ul { margin: 0; }
+.wcard-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .6rem; }
+.wcard-head h4 { margin: 0; font: 600 1.08rem/1.3 var(--font-label); letter-spacing: 0; text-transform: none; color: var(--gold-mid); overflow-wrap: anywhere; }
+.wcard-badge { padding: .05rem .5rem; border-radius: 99px; background: var(--danger-bg); color: var(--text-bright); font-size: .8rem; }
+.wcard.is-broken > :not(.wcard-head, .wcard-acts, .wcard-form, .wcard-result) { opacity: .65; }
+.wcard.is-broken h4 { text-decoration: line-through; }
+.wcard-meta, .wcard-line, .wcard-hint { color: var(--text-dim); }
+.wcard-form .wcard-by label, .wcard-form .wcard-check { font-weight: 400; letter-spacing: 0; }
+.wcard-effects { padding-left: 1.1rem; color: var(--text-bright); }
+.wcard-effects em { font-style: normal; color: var(--text-dim); }
+.wcard-notes { padding-left: .6rem; border-left: 2px solid var(--border-bright); overflow-wrap: anywhere; }
+.wcard-tracks { display: grid; gap: .5rem; padding: .2rem 0; }
+.wtrack { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .25rem .6rem; }
+.wtrack-num { display: inline-flex; align-items: center; gap: .5rem; font-variant-numeric: tabular-nums; }
+.wtrack-num > span { min-width: 4.6rem; text-align: center; }
+.wtrack-num strong { font-size: 1.1rem; color: var(--text-bright); }
+.wtrack-btn { width: 32px; height: 32px; border: 1px solid var(--border-bright); border-radius: var(--radius-sm); background: var(--bg-raised); color: var(--text-bright); font-size: 1.05rem; line-height: 1; cursor: pointer; }
+.wtrack-btn:hover:not(:disabled) { border-color: var(--gold-mid); color: var(--gold-bright); }
+.wtrack-btn:disabled { opacity: .4; cursor: default; }
+.wtrack-bar { grid-column: 1 / -1; height: 5px; border-radius: 3px; background: var(--bg-raised); overflow: hidden; }
+.wtrack-bar i { display: block; height: 100%; background: var(--gold-mid); transition: width .2s ease-out; }
+.wtrack-p .wtrack-bar i { background: var(--crimson); }
+.wcard-text summary { cursor: pointer; color: var(--text-dim); padding: .2rem 0; }
+.wcard-text p { max-height: 16rem; overflow-y: auto; padding: .3rem 0; overflow-wrap: anywhere; }
+.wcard-acts { display: flex; flex-wrap: wrap; gap: .45rem; }
+.wcard-acts button { min-height: 36px; }
+.wcard-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: .7rem; margin-top: .2rem; padding-top: .7rem; border-top: 1px solid var(--border-dim); }
+.wcard-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: .6rem; align-items: end; }
+.wcard-fields label, .wcard-form > label:not(.wcard-check) { display: grid; gap: .25rem; min-width: 0; color: var(--text-mid); font-size: .88rem; }
+.wcard-form .form-input, .wcard-form .form-select { width: 100%; min-width: 0; min-height: 40px; }
+.wcard-by { margin: 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; gap: .2rem 1.2rem; }
+.wcard-by legend { padding: 0; font-size: .88rem; }
+.wcard-by label, .wcard-check { display: inline-flex; align-items: center; gap: .5rem; min-height: 36px; cursor: pointer; }
+.wcard-error { color: var(--danger); }
+.wcard-result:empty { display: none; }
+.wcard-result { padding: .55rem .65rem; border-radius: var(--radius-sm); background: var(--bg-raised); color: var(--text-bright); }
+.sheet-gear-wonder { justify-self: start; align-self: flex-start; background: none; border: 0; padding: .35rem 0; color: var(--gold-mid); font: .85rem var(--font-ui); text-align: left; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+@media (pointer: coarse) { .wtrack-btn { width: 44px; height: 44px; } .wcard-acts button, .wcard-by label, .wcard-check, .sheet-gear-wonder { min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .wtrack-bar i { transition: none; } }
+@media print {
+  #page-sheet .wcards { padding: .4rem 0; }
+  #page-sheet .wcard { background: #fff; border-color: #999; color: #000; break-inside: avoid; }
+  #page-sheet .wcard * { color: #000 !important; }
+  #page-sheet .wcard-form, #page-sheet .wcard-result, #page-sheet .wcard-text, #page-sheet .wtrack-bar { display: none !important; }
 }

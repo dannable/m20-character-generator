@@ -80,7 +80,7 @@ In the core's short version, the crafter makes extended rolls by the invention r
 
 **0. Custom Wonders save.** Done with this plan: the server had no route for them.
 
-**1. The Wonder designer.** Useful on its own, with no crafting.
+**1. The Wonder designer.** Done (#139). Useful on its own, with no crafting.
 - A shared rules module, `wonder-rules.js`: types, Spheres, costs, limits, successes, difficulty.
 - One form wherever Wonders are made (Grimoire, chronicle, world encyclopedia): type, dots, Effects with
   their Spheres, Arete, Quintessence, features and flaws.
@@ -88,7 +88,7 @@ In the core's short version, the crafter makes extended rolls by the invention r
 - Warnings never block saving. Existing custom Wonders keep working.
 - Encyclopedia entries for each type and for the crafting rules.
 
-**2. Wonders on the sheet.**
+**2. Wonders on the sheet.** Done. Found and given Wonders are kept in `gear` with a `wonder` mark, and play state in `wonder_state`.
 - Each owned Wonder gets a card: Arete, Effects, a Quintessence and Paradox track, uses left for Charms.
 - Roll its Arete from the card; choose whether the Wonder or the mage takes the Paradox.
 - Recharge it. A Wonder past its Paradox limit is marked destroyed.

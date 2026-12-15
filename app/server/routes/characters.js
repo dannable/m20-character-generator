@@ -15,6 +15,7 @@ const { normalizeCharacterVampire, admissionError: vampireAdmission } = Vamp;
 const chronRules = id => { try { return JSON.parse(db.prepare('SELECT rules FROM chronicles WHERE id = ?').get(id)?.rules || '{}') || {}; } catch { return {}; } };
 const Rules = require('../validate');
 const Kinds = require('../../public/js/kinds');
+const Wonders = require('../wonders');
 // Only the kinds the site knows how to build (a typo'd or future type would
 // otherwise be stored, then read back as a mage everywhere)
 const badType = t => t !== undefined && t !== null && t !== '' && !Kinds.isType(t);
@@ -22,7 +23,7 @@ const badType = t => t !== undefined && t !== null && t !== '' && !Kinds.isType(
 const JSON_FIELDS = ['talents','skills','knowledges','backgrounds','spheres',
   'instruments','freebie_spent','attr_priority','ability_priority','merits','flaws','specialties',
   'customArchetypes','custom_ability_names','health_track','merit_labels','resonance','rotes','xp_log',
-  'creation_baselines','wonders','gear','weapons','virtues','numina',
+  'creation_baselines','wonders','wonder_state','gear','weapons','virtues','numina',
   'rituals','artifacts',
   'tenets','practice_ratings','practice_specialties','statblock','vampire'];
 
@@ -41,6 +42,10 @@ function parseCharacter(row) {
 
 function serializeCharacter(data) {
   const out = { ...data };
+  if (out.wonder_state !== undefined) {
+    let s = out.wonder_state; if (typeof s === 'string') { try { s = JSON.parse(s); } catch { s = {}; } }
+    out.wonder_state = Wonders.cleanStates(s);
+  }
   JSON_FIELDS.forEach(f => {
     if (out[f] !== undefined && typeof out[f] !== 'string') {
       out[f] = JSON.stringify(out[f]);
@@ -95,7 +100,7 @@ const EDITABLE_FIELDS = new Set([
 const SHEET_STATE_FIELDS = new Set([
   'health_track','health_dead','willpower_spent','quintessence','paradox','resonance',
   'rotes','description','notes','age','gender','pronouns','motivation','hair','eyes','height','weight','ethnicity',
-  'gear','weapons','allow_bg_xp',
+  'gear','weapons','allow_bg_xp','wonder_state',
 ]);
 // Everything a direct write may touch. Deliberately excludes xp_earned / xp_log
 // (XP routes only), user_id / chronicle_id / timestamps (server-managed) and
@@ -665,6 +670,18 @@ router.post('/:id/edit-request', (req, res) => {
     ).run(existing.id, existing.chronicle_id, req.session.userId, snapshot, JSON.stringify(diff), (reason || '').slice(0, 1000));
 
     return res.json({ ok: true, applied: false, pending_edit_id: result.lastInsertRowid });
+  } catch (err) { console.error(err); res.status(500).json({ error: 'Internal server error' }); }
+});
+
+// ── POST /:id/wonders/use — roll one of its Wonders ──────────────────────────
+// In-play state, like health: whoever may keep the sheet may do it.
+router.post('/:id/wonders/use', (req, res) => {
+  try {
+    const row = db.prepare('SELECT * FROM characters WHERE id = ?').get(req.params.id);
+    if (!row) return res.status(404).json({ error: 'Character not found' });
+    if (!mayRun(req, row) && !isChronicleST(req, row.chronicle_id)) return res.status(403).json({ error: 'Access denied' });
+    const { status, ...out } = Wonders.use(row, req.body || {}, req.session.userId);
+    res.status(status).json(out);
   } catch (err) { console.error(err); res.status(500).json({ error: 'Internal server error' }); }
 });
 
