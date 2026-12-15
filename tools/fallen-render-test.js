@@ -70,7 +70,7 @@ vm.createContext(sandbox);
 
 for (const f of ['js/data.js', 'js/data-prism.js', 'js/data-sorcerer.js', 'js/data-fallen.js', 'js/kinds.js',
                  'js/validate-character.js', 'js/tarot.js', 'js/world-rules.js', 'js/app.js',
-                 'js/session-ui.js', 'js/prism-ui.js', 'js/free-edit-extras.js', 'js/sorcerer-ui.js', 'js/vampire-sheet.js']) {
+                 'js/session-ui.js', 'js/prism-ui.js', 'js/rotes-ui.js', 'js/free-edit-extras.js', 'js/sorcerer-ui.js', 'js/vampire-sheet.js']) {
   try {
     vm.runInContext(pub(f), sandbox, { filename: f });
   } catch (e) {

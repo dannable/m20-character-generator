@@ -20,6 +20,7 @@ const crypto = require('crypto');
 
 const FactionRules = require('./faction-rules');
 const WonderCodex = require('./wonder-codex');
+const PrismCodex = require('./prism-codex');
 
 const PUBLIC = path.join(__dirname, '..', 'public');
 
@@ -72,6 +73,7 @@ const TYPES = {
   instrument:  { label: 'Instrument', plural: 'Instruments', group: 'Magick' },
   tenet:       { label: 'Tenet', plural: 'Tenets', group: 'Magick' },
   specialty:   { label: 'Practice specialty', plural: 'Practice specialties', group: 'Magick' },
+  focus:       { label: 'Focus rule', plural: 'Focus rules', group: 'Magick' },
   rote:        { label: 'Rote', plural: 'Rotes', group: 'Magick' },
   wonder:      { label: 'Wonder', plural: 'Wonders', group: 'Magick' },
   crafting:    { label: 'Wonder rule', plural: 'Wonder rules', group: 'Magick' },
@@ -213,14 +215,26 @@ function build() {
     stats: [['Abilities', j(p.abilities)], ['Instruments', j(p.instruments)]],
     rel: (p.paradigms || []).map(id => `paradigm:${slug(id)}`) });
   for (const p of FALLEN.PRACTICES || []) add({ type: 'practice', key: `fallen-${p.id}`, title: p.name, line: 'mage', tags: ['nephandi'], summary: p.description, refs: pageRef('BotF', p.page) });
+  // Tenets and Practices name each other, so each entry lists and links both ways
+  const practiceId = id => `practice:${slug(`prism-${id}`)}`, tenetId = id => `tenet:${slug(id)}`, specId = id => `specialty:${slug(id)}`;
+  const pName = id => PRISM.PRACTICES.find(p => p.id === id)?.name, tName = id => PRISM.TENETS.find(t => t.id === id)?.name;
+  const tenetsWith = (k, id) => PRISM.TENETS.filter(t => t[k].includes(id));
   for (const p of PRISM.PRACTICES || []) add({ type: 'practice', key: `prism-${p.id}`, title: p.name, line: 'mage', tags: ['prism-of-focus'],
     text: p.desc, refs: [...pageRef('PoF', p.page), ...pageRef('M20', p.m20Page)],
-    stats: [['Abilities', j(p.abilities)], ['Instruments', j(p.instruments)], ['Resonance', p.resonance], ['Benefit', p.benefit], ['Penalty', p.penalty]] });
+    stats: [['Abilities', j(p.abilities)], ['Instruments', j(p.instruments)], ['Resonance', p.resonance], ['Benefit', p.benefit], ['Penalty', p.penalty],
+      ['Favoured by', j(tenetsWith('associated', p.id).map(t => t.name))], ['Limited by', j(tenetsWith('limited', p.id).map(t => t.name))]],
+    rel: ['focus:practice-ratings', ...PRISM.SPECIALTIES.filter(s => s.base === p.id).map(s => specId(s.id)), ...tenetsWith('associated', p.id).map(t => tenetId(t.id))] });
   for (const s of PRISM.SPECIALTIES || []) add({ type: 'specialty', key: s.id, title: s.name, line: 'mage', tags: ['prism-of-focus', ...(s.corrupted ? ['corrupted'] : [])],
-    text: s.desc, refs: pageRef('PoF', s.page), stats: [['Practice', s.base], ['Faction', s.faction], ['Benefit', s.benefit]] });
+    text: s.desc, refs: pageRef('PoF', s.page), stats: [['Practice', pName(s.base)], ['Faction', s.faction], ['Benefit', s.benefit], ['Price', s.price]],
+    rel: [practiceId(s.base), s.corrupted ? 'focus:corrupted-practices' : 'focus:specialized-practices'] });
   for (const t of PRISM.TENETS || []) add({ type: 'tenet', key: t.id, title: t.name, line: 'mage', group: t.category, tags: ['prism-of-focus', tag('category', t.category)],
-    text: t.desc, refs: pageRef('PoF', t.page) });
-  for (const p of PRISM.PARADIGM_PRESETS || []) add({ type: 'paradigm', key: `prism-${p.id}`, title: p.name, line: 'mage', tags: ['prism-of-focus'], text: p.desc, refs: pageRef('PoF', p.page) });
+    text: t.desc, refs: pageRef('PoF', t.page),
+    stats: [['Question', PRISM.TENET_CATEGORIES.find(c => c.id === t.category)?.question], ['Associated Practices', j(t.associated.map(pName))], ['Limited Practices', j(t.limited.map(pName))]],
+    rel: ['focus:associated-and-limited', 'focus:tenets', ...t.associated.map(practiceId), ...t.limited.map(practiceId)] });
+  for (const p of PRISM.PARADIGM_PRESETS || []) add({ type: 'paradigm', key: `prism-${p.id}`, title: p.name, line: 'mage', tags: ['prism-of-focus'], text: p.desc, refs: pageRef('PoF', p.page),
+    stats: [...PRISM.TENET_CATEGORIES.filter(c => p.tenets[c.id]).map(c => [`${c.name} Tenet`, tName(p.tenets[c.id])]),
+      ...[['Associated Practices', 'associated'], ['Limited Practices', 'limited']].map(([label, k]) => [label, j(PRISM.PRACTICES.filter(x => PRISM.association(p.tenets, x.id) === k).map(x => x.name))])],
+    rel: ['focus:tenets', ...Object.values(p.tenets).map(tenetId)] });
   for (const i of M20.INSTRUMENTS || []) add({ type: 'instrument', title: i, line: 'mage' });
   for (const i of FALLEN.INSTRUMENTS || []) add({ type: 'instrument', key: `fallen-${i.id}`, title: i.name, line: 'mage', tags: ['nephandi'], summary: i.description, refs: pageRef('BotF', i.page) });
   // ── Sorcery ──
@@ -290,6 +304,8 @@ function build() {
   for (const e of FactionRules.entries()) add(e);
   // ── How Wonders are priced and made (server/wonder-codex.js) ──
   for (const e of WonderCodex.entries()) add(e);
+  // ── How Prism of Focus works (server/prism-codex.js) ──
+  for (const e of PrismCodex.entries()) add(e);
 
   // ── Related: explicit links, then same-type neighbours sharing a tag ──
   const byId = new Map(out.map(e => [e.id, e]));

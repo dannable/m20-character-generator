@@ -47,6 +47,18 @@ const setUi = fs.readdirSync(path.join(root, 'public/js')).filter(f => f.startsW
 const linked = [...setUi.matchAll(/_rule\('([a-z-]+)'/g)].map(m => m[1]);
 ok(linked.length > 20 && linked.every(k => byId.has('rule:' + k)), `the setting screens link only to entries that exist (${linked.length} links)`);
 
+// The Prism of Focus rules (server/prism-codex.js), and Tenets and Practices that name each other
+const FC = require(path.join(root, 'server/prism-codex.js')).entries();
+ok(FC.length >= 10 && FC.every(e => byId.has('focus:' + e.key) && e.summary && e.text && e.rel.length && e.rel.every(id => byId.has(id))), `the focus rules have entries, and their links lead somewhere (${FC.length})`);
+const rational = byId.get('tenet:rational-universe');
+ok(rational && rational.stats.some(([k, v]) => k === 'Associated Practices' && /Hypertech/.test(v)) && rational.stats.some(([k, v]) => k === 'Limited Practices' && v), 'a Tenet lists the Practices it favours and limits');
+ok(list.filter(e => e.type === 'tenet').every(e => e.related.filter(id => id.startsWith('practice:')).length >= 5), 'and links to them');
+const hyper = byId.get('practice:prism-hypertech');
+ok(hyper && hyper.stats.some(([k, v]) => k === 'Favoured by' && /Rational Universe/.test(v)) && hyper.related.includes('specialty:' + list.find(e => e.type === 'specialty' && e.stats.some(([k, v]) => k === 'Practice' && v === 'Hypertech')).id.slice(10)), 'a Practice lists its Tenets and links its specialties');
+const focusUi = ['prism-ui.js', 'rotes-ui.js'].map(f => fs.readFileSync(path.join(root, 'public/js', f), 'utf8')).join('\n');
+const focusLinks = [...focusUi.matchAll(/(?:PrismUI|this)\.term\('([a-z-]+)'/g)].map(m => m[1]);
+ok(focusLinks.length >= 2 && focusLinks.every(k => byId.has('focus:' + k)), `the focus screens link only to entries that exist (${focusLinks.length} links)`);
+
 // Fake book text for one entry (a placeholder, not book text)
 fs.writeFileSync(path.join(tmp, 'book-text.json'), JSON.stringify({ version: 1, entries: { 'background:avatar': { book: 'M20', page: 303, text: 'PLACEHOLDER TEXT FOR THE TEST.\n\nSecond paragraph.' },
   'merit:lucky': { book: 'BoS', page: 71, text: 'Lucky (3 pt. Merit)\n\nPLACEHOLDER BODY.' } } }));

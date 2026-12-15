@@ -167,7 +167,9 @@ function sanitizeChronicleRules(rules) {
 //                          or 0 XP for the free dot that comes with a raised Arete
 // trait_group 'tenet'    → tenets[category] = body.tenet ('' removes); free when the category is empty,
 //                          otherwise the current number of tenets (replace or remove). from/to are 0/1 placeholders.
-const XP_GROUPS = new Set(['practice', 'tenet']);
+// trait_group 'rote_points' → three more rote points for 1 XP. The log entries are the record; no column changes.
+//                          from/to count the purchases
+const XP_GROUPS = new Set(['practice', 'tenet', 'rote_points']);
 const REQUIRED_TENET_CATEGORIES = new Set(PRISM.TENET_CATEGORIES.filter(c => c.required).map(c => c.id));
 
 function xpLogOf(charRow) { try { return JSON.parse(charRow.xp_log || '[]'); } catch { return []; } }
@@ -243,6 +245,12 @@ function validateXpSpend(charRow, body, rules = {}, bypass = false) {
     if (cost !== tenetXpCost(tenets, trait_key)) return `Wrong cost (should be ${tenetXpCost(tenets, trait_key)})`;
     return null;
   }
+  if (trait_group === 'rote_points') {
+    if (body.trait_col || trait_key !== 'rote_points') return 'Invalid trait key';
+    const n = PRISM.rotePointBuys(xpLogOf(charRow));
+    if (from !== n) return 'Your rote points have changed; reload and try again';
+    return cost === 1 ? null : 'Wrong cost (should be 1)';
+  }
   return 'Unknown trait group';
 }
 
@@ -267,7 +275,7 @@ function applyXpSpend(charRow, entry, direction = 1) {
     preset = direction > 0 ? '' : (entry.preset_before || '');
     up.tenets = JSON.stringify(tenets);
     up.paradigm_preset = preset;
-  } else return null;
+  } else return up;   // rote points live in the XP log
   const proj = projectFocus({ tenets, paradigm_preset: preset, practice_ratings: ratings, practice_specialties: charRow.practice_specialties });
   up.paradigm = proj.paradigm;
   up.practice = proj.practice;

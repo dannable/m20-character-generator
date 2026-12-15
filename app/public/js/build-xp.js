@@ -231,6 +231,7 @@
     }
     if (num(c.quintessence)) out.push('Quintessence');
     if (Object.keys(dict(c.tenets)).length) out.push('Tenets');
+    if (c.focus_mode === 'prism' && Array.isArray(c.rotes) && c.rotes.length) out.push('Rotes');
     return out;
   }
 
