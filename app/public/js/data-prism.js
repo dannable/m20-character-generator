@@ -7,13 +7,17 @@
    Prism replaces M20 Step Four (Focus) with Tenets + rated Practices:
      • 3 required Tenets (Metaphysical, Personal, Ascension), optional Tenets
        in four more categories, at most one per category. Tenets are free.
-     • Arete may not exceed the number of Tenets until Arete 6.
-     • Practices rated 0–5. One free dot per dot of Arete at creation; extra
-       dots cost 1 freebie. XP: 3 for a new Practice, current rating to raise.
+     • Arete may not exceed the number of Tenets until Arete 6, so five Tenets lift
+       the limit (p. 15, and the example mage on pp. 11-12).
+     • Practices rated 0–5. One free dot per dot of Arete up to five, at creation
+       and again each time Arete rises in play; extra dots cost 1 freebie. XP: 3
+       for a new Practice, current rating to raise.
      • Each Practice dot needs 2 dots across that Practice's Associated Abilities.
-     • Tenets mark Practices Associated (−1 diff) or Limited (+1 diff). A
+     • Tenets mark Practices Associated (−1 diff) or Limited (+1 diff); when they
+       disagree the side with more Tenets wins, and an even split is neutral. A
        faction's Specialized Practice is always Associated for its members.
-     • Rotes: 6 points at creation (cost = sphere dots), 4/freebie, 3 XP each.
+     • Rotes: 6 points at creation (cost = sphere dots), then 4 points per freebie
+       or 3 points per XP (p. 32).
      • Secondary Abilities Hypertech and Do are removed in Prism mode.
    ═══════════════════════════════════════════════════════════════════════════ */
 const PRISM = {
@@ -33,12 +37,12 @@ const PRISM = {
   "rotes": {
     "creationPoints": 6,
     "perFreebie": 4,
-    "xpPerPoint": 3
+    "pointsPerXp": 3
   },
   "freePracticeDotsPerArete": 1,
   "abilityDotsPerPracticeDot": 2,
   "minTenets": 3,
-  "areteCapByTenetsUntil": 6
+  "areteUncappedAtTenets": 5
 },
 
   // Secondary Ability ids (from M20.SECONDARY_SKILLS / SECONDARY_TALENTS) that
@@ -3005,7 +3009,17 @@ PRISM.tenetById      = id => PRISM.TENETS.find(t => t.id === id) || null;
 PRISM.presetById     = id => PRISM.PARADIGM_PRESETS.find(p => p.id === id) || null;
 PRISM.specialtiesFor = factionName => PRISM.SPECIALTIES.filter(s => s.faction === factionName);
 
+/** How many of the chosen tenets favour a practice, and how many limit it. */
+PRISM.associationTally = (tenets, practiceId) => {
+  const held = Object.values(tenets || {}).map(id => PRISM.tenetById(id)).filter(Boolean);
+  return { for: held.filter(t => t.associated.includes(practiceId)).length, against: held.filter(t => t.limited.includes(practiceId)).length };
+};
+
 /** Net association of a practice given chosen tenets.
+ *  The book's rule (p. 15) only spells out one tenet against one, which is
+ *  neutral. Its example paradigms (pp. 20-30) settle the rest: whenever their
+ *  tenets split 2 to 1 the printed lists follow the two. The modifier is ±1
+ *  however many tenets agree.
  *  @param tenets  {category: tenetId}
  *  @param practiceId base practice id (pass a specialty's base id)
  *  @param isFactionSpecialty true when the character uses their own faction's specialty
@@ -3013,15 +3027,8 @@ PRISM.specialtiesFor = factionName => PRISM.SPECIALTIES.filter(s => s.faction ==
  */
 PRISM.association = (tenets, practiceId, isFactionSpecialty) => {
   if (isFactionSpecialty) return 'associated';
-  let assoc = false, limited = false;
-  Object.values(tenets || {}).forEach(tid => {
-    const t = PRISM.tenetById(tid); if (!t) return;
-    if (t.associated.includes(practiceId)) assoc = true;
-    if (t.limited.includes(practiceId)) limited = true;
-  });
-  if (assoc && !limited) return 'associated';
-  if (limited && !assoc) return 'limited';
-  return 'neutral';
+  const n = PRISM.associationTally(tenets, practiceId);
+  return n.for > n.against ? 'associated' : n.against > n.for ? 'limited' : 'neutral';
 };
 
 /** Dots the character holds across a practice's Associated Abilities. */
@@ -3035,10 +3042,18 @@ PRISM.associatedAbilityDots = (char, practiceId) => {
 PRISM.maxPracticeRating = (char, practiceId) =>
   Math.min(5, Math.floor(PRISM.associatedAbilityDots(char, practiceId) / PRISM.COSTS.abilityDotsPerPracticeDot));
 
-/** Arete cap from tenet count (no cap from Arete 6 on). */
+/** Arete cap from tenet count. The limit ends at Arete 6, so five tenets are enough for any Arete. */
 PRISM.areteCap = tenets => {
   const n = Object.values(tenets || {}).filter(Boolean).length;
-  return n >= PRISM.COSTS.areteCapByTenetsUntil ? 10 : n;
+  return n >= PRISM.COSTS.areteUncappedAtTenets ? 10 : n;
+};
+
+/** Free Practice dots still to place: one for each dot of Arete raised with XP,
+ *  through five (p. 31), less those already taken (Practice spends of 0 XP). */
+PRISM.freeDotsOwed = xpLog => {
+  const spends = (Array.isArray(xpLog) ? xpLog : []).filter(e => e && e.type === 'spend');
+  return spends.filter(e => e.trait_group === 'arete' && e.to <= 5).length
+       - spends.filter(e => e.trait_group === 'practice' && e.cost === 0).length;
 };
 
 if (typeof module !== 'undefined' && module.exports) module.exports = PRISM;

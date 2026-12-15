@@ -73,6 +73,23 @@ const srv = app.listen(0, async () => {
   ok(r.s === 200, 'chronicle softens the ability requirement: ' + (r.b.error || ''));
   r = await j('POST', `/api/characters/${inChron}/xp/spend`, prac('animalism', 0, 3));
   ok(r.s === 400 && /not allowed/.test(r.b.error), 'chronicle allowedPractices respected: ' + r.b.error);
+  // ── the free dot that comes with Arete ──
+  const fr = mk({ ratings: { alchemy: 2 } });
+  const arete = (from, cost) => ({ trait_group: 'arete', trait_col: null, trait_key: 'arete', trait_label: 'Arete', from, to: from + 1, cost });
+  r = await j('POST', `/api/characters/${fr}/xp/spend`, prac('alchemy', 2, 0));
+  ok(r.s === 400 && /No free Practice dot/.test(r.b.error), 'no free dot before Arete rises: ' + r.b.error);
+  r = await j('POST', `/api/characters/${fr}/xp/spend`, arete(3, 24));
+  ok(r.s === 400 && /needs more tenets/.test(r.b.error), 'three tenets stop Arete 4: ' + r.b.error);
+  db.prepare('UPDATE characters SET tenets = ? WHERE id = ?').run(JSON.stringify({ metaphysical: 'rational_universe', personal: 'i_am_special', ascension: 'full_knowledge', social_role: 'i_rule' }), fr);
+  r = await j('POST', `/api/characters/${fr}/xp/spend`, arete(3, 24)); ok(r.s === 200, 'four tenets allow it: ' + (r.b.error || ''));
+  r = await j('POST', `/api/characters/${fr}/xp/spend`, prac('alchemy', 2, 0));
+  ok(r.s === 200 && JSON.parse(row(fr).practice_ratings).alchemy === 3, 'Arete 4 gives a free Practice dot: ' + (r.b.error || ''));
+  r = await j('POST', `/api/characters/${fr}/xp/spend`, prac('animalism', 0, 0));
+  ok(r.s === 400 && /No free Practice dot/.test(r.b.error), 'only one');
+  r = await j('DELETE', `/api/characters/${fr}/xp/0`);
+  ok(r.s === 400 && /free Practice dot/.test(r.b.error) && row(fr).arete === 4, 'the Arete cannot be undone from under it: ' + r.b.error);
+  r = await j('DELETE', `/api/characters/${fr}/xp/1`); r = await j('DELETE', `/api/characters/${fr}/xp/0`);
+  ok(r.s === 200 && row(fr).arete === 3 && JSON.parse(row(fr).practice_ratings).alchemy === 2, 'undone in order, both go back');
   // ── tenets ──
   const tn = mk({ preset: 'whatever' });
   const ten = (cat, from, to, cost) => ({ trait_group: 'tenet', trait_col: 'tenets', trait_key: cat, trait_label: 'T', from: 0, to: 1, cost, tenet_from: from, tenet: to });

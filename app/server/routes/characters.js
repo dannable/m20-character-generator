@@ -733,8 +733,8 @@ router.post('/:id/xp/spend', (req, res) => {
     }
     if (toVal !== fromVal + 1) return res.status(400).json({ error: 'Can only raise one dot at a time' });
     const isPrismSpend = PrismXp.XP_GROUPS.has(trait_group);
-    // Adding a tenet to an empty category is free; every other spend costs at least 1 XP
-    if (cost < 1 && !(trait_group === 'tenet' && cost === 0)) return res.status(400).json({ error: 'Invalid cost' });
+    // Adding a tenet to an empty category and the Practice dot that comes with Arete are free; every other spend costs at least 1 XP
+    if (cost < 1 && !(isPrismSpend && cost === 0)) return res.status(400).json({ error: 'Invalid cost' });
     if (cost < 0) return res.status(400).json({ error: 'Invalid cost' });
     const isVampSpend = trait_group === Vamp.XP_GROUP;
     if (isVampSpend !== (char.character_type === Vamp.TYPE)) return res.status(400).json({ error: 'Invalid trait group' });
@@ -748,6 +748,7 @@ router.post('/:id/xp/spend', (req, res) => {
       const err = PrismXp.validateXpSpend(char, req.body, prismRules, isAdmin);
       if (err) return res.status(400).json({ error: err });
     }
+    if (trait_key === 'arete' && !trait_col && !isAdmin) { const err = PrismXp.validateAreteSpend(char, toVal); if (err) return res.status(400).json({ error: err }); }
     if (isSorcSpend) { const err = Sorc.validateXpSpend(char, req.body); if (err) return res.status(400).json({ error: err }); }
     if (!isSorcSpend && !isPrismSpend && !isVampSpend && trait_col && !JSON_TRAIT_COLS.has(trait_col)) return res.status(400).json({ error: 'Invalid trait column' });
     // Ability columns: the key must be a known ability, one of the character's custom abilities,
@@ -832,6 +833,9 @@ router.delete('/:id/xp/:logIndex', (req, res) => {
     if (entry.type !== 'spend') return res.status(400).json({ error: 'Can only undo spend entries' });
     if (entry.finalized)        return res.status(400).json({ error: 'Cannot undo a finalized expenditure' });
     if (entry.submitted)        return res.status(400).json({ error: 'Cannot undo a submitted expenditure — it is awaiting Storyteller review' });
+
+    const held = PrismXp.validateUndo(char, entry);
+    if (held) return res.status(400).json({ error: held });
 
     // Revert trait to the pre-spend value stored in the log entry
     const { trait_group, trait_col, trait_key, from: fromVal } = entry;
