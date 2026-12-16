@@ -1711,6 +1711,28 @@ try { db.exec(`ALTER TABLE characters ADD COLUMN wonder_state TEXT DEFAULT '{}'`
 // A Wonder made with the designer keeps its design (server/wonders.js)
 for (const t of ['custom_wonders', 'chronicle_custom_wonders']) { try { db.exec(`ALTER TABLE ${t} ADD COLUMN design TEXT`); } catch {} }
 
+// Wonders in the making (server/wonder-crafts.js). They belong to the character,
+// not to a setting: most characters craft with no setting at all.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS wonder_crafts (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    character_id INTEGER NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+    name         TEXT NOT NULL,
+    description  TEXT NOT NULL DEFAULT '',
+    design       TEXT NOT NULL,
+    status       TEXT NOT NULL DEFAULT 'proposed',
+    state        TEXT NOT NULL DEFAULT '{}',
+    override     INTEGER NOT NULL DEFAULT 0,
+    st_note      TEXT NOT NULL DEFAULT '',
+    created_at   DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at   DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE INDEX IF NOT EXISTS idx_wonder_crafts_char ON wonder_crafts(character_id, status);
+`);
+// A downtime action can work on one, with the choices for that step
+try { db.exec(`ALTER TABLE downtime_actions ADD COLUMN craft_id INTEGER REFERENCES wonder_crafts(id) ON DELETE SET NULL`); } catch {}
+try { db.exec(`ALTER TABLE downtime_actions ADD COLUMN opts TEXT NOT NULL DEFAULT '{}'`); } catch {}
+
 // Vampires' experience moved into the shared log (builder standard, phase 3)
 require('./vampire').migrateLedger(db);
 

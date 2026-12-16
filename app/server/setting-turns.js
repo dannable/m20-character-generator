@@ -13,8 +13,10 @@ const E      = require('../public/js/setting-engine');
 const Astro  = require('../public/js/setting-astro');
 const Tables = require('../public/js/setting-tables');
 const Downtime = require('../public/js/setting-downtime');
+const Craft  = require('../public/js/wonder-craft.js');
 
 const SEED_LEN = 40;                 // dice pre-rolled per participant per roll
+const CRAFT_SEED = 300;              // a sitting at a Wonder rolls many times
 const MAX_WINDOW_DAYS = 366;
 const MAX_ENTRIES = 1000;
 const EXPOSURE_THRESHOLDS = [4, 7, 10];
@@ -22,7 +24,7 @@ const WINDFALL_AT = 5;                // successes on one roll that draw a windf
 const MAX_DRAWS = 12;                 // consequences per entry (thresholds can chain)
 
 const d10 = () => crypto.randomInt(1, 11);
-const newSeed = (rng = d10) => Array.from({ length: SEED_LEN }, rng);
+const newSeed = (rng = d10, length = SEED_LEN) => Array.from({ length }, rng);
 const clone = o => JSON.parse(JSON.stringify(o));
 
 // Every roll and deadline due in (from, to], in the order they resolve:
@@ -63,7 +65,7 @@ function simulate(base, from, to, params = {}, rng = d10) {
     factions: clone(base.factions), goals: Object.fromEntries(base.goals.map(g => [g.id, clone(g)])),
     cast: clone(base.cast || {}), rel: {}, spawned: [], events: [],
     projects: clone(base.projects || {}), ties: clone(base.ties || {}), reveals: [], rumours: [],
-    places: clone(base.places || {}),
+    places: clone(base.places || {}), crafts: clone(base.crafts || {}), makers: clone(base.makers || {}), made: [],
   };
   const actionsById = Object.fromEntries((base.actions || []).map(a => [a.id, a]));
   // The goal stage a character already knows: their own reveal or everyone's
@@ -238,6 +240,7 @@ function simulate(base, from, to, params = {}, rng = d10) {
 function resolveAction(a, entry, g, lead, p, { st, fx, reveal, rng, seeds, ev, rel }) {
   const D = Downtime.ACTIONS[a.kind];
   const primary = [];
+  if (a.kind === 'craft') { resolveCraft(a, entry, p, { st, rng, seeds, ev }); return primary; }
   if (a.kind === 'lie_low') { entry.outcome = 'noted'; return primary; }
   if (D.target === 'goal' && (!g || g.status !== 'active')) { entry.skipped = g ? `The goal is already ${g.status}` : 'The goal is gone'; return primary; }
 
@@ -303,6 +306,28 @@ function resolveAction(a, entry, g, lead, p, { st, fx, reveal, rng, seeds, ev, r
     }
   }
   return primary;
+}
+
+// A sitting at a Wonder in the making (js/wonder-craft.js). Nothing is taken from
+// the character here: st.makers holds what they would have left, so a second
+// sitting in the same turn can't spend it twice, and committing pays the bill.
+function resolveCraft(a, entry, p, { st, rng, seeds, ev }) {
+  const c = st.crafts[a.craft_id], maker = st.makers[a.character_id];
+  if (!c || !maker || c.status !== 'active') { entry.skipped = c && c.status === 'ruined' ? 'The Wonder was destroyed' : c && c.status === 'complete' ? 'The Wonder is already finished' : 'The Wonder is no longer in the making'; return; }
+  entry.craft_id = c.id; entry.craft_name = c.name;
+  let seed = p.seeds?.craft;
+  if (!Array.isArray(seed) || seed.length < CRAFT_SEED) { seed = newSeed(rng, CRAFT_SEED); (seeds[ev.key] ||= {}).craft = seed; }
+  let k = 0;
+  const r = Craft.work({ design: c.design, state: c.state, maker, choices: a.opts, override: c.override, difficulty: p.difficulty || null, fixed: entry.override,
+    maxRolls: Math.floor(CRAFT_SEED / Math.max(10, Craft.pool(maker, Craft.choices(c.state.step, a.opts)).dice)), roll: o => Dice.roll({ ...o, rng: () => seed[k++] }) });
+  if (r.error) { entry.skipped = r.error.replace(/\.$/, ''); return; }
+  entry.difficulty = r.difficulty; entry.dparts = r.parts; entry.craft_step = Craft.STEPS[r.step];
+  entry.rolls = r.rolls.map(x => ({ character_id: a.character_id, name: a.character_name, parts: r.pool.parts, dice: x.dice, successes: x.successes, outcome: x.outcome }));
+  entry.successes = r.successes; entry.outcome = r.outcome; entry.says = r.says;
+  entry.progress_before = r.before; entry.progress_after = r.after; entry.project_target = r.target;
+  entry.effects.push(...r.says.map(label => ({ kind: 'craft', id: c.id, label: label.replace(/\.$/, '') })));
+  c.state = r.state; c.status = r.status; st.makers[a.character_id] = r.maker;
+  if (r.status === 'complete') st.made.push({ character_id: a.character_id, craft_id: c.id, state: r.state, maker: r.maker });
 }
 
 // Who a goal is aimed at: its target faction, or failing that whoever holds
@@ -525,6 +550,12 @@ function summarise(base, state) {
     const b = base.ties[id];
     if (b && !!b.threatened !== !!t.threatened) ties.push({ id: +id, character_name: t.character_name, background: t.background, threatened: !!t.threatened });
   }
+  const crafts = [];
+  for (const [id, c] of Object.entries(state.crafts || {})) {
+    const b = base.crafts[id];
+    if (b && (b.status !== c.status || JSON.stringify(b.state) !== JSON.stringify(c.state))) crafts.push({ id: +id, name: c.name, character_name: c.character_name, status: c.status,
+      from: `${Craft.STEPS[b.state.step]} ${b.state.progress}`, to: `${Craft.STEPS[c.state.step]} ${c.state.progress} of ${Craft.target(c.design, c.state)}` });
+  }
   const places = [];
   for (const [id, pl] of Object.entries(state.places || {})) {
     const b = base.places[id];
@@ -533,7 +564,7 @@ function summarise(base, state) {
     }
   }
   return { factions, goals, cast, relations, spawned: state.spawned || [], events: state.events || [],
-    projects, ties, reveals: state.reveals || [], rumours: state.rumours || [], places };
+    projects, crafts, ties, reveals: state.reveals || [], rumours: state.rumours || [], places };
 }
 
 // The next roll date for each goal after a committed window: the roll after the

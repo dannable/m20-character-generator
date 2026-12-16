@@ -3,6 +3,7 @@
 // the numbers come from js/wonder-rules.js, which the designer uses.
 'use strict';
 const W = require('../public/js/wonder-rules.js');
+const C = require('../public/js/wonder-craft.js');
 const BOS = 'M20 Book of Secrets';
 const paras = (...p) => p.filter(Boolean).join('\n\n');
 const id = k => `crafting:${k}`;
@@ -81,7 +82,7 @@ function entries() {
     text: paras('The maker needs every Sphere in the Wonder’s Effects, and those that bind its kind. Their Arete must be at least the Wonder’s. They should have a dot in the Abilities involved for each of its dots, and preferably three or more. They work within their own focus.',
       'A Wonder you make costs no experience and no Background points.',
       'Afterwards, anyone with the traits to have made it can usually repair it, if the materials can be had.'),
-    levels: [{ label: 'One', text: 'Foundation: make the object.' }, { label: 'Two', text: 'Energy: fill it with Quintessence.' }, { label: 'Three', text: 'Investment: cast its Effects into it, and seal them.' }], rel: ['foundation', 'energy', 'investment', 'wonders', 'price'] });
+    levels: [{ label: 'One', text: 'Foundation: make the object.' }, { label: 'Two', text: 'Energy: fill it with Quintessence.' }, { label: 'Three', text: 'Investment: cast its Effects into it, and seal them.' }], rel: ['making-here', 'foundation', 'energy', 'investment', 'wonders', 'price'] });
   add('foundation', 'Foundation', 'Making', 153, { aka: ['Step one: Foundation'], summary: 'Step one: an extended Attribute + Ability roll to make the object itself.',
     text: paras('The Storyteller sets the successes: a handful for something simple, dozens for something complicated. Good materials matter. At four dots and up, nothing but the finest may do.',
       'Modifiers can’t change the difficulty by more than 3 in total. A Primer always takes at least 30 successes.'),
@@ -96,6 +97,15 @@ function entries() {
       'A failed roll ends the attempt and loses the Quintessence. A botch destroys the object too.',
       'Modifiers can’t change the difficulty by more than 3 in total. Purifying the work first is optional, and takes Prime 2.'),
     stats: [['Resonance: appropriate', '−2'], ['Resonance: suitable', '−1'], ['Resonance: conflicting', '+1'], ['Resonance: opposed', '+2'], ['Purification', '−1 simple, −2 extensive, −3 elaborate']], rel: ['crafting', 'energy', 'features-and-flaws'] });
+  add('making-here', 'Wonders in the making', 'Making', 151, { aka: ['Work on a Wonder', 'Make a Wonder', 'Crafting downtime'],
+    summary: 'How this site runs the making of a Wonder: the design, the approval, the rolls and what they cost.',
+    text: paras('Start from “Make a Wonder” on the character sheet, with a new design or one you have saved. In a chronicle, your Storyteller approves the design and sets the successes for its foundation, or sends it back with a note. Without a chronicle, you set them yourself.',
+      'If you lack a Sphere or the Arete, you can’t work on it unless the Storyteller allows it. Low Abilities only bring a warning.',
+      `In a chronicle with downtime actions, each piece of work takes one. An action is one roll for the foundation. For Energy and Investment it is one sitting: you roll hour by hour until the step is done or a roll fails, up to ${C.MAX_ROLLS} rolls. Willpower spent in a sitting doesn’t come back before it ends. Otherwise you roll from the sheet, one roll at a time.`,
+      'Quintessence, Willpower and Paradox come off or go on the sheet as the rolls happen. For a downtime action that is when the Storyteller commits the turn, and undoing the turn gives them back. Tass isn’t tracked, so take it off your own list.',
+      'When the last step is done, the Wonder is on the sheet and free. It is full of Quintessence, except that a Periapt holds the Tass it was made from. A batch of Charms has twice its maker’s Arete in uses.',
+      'Some details are this site’s own, because the book leaves them open. A failed Energy roll ends the sitting and keeps what is done; a botch loses the energy. A botch on the foundation ruins the materials and starts it over. Vulgar work makes its Paradox once, when a step is finished or botched. The permanent Willpower is taken at the very end, and has to leave the maker at least 1. A Trinket’s Investment is twice its highest Sphere unless the Storyteller changes it.'),
+    rel: ['crafting', 'foundation', 'energy', 'investment'] });
   return out;
 }
 

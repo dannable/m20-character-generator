@@ -61,4 +61,4 @@ function use(row, body, userId, roll = Dice.roll) {
   return { status: 200, result, says: after.says, wonder_state: W.cleanStates(states), quintessence: after.quintessence, paradox: after.paradox, logged: !!session };
 }
 
-module.exports = { fields, out, stats, use, cleanStates: W.cleanStates };
+module.exports = { fields, out, stats, use, catalogueOf, cleanStates: W.cleanStates };

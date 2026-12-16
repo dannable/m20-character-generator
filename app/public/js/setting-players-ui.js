@@ -15,6 +15,7 @@ Object.assign(SettingUI, {
     if (a.faction_id) return this._faction(a.faction_id)?.name || 'a faction';
     if (a.tie_id) { const t = this._d.players.ties.find(x => x.id === a.tie_id); return t ? `${SettingDowntime.TIE_BACKGROUNDS[t.background]} (${this._tieTarget(t)})` : 'a tie'; }
     if (a.project_id) return this._d.players.projects.find(p => p.id === a.project_id)?.title || 'a project';
+    if (a.craft_id) return SettingPlayer._craftTarget(a, this._d.players.crafts) || 'a Wonder';
     return '';
   },
   _tieTarget(t) {
@@ -92,8 +93,8 @@ Object.assign(SettingUI, {
             <div><div class="chronicle-info-label">Downtime this turn</div>
               ${acts.filter(pending).map(a => `<div class="setting-pc-row">
                 <span><strong>${escHtml(D.ACTIONS[a.kind].label)}</strong>${this._actionTargetText(a) ? `: ${escHtml(this._actionTargetText(a))}` : ''}
-                  <small class="setting-hint">${a.traits.map(k => escHtml(this._traitLabel(k))).join(' + ') || 'No roll'}${a.note ? ` · “${escHtml(a.note)}”` : ''}</small></span>
-                ${a.kind === 'lie_low' || ro ? '' : `<label class="setting-check">diff. <select class="form-input setting-num" data-act-diff="${a.id}">${[3, 4, 5, 6, 7, 8, 9].map(n => `<option${n === a.difficulty ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`}
+                  <small class="setting-hint">${a.traits.map(k => escHtml(this._traitLabel(k))).join(' + ') || (a.craft_id ? 'Arete' : 'No roll')}${a.craft_id ? ` at difficulty ${a.difficulty}` : ''}${a.note ? ` · “${escHtml(a.note)}”` : ''}</small></span>
+                ${a.kind === 'lie_low' || D.ACTIONS[a.kind].own_form || ro ? '' : `<label class="setting-check">diff. <select class="form-input setting-num" data-act-diff="${a.id}">${[3, 4, 5, 6, 7, 8, 9].map(n => `<option${n === a.difficulty ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`}
               </div>`).join('') || '<p class="setting-hint">Nothing submitted.</p>'}
               ${acts.filter(a => !pending(a)).slice(0, 3).map(a => `<div class="setting-pc-row done"><span>${escHtml(D.ACTIONS[a.kind].label)}${this._actionTargetText(a) ? `: ${escHtml(this._actionTargetText(a))}` : ''}</span>
                 <span class="setting-entry-outcome outcome-${escHtml(a.result.outcome || '')}">${escHtml(a.status === 'rejected' ? 'Rejected' : this._outcomeText({ type: 'action', outcome: a.result.outcome, successes: a.result.successes || 0 }))}</span></div>`).join('')}
@@ -116,6 +117,7 @@ Object.assign(SettingUI, {
               </div>`).join('') || '<p class="setting-hint">No projects.</p>'}
             </div>
           </div>
+          ${(P.makers || []).includes(pc.id) ? `<div data-crafts-of="${pc.id}"></div>` : ''}
         </section>`;
       }).join('') : '<p class="setting-hint">No player characters have joined this chronicle yet.</p>'}
     </div>`;
@@ -221,6 +223,7 @@ Object.assign(SettingUI, {
         } catch (err) { toast(err.message, 'error'); }
       }, 'Lose them', 'btn-danger');
     }));
+    $$('[data-crafts-of]').forEach(el => WonderCraftUI.mount(el, +el.dataset.craftsOf, { heading: '<div class="chronicle-info-label">Wonders in the making</div>' }));
     $$('[data-proj-edit]').forEach(b => b.addEventListener('click', () => this._editProject(+b.dataset.projEdit)));
   },
   _editProject(id) {
@@ -254,7 +257,7 @@ Object.assign(SettingUI, {
   // ── A player's action in the turn review ──────────────────────────────────
   _actionEntryHTML(e, draft) {
     const ro = this._ro() || !draft, D = SettingDowntime.ACTIONS[e.kind];
-    const target = e.goal_title || e.faction_name || '';
+    const target = e.craft_name ? `${e.craft_name}, ${e.craft_step}` : e.goal_title || e.faction_name || '';
     const k = escHtml(e.key);
     const head = `<div class="setting-entry-head">
       <span class="setting-entry-date">${escHtml(this._date(e.date, { weekday: 'short', day: 'numeric', month: 'short' }))}</span>
@@ -264,9 +267,9 @@ Object.assign(SettingUI, {
     if (e.skipped) return `<div class="setting-entry entry-action skipped">${head}<p class="setting-hint">Skipped: ${escHtml(e.skipped)}.</p></div>`;
     const fxText = x => x.kind === 'reveal' ? `Learns: ${x.label}` : (x.kind === 'faction' || x.kind === 'goal') ? this._changeText(x) : x.label;
     const body = !e.included ? '<p class="setting-hint">Rejected: the player is told it did not happen, with your note.</p>' : `
-      ${(e.rolls || []).map(r => `<div class="setting-entry-roll">${this._poolLine({ parts: r.parts, dice: r.dice.length })}
+      ${(e.rolls || []).map(r => `<div class="setting-entry-roll">${r.dice.length || e.kind !== 'craft' ? this._poolLine({ parts: r.parts, dice: r.dice.length }) : ''}
         ${this._diceHTML(r.dice, e.difficulty)} <span class="setting-hint" style="display:inline">${r.outcome === 'botch' ? 'botch' : r.successes + ' succ.'}</span></div>`).join('')}
-      ${e.rolls ? `<div class="setting-hint">Difficulty ${ro ? e.difficulty : `<select class="form-input setting-num" data-k="${k}" data-act="difficulty">${[3, 4, 5, 6, 7, 8, 9].map(n => `<option${n === e.difficulty ? ' selected' : ''}>${n}</option>`).join('')}</select>`}${e.override ? ' · <b>result set by the Storyteller</b>' : ''}</div>` : `<p class="setting-hint">${escHtml(D.doc)}</p>`}
+      ${e.rolls ? `<div class="setting-hint">Difficulty ${ro ? e.difficulty : `<select class="form-input setting-num" data-k="${k}" data-act="difficulty">${[3, 4, 5, 6, 7, 8, 9, ...(e.kind === 'craft' ? [10] : [])].map(n => `<option${n === e.difficulty ? ' selected' : ''}>${n}</option>`).join('')}</select>`}${e.kind === 'craft' && e.dparts ? ` (${escHtml(e.dparts.join('; '))})` : ''}${e.override ? ' · <b>result set by the Storyteller</b>' : ''}</div>` : `<p class="setting-hint">${escHtml(D.doc)}</p>`}
       ${e.progress_before != null ? `<div class="setting-entry-progress">${e.progress_before} → <b>${e.progress_after}</b>${e.project_target ? ` of ${e.project_target}` : ''}</div>` : ''}
       ${e.effects.map(fxText).filter(Boolean).map(t => `<div class="setting-effect">${escHtml(t)}</div>`).join('')}
       ${e.flags.map(f => `<div class="setting-flag">⚠ ${escHtml(f)}</div>`).join('')}

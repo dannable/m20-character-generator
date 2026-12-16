@@ -110,14 +110,14 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'PASS' : 
       ok(/Officer Lee/.test(await pl.textContent('.sp-request.open')) && /Waiting for the Storyteller/.test(await pl.textContent('.sp-request.open')), `${label}: the new Contact waits for the Storyteller`);
       ok(/Backgrounds \(1\)/.test(await pl.textContent('.setting-tab[data-tab="backgrounds"]')) && !(await pl.$('[data-new-bg="contacts"]')), `${label}: the tab counts it; no dots left to ask with`);
       await pl.shot('2b-backgrounds');
-      // Start a Wonder
+      // Start a project (Wonders have their own steps: wonder-craft-ui-test.js)
       await pl.click('.setting-player .setting-tab[data-tab="downtime"]'); await pl.waitForSelector('#sp-add-project');
       await pl.click('#sp-add-project'); await pl.waitForSelector('#pj-title');
       await pl.fill('#pj-title', 'Ring of Warding');
       await pl.selectOption('.sp-trait[data-i="0"]', 'attr.wits'); await pl.selectOption('.sp-trait[data-i="1"]', 'abil.subterfuge');
       ok(/6 dice/.test(await pl.textContent('#sp-pool')), `${label}: the dice pool adds up`);
       await pl.click('#modal-confirm'); await pl.waitForSelector('.sp-project');
-      ok(/all or nothing/.test(await pl.textContent('.sp-project')), `${label}: a Wonder is all or nothing`);
+      ok(/Ring of Warding/.test(await pl.textContent('.sp-project')) && !/all or nothing/.test(await pl.textContent('.sp-project')), `${label}: a project starts out as ordinary work`);
       // Two actions: work a lead on the rumour, then the project
       await pl.click('#sp-add-action'); await pl.waitForSelector('#sa-kind');
       await pl.selectOption('#sa-target', `g${goal}`);

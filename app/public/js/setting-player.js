@@ -205,6 +205,8 @@ const SettingPlayer = {
   },
 
   // ── Downtime: ties, actions, projects ─────────────────────────────────────
+  // “Storm Rod, Foundation”
+  _craftTarget(a, crafts) { const c = (crafts || []).find(x => x.id === a.craft_id); return [c?.name, WonderCraft.STEPS[a.opts?.step]].filter(Boolean).join(', '); },
   _traitLabel(k) { return this._d.traits.find(t => t.key === k)?.label || k; },
   _actionTarget(a) {
     const d = this._d;
@@ -212,6 +214,7 @@ const SettingPlayer = {
     if (a.faction_id) return this._faction(a.faction_id)?.name || '';
     if (a.tie_id) { const t = d.ties.find(x => x.id === a.tie_id); return t ? `${SettingDowntime.TIE_BACKGROUNDS[t.background]}${t.target_name ? ': ' + t.target_name : ''}` : ''; }
     if (a.project_id) return d.projects.find(p => p.id === a.project_id)?.title || '';
+    if (a.craft_id) return this._craftTarget(a, d.crafts);
     return '';
   },
   _downtimeHTML() {
@@ -225,8 +228,8 @@ const SettingPlayer = {
           ${d.turn_waiting ? ' The Storyteller is resolving a turn right now.' : ''}</p>
         ${pending.map(a => `<div class="sp-action" data-action="${a.id}">
           <div><strong>${escHtml(D.ACTIONS[a.kind].label)}</strong>${this._actionTarget(a) ? `: ${escHtml(this._actionTarget(a))}` : ''}
-            <div class="setting-hint">${a.traits.length ? a.traits.map(k => escHtml(this._traitLabel(k))).join(' + ') + ` at difficulty ${a.difficulty}` : 'No roll'}${a.note ? ` · “${escHtml(a.note)}”` : ''}</div></div>
-          ${ro ? '' : `<span><button class="btn-ghost btn-sm" data-edit-action="${a.id}">Edit</button> <button class="btn-ghost btn-sm" data-withdraw="${a.id}">Withdraw</button></span>`}
+            <div class="setting-hint">${a.traits.length || a.craft_id ? (a.traits.map(k => escHtml(this._traitLabel(k))).join(' + ') || 'Arete') + ` at difficulty ${a.difficulty}` : 'No roll'}${a.note ? ` · “${escHtml(a.note)}”` : ''}</div></div>
+          ${ro ? '' : `<span>${D.ACTIONS[a.kind].own_form ? '' : `<button class="btn-ghost btn-sm" data-edit-action="${a.id}">Edit</button> `}<button class="btn-ghost btn-sm" data-withdraw="${a.id}">Withdraw</button></span>`}
         </div>`).join('') || '<p class="setting-hint">Nothing submitted yet.</p>'}
       </section>
       ${done.length ? `<section class="sp-section"><h3>Results</h3>${done.slice(0, 12).map(a => `<div class="sp-action done outcome-${escHtml(a.result.outcome || '')}">
@@ -235,6 +238,7 @@ const SettingPlayer = {
             ${(a.result.summary || []).map(s => `<div>${escHtml(s)}</div>`).join('')}
             ${a.result.note ? `<div class="sp-st-note">Storyteller: ${escHtml(a.result.note)}</div>` : ''}</div></div>`).join('')}</section>` : ''}
       ${Object.keys(d.backgrounds).length ? `<p class="setting-hint">Your Allies, Contacts, Sanctum and other Backgrounds are in the <button type="button" class="btn-link" data-goto-tab="backgrounds">Backgrounds</button> tab.</p>` : ''}
+      <section class="sp-section" id="sp-crafts"></section>
       <section class="sp-section"><div class="sp-section-head"><h3>Projects</h3>
         ${ro ? '' : '<button class="btn-ghost btn-sm" id="sp-add-project">+ Project</button>'}</div>
         ${d.projects.map(p => `<div class="sp-project">
@@ -242,10 +246,11 @@ const SettingPlayer = {
           <div><strong>${escHtml(p.title)}</strong> <span class="setting-badge">${escHtml(D.PROJECT_KINDS[p.kind]?.label || p.kind)}</span>${p.status !== 'active' ? ` <span class="setting-badge">${escHtml(p.status)}</span>` : ''}
             <div class="setting-hint">${p.progress} of ${p.target} · ${p.traits.map(k => escHtml(this._traitLabel(k))).join(' + ') || 'no traits chosen'} at difficulty ${p.difficulty}${p.all_or_nothing ? ' · <b>all or nothing</b>: a botch ruins it' : ''}</div>
             ${p.st_note ? `<div class="sp-st-note">Storyteller: ${escHtml(p.st_note)}</div>` : ''}</div>
-          ${ro || p.status !== 'active' ? '' : `<button class="btn-ghost btn-sm" data-edit-project="${p.id}">Edit</button>`}</div>`).join('') || '<p class="setting-hint">Long work, like crafting a Wonder or researching a rote, goes here. Each Downtime action you spend on it rolls toward the target.</p>'}
+          ${ro || p.status !== 'active' ? '' : `<button class="btn-ghost btn-sm" data-edit-project="${p.id}">Edit</button>`}</div>`).join('') || '<p class="setting-hint">Long work, like researching a rote or building up influence, goes here. Each Downtime action you spend on it rolls toward the target.</p>'}
       </section>`;
   },
   _wireDowntime() {
+    const ro = this._ro();
     $('#sp-add-action')?.addEventListener('click', () => this._editAction(null));
     $$('[data-edit-action]').forEach(b => b.addEventListener('click', () => this._editAction(+b.dataset.editAction)));
     $$('[data-withdraw]').forEach(b => b.addEventListener('click', async () => {
@@ -254,6 +259,8 @@ const SettingPlayer = {
       catch (err) { toast(err.message, 'error'); }
     }));
     $$('[data-goto-tab]').forEach(b => b.addEventListener('click', () => { this._tab = b.dataset.gotoTab; this._render(); }));
+    // Wonders in the making; spending an action on one adds it to the list above
+    if (!ro && !$('#sp-crafts')._wc) WonderCraftUI.mount($('#sp-crafts'), this._d.character.id, { heading: '<h3>Wonders in the making</h3>', onChange: async () => { const el = $('#sp-crafts'); await this._reload(); if (el.isConnected && this._tab === 'downtime') { const at = el.contains(document.activeElement) ? document.activeElement : null; this._render(); $('#sp-crafts')?.replaceWith(el); at?.focus(); } } });
     $('#sp-add-project')?.addEventListener('click', () => this._editProject(null));
     $$('[data-edit-project]').forEach(b => b.addEventListener('click', () => this._editProject(+b.dataset.editProject)));
   },
@@ -537,7 +544,7 @@ const SettingPlayer = {
     const v = a || { kind: 'lead', faction_id: null, goal_id: null, tie_id: null, project_id: null, traits: [], note: '' };
     const goalOpt = (g, cur) => `<option value="g${g.id}"${g.id === cur ? ' selected' : ''}>${escHtml(g.title || 'Rumour: ' + (g.text || '').slice(0, 60))}</option>`;
     SettingUI._modal(a ? 'Edit downtime action' : 'New downtime action', `
-      <label class="setting-block">What are you doing?<select class="form-input" id="sa-kind">${D.ACTION_ORDER.map(k => `<option value="${k}"${k === v.kind ? ' selected' : ''}>${escHtml(D.ACTIONS[k].label)}</option>`).join('')}</select></label>
+      <label class="setting-block">What are you doing?<select class="form-input" id="sa-kind">${D.ACTION_ORDER.filter(k => !D.ACTIONS[k].own_form).map(k => `<option value="${k}"${k === v.kind ? ' selected' : ''}>${escHtml(D.ACTIONS[k].label)}</option>`).join('')}</select></label>
       <p class="setting-hint" id="sa-doc"></p>
       <label class="setting-block" id="sa-target-row">Target<select class="form-input" id="sa-target"></select></label>
       <div id="sa-traits-row"><div class="chronicle-info-label">Roll</div>${this._traitPicker(v.traits)}</div>
@@ -604,10 +611,10 @@ const SettingPlayer = {
 
   _editProject(id) {
     const d = this._d, D = SettingDowntime, p = id ? d.projects.find(x => x.id === id) : null;
-    const v = p || { title: '', kind: 'wonder', description: '', traits: [] };
+    const v = p || { title: '', kind: 'research', description: '', traits: [] };
     SettingUI._modal(p ? 'Edit project' : 'New project', `<div class="setting-form-grid">
-        <label>Title<input class="form-input" id="pj-title" maxlength="120" value="${escHtml(v.title)}" placeholder="A Talisman of Warding"></label>
-        <label>Kind<select class="form-input" id="pj-kind"${p ? ' disabled' : ''}>${Object.entries(D.PROJECT_KINDS).map(([k, o]) => `<option value="${k}"${k === v.kind ? ' selected' : ''}>${escHtml(o.label)}</option>`).join('')}</select></label>
+        <label>Title<input class="form-input" id="pj-title" maxlength="120" value="${escHtml(v.title)}" placeholder="A theory of everything"></label>
+        <label>Kind<select class="form-input" id="pj-kind"${p ? ' disabled' : ''}>${Object.entries(D.PROJECT_KINDS).filter(([k, o]) => !o.old || k === v.kind).map(([k, o]) => `<option value="${k}"${k === v.kind ? ' selected' : ''}>${escHtml(o.label)}</option>`).join('')}</select></label>
       </div>
       <p class="setting-hint" id="pj-doc"></p>
       <label class="setting-block">What it is<textarea class="form-input" id="pj-desc" rows="3" maxlength="4000">${escHtml(v.description)}</textarea></label>

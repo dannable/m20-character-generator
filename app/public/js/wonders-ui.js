@@ -31,13 +31,17 @@ const WondersUI = {
   /* ── markup ─────────────────────────────────────────────────────────────── */
   bandHTML(sheet, char) {
     if (this._for !== char.id) { this._for = char.id; this._open = null; this._last = {}; }
-    const ro = this.readOnly(sheet), all = this.list(char), vampire = char.character_type === 'vampire';
-    if (!all.length && (ro || vampire)) return '';
-    const add = ro || vampire ? '' : '<button type="button" class="sheet-band-add" id="sheet-wonder-add">＋ Add Wonder…</button>';
-    return `<div class="sheet-band sheet-wonders-band${all.length ? '' : ' sheet-optional sheet-band-collapsed'}" id="sheet-wonders-band">
+    const ro = this.readOnly(sheet), all = this.list(char), vampire = char.character_type === 'vampire', makes = this.makes(sheet, char);
+    if (!all.length && (vampire || (ro && !makes))) return '';
+    const add = ro || vampire ? '' : `<button type="button" class="sheet-band-add" id="sheet-wonder-add">＋ Add Wonder…</button>${makes ? '<button type="button" class="sheet-band-add" id="sheet-wonder-make">＋ Make a Wonder…</button>' : ''}`;
+    return `<div class="sheet-band sheet-wonders-band${all.length ? '' : ' sheet-optional sheet-band-collapsed'}" id="sheet-wonders-band"${!all.length && ro ? ' hidden' : ''}>
       ${sheet._bandTitle('Wonders', add)}
-      <div class="wcards">${all.map(x => this.cardHTML(x, char, ro, all)).join('')}</div></div>`;
+      <div class="wcards">${all.map(x => this.cardHTML(x, char, ro, all)).join('')}</div>
+      ${makes ? '<div id="sheet-crafts"></div>' : ''}</div>`;
   },
+  // Whether Wonders in the making belong here: a mage's own sheet, or the
+  // Storyteller's view of it (js/wonder-craft-ui.js)
+  makes(sheet, char) { return !sheet.sharedToken && !!char.id && !char.is_draft && Kinds.has(char.character_type, 'arete'); },
 
   cardHTML(x, char, ro, all) {
     const { t, s, key } = x, W = WonderRules, k = escHtml(key), open = !ro && this._open?.key === key ? this._open.panel : '';
@@ -144,8 +148,8 @@ const WondersUI = {
   },
 
   // One after another, so a late answer can't undo a newer change
-  _save(char, fields) {
-    const body = JSON.stringify(Object.fromEntries(fields.map(f => [f, char[f]])));
+  _save(char, fields, more = {}) {
+    const body = JSON.stringify({ ...Object.fromEntries(fields.map(f => [f, char[f]])), ...more });
     this._saving = this._saving.then(async () => {
       try { const r = await fetch(`/api/characters/${char.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body }); if (!r.ok) throw new Error(); }
       catch { toast('That change to the Wonder couldn’t be saved.', 'error'); }
@@ -155,14 +159,34 @@ const WondersUI = {
 
   redraw(sheet, focus) {
     const band = document.getElementById('sheet-wonders-band'); if (!band) return;
+    // Wonders in the making keep their place and whatever form is open
+    const crafts = document.getElementById('sheet-crafts'), shown = band.classList.contains('sheet-band-collapsed'), at = crafts?.contains(document.activeElement) ? document.activeElement : null;
     band.outerHTML = this.bandHTML(sheet, sheet.char);
+    if (crafts?._wc) { document.getElementById('sheet-crafts')?.replaceWith(crafts); if (!shown) this._unfold(); at?.focus(); }
     this.attach(sheet);
     if (focus) document.querySelector(`#sheet-wonders-band ${focus}`)?.focus();
+  },
+
+  _unfold() { const b = document.getElementById('sheet-wonders-band'); if (b) { b.classList.remove('sheet-band-collapsed', 'sheet-optional'); b.hidden = false; } },
+  _mountCrafts(sheet, char) {
+    const el = document.getElementById('sheet-crafts'); if (!el || el._wc) return;
+    WonderCraftUI.mount(el, char.id, {
+      onLoad: v => { if (v.crafts.length) this._unfold(); },
+      onChange: d => {
+        if (sheet.char !== char) return;
+        if (d.crafts.length) this._unfold();
+        if (!d.sheet) return;
+        Object.assign(char, d.sheet); sheet.refreshQP(); sheet.refreshWillpower();
+        this.redraw(sheet);
+        if (d.outcome === 'complete') document.querySelector(`#sheet-wonders-band .wcard[data-key="g:craft${d.id}"]`)?.scrollIntoView({ block: 'nearest' });
+      },
+    });
   },
 
   attach(sheet) {
     const band = document.getElementById('sheet-wonders-band'), char = sheet.char;
     if (!band) return;
+    this._mountCrafts(sheet, char);
     if (_wondersData === null) ensureWondersLoaded().then(() => { if (sheet.char === char) this.redraw(sheet); });
     if (this.readOnly(sheet)) return;
     const card = el => { const c = el.closest('.wcard'); return c && { key: c.dataset.key, x: this.list(char).find(o => o.key === c.dataset.key), at: `.wcard[data-key="${CSS.escape(c.dataset.key)}"]` }; };
@@ -170,6 +194,7 @@ const WondersUI = {
     band.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.id === 'sheet-wonder-add') { this.openPicker(sheet); return; }
+      if (b.id === 'sheet-wonder-make') { this._unfold(); WonderCraftUI.start(document.getElementById('sheet-crafts')); return; }
       const c = card(b); if (!c?.x) return;
       const { x, at } = c, k = b.dataset;
       if (k.wOpen) {
@@ -190,7 +215,7 @@ const WondersUI = {
         if (!confirm(`Remove "${x.name}" from this sheet? Its notes and charges go too.`)) return;
         char.gear.splice(x.index, 1); if (char.wonder_state) delete char.wonder_state[x.key];
         delete this._last[x.key]; if (this._open?.key === x.key) this._open = null;
-        this._save(char, ['gear', 'wonder_state']);
+        this._save(char, ['gear', 'wonder_state'], { removed_wonder: x.entry.wonder.id });
         this.redraw(sheet, '#sheet-wonder-add');
       }
     });

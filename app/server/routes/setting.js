@@ -13,6 +13,7 @@ const Astro   = require('../../public/js/setting-astro');
 const Tables  = require('../../public/js/setting-tables');
 const Downtime = require('../../public/js/setting-downtime');
 const Players = require('../setting-players');
+const Crafts   = require('../wonder-crafts');
 const Web     = require('../setting-web');
 const Portraits = require('../setting-portraits');
 const Prep    = require('../session-prep');
@@ -143,7 +144,15 @@ function playersPayload(cid) {
     projects: db.prepare('SELECT * FROM pc_projects WHERE setting_id = ? ORDER BY character_id, id').all(cid).map(Players.projectOut),
     actions: db.prepare("SELECT * FROM downtime_actions WHERE setting_id = ? ORDER BY (status = 'submitted') DESC, id DESC LIMIT 200").all(cid).map(Players.actionOut),
     requests: BgRequests.forSetting(cid),
+    ...craftsPayload(cid),
   };
+}
+
+// Every Wonder's name, for the actions that work on them, and who can make one
+function craftsPayload(cid) {
+  const crafts = Players.pcs(cid).flatMap(p => Crafts.names(p.id));
+  const makers = db.prepare("SELECT id FROM characters WHERE character_type = 'awakened' AND chronicle_id IN (SELECT id FROM chronicles WHERE setting_id = ?) AND (is_npc IS NULL OR is_npc = 0)").all(cid).map(r => r.id);
+  return { crafts, makers };
 }
 
 // ── GET /:id/setting — everything the Storyteller's setting workspace needs ──
@@ -907,7 +916,7 @@ function defaultReport(view) {
   for (const e of view.entries) {
     if (!e.included || e.skipped) continue;
     if (e.type === 'action') {
-      const what = [e.goal_title, e.faction_name].filter(Boolean)[0];
+      const what = [e.craft_name, e.goal_title, e.faction_name].filter(Boolean)[0];
       lines.push(`${e.date}  ${e.character_name}: ${Downtime.ACTIONS[e.kind].label}${what ? ` (${what})` : ''}: ${e.outcome === 'noted' ? 'noted' : outcomeText(e)}`);
       for (const f of e.flags) lines.push(`           ${f}`);
       continue;
@@ -954,6 +963,7 @@ function playerSummary(e) {
       for (const f of e.flags) out.push(f + '.');
       break;
     }
+    case 'craft': out.push(...(e.says || [])); break;
     case 'lie_low': out.push('Noted by the Storyteller.'); break;
   }
   return out;
@@ -1017,7 +1027,7 @@ router.patch('/turns/:tid/entries', (req, res) => {
     if ('spend' in b) e.spend = !!b.spend;
     if ('note' in b) e.note = String(b.note ?? '').slice(0, 2000);
     // A player's action: the Storyteller sets its difficulty
-    if ('difficulty' in b) { if (b.difficulty == null) delete e.difficulty; else e.difficulty = Math.max(3, Math.min(9, parseInt(b.difficulty, 10) || 6)); }
+    if ('difficulty' in b) { if (b.difficulty == null) delete e.difficulty; else e.difficulty = Math.max(3, Math.min(lb.actions.some(a => a.kind === 'craft' && b.key.startsWith(`a${a.id}@`)) ? 10 : 9, parseInt(b.difficulty, 10) || 6)); }
     // draw: { slot, redraw?, pick? (entry id | null), custom? (text | null), off?, force?, cast? (cast id | null) }
     if (b.draw && typeof b.draw === 'object') {
       const slot = String(b.draw.slot || '');
@@ -1141,6 +1151,7 @@ router.post('/turns/:tid/commit', (req, res) => {
           db.prepare('UPDATE pc_projects SET progress = ?, status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(pr.progress, pr.status, +id);
         }
       }
+      snap.wonders = Crafts.commit(base, sim.state);
       for (const [id, tie] of Object.entries(sim.state.ties)) {
         const b = base.ties[id];
         if (!!b.threatened !== !!tie.threatened) {
@@ -1205,6 +1216,7 @@ router.post('/turns/:tid/undo', (req, res) => {
         db.prepare("UPDATE downtime_actions SET status = 'submitted', turn_id = NULL, result = '{}', difficulty = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND setting_id = ?").run(a.difficulty, +id, c.id);
       }
       for (const [id, pr] of Object.entries(snap.projects || {})) db.prepare('UPDATE pc_projects SET progress = ?, status = ? WHERE id = ? AND setting_id = ?').run(pr.progress, pr.status, +id, c.id);
+      Crafts.undo(snap.wonders);
       for (const [id, tie] of Object.entries(snap.ties || {})) db.prepare('UPDATE character_ties SET threatened = ?, threat_note = ? WHERE id = ? AND setting_id = ?').run(tie.threatened, tie.threat_note, +id, c.id);
       for (const id of snap.reveal_inserts || []) db.prepare('DELETE FROM setting_reveals WHERE id = ? AND setting_id = ?').run(id, c.id);
       for (const [id, stage] of Object.entries(snap.reveal_updates || {})) db.prepare('UPDATE setting_reveals SET stage = ? WHERE id = ? AND setting_id = ?').run(stage, +id, c.id);

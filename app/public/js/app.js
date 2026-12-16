@@ -5143,6 +5143,7 @@ const Chronicle = {
             ${xpTrack}
             <div class="chronicle-member-actions">
               ${m.has_submitted_xp ? `<span class="member-xp-pending-badge" title="Has XP expenditures awaiting review">XP ●</span>` : ''}
+              ${m.has_wonder_waiting ? `<span class="member-xp-pending-badge" title="A Wonder’s design is waiting for your approval, on their sheet">Wonder ●</span>` : ''}
               ${isActive ? `<div class="member-menu-wrap">
                 <button class="member-menu-btn" data-char-id="${m.id}" title="Actions">⋮</button>
                 <div class="member-menu-dropdown" hidden>
@@ -7800,6 +7801,17 @@ ${isVampire ? '' : `<div class="sheet-field">
     if (wheel) wheel.innerHTML = this._buildWheelSVG(q, p);
   },
 
+  // The Willpower dots and boxes, after something else changed them
+  refreshWillpower() {
+    const rating = this.char.willpower || 5, spent = this.char.willpower_spent || 0;
+    $$('.wp-track-grid .dot').forEach((d, i) => d.classList.toggle('filled', i < rating));
+    $$('.wp-spent-box').forEach(b => {
+      const i = parseInt(b.dataset.idx);
+      b.classList.toggle('spent', i < spent);
+      b.classList.toggle('wp-inactive', i >= rating);
+    });
+  },
+
   // ── Sheet state persistence ───────────────────────────────────────────────────
   async saveSheetState() {
     if (!this.char?.id) return;
@@ -7865,12 +7877,7 @@ ${isVampire ? '' : `<div class="sheet-field">
         const cur = this.char.willpower_spent || 0;
         // Click the rightmost spent box → un-spend it; otherwise fill up to idx+1
         this.char.willpower_spent = (cur === idx + 1) ? idx : idx + 1;
-        const rating = this.char.willpower || 5;
-        $$('.wp-spent-box').forEach(b => {
-          const i = parseInt(b.dataset.idx);
-          b.classList.toggle('spent',    i < this.char.willpower_spent);
-          b.classList.toggle('wp-inactive', i >= rating);
-        });
+        this.refreshWillpower();
         this.saveSheetState();
       });
     });
