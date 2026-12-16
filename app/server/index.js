@@ -83,6 +83,7 @@ app.use('/api/wizard',     require('./routes/wizard'));
 // character routes, which would otherwise claim /:id/...)
 app.use('/api/characters', requireAuth, require('./routes/personal-web'));
 app.use('/api/characters', requireAuth, require('./routes/setting-players'));
+app.use('/api/characters', requireAuth, require('./routes/wonder-crafts'));
 app.use('/api/characters', requireAuth, require('./routes/characters'));
 app.use('/api/chronicles', requireAuth, require('./routes/chronicles'));
 app.use('/api/chronicles', requireAuth, require('./routes/sessions'));

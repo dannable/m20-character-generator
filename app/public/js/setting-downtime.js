@@ -27,14 +27,18 @@
     tend:      { label: 'Tend a tie', target: 'tie',
       doc: 'Look after an Ally, Contact or other tie. A success takes it out of danger.' },
     project:   { label: 'Work on a project', target: 'project',
-      doc: 'Roll for one of your long-term projects: a Wonder, research, building influence.' },
+      doc: 'Roll for one of your long-term projects: research, building influence, anything that takes weeks.' },
+    // Submitted from the Wonder's own card (js/wonder-craft-ui.js), not the action form
+    craft:     { label: 'Work on a Wonder', target: 'craft', own_form: true,
+      doc: 'Spend a sitting on a Wonder you are making. Its foundation takes one roll an action. Energy and Investment go on until the step is done or a roll fails.' },
     lie_low:   { label: 'Lie low', target: null,
       doc: 'Keep your head down. No roll needed; the Storyteller decides what it protects you from.' },
   };
-  const ACTION_ORDER = ['lead', 'assist', 'interfere', 'tend', 'project', 'lie_low'];
+  const ACTION_ORDER = ['lead', 'assist', 'interfere', 'tend', 'project', 'craft', 'lie_low'];
 
   const PROJECT_KINDS = {
-    wonder:    { label: 'Create a Wonder', all_or_nothing: true, doc: 'A botched enchantment ruins the item and the materials (all or nothing).' },
+    // From before Wonders had their own steps (js/wonder-craft.js); not offered for new projects
+    wonder:    { label: 'Create a Wonder', old: true, all_or_nothing: true, doc: 'A botched enchantment ruins the item and the materials (all or nothing).' },
     research:  { label: 'Research', all_or_nothing: false, doc: 'Study, investigation, a new rote or theory.' },
     influence: { label: 'Build influence', all_or_nothing: false, doc: 'Grow a Background through work: new contacts, money, standing.' },
     custom:    { label: 'Other', all_or_nothing: false, doc: 'Anything else that takes weeks of effort.' },
@@ -104,12 +108,14 @@
     const cur = existing || {}, out = {};
     if (has(body, 'kind') || !existing) {
       if (!ACTIONS[body.kind]) return { ok: false, error: 'Pick what you are doing.' };
+      if (ACTIONS[body.kind].own_form) return { ok: false, error: 'Work on a Wonder from its own card.' };
       out.kind = body.kind;
     }
     for (const k of ['faction_id', 'goal_id', 'tie_id', 'project_id']) if (has(body, k)) out[k] = idOrNull(body[k]);
     if (has(body, 'traits')) out.traits = JSON.stringify((Array.isArray(body.traits) ? body.traits : []).map(t => str(t, 60)).filter(Boolean).slice(0, MAX_TRAITS));
     if (has(body, 'note')) out.note = str(body.note, 2000);
     if (has(body, 'difficulty')) out.difficulty = clampInt(body.difficulty, 3, 9, cur.difficulty || 6);
+    if (cur.kind && ACTIONS[cur.kind]?.own_form) return { ok: false, error: 'Withdraw it, and choose again from the Wonder’s card.' };
     const kind = out.kind || cur.kind, get = k => has(out, k) ? out[k] : cur[k];
     const t = ACTIONS[kind].target;
     if (t === 'goal' && !get('goal_id')) return { ok: false, error: 'Pick the goal.' };

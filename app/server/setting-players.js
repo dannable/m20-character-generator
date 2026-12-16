@@ -74,7 +74,7 @@ const linkOut = l => ({ id: l.id, character_id: l.character_id, kind: l.kind, ca
 const tieOut = t => ({ id: t.id, character_id: t.character_id, background: t.background, dots: t.dots, faction_id: t.faction_id,
   cast_id: t.cast_id, place_id: t.place_id ?? null, note: t.note, threatened: !!t.threatened, threat_note: t.threat_note, shown: !!t.shown });
 const actionOut = a => ({ id: a.id, character_id: a.character_id, kind: a.kind, faction_id: a.faction_id, goal_id: a.goal_id, tie_id: a.tie_id,
-  project_id: a.project_id, traits: parse(a.traits, []), difficulty: a.difficulty, note: a.note, status: a.status, turn_id: a.turn_id,
+  project_id: a.project_id, craft_id: a.craft_id ?? null, opts: parse(a.opts, {}), traits: parse(a.traits, []), difficulty: a.difficulty, note: a.note, status: a.status, turn_id: a.turn_id,
   result: parse(a.result, {}), created_at: a.created_at });
 const projectOut = p => ({ id: p.id, character_id: p.character_id, title: p.title, kind: p.kind, description: p.description,
   traits: parse(p.traits, []), difficulty: p.difficulty, target: p.target, progress: p.progress, all_or_nothing: !!p.all_or_nothing,
@@ -107,7 +107,7 @@ function turnBase(cid) {
     const tie = a.tie_id ? ties[a.tie_id] : null;
     actions.push({ ...actionOut(a), character_name: ch.name, pool: Downtime.pool(Downtime.traits(ch), parse(a.traits, []), tie) });
   }
-  return { actions, projects, ties, reveals: reveals(cid) };
+  return { actions, projects, ties, reveals: reveals(cid), ...require('./wonder-crafts').turnBase(chars, actions) };
 }
 
 // ── The player's view ──
@@ -178,6 +178,7 @@ function playerView(c, s, ch) {
     character: { id: ch.id, name: ch.name },
     calendar: { now: cal.now, rules: cal.rules },
     factions, cast, goals, events, news, ties, links, actions, projects, places, web, journal,
+    crafts: require('./wonder-crafts').names(ch.id),
     traits: Downtime.traits(ch),
     backgrounds: Object.fromEntries(Object.entries(parse(ch.backgrounds, {})).filter(([k, v]) => Downtime.TIE_BACKGROUNDS[k] && Number(v) > 0)),
     options: { actions_per_turn: opts.actions_per_turn },

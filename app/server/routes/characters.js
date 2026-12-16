@@ -16,6 +16,7 @@ const chronRules = id => { try { return JSON.parse(db.prepare('SELECT rules FROM
 const Rules = require('../validate');
 const Kinds = require('../../public/js/kinds');
 const Wonders = require('../wonders');
+const Crafts = require('../wonder-crafts');
 // Only the kinds the site knows how to build (a typo'd or future type would
 // otherwise be stored, then read back as a mage everywhere)
 const badType = t => t !== undefined && t !== null && t !== '' && !Kinds.isType(t);
@@ -479,7 +480,8 @@ router.put('/:id', (req, res) => {
     if (!isAdmin && existing.user_id !== req.session.userId && !ST.mayNpc(existing, req.session.userId)) return res.status(403).json({ error: 'Access denied' });
 
     // Extract chronicle fields before serializing — not character columns
-    const { join_code, chronicle_id: _ignored, _join_code: _jc, override: _ov, ...rest } = req.body;
+    const { join_code, chronicle_id: _ignored, _join_code: _jc, override: _ov, removed_wonder: removedWonder, ...rest } = req.body;
+    if (rest.gear) rest.gear = Crafts.keepMade(existing, rest.gear, removedWonder);
 
     // Resolve join code → chronicle_id (guests may not join chronicles); applied after the rules check
     let targetChronicleId = existing.chronicle_id;

@@ -26,7 +26,7 @@ function settingData() {
   return ctx.S;
 }
 
-const rule = id => `rule:${id}`;
+const rule = id => id.includes(':') ? id : `rule:${id}`;
 
 function entries() {
   const S = settingData();
@@ -193,7 +193,7 @@ function entries() {
     rel: ['faction-goals', 'stability', 'setback'] });
   add('all-or-nothing', 'All or nothing', 'Goals', { summary: 'A goal that can’t be half-done. One botch ends it.',
     text: paras('A botch on an all-or-nothing goal wipes out its progress and the goal fails, on top of the usual cost of a botch. It suits rituals, assassinations and anything else that either happens or doesn’t.',
-      'The idea comes from extended rolls in M20 (p. 389). A player’s project can work the same way: creating a Wonder does.'),
+      'The idea comes from extended rolls in M20 (p. 389). A player’s project can work the same way, if the Storyteller makes it so.'),
     rel: ['faction-goals', 'botch', 'ritual', 'downtime-actions'] });
 
   // ── Rolls ──
@@ -288,9 +288,10 @@ function entries() {
   add('downtime-actions', 'Downtime actions', 'Turns and downtime', { aka: ['Downtime', ...D.ACTION_ORDER.map(k => `${D.ACTIONS[k].label} (downtime)`)],
     summary: 'What a player character does between sessions. They are resolved at the start of the next turn.',
     text: paras(`A character chooses an action and up to ${D.MAX_TRAITS} traits to roll. The difficulty is 6 unless the Storyteller changes it. How many actions each player gets per turn is set for the chronicle; ${D.DEFAULT_ACTIONS_PER_TURN} is usual.`,
-      'Working through a tie uses the dots of that tie instead of the whole Background.'),
+      'Working through a tie uses the dots of that tie instead of the whole Background.',
+      'Work on a Wonder is submitted from the Wonder’s own card, on the character sheet or the Downtime tab. Its step decides what is rolled and how hard it is.'),
     levels: D.ACTION_ORDER.map(k => ({ label: D.ACTIONS[k].label, text: D.ACTIONS[k].doc })),
-    rel: ['reveal-stages', 'background-ties', 'turns', 'faction-goals', 'standing-with-the-pcs'] });
+    rel: ['crafting:making-here', 'reveal-stages', 'background-ties', 'turns', 'faction-goals', 'standing-with-the-pcs'] });
   add('reveal-stages', 'What players know', 'Turns and downtime', { aka: ['Reveal stages', 'Rumour', 'Known', 'Tracked'],
     summary: 'A faction’s goal is hidden until it is revealed, and then in three stages.',
     text: paras('Work a Lead uncovers a goal by its successes: 1 for a rumour, 3 to know it, 5 to track it. The Storyteller can also reveal anything, to one character or to everyone.',

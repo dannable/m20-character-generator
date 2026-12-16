@@ -239,7 +239,7 @@
     if (design) {
       const c = compute(design), t = TYPES[c.type];
       return { type: c.type, label: c.label, fixed: true, rolls: t.arete, pool: t.arete === 'gnosis' ? c.gnosis : c.arete || null, holds: c.holds, vessel: !!t.noEffects,
-        uses: t.batch ? BATCH : 0, rank: rank(c.effects) || c.dots, permanent: c.paradox, effects: design.effects, features: design.features, flaws: design.flaws, unsure: [] };
+        uses: t.batch ? int(o.entry && o.entry.wonder && o.entry.wonder.made, 1, 99, BATCH) : 0, rank: rank(c.effects) || c.dots, permanent: c.paradox, effects: design.effects, features: design.features, flaws: design.flaws, unsure: [] };
     }
     const c = cat || {}, type = set.type || typeOf(c.type), t = TYPES[type] || {}, unsure = [];
     const pick = (k, label) => { if (set[k] != null) return set[k]; const n = printed(c[k === 'holds' ? 'quintessence' : k]); if (n == null) { const x = printedText(c[k === 'holds' ? 'quintessence' : k]); if (x) unsure.push(`${label} ${x}`); } return n; };

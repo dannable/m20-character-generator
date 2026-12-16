@@ -93,7 +93,8 @@ In the core's short version, the crafter makes extended rolls by the invention r
 - Roll its Arete from the card; choose whether the Wonder or the mage takes the Paradox.
 - Recharge it. A Wonder past its Paradox limit is marked destroyed.
 
-**3. Crafting.**
+**3. Crafting.** Done. Rules in `js/wonder-craft.js`, the work in the `wonder_crafts` table; a downtime action covers one roll of the
+foundation, or one sitting at Energy or Investment.
 - "Create a Wonder" starts from a design and follows the three steps, with the modifiers as choices.
 - It checks the Spheres and Arete, then takes the Quintessence and Willpower as they're spent.
 - Finishing puts the Wonder on the sheet at no experience cost.
@@ -110,3 +111,5 @@ studying Grimoires, Technocracy facilities, and filling in the missing types of 
    Low Abilities only warn.
 3. **Rolls:** crafting rolls are downtime actions in a chronicle that uses them. Characters with no
    downtime to spend craft from their sheet.
+4. **One action:** a sitting. The foundation is one roll an action; Energy and Investment go on until the
+   step is done or a roll fails.

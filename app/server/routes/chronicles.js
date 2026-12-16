@@ -163,12 +163,14 @@ router.get('/:id', (req, res) => {
       WHERE ch.chronicle_id = ?
       ORDER BY ch.name ASC
     `).all(id);
+    const designs = require('../wonder-crafts').waiting(id);
     const members = rawMembers.map(({ xp_log, ...m }) => {
       m.owner_share_id = ST.fmtShareId(m.owner_share_id);
       let log = [];
       try { log = JSON.parse(xp_log || '[]'); } catch {}
       return {
         ...m,
+        has_wonder_waiting: designs.has(m.id),
         has_submitted_xp: log.some(e => e.type === 'spend' && e.submitted && !e.approved && !e.finalized),
         xp_awards: log.filter(e => e.type === 'award'),
       };
@@ -502,6 +504,11 @@ router.post('/:id/pending-edits/:editId/review', (req, res) => {
     if (action === 'approve') {
       const EDITABLE = require('./characters').EDITABLE_FIELDS;   // the same fields an edit may propose
       const snapshot = JSON.parse(edit.char_snapshot);
+      // A Wonder made since the edit was sent stays on the sheet
+      if (snapshot.gear != null) {
+        const gear = typeof snapshot.gear === 'string' ? JSON.parse(snapshot.gear) : snapshot.gear;
+        snapshot.gear = JSON.stringify(require('../wonder-crafts').keepMade(db.prepare('SELECT gear FROM characters WHERE id = ?').get(edit.character_id) || {}, gear));
+      }
       const allowed  = Object.keys(snapshot).filter(k => EDITABLE.has(k));
       const vals     = Object.fromEntries(allowed.map(k => [k, snapshot[k]]));
       const sets     = allowed.map(k => `${k} = @${k}`).join(', ');

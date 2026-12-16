@@ -104,6 +104,7 @@ Object.assign(SettingUI, {
     for (const ev of s.events || []) li.push(`<li>On the calendar, ${escHtml(this._shortDate(ev.date))}: ${escHtml(ev.title)}</li>`);
     // Phase 5: the players
     for (const p of s.projects || []) li.push(`<li><strong>${escHtml(p.character_name)}</strong>’s ${escHtml(p.title)}: ${p.from} → ${p.to} of ${p.target}${p.status !== p.status_from ? ` (${escHtml(p.status)})` : ''}</li>`);
+    for (const c of s.crafts || []) li.push(`<li><strong>${escHtml(c.character_name)}</strong>’s ${escHtml(c.name)}: ${c.status === 'complete' ? 'finished, and on their sheet' : c.status === 'ruined' ? 'destroyed' : `${escHtml(c.from)} → ${escHtml(c.to)}`}</li>`);
     for (const t of s.ties || []) li.push(`<li><strong>${escHtml(t.character_name)}</strong>’s ${escHtml(SettingDowntime.TIE_BACKGROUNDS[t.background] || t.background)}: ${t.threatened ? 'in danger' : 'safe again'}</li>`);
     for (const r of s.reveals || []) li.push(`<li><strong>${escHtml(r.character_id ? this._pcName(r.character_id) : 'Everyone')}</strong> learns: ${escHtml(r.kind === 'goal' || r.entity_kind === 'goal' ? (this._goal(r.entity_id)?.title || 'a goal') : (this._faction(r.entity_id)?.name || 'a faction'))}${r.stage > 1 ? ` (${escHtml(SettingDowntime.STAGE_LABELS[r.stage])})` : ''}</li>`);
     for (const r of s.rumours || []) li.push(`<li>Rumour: ${escHtml(r)}</li>`);
